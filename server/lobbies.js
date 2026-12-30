@@ -3,7 +3,7 @@
 const crypto = require('crypto');
 const { rules } = require('./world'), { Match } = require('./match'), { Coop, running } = require('./coop'), { NAMES } = require('./bots');
 
-const { SIZES, MODES, LIMITS, readyArenas, limitOf, modesFor } = rules, lobbies = new Map();
+const { SIZES, MODES, mostOf, readyArenas, limitOf, modesFor } = rules, lobbies = new Map();
 const LIMIT = { lobbies: 60, own: 3, tries: 8, guesses: 80, tryTime: 60e3, making: 5, makeTime: 600e3, joins: 80, starts: 6, startTime: 20e3, large: 5, coop: 4 };        // wrong passwords, and new lobbies, per address
 const ready = new Set();                                 // large maps that are built. They take a while after a restart
 const BOTS = 100;                                        // the first number given to a bot. People are numbered from 1
@@ -32,7 +32,7 @@ const whole = (v, a, b, or) => Number.isInteger(v) ? Math.max(a, Math.min(b, v))
 
 class Lobby {
   constructor(key, name, salt, hash) {
-    Object.assign(this, { key, name, salt, hash, players: new Map(), bots: new Map(), host: 0, size: 'small', most: SIZES.small.most, map: readyArenas('small')[0], mode: 'tdm', limit: MODES.tdm.limit, fill: true, seed: '', friendly: false, match: null, born: Date.now() });
+    Object.assign(this, { key, name, salt, hash, players: new Map(), bots: new Map(), host: 0, size: 'small', most: SIZES.small.most, map: readyArenas('small')[0], mode: 'tdm', limit: MODES.tdm.limit, fill: true, streaks: true, seed: '', friendly: false, match: null, born: Date.now() });
   }
   get coop() { return this.size === 'coop'; }                // together against the game's own enemies, on a map made from a search
   get playing() { return !!this.match; }
@@ -44,7 +44,7 @@ class Lobby {
     if (this.newsAt.length >= 6) { this.later = setTimeout(() => { this.later = null; if (this.players.size) this.sendNews(); }, 250); return; }
     this.newsAt.push(now); this.sendNews();
   }
-  sendNews() { this.tellAll({ t: 'lobby', name: this.name, host: this.host, size: this.size, most: this.most, map: this.map, mode: this.mode, limit: this.limit, bots: this.fill, seed: this.seed, friendly: this.friendly, playing: this.playing, players: this.everyone().map(p => ({ id: p.id, name: p.name, team: p.team, in: p.in, bot: p.bot || undefined })) }); }
+  sendNews() { this.tellAll({ t: 'lobby', name: this.name, host: this.host, size: this.size, most: this.most, map: this.map, mode: this.mode, limit: this.limit, bots: this.fill, streaks: this.streaks, seed: this.seed, friendly: this.friendly, playing: this.playing, players: this.everyone().map(p => ({ id: p.id, name: p.name, team: p.team, in: p.in, bot: p.bot || undefined })) }); }
   // The team that needs somebody
   short(list = this.everyone()) { const n = [0, 0]; for (const p of list) n[p.team]++; return n[1] < n[0] ? 1 : 0; }
   add(socket, name) {
@@ -69,8 +69,8 @@ class Lobby {
     if (typeof o.size === 'string' && Object.hasOwn(SIZES, o.size) && readyArenas(o.size).length && o.size !== this.size) { this.size = o.size; this.most = SIZES[o.size].most; this.map = readyArenas(o.size)[0]; if (!limitOf(this.mode, o.size)) this.mode = modesFor(o.size)[0]; this.limit = limitOf(this.mode, o.size); }
     if (typeof o.map === 'string' && readyArenas(this.size).includes(o.map)) this.map = o.map;
     if (typeof o.mode === 'string' && Object.hasOwn(MODES, o.mode) && limitOf(o.mode, this.size) && o.mode !== this.mode) { this.mode = o.mode; this.limit = limitOf(o.mode, this.size); }
-    if (typeof o.bots === 'boolean') this.fill = o.bots;
-    if (!MODES[this.mode].fixed) this.limit = whole(o.limit, ...LIMITS, this.limit);
+    if (typeof o.bots === 'boolean') this.fill = o.bots; if (typeof o.streaks === 'boolean') this.streaks = o.streaks;
+    if (!MODES[this.mode].fixed) this.limit = whole(o.limit, 1, mostOf(this.mode, this.size), this.limit);
     this.most = Math.max(this.players.size, whole(o.most, 2, SIZES[this.size].most, Math.min(this.most, SIZES[this.size].most)));
     this.news();
   }

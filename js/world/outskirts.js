@@ -114,9 +114,9 @@ const OUTSKIRTS = {
   },
 
   coldfront(k) {
-    const PANEL = [0.6, 0.66, 0.7], RED = [0.62, 0.16, 0.12], SNOW = [0.92, 0.95, 1], CEMENT = [0.5, 0.53, 0.56], ICE = [0.6, 0.82, 0.95];
+    const PANEL = [0.6, 0.66, 0.7], RED = [0.62, 0.16, 0.12], TOP = [0.92, 0.95, 1], CEMENT = [0.5, 0.53, 0.56], ICE = [0.6, 0.82, 0.95];
     halves(k, (k, s) => {
-      const cap = (x0, z0, x1, z1, y) => k.show('soft', (x0 + x1) / 2, y + 0.05, (z0 + z1) / 2, x1 - x0, 0.16, z1 - z0, SNOW);
+      const cap = (x0, z0, x1, z1, y) => k.show('soft', (x0 + x1) / 2, y + 0.05, (z0 + z1) / 2, x1 - x0, 0.16, z1 - z0, TOP);
       k.room(-48, -8, -39, 5, 2.9, s > 0 ? PANEL : RED, -12, { n: [k.DOOR(4.5)], s: [k.WIDE(4.5, 2.2)], w: [k.WINDOW(6.5, 2.4)], e: [k.DOOR(3), k.WINDOW(6.6, 2.4), k.DOOR(10.4)] }, { ground: [k.WOOD, -11] }); cap(-48.2, -8.2, -38.8, 5.2, 3.15); for (const z of [-6, -2.6]) k.box(-47.6, z - 0.5, -45.6, z + 0.5, 0, 0.5, RED, -7);
       // A shed for the snowcat, with a store room up a flight of steps
       k.room(-13, 29, 1, 40, 4, PANEL, -12, { n: [[7, 6, 0, 3.4]], s: [k.DOOR(3), k.DOOR(11)], w: [k.WIDE(5, 2.4)], e: [k.WIDE(4, 2.4)] }, { ground: [CEMENT, -15] }); cap(-13.2, 28.8, 1.2, 40.2, 4.25); k.box(-7.4, 32, -4.8, 36.8, 0.5, 1.5, [0.85, 0.3, 0.1], -2); k.box(-7.2, 34.2, -5, 36.6, 1.5, 2.5, [0.85, 0.3, 0.1], -2); k.show('box', -6.1, 2.05, 34.16, 1.9, 0.6, 0.05, k.DARK, -2); for (const q of [-1.3, 1.3]) k.box(-6.1 + q - 0.35, 31.6, -6.1 + q + 0.35, 37.2, 0, 0.75, k.IRON, -4); k.box(-1, 37, 0.6, 39.6, 0, 1.3, k.WOOD, -11);

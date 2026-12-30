@@ -193,7 +193,7 @@ function* initRenderer() {
   const buffer = data => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data instanceof Float32Array ? data : new Float32Array(data), gl.STATIC_DRAW); return b; };
   const slow = gl.getExtension('KHR_parallel_shader_compile'), shaders = {};
   if (slow) for (const k in FULL) shaders[k] = kind(FULL[k] + ' QUICK');        // first in the queue
-  Object.assign(shaders, { glowing: kind('GLOW'), shadow: program(SHADOW_VS, SHADOW_FS), sky: program(SKY_VS, SKY_FS), flake: program(FLAKE_VS, FLAKE_FS), dome: program(DOME_VS, DOME_FS), sign: program(SIGN_VS, SIGN_FS), far: program(FULL_VS, FAR_FS), nook: program(FULL_VS, NOOK_FS), even: program(FULL_VS, EVEN_FS), shade: program(FULL_VS, SHADE_FS), glare: program(FULL_VS, GLARE_FS), last: program(FULL_VS, LAST_FS), rays: program(FULL_VS, RAYS_FS) });
+  Object.assign(shaders, { glowing: kind('GLOW'), shadow: program(SHADOW_VS, SHADOW_FS), sky: program(SKY_VS, SKY_FS), motes: program(MOTE_VS, MOTE_FS), dome: program(DOME_VS, DOME_FS), sign: program(SIGN_VS, SIGN_FS), far: program(FULL_VS, FAR_FS), nook: program(FULL_VS, NOOK_FS), even: program(FULL_VS, EVEN_FS), shade: program(FULL_VS, SHADE_FS), glare: program(FULL_VS, GLARE_FS), last: program(FULL_VS, LAST_FS), rays: program(FULL_VS, RAYS_FS) });
   const asked = {}; at('small shaders');
   if (!slow) {        // get the small ones out of the way, then leave the big one building while the shapes are made
     yield* reach(marker()); for (const k in shaders) shaders[k] = built(shaders[k]);
@@ -250,7 +250,7 @@ function* initRenderer() {
   }
   R.chunks = []; R.simple = Object.fromEntries(Object.entries(FAR).map(([k, v]) => [k, R.moving[v]])); for (const k of GUNWARE) R.simple[k] = R.moving.box;
 
-  R.flakeVao = gl.createVertexArray(); gl.bindVertexArray(R.flakeVao); buffer(Array.from({ length: 2600 * 3 }, Math.random));
+  R.moteVao = gl.createVertexArray(); gl.bindVertexArray(R.moteVao); buffer(Array.from({ length: 2600 * 3 }, Math.random));
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
   R.quadVao = gl.createVertexArray(); gl.bindVertexArray(R.quadVao);
   buffer([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]);

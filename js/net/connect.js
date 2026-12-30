@@ -27,14 +27,14 @@ function picture(img, id) {
 function showLobby() {
   const L = net.lobby, mine = L.host === net.id, coop = L.size === 'coop', here = coop ? [] : readyArenas(L.size);
   setText(D.title, L.name); setText(D.count, `${L.players.filter(p => !p.bot).length} of ${L.most} players`); const me0 = L.players.find(p => p.id === net.id), M = MODES[L.mode];
-  D.seedbox.hidden = D.friendlybox.hidden = !coop; D.modebox.hidden = D.about.hidden = D.mapbox.hidden = D.botsbox.hidden = coop; if (document.activeElement !== D.seed) D.seed.value = L.seed; D.friendly.checked = L.friendly; picture(D.pic, coop ? '' : L.map);
-  if (!coop && D.mode.dataset.size !== L.size) { D.mode.dataset.size = L.size; D.mode.replaceChildren(...modesFor(L.size).map(id => new Option(MODES[id].name, id))); } D.mode.value = L.mode; setText(D.about, M.does); D.bots.checked = L.bots; if (document.activeElement !== D.limit) D.limit.value = L.limit; D.limitbox.hidden = coop || !!M.fixed;
+  D.seedbox.hidden = D.friendlybox.hidden = !coop; D.modebox.hidden = D.about.hidden = D.mapbox.hidden = D.botsbox.hidden = coop; D.streaksbox.hidden = coop || !hasStreaks(L.mode); D.streaks.checked = L.streaks; if (document.activeElement !== D.seed) D.seed.value = L.seed; D.friendly.checked = L.friendly; picture(D.pic, coop ? '' : L.map);
+  if (!coop && D.mode.dataset.size !== L.size) { D.mode.dataset.size = L.size; D.mode.replaceChildren(...modesFor(L.size).map(id => new Option(MODES[id].name, id))); } D.mode.value = L.mode; setText(D.about, M.does); D.bots.checked = L.bots; if (document.activeElement !== D.limit) D.limit.value = L.limit; D.limitbox.hidden = coop || !!M.fixed; setText(D.to, `${M.to[0].toUpperCase()}${M.to.slice(1)} to win`); if (!coop) D.limit.max = mostOf(L.mode, L.size);
   D.side.hidden = coop || !!M.solo || L.playing || !me0; if (me0) setText(D.side, `Join ${TEAMS[1 - sideOf(me0)].name}`);
   D.who.replaceChildren(...L.players.map(p => { const li = document.createElement('li'); li.textContent = p.name + (p.id === net.id ? ' (you)' : ''); if (!coop && !MODES[L.mode].solo) li.style.boxShadow = `inset 4px 0 ${TEAMS[sideOf(p)].css}`; if (p.bot) { const b = document.createElement('small'); b.textContent = 'Bot'; li.append(b); } if (p.id === L.host) { const b = document.createElement('small'); b.textContent = 'Host'; li.append(b); } return li; }));
   if (!coop && D.map.dataset.size !== L.size) { D.map.dataset.size = L.size; D.map.replaceChildren(...here.map(id => new Option(ARENAS[id].name, id))); }
   for (const o of D.size.options) o.disabled = o.value === 'coop' && L.players.filter(p => !p.bot).length > 4;
   D.size.value = L.size; D.map.value = L.map; if (document.activeElement !== D.most) D.most.value = L.most; D.most.max = coop ? 4 : SIZES[L.size].most; D.most.min = coop ? 1 : 2;
-  for (const e of [D.size, D.map, D.most, D.mode, D.limit, D.bots, D.seed, D.friendly]) e.disabled = !mine || L.playing;
+  for (const e of [D.size, D.map, D.most, D.mode, D.limit, D.bots, D.streaks, D.seed, D.friendly]) e.disabled = !mine || L.playing;
   D.start.hidden = !mine && !L.playing; setText(D.start, L.playing ? 'Join match' : 'Start match'); D.end.hidden = !mine || !L.playing;
   setText(D.wait, mine || L.playing ? '' : 'Waiting for the host to start');
 }
@@ -113,5 +113,5 @@ D.end.addEventListener('click', () => ask({ t: 'end' }));
 D.size.addEventListener('change', () => ask({ t: 'set', size: D.size.value })); D.map.addEventListener('change', () => { picture(D.pic, D.map.value); ask({ t: 'set', map: D.map.value }); });
 D.seed.addEventListener('change', () => ask({ t: 'set', seed: D.seed.value.trim() })); D.friendly.addEventListener('change', () => ask({ t: 'set', friendly: D.friendly.checked }));
 D.most.addEventListener('change', () => { const n = Math.round(+D.most.value); if (n) ask({ t: 'set', most: n }); D.most.blur(); });
-D.mode.addEventListener('change', () => ask({ t: 'set', mode: D.mode.value })); D.bots.addEventListener('change', () => ask({ t: 'set', bots: D.bots.checked })); D.side.addEventListener('click', swapSide);
+D.mode.addEventListener('change', () => ask({ t: 'set', mode: D.mode.value })); D.bots.addEventListener('change', () => ask({ t: 'set', bots: D.bots.checked })); D.streaks.addEventListener('change', () => ask({ t: 'set', streaks: D.streaks.checked })); D.side.addEventListener('click', swapSide);
 D.limit.addEventListener('change', () => { const n = Math.round(+D.limit.value); if (n) ask({ t: 'set', limit: n }); D.limit.blur(); });

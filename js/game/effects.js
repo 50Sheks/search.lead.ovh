@@ -1,7 +1,7 @@
 /* Puffs and sparks, and the special effects weapons get from tier 4 */
 'use strict';
 
-/* ---------- Loose snow, feathers and sparks ---------- */
+/* ---------- Dust, feathers and sparks ---------- */
 function puff(x, y, z, n, speed, color = W.dust, glow = 0, size = 0.09) {
   for (let i = 0; i < n && bits.length < 600; i++) {
     const a = rand(0, TAU), u = rand(-0.4, 1), v = speed * rand(0.3, 1);
@@ -19,7 +19,7 @@ function strike(f, amount, label, x, z) {
   const a = f.x - x, b = f.z - z, l = hypot(a, b) || 1; if (damage(f, amount, 'blast', [a / l, 0, b / l])) { hitMark(true); award(TYPES[f.type].worth + 25, label); }
 }
 function stun(f, t) { if (TYPES[f.type].roam) return; f.held = Math.max(f.held || 0, t); f.aim = f.wind = f.slide = f.dive = f.atk = 0; f.locked = false; }
-function chillOut(f, t, pace) { if (f.turned > 0) return; f.slowBy = f.slow > 0 ? Math.min(f.slowBy, pace) : pace; f.slow = Math.max(f.slow || 0, t); }
+function slowDown(f, t, pace) { if (f.turned > 0) return; f.slowBy = f.slow > 0 ? Math.min(f.slowBy, pace) : pace; f.slow = Math.max(f.slow || 0, t); }
 const canTurn = f => !TYPES[f.type].boss && !TYPES[f.type].roam && foes.reduce((n, g) => n + (g.turned > 0), 0) < 5;
 const nearest = (x, z, most, ok) => { let best = null; for (const g of foes) { if (g.hp <= 0 || g.turned > 0 || (TYPES[g.type].roam && g.air < -1.2) || !ok(g)) continue; const l = hypot(g.x - x, g.z - z); if (l < most) { most = l; best = g; } } return best; };
 // Does this hit set it off?
@@ -61,23 +61,23 @@ const CAST = {
       : { kind: 'hole', S: { shell: 'hole', dmg: 130, reach: 6, safe: true, gentle: true, label: FORCE.star }, x: H[0], y: Math.min(top, H[1] + 2.5), z: H[2], t: 0, life: 1.3, far: 9, size: 0.8, C: FX.star.color, fling: 8 });
   }
 };
-// Snowpiercer has to get in before the damage, so that a kill counts as a kill while frozen
-function iceUp(f, big) { f.ice = true; freeze(f, TYPES[f.type].boss ? 1.2 : 3.5); if (big) spells.push({ kind: 'ice', x: f.x, z: f.z, list: [], next: 0.2, n: 0, t: 0, life: 10 }); }
-// The cold comes out: the nearer, the worse
-function frost(x, y, z, R0, hard) {
-  puff(x, y + 0.8, z, 32, 10, [0.75, 0.93, 1], 0.6, 0.12); burst(x, y + 1, z, FX.snow.color, R0 * 0.45, 0.45); hiss(7000, 1800, 0.35, 0.35, 'bandpass'); sound.crash(0.25); rings.push({ x, z, r: 0.5, max: R0, dmg: 0, hit: true, ice: true });
-  for (const g of foes) { const l = hypot(g.x - x, g.z - z); if (l > R0 || g.hp <= 0 || g.turned > 0) continue; const k = 1 - l / R0; if (hard && k > 0.5 && !(g.frozen > 0)) freeze(g, TYPES[g.type].boss ? 0.8 : 1 + 1.5 * k); chillOut(g, 1.5 + 2.5 * k, lerp(0.8, 0.45, k)); }
+// Lockdown has to get in before the damage, so that a kill counts as a kill while stalled
+function spikeUp(f, big) { f.spiked = true; stall(f, TYPES[f.type].boss ? 1.2 : 3.5); if (big) spells.push({ kind: 'spikes', x: f.x, z: f.z, list: [], next: 0.2, n: 0, t: 0, life: 10 }); }
+// The spikes come out: the nearer, the worse
+function shatter(x, y, z, R0, hard) {
+  puff(x, y + 0.8, z, 32, 10, [0.75, 0.93, 1], 0.6, 0.12); burst(x, y + 1, z, FX.lock.color, R0 * 0.45, 0.45); hiss(7000, 1800, 0.35, 0.35, 'bandpass'); sound.crash(0.25); rings.push({ x, z, r: 0.5, max: R0, dmg: 0, hit: true, spiked: true });
+  for (const g of foes) { const l = hypot(g.x - x, g.z - z); if (l > R0 || g.hp <= 0 || g.turned > 0) continue; const k = 1 - l / R0; if (hard && k > 0.5 && !(g.stalled > 0)) stall(g, TYPES[g.type].boss ? 0.8 : 1 + 1.5 * k); slowDown(g, 1.5 + 2.5 * k, lerp(0.8, 0.45, k)); }
 }
-function crack(c, dmg) { if (c.gone || (c.hp -= dmg) > 0) return; c.gone = true; frost(c.x, c.y, c.z, 5.5, true); }
-function shootIce(o, d, far, dmg) {
-  for (const q of spells) if (q.kind === 'ice') for (const c of q.list) {
+function crack(c, dmg) { if (c.gone || (c.hp -= dmg) > 0) return; c.gone = true; shatter(c.x, c.y, c.z, 5.5, true); }
+function shootSpikes(o, d, far, dmg) {
+  for (const q of spells) if (q.kind === 'spikes') for (const c of q.list) {
     const x = c.x - o[0], y = c.y + 1.4 - o[1], z = c.z - o[2], t = x * d[0] + y * d[1] + z * d[2]; if (c.gone || t < 0 || t > far + 1 || hypot(x - d[0] * t, z - d[2] * t) > 0.75 || Math.abs(y - d[1] * t) > 1.7) continue;
     hitMark(false); crack(c, dmg);
   }
 }
 function stepSpells(dt) {
-  const icy = foes.filter(f => f.ice && f.frozen > 0);
-  for (const f of icy) for (const g of foes) if (g !== f && !(g.frozen > 0) && hypot(g.x - f.x, g.z - f.z) < 0.9 + (TYPES[f.type].girth * f.scale + TYPES[g.type].girth * g.scale) * 1.15 && Math.abs(g.y - f.y) < 3) chillOut(g, 2.5, 0.4);
+  const spiked = foes.filter(f => f.spiked && f.stalled > 0);
+  for (const f of spiked) for (const g of foes) if (g !== f && !(g.stalled > 0) && hypot(g.x - f.x, g.z - f.z) < 0.9 + (TYPES[f.type].girth * f.scale + TYPES[g.type].girth * g.scale) * 1.15 && Math.abs(g.y - f.y) < 3) slowDown(g, 2.5, 0.4);
   for (const q of spells) {
     q.t += dt;
     if (q.kind === 'fire') {                             // the ring goes wherever its victim goes
@@ -90,7 +90,7 @@ function stepSpells(dt) {
         q.next = 0.55; const a = q.n * 2.4 + q.x, l = 1.9 + q.n * 0.5, x = q.x + Math.cos(a) * l, z = q.z + Math.sin(a) * l, y = floorAt(x, z, terrain(q.x, q.z) + 0.3); q.n++;
         if (!blocked(x, y + 0.6, z)) { q.list.push({ x, y, z, hp: 60, t: 0, yaw: rand(0, TAU), size: rand(0.95, 1.4) }); puff(x, y + 0.3, z, 10, 4, [0.75, 0.93, 1], 0.5, 0.09); tone('triangle', rand(1500, 2200), 2600, 0.12, 0.06); }
       }
-      for (const c of q.list) { c.t += dt; if (!c.gone && !q.ghost) for (const g of foes) if (hypot(g.x - c.x, g.z - c.z) < 0.7 + TYPES[g.type].girth * g.scale && Math.abs(g.y - c.y) < 2.5) chillOut(g, 1.5, 0.45); }
+      for (const c of q.list) { c.t += dt; if (!c.gone && !q.ghost) for (const g of foes) if (hypot(g.x - c.x, g.z - c.z) < 0.7 + TYPES[g.type].girth * g.scale && Math.abs(g.y - c.y) < 2.5) slowDown(g, 1.5, 0.45); }
       q.list = q.list.filter(c => !c.gone);
     }
   }
@@ -98,7 +98,7 @@ function stepSpells(dt) {
 }
 /* Mutineers: on your side for two minutes. They go for whatever's nearest, nobody goes for them, and they leave you alone */
 function turnCoat(f, big) {
-  Object.assign(f, { turned: 120, torch: big, prey: null, preyAt: 0, on: false, locked: false, aim: 0, wind: 0, dive: 0, slide: 0, fuse: 0, atk: 0, peck: 0, burn: 0, frozen: 0, slow: 0, held: 0 });
+  Object.assign(f, { turned: 120, torch: big, prey: null, preyAt: 0, on: false, locked: false, aim: 0, wind: 0, dive: 0, slide: 0, fuse: 0, atk: 0, peck: 0, burn: 0, stalled: 0, slow: 0, held: 0 });
   f.herd = herdAt(f); f.lookX = f.x; puff(...heart(f), 22, 5, FX.mutiny.color, 1, 0.08); pop(`${TYPES[f.type].name} has switched sides`, 'gold', css(FX.mutiny.color)); sound.prize(1);
 }
 function stepTurned(f, T, dt) {
@@ -126,7 +126,7 @@ function stepTurned(f, T, dt) {
   const under = terrain(f.x, f.z), stand = floorAt(f.x, f.z, Math.max(f.base ?? under, under)); f.air = Math.max(0, f.air - 9 * dt); f.base = Math.max(stand, (f.base ?? under) - 14 * dt); f.y = f.base + f.air;
   const moved = hypot(f.x - f.lx, f.z - f.lz); f.phase += moved * 4.2 / f.scale; f.flap = lerp(f.flap, moved > 0.005 ? 0.35 : 0.1, Math.min(1, dt * 6));
 }
-// Six-sided spikes of ice, each with a paler heart
+// Six-sided spikes of crystal, each with a paler heart
 function spike(M, h, w, L, G) { L.spike.add(mul(M, trs(0, h / 2, 0, 0, 0, 0, w, h, w)), 0.55, 0.85, 1, 0.22); G.spike.add(mul(M, trs(0, h / 2, 0, 0.5, 0, 0, w * 1.12, h * 1.06, w * 1.12)), 0.12, 0.3, 0.45, 0.5); }
 // Flames licking round something. n teardrops in a ring of radius r, tall metres high
 function flames(x, y, z, r, tall, n, fat, L, G, id = 0) {
@@ -159,7 +159,7 @@ function drawSpells(L, G) {
     const y0 = Math.max(terrain(q.x, q.z), q.y - 0.4), room = clamp((hypot(q.x - Batch.eye[0], q.z - Batch.eye[2]) - 1.5) / 9, 0.12, 1); glim(q.x, y0 + 1.6, q.z, 6 * fade * (0.85 + 0.15 * Math.sin(clock * 19)), [1, 0.45, 0.12]);
     for (let i = 0; i < 20; i++) { const k = (clock * 0.85 + i / 20) % 1, a = i * 2.1 + clock * 5 + k * 4, l = 0.45 + k * 0.6, w = (0.27 - 0.16 * k) * fade * room; L.coneFar.add(trs(q.x + Math.cos(a) * l, y0 + k * 4.2, q.z + Math.sin(a) * l, a, 0.35, 0.3, w, w * 3.4, w), 1, 0.8 - 0.65 * k, 0.16 * (1 - k), 0.95); }
     G.cyl.add(trs(q.x, y0 + 2.2, q.z, 0, 0, 0, 1.1 * fade, 4.4, 1.1 * fade), 1, 0.36, 0.06, 0.2 * room);
-  } else for (const c of q.list) { G.cylFar.add(trs(c.x, c.y + 0.07, c.z, 0, 0, 0, 1.5 * c.size * Math.min(1, c.t * 3), 0.04, 1.5 * c.size * Math.min(1, c.t * 3)), 0.45, 0.8, 1, 0.22 * Math.min(1, q.life - q.t)); glim(c.x, c.y + 1.6, c.z, 2, FX.snow.color); const h = 1.9 * c.size * Math.min(1, c.t * 3) * Math.min(1, (q.life - q.t) * 2), M = trs(c.x, c.y - 0.1, c.z, c.yaw); if (h < 0.02) continue; spike(M, h, 0.34 * c.size, L, G); for (let i = 0; i < 3; i++) spike(mul(M, trs(0, 0, 0, i * 2.1, 0.55)), h * (0.6 - i * 0.1), 0.2 * c.size, L, G); }
+  } else for (const c of q.list) { G.cylFar.add(trs(c.x, c.y + 0.07, c.z, 0, 0, 0, 1.5 * c.size * Math.min(1, c.t * 3), 0.04, 1.5 * c.size * Math.min(1, c.t * 3)), 0.45, 0.8, 1, 0.22 * Math.min(1, q.life - q.t)); glim(c.x, c.y + 1.6, c.z, 2, FX.lock.color); const h = 1.9 * c.size * Math.min(1, c.t * 3) * Math.min(1, (q.life - q.t) * 2), M = trs(c.x, c.y - 0.1, c.z, c.yaw); if (h < 0.02) continue; spike(M, h, 0.34 * c.size, L, G); for (let i = 0; i < 3; i++) spike(mul(M, trs(0, 0, 0, i * 2.1, 0.55)), h * (0.6 - i * 0.1), 0.2 * c.size, L, G); }
   let alight = 0;
   for (const f of foes) {
     const T = TYPES[f.type], from = hypot(f.x - me.x, f.z - me.z); if (from > 110) continue;
@@ -168,7 +168,7 @@ function drawSpells(L, G) {
       const H = heart(f), w = (T.girth + 0.35) * f.scale, C = FX.sith.color; glim(...H, 3 * Math.random() + 1.5, C); G.sphere.add(trs(...H, 0, 0, 0, w * 1.4), ...C, 0.12 + Math.random() * 0.12);
       for (let i = 0; i < 4; i++) { const at = () => { const a = rand(0, TAU); return [H[0] + Math.cos(a) * w, H[1] + rand(-0.9, 1) * T.mid * f.scale, H[2] + Math.sin(a) * w]; }, a = at(), b = a.map((v, j) => lerp(v, at()[j], 0.6)); L.cylFar.add(between(a, b, 0.022), 0.75, 0.85, 1, 1); G.cyl.add(between(a, b, 0.07), ...C, 0.5); }
     }
-    if (f.ice && f.frozen > 0) { const w = T.girth * f.scale; glim(f.x, f.y + 1, f.z, 2.5, FX.snow.color); G.cylFar.add(trs(f.x, f.y + 0.06, f.z, 0, 0, 0, w + 0.9, 0.04, w + 0.9), 0.45, 0.8, 1, 0.25); G.sphere.add(trs(f.x, f.y + T.mid * f.scale, f.z, 0, 0, 0, w * 2, T.mid * f.scale * 2, w * 2), 0.4, 0.75, 1, 0.2); for (let i = 0; i < 8; i++) { const a = i * 2.4 + f.phase, l = w * (0.7 + (i % 3) * 0.25); spike(trs(f.x + Math.cos(a) * l, f.y + (i > 4 ? T.mid * f.scale : -0.05), f.z + Math.sin(a) * l, -a + Math.PI / 2, 0.5), (0.75 + (i * 5 % 4) * 0.22) * Math.max(0.8, f.scale), 0.23 * Math.max(0.8, f.scale), L, G); } }
+    if (f.spiked && f.stalled > 0) { const w = T.girth * f.scale; glim(f.x, f.y + 1, f.z, 2.5, FX.lock.color); G.cylFar.add(trs(f.x, f.y + 0.06, f.z, 0, 0, 0, w + 0.9, 0.04, w + 0.9), 0.45, 0.8, 1, 0.25); G.sphere.add(trs(f.x, f.y + T.mid * f.scale, f.z, 0, 0, 0, w * 2, T.mid * f.scale * 2, w * 2), 0.4, 0.75, 1, 0.2); for (let i = 0; i < 8; i++) { const a = i * 2.4 + f.phase, l = w * (0.7 + (i % 3) * 0.25); spike(trs(f.x + Math.cos(a) * l, f.y + (i > 4 ? T.mid * f.scale : -0.05), f.z + Math.sin(a) * l, -a + Math.PI / 2, 0.5), (0.75 + (i * 5 % 4) * 0.22) * Math.max(0.8, f.scale), 0.23 * Math.max(0.8, f.scale), L, G); } }
     if (f.turned > 0) {
       const C = FX.mutiny.color, low = f.y - f.air; G.cylFar.add(trs(f.x, (T.body === 'owl' ? f.y - 0.6 * f.scale : low) + 0.06, f.z, 0, 0, 0, T.girth * f.scale + 0.45, 0.04, T.girth * f.scale + 0.45), ...C, 0.4);
       // a halo, an arrow over its head and motes rising round it, so you can pick your own side out of a crowd
@@ -179,6 +179,6 @@ function drawSpells(L, G) {
       G.sphere.add(trs(...heart(f), 0, 0, 0, w * 1.4), ...C, 0.09 + 0.04 * beat);
       if (f.torch) drawGun(mul(trs(f.x, f.y + T.mid * f.scale, f.z, f.yaw + Math.PI), trs(T.girth * f.scale * 0.9, 0.05, -0.15, 0, 0, 0, 1.25 * f.scale)), 'flame', L, { tier: 0 });
     }
-    if (f.slow > 0 && !(f.frozen > 0)) for (let i = 0; i < 4; i++) { const a = i * 1.57 + f.phase * 0.2; L.sphereFar.add(trs(f.x + Math.cos(a) * T.girth * f.scale, f.y + 0.12, f.z + Math.sin(a) * T.girth * f.scale, a, 0, 0, 0.17, 0.12, 0.17), 0.7, 0.92, 1, 0.3); }
+    if (f.slow > 0 && !(f.stalled > 0)) for (let i = 0; i < 4; i++) { const a = i * 1.57 + f.phase * 0.2; L.sphereFar.add(trs(f.x + Math.cos(a) * T.girth * f.scale, f.y + 0.12, f.z + Math.sin(a) * T.girth * f.scale, a, 0, 0, 0.17, 0.12, 0.17), 0.7, 0.92, 1, 0.3); }
   }
 }

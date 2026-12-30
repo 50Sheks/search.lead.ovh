@@ -3,7 +3,7 @@
 
 /* ================= The arena ================= */
 
-// fog, horizon, zenith, sunlight, light from below, light from above, then stars, fog thickness, snowfall
+// fog, horizon, zenith, sunlight, light from below, light from above, then stars, fog thickness, how much drifts in the air
 const SKIES = {
   'Moonlit': [[0.43, 0.54, 0.7], [0.21, 0.31, 0.48], [0.07, 0.115, 0.21], [0.5, 0.44, 0.33], [0.34, 0.4, 0.55], [0.5, 0.57, 0.71], 1, 1, 0.7],
   'Sunset': [[0.86, 0.62, 0.56], [0.72, 0.42, 0.5], [0.2, 0.17, 0.38], [0.78, 0.42, 0.22], [0.4, 0.35, 0.5], [0.5, 0.45, 0.61], 0.5, 1, 0.5],
@@ -28,30 +28,30 @@ const SKIES = {
 const BIOMES = {
   arctic: { title: 'Arctic', words: /\b(snow\w*|ice|icy|arctic|polar|penguins?|winter|frozen|christmas|igloos?)\b/, skies: ['Moonlit', 'Sunset', 'Golden', 'Midday', 'Eerie green', 'Blood-moon', 'Whiteout'], locals: 'Penguins', crowd: 'penguins', one: 'penguin', den: 'igloo', dens: 'igloos',
     ground: [0.92, 0.95, 1], alt: [0.92, 0.95, 1], rock: [0.36, 0.42, 0.53], grain: 0, dust: [0.95, 0.97, 1], bounce: [0.72, 0.78, 0.88], top: [0.93, 0.96, 1], track: [0.76, 0.82, 0.93], ball: [0.96, 0.98, 1], splat: ['#fff', '#dbe7f7'],
-    flora: ['pines', 'pines', 'pines', 'crystals', 'snowmen', 'stones'], second: 'pines', edge: 'pines', wall: 'block', trees: 1, flake: [1, [1, 1, 1], 1, 1] },
+    flora: ['pines', 'pines', 'pines', 'crystals', 'snowmen', 'stones'], second: 'pines', edge: 'pines', wall: 'block', trees: 1, motes: [1, [1, 1, 1], 1, 1] },
   desert: { title: 'Desert town', words: /\b(deserts?|sand\w*|cactus|cacti|cowboys?|west\w*|snakes?|armadillos?|dunes?|texas|hot)\b/, skies: ['High-noon', 'High-noon', 'Dust-storm', 'Red-dusk', 'Starlit'], locals: 'Townsfolk', crowd: 'desert critters', one: 'armadillo', den: 'burrow', dens: 'adobe huts',
     ground: [0.87, 0.67, 0.42], alt: [0.78, 0.52, 0.31], rock: [0.62, 0.32, 0.2], grain: 0.16, dust: [0.86, 0.7, 0.48], bounce: [0.74, 0.58, 0.38], top: [0.9, 0.72, 0.48], track: [0.66, 0.47, 0.28], ball: [0.55, 0.42, 0.3], splat: ['#e2bd85', '#b98a52'],
-    flora: ['cactus', 'cactus', 'hoodoo', 'dead'], second: 'cactus', edge: 'hoodoo', wall: 'adobe', trees: 0.7, blocks: [[0.8, 0.55, 0.36], [0.86, 0.68, 0.48], [0.72, 0.44, 0.3], [0.88, 0.78, 0.62]], leaf: [0.24, 0.34, 0.4, 0.3], flake: [0.35, [0.88, 0.72, 0.5], 0.25, 4],
-    bosses: ['dillo', 'snake', 'scorpion'], giants: { narwhal: { title: w => `${w} the Lost Narwhal`, does: 'bursts up from under the sand', coat: [0.72, 0.5, 0.32] }, yeti: { title: w => `${w} the Sand Yeti`, coat: [0.82, 0.64, 0.42] }, mammoth: { coat: [0.55, 0.36, 0.22] } } },
+    flora: ['cactus', 'cactus', 'hoodoo', 'dead'], second: 'cactus', edge: 'hoodoo', wall: 'adobe', trees: 0.7, blocks: [[0.8, 0.55, 0.36], [0.86, 0.68, 0.48], [0.72, 0.44, 0.3], [0.88, 0.78, 0.62]], leaf: [0.24, 0.34, 0.4, 0.3], motes: [0.35, [0.88, 0.72, 0.5], 0.25, 4],
+    bosses: ['dillo', 'snake', 'scorpion'], giants: { narwhal: { title: w => `${w} the Lost Narwhal`, does: 'bursts up from under the sand', coat: [0.72, 0.5, 0.32] }, yeti: { title: w => `${w} the Dune Ape`, coat: [0.82, 0.64, 0.42] }, mammoth: { coat: [0.55, 0.36, 0.22] } } },
   forest: { title: 'Forest', words: /\b(forests?|woods?|woodland|trees?|bears?|owls?|cougars?|camping|squirrels?|autumn)\b/, skies: ['Misty', 'Midday', 'Golden', 'Autumn', 'Autumn', 'Moonlit'], locals: 'Locals', crowd: 'woodland creatures', one: 'squirrel', den: 'cabin', dens: 'log cabins',
     ground: [0.34, 0.46, 0.2], alt: [0.42, 0.33, 0.2], rock: [0.38, 0.37, 0.34], grain: 0.3, dust: [0.48, 0.38, 0.24], bounce: [0.32, 0.38, 0.22], top: [0.36, 0.5, 0.2], track: [0.27, 0.2, 0.13], ball: [0.5, 0.3, 0.12], splat: ['#7a5a34', '#513a20'],
-    flora: ['pines', 'oaks', 'oaks', 'birches', 'toadstools'], second: 'pines', edge: 'pines', wall: 'log', trees: 2, blocks: [[0.4, 0.27, 0.17], [0.34, 0.23, 0.16], [0.46, 0.34, 0.24]], leaf: [0.24, 0.36, 0.42, 0.22], flake: [0.2, [0.85, 0.5, 0.16], 0.45, 1],
+    flora: ['pines', 'oaks', 'oaks', 'birches', 'toadstools'], second: 'pines', edge: 'pines', wall: 'log', trees: 2, blocks: [[0.4, 0.27, 0.17], [0.34, 0.23, 0.16], [0.46, 0.34, 0.24]], leaf: [0.24, 0.36, 0.42, 0.22], motes: [0.2, [0.85, 0.5, 0.16], 0.45, 1],
     bosses: ['bear', 'cat', 'critter'], giants: { narwhal: { title: w => `${w} the Mole Narwhal`, does: 'bursts up from under the leaves', coat: [0.34, 0.26, 0.22] }, yeti: { title: w => `${w} the Bigfoot`, coat: [0.36, 0.23, 0.14] } } },
   tropics: { title: 'Tropical island', words: /\b(tropic\w*|islands?|beach\w*|jungles?|lagoons?|palms?|hawaii|caribbean|pirates?|parrots?|coconuts?|holidays?|swamps?|bogs?|marsh\w*|frogs?|gators?|alligators?|crocodiles?|bayou|mud\w*|florida|shrek)\b/, skies: ['Paradise', 'Paradise', 'Paradise', 'Midday', 'Golden', 'Tropic dusk'], locals: 'Islanders', crowd: 'island critters', one: 'frog', den: 'beach hut', dens: 'beach huts',
     ground: [0.95, 0.85, 0.6], alt: [0.44, 0.7, 0.26], rock: [0.62, 0.56, 0.46], grain: 0.14, dust: [0.94, 0.85, 0.62], bounce: [0.7, 0.72, 0.5], top: [0.5, 0.74, 0.3], track: [0.78, 0.66, 0.43], ball: [0.5, 0.32, 0.18], splat: ['#f0dba6', '#cfae6c'], wet: true,
-    flora: ['palms', 'palms', 'palms', 'ferns'], second: 'ferns', edge: 'palms', wall: 'log', trees: 1.5, blocks: [[0.8, 0.66, 0.4], [0.72, 0.56, 0.34], [0.66, 0.62, 0.36]], leaf: [0.26, 0.36, 0.55, 0.32], flake: [0.1, [1, 0.6, 0.75], 0.3, 1],
+    flora: ['palms', 'palms', 'palms', 'ferns'], second: 'ferns', edge: 'palms', wall: 'log', trees: 1.5, blocks: [[0.8, 0.66, 0.4], [0.72, 0.56, 0.34], [0.66, 0.62, 0.36]], leaf: [0.26, 0.36, 0.55, 0.32], motes: [0.1, [1, 0.6, 0.75], 0.3, 1],
     bosses: ['gator', 'frog', 'turtle'], giants: { narwhal: { title: w => `${w} the Lagoon Narwhal`, does: 'bursts up from under the sand', coat: [0.2, 0.55, 0.62] }, yeti: { title: w => `${w} the Jungle Ape`, coat: [0.34, 0.24, 0.16] }, mammoth: { coat: [0.5, 0.36, 0.22] } } },
   city: { title: 'City', words: /\b(cit(y|ies)|town|urban|downtown|streets?|skyscrapers?|skyline|london|new york|nyc|manhattan|tokyo|paris|chicago|manchester|taxis?|traffic|subway|metro|neon|offices?|rats?|pigeons?|raccoons?)\b/, skies: ['Neon', 'Neon', 'Rush-hour', 'Overcast', 'Midday', 'Golden'], locals: 'Locals', crowd: 'city pests', one: 'rat', den: 'subway entrance', dens: 'subway entrances',
     ground: [0.53, 0.53, 0.55], alt: [0.42, 0.42, 0.44], rock: [0.17, 0.175, 0.19], grain: 0.1, dust: [0.62, 0.61, 0.6], bounce: [0.32, 0.32, 0.36], top: [0.34, 0.52, 0.24], track: [0.05, 0.05, 0.06], ball: [0.1, 0.1, 0.12], splat: ['#4a4d55', '#23252b'],
-    flora: ['oaks', 'birches'], second: 'oaks', edge: 'oaks', wall: 'block', trees: 1, blocks: [[0.16, 0.34, 0.26], [0.2, 0.26, 0.4], [0.42, 0.16, 0.14]], leaf: [0.25, 0.33, 0.4, 0.27], flake: [0.3, [0.7, 0.78, 0.9], 0.3, 1],
+    flora: ['oaks', 'birches'], second: 'oaks', edge: 'oaks', wall: 'block', trees: 1, blocks: [[0.16, 0.34, 0.26], [0.2, 0.26, 0.4], [0.42, 0.16, 0.14]], leaf: [0.25, 0.33, 0.4, 0.27], motes: [0.3, [0.7, 0.78, 0.9], 0.3, 1],
     bosses: ['bin', 'cat', 'critter'], giants: { narwhal: { title: w => `${w} the Sewer Narwhal`, does: 'bursts up through the road', coat: [0.34, 0.44, 0.3] }, yeti: { title: w => `${w} the Rooftop Ape`, coat: [0.2, 0.17, 0.17] }, mammoth: { coat: [0.4, 0.4, 0.44] } } }
 };
 
-const LAYOUTS = { scatter: 'badlands', rings: 'stone circle', grid: 'ice blocks', lanes: 'trenches', fort: 'fortress', forest: 'forest' };
+const LAYOUTS = { scatter: 'badlands', rings: 'stone circle', grid: 'maze', lanes: 'trenches', fort: 'fortress', forest: 'forest' };
 // What each kind of penguin is called, does, and is worth
 const KINDS = {
   peck: { noun: 'Waddler', does: 'pecks', speed: 4.2, worth: 100, moves: [] },
-  lob: { noun: 'Lobber', does: 'throws snowballs', speed: 3.6, worth: 125, moves: ['throw'] },
+  lob: { noun: 'Lobber', does: 'throws things', speed: 3.6, worth: 125, moves: ['throw'] },
   slide: { noun: 'Slider', does: 'belly-slides', speed: 4.4, worth: 150, moves: ['slide'] },
   hop: { noun: 'Hopper', does: 'leaps', speed: 3.9, worth: 150, moves: ['hop'] },
   boom: { noun: 'Popper', does: 'explodes', speed: 5, worth: 125, moves: [] }
@@ -61,7 +61,7 @@ const WILD = {
   fox: { noun: 'Fox', does: 'snipes from range', body: 'fox', hp: 75, speed: 5.5, worth: 250, dmg: 24, moves: [], share: [0.18, 0.4], scale: [1.05, 1.4], rest: [2.5, 4.5] },
   bear: { noun: 'Bear', does: 'soaks up damage and charges', body: 'bear', hp: 520, speed: 3.4, worth: 400, dmg: 28, moves: ['slide'], share: [0.18, 0.42], scale: [1.05, 1.5], rest: [3, 5] },
   owl: { noun: 'Owl', does: 'swoops from the sky', body: 'owl', hp: 60, speed: 10, worth: 200, dmg: 6, moves: [], share: [0.2, 0.5], scale: [0.95, 1.5], rest: [4, 7] },
-  postie: { noun: 'Postie', title: 'Nigel the Walrus Postie', does: 'delivers himself, explosively. Shoot the dynamite', body: 'walrus', boom: true, trigger: 2.9, reach: 6.8, fuse: 0.95, hp: 130, speed: 4.7, worth: 300, dmg: 30, moves: [], share: [0.22, 0.45], scale: [1.05, 1.2], rest: [3, 5] }
+  postie: { noun: 'Postie', title: 'Nigel the Postie', does: 'delivers himself, explosively. Shoot the dynamite', body: 'walrus', boom: true, trigger: 2.9, reach: 6.8, fuse: 0.95, hp: 130, speed: 4.7, worth: 300, dmg: 30, moves: [], share: [0.22, 0.45], scale: [1.05, 1.2], rest: [3, 5] }
 };
 // Newcomers, on their own random stream. pack = how many turn up together.
 const PACK = {

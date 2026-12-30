@@ -3,7 +3,7 @@
 let T=1e12;Date.now=()=>T;global.setInterval=()=>({unref(){}});const later=global.setTimeout;global.setTimeout=(f,t,...a)=>t===50?0:later(f,t,...a);
 const {Match}=require('./match'),{rules}=require('./world');let bad=0;const ok=(n,v)=>{if(!v)bad++;console.log(v?'  ok  ':'  BAD ',n)};
 const mk=(id,team)=>{const said=[];return{id,name:'p'+id,team,epoch:0,x:0,y:0,z:0,in:false,ready:false,alive:false,said,socket:{tell:o=>said.push(o),send:()=>{},sendState:()=>{}}}};
-const a=mk(1,0),b=mk(2,1),L={map:'radiomast',mode:'conq',limit:10000,size:'large',everyone:()=>[a,b],halt(){},goOn(){}};
+const a=mk(1,0),b=mk(2,1),L={map:'radiomast',mode:'conq',limit:1000,size:'large',everyone:()=>[a,b],halt(){},goOn(){}};
 const m=new Match(L);for(const p of[a,b]){m.join(p);m.hear(p,{t:'ready'})}const run=s=>{for(let i=0;i<s*20;i++){T+=50;m.tick()}};run(4);ok('no cars before the start',(m.hear(a,{t:'car',n:0}),!a.car));run(15);
 const put=(p,x,z,y)=>Object.assign(p,{x,z,y:y??m.world.floorAt(x,z,m.world.terrain(x,z)+.3),safe:0,vx:0,vz:0});const last=(p,t)=>p.said.filter(o=>o.t===t).pop();
 ok('both alive',a.alive&&b.alive);ok('told of cars and goods',a.said.filter(o=>o.t==='car').length>=12&&last(a,'goods').chests.length===m.goods.chests.length);
@@ -29,6 +29,6 @@ const n0=G.lying.size;m.hurt(a,999,b,{gun:'rifle'});ok('dropped their gun',G.lyi
 // a full 1000 props felled, then another match on the same map has them all standing
 const p0=m.world.props.findIndex(p=>p.solid);m.cars.felled.add(p0);m.world.use(m.cars.felled,true);const s=m.world.props[p0].solid;ok('felled is gone',s.out);const m2=new Match({...L,everyone:()=>[]});ok('stands in the next match',!s.out);m.tick();ok('and is down in this one',s.out);
 // Points reached: a vote between large maps, and whatever wins gets played
-m.score(a,L.limit);run(1);const v=last(a,'over');ok('reaching the points ends it',!!v);ok('the vote offers large maps only',v&&v.options.length===4&&v.options.every(o=>rules.readyArenas('large').includes(o.map)&&rules.modesFor('large').includes(o.mode)));
+m.score(a,0,L.limit);run(1);const v=last(a,'over');ok('reaching the points ends it',!!v);ok('the vote offers large maps only',v&&v.options.length===4&&v.options.every(o=>rules.readyArenas('large').includes(o.map)&&rules.modesFor('large').includes(o.mode)));
 let on=null;L.goOn=o=>{on=o};m.hear(a,{t:'vote',i:2});m.hear(b,{t:'vote',i:2});run(rules.RULES.vote+2);ok('and it goes on to the winner',on&&on.map===v.options[2].map&&on.mode===v.options[2].mode);
 console.log(bad ? `${bad} failed` : 'All fine'); process.exitCode = bad ? 1 : 0;

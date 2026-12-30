@@ -135,25 +135,25 @@ function makeWorld(query, only, plan) {
   const w = {
     query, key, chaos, biome, B, city: biome === 'city' && !plan?.plain ? { every: 46, half: 7, path: 3 } : null, dust: B.dust, arena: plan ? plan.arena : lab || only ? 150 : Math.round(125 + 325 * chaos), gravity: g(16, 22), layout: g.pick(Object.keys(LAYOUTS)),
     skyName, fog: k[0].map(v => v * shade * 0.94), hor: k[1].map(v => v * shade), zen: k[2].map(v => v * 0.86), sunlight: k[3].map((v, i) => v * [1.5, 1.36, 1.2][i]), low: k[4].map((v, i) => v * [0.66, 0.7, 0.8][i]), high: k[5].map((v, i) => v * [0.74, 0.79, 0.88][i]), stars: k[6],       // strong warm sun, cool shadows
-    haze: 0.0095 * k[7] ** 0.6 * a(0.85, 1.18) * config.fog * (lab ? 0.5 : 1), mist: lab ? 0 : clamp(0.5 * k[7], 0.34, 0.7), clouds: clamp(0.35 + 0.35 * k[7], 0.5, 1), flakes: Math.round(2600 * clamp(k[8] * a(0.6, 1.4), 0.1, 1)), wind: a(-3, 3),
+    haze: 0.0095 * k[7] ** 0.6 * a(0.85, 1.18) * config.fog * (lab ? 0.5 : 1), mist: lab ? 0 : clamp(0.5 * k[7], 0.34, 0.7), clouds: clamp(0.35 + 0.35 * k[7], 0.5, 1), motes: Math.round(2600 * clamp(k[8] * a(0.6, 1.4), 0.1, 1)), wind: a(-3, 3),
     sun: [Math.sin(turn) * Math.cos(lift), Math.sin(lift), Math.cos(turn) * Math.cos(lift)],
     aurora: hsl(a(0, 1), 0.65, 0.3).map(v => v * (k[6] ? a(0.3, 1.2) : 0)),
-    tint: hsl(a(0, 1), 1, 0.965), ice: hsl(g(0.47, 0.68), g(0.35, 0.7), g(0.55, 0.72)), leaf: hsl(g.chance(0.75) ? g(0.38, 0.55) : g(0, 1), 0.38, g(0.16, 0.26)),
+    tint: hsl(a(0, 1), 1, 0.965), block: hsl(g(0.47, 0.68), g(0.35, 0.7), g(0.55, 0.72)), leaf: hsl(g.chance(0.75) ? g(0.38, 0.55) : g(0, 1), 0.38, g(0.16, 0.26)),
     flora: g.pick(B.flora),
     paint: gear.pick(PAINTS), saber: hsl(gear(0, 1), 1, 0.6), stock: hsl(gear(0, 1), gear(0.1, 0.55), gear(0.55, 0.85)),
     wave: [g(0.12, 0.6), g(0.07, 0.14), g(0.07, 0.14), g(0, TAU), g(0, TAU), g(0, TAU)],
     rim: [g(16, 36), g(48, 80), g.int(7, 15), g.int(18, 31), g(0, TAU)],
-    ramps: [], hills: [], igloos: [], zones: [], sites: [], towns: [], ranges: []
+    ramps: [], hills: [], dens: [], zones: [], sites: [], towns: [], ranges: []
   };
 
   w.ground = B.ground.map((v, i) => v * w.tint[i]); w.alt = B.alt.map((v, i) => v * w.tint[i]);
   if (native) {
-    w.ice = lay.pick(B.blocks).map(v => v * lay(0.9, 1.1)); w.aurora = [0, 0, 0]; w.wind *= B.flake[3];
+    w.block = lay.pick(B.blocks).map(v => v * lay(0.9, 1.1)); w.aurora = [0, 0, 0]; w.wind *= B.motes[3];
     w.leaf = skyName === 'Autumn' ? hsl(lay(0.04, 0.12), 0.75, 0.38) : hsl(lay(B.leaf[0], B.leaf[1]), B.leaf[2], B.leaf[3]);
     if (w.city) { w.wave[0] = 0.04; w.rim[0] = 7; }      // flat, and nothing but skyline past the edge
     if (B.wet) w.wave[0] = Math.max(0.5, w.wave[0]);      // dips deep enough to hold water
   }
-  w.flakes = Math.round(w.flakes * B.flake[0]); w.wet = B.wet ? -w.wave[0] * 0.42 : -1e6;
+  w.motes = Math.round(w.motes * B.motes[0]); w.wet = B.wet ? -w.wave[0] * 0.42 : -1e6;
   /* Where things go. `keep` holds circles that have to stay clear. */
   const A = w.arena, side = g.chance(0.5) ? 1 : -1, vary = (a, b) => lerp((a + b) / 2, g(a, b), chaos);
   // The dome: its radius and height, and how high the glass is over any spot
@@ -206,8 +206,8 @@ function makeWorld(query, only, plan) {
     if (hypot(x, z) > A - 8) continue;
     if (w.city) { const a = x > inner(x) ? 1 : -1; x = inner(x) + a * 9.5; z = inner(z) + (z > inner(z) ? 9.5 : -9.5); q = a * Math.PI / 2; }     // on a corner, facing the street
     const mx = x + Math.sin(q) * 4.6, mz = z + Math.cos(q) * 4.6;
-    if (!clear(x, z, 4) || hypot(mx - w.start.x, mz - w.start.z) < 24 || w.igloos.some(o => hypot(o.hx - x, o.hz - z) < (w.towns.length ? 21 : 30))) continue;
-    w.igloos.push({ hx: x, hz: z, x: mx, z: mz });
+    if (!clear(x, z, 4) || hypot(mx - w.start.x, mz - w.start.z) < 24 || w.dens.some(o => hypot(o.hx - x, o.hz - z) < (w.towns.length ? 21 : 30))) continue;
+    w.dens.push({ hx: x, hz: z, x: mx, z: mz });
     keep.push({ x, z, r: 3.5 }, { x: mx, z: mz, r: 4 }); n--;
   }
   // Ramps come in sizes; `m` scales the whole thing
@@ -242,11 +242,11 @@ function makeWorld(query, only, plan) {
   const beside = (o, a, b, off) => { const side = arm.int(0, 3), u = arm(0.42, 0.85) * arm.pick([-1, 1]); return side < 2 ? [o.x + (side ? 1 : -1) * (a + off), o.z + u * b] : [o.x + u * a, o.z + (side - 2 ? 1 : -1) * (b + off)]; };
   const nook = {                                         // each gives a place to try
     pad() { const p = arm.pick(w.pads); return beside(p, p.ex, p.ez, 1.7); },
-    den() { const o = arm.pick(w.igloos), k = arm.pick([-1, 1]), x = o.x - o.hx, z = o.z - o.hz, l = hypot(x, z) || 1; return [o.hx + (x * 0.5 - z * k * 3.9) / l, o.hz + (z * 0.5 + x * k * 3.9) / l]; },
+    den() { const o = arm.pick(w.dens), k = arm.pick([-1, 1]), x = o.x - o.hx, z = o.z - o.hz, l = hypot(x, z) || 1; return [o.hx + (x * 0.5 - z * k * 3.9) / l, o.hz + (z * 0.5 + x * k * 3.9) / l]; },
     site() { const s = arm.pick(w.sites); if (s.R || !s.a) { const a = arm(0, TAU), d = s.R ? s.flat + 1.6 : arm(7, 21); return [s.x + Math.cos(a) * d, s.z + Math.sin(a) * d]; } return beside(s, s.ex, s.ez, 1.5); },
     peak() { const h = arm.pick(peaks); return [h.x + arm(-3, 3), h.z + arm(-3, 3)]; }
   };
-  const ways = [...(w.pads.length ? ['pad', 'pad', 'pad'] : []), ...(w.igloos.length ? ['den', 'den'] : []), ...(w.sites.length ? ['site', 'site', 'site'] : []), ...(peaks.length ? ['peak'] : [])];
+  const ways = [...(w.pads.length ? ['pad', 'pad', 'pad'] : []), ...(w.dens.length ? ['den', 'den'] : []), ...(w.sites.length ? ['site', 'site', 'site'] : []), ...(peaks.length ? ['peak'] : [])];
   const hide = (n, apart, golden, from) => {
     for (let t = 0; n > 0 && t < 2500 && ways.length; t++) {
       const kind = arm.pick(ways), [x, z] = nook[kind](), d = hypot(x - w.start.x, z - w.start.z);
@@ -322,7 +322,7 @@ function makeWorld(query, only, plan) {
   const words = key.split(' ').filter(t => /[\p{L}\p{N}]/u.test(t)).sort((p, q) => q.length - p.length), ranks = [...RANKS], bosses = [];
   for (let i = 0, n = only ? B.bosses.length : lab ? 2 : e.int(2, 4); i < n; i++) {
     const moves = ['throw', 'slide', 'hop', 'summon'], mine = [e.take(moves), e.take(moves)], scale = e(2, 3.1);
-    const body = (lab ? i : e.chance(0.35)) ? 'bear' : 'penguin', b = { id: 'b' + i, boss: true, body, ...FRAME[body], name: `${e.take(ranks)} ${cap([...(words[i % Math.max(1, words.length)] || 'Penguin')].slice(0, 18).join(''))}`, scale, hp: Math.round(e(280, 420) * scale / 10) * 10, speed: e(2.2, 3.4), dmg: Math.round(e(17, 26)),
+    const body = (lab ? i : e.chance(0.35)) ? 'bear' : 'penguin', b = { id: 'b' + i, boss: true, body, ...FRAME[body], name: `${e.take(ranks)} ${cap([...(words[i % Math.max(1, words.length)] || 'Nobody')].slice(0, 18).join(''))}`, scale, hp: Math.round(e(280, 420) * scale / 10) * 10, speed: e(2.2, 3.4), dmg: Math.round(e(17, 26)),
       worth: 1000, moves: mine, shots: e.int(3, 7), ball: e(0.25, 0.38), rest: e(2, 3.4), ...look(true) };
     if (body === 'bear') { b.scale *= 0.85; b.coat = hsl(e(0, 1), e(0, 0.3), e(0.8, 0.94)); b.belly = [0.8, 0.76, 0.68]; }
     if (native) {                                        // an oversized local
@@ -392,7 +392,7 @@ function testMap(w) {
   w.parked = w.cars[0]; w.paint = w.parked.paint;
   w.loot = [{ x: -6, z: 7 }, { x: 6, z: 7, golden: true }];
   w.lab = { posts, guns, machine: { x: 0, z: 6 }, powers: Object.keys(POWERS).map((id, i) => ({ id, x: (i - 3) * 3.2, z: 29 })), locals, bosses };
-  Object.assign(w, { hills: [], ramps: [], pads: [], igloos: [], zones: [], cells: new Map(), flakes: 0, wind: 0, layout: 'scatter' }); w.wave[0] = 0;
+  Object.assign(w, { hills: [], ramps: [], pads: [], dens: [], zones: [], cells: new Map(), motes: 0, wind: 0, layout: 'scatter' }); w.wave[0] = 0;
   return w;
 }
 

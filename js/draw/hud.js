@@ -83,12 +83,12 @@ function drawWords() {
   $.gun.classList.toggle('num', me.driving); $.gun.classList.toggle('small', !me.driving); $.rounds.hidden = me.driving;
   if (!fighting()) setText($.prompt, guest && !net.alive ? net.waiting || mode === 'dead' ? '' : 'You\u2019re back on the next page' : me.driving && car.fuse ? 'Press E to bail out!' : nearLoot ? `Press E to swap your ${ITEM(me.arms[ITEM(nearLoot.id).cls].id).name} for the ${ARMS[nearLoot.id] ? title(nearLoot) : ITEM(nearLoot.id).name}` : nearMachine || nearWall ? offer() : nearChest ? `Press E to open the ${nearChest.golden ? 'golden ' : ''}chest (${price(nearChest.golden ? COST.golden : COST.chest)})` : nearCar() ? `Press E to drive the ${MODELS[car.id].name} (${CAR_TIERS[MODELS[car.id].tier].name}, ${MODELS[car.id].bhp} hp, ${MODELS[car.id].drive} ${{ super: 'supercar', muscle: 'muscle car', rally: 'rally car' }[MODELS[car.id].cls] || MODELS[car.id].cls}${kitName(car) ? `, ${kitName(car)} kit` : ''})${W.lab && kitsFor(car.id).length > 1 ? '. T to change the kit' : ''}` : W.lab ? spy() : '');
   setText($.saber, saber.state === 'held' ? `${THROWN[me.arms.Thrown.id].name} ready (F)` : saber.state === 'out' ? `${THROWN[me.arms.Thrown.id].name} out (F to recall)` : `${THROWN[me.arms.Thrown.id].name} returning`);
-  $.hook.hidden = me.driving || !!W.mp; setText($.hook, `Grapple ${'\u25CF'.repeat(Math.floor(me.hooks))}${'\u25CB'.repeat(HOOK.charges - Math.floor(me.hooks))}${me.hooks < HOOK.charges ? ` ${Math.ceil((1 - me.hooks % 1) * HOOK.recharge)}s` : ''} (Q)`);
+  $.hook.hidden = me.driving || W.mp && !streakLabel(); setText($.hook, W.mp ? streakLabel() : `Grapple ${'\u25CF'.repeat(Math.floor(me.hooks))}${'\u25CB'.repeat(HOOK.charges - Math.floor(me.hooks))}${me.hooks < HOOK.charges ? ` ${Math.ceil((1 - me.hooks % 1) * HOOK.recharge)}s` : ''} (Q)`);
 }
 function drawHud() {
   drawWheel(); if (tick % 2 === 0) drawWords();           // words and radar take turns, a frame each
   if (clock - (me.gauge ?? -9) > 0.08 || clock < me.gauge) { me.gauge = clock; $.aim.style.boxShadow = !me.driving && !W.mp && me.hooks >= 1 && reachable() ? '0 0 0 4px rgb(127 224 160 / .55)' : ''; }        // green halo: the hook would reach
-  $.scope.hidden = !scoped(); $.aim.hidden = gun.wheel || !mpAlive() || (!me.driving && (gun.scope > 0.2 || gun.want && !gun.mustRelease && gun.reload <= 0));        // down the sights, the sights do the job
+  $.scope.hidden = !scoped(); $.aim.hidden = gun.wheel || !!net?.ship || !mpAlive() || (!me.driving && (gun.scope > 0.2 || gun.want && !gun.mustRelease && gun.reload <= 0));        // down the sights, the sights do the job
   // The gap in the crosshair is where a shot from the hip can go. It opens up as you hold the trigger
   if (!$.aim.hidden) { const S = spec(), plain = me.driving || !!(S.spray || S.shell || S.wonder), wide = plain ? 0 : Math.round(Math.max(4, Math.tan(looseness(S, gun.scope, heatNow(S, slot().id))) / Math.tan((config.fov + me.wide) * Math.PI / 360) * ui.clientHeight / 2)); if (wide !== $.aim.wide) { $.aim.wide = wide; $.aim.classList.toggle('plain', plain); $.aim.style.setProperty('--wide', `${wide}px`); } }
   if (scoped()) { $.shade.style.setProperty('--sx', clamp(-me.lagX * 60, -5, 5).toFixed(2)); $.shade.style.setProperty('--sy', clamp(me.lagY * 60, -5, 5).toFixed(2)); }     // the eye-shadow slides as you swing it
@@ -130,7 +130,7 @@ function drawHud() {
   }
   g.fillStyle = '#ffc861';
   const mark = (o, color, r) => { const dx = o.x - me.x, dz = o.z - me.z; if (hypot(dx, dz) > 78) return; g.fillStyle = color; g.save(); g.translate(110 + (dx * c - dz * s) * 1.25, 110 + (dx * s + dz * c) * 1.25); g.rotate(Math.PI / 4); g.fillRect(-r, -r, r * 2, r * 2); g.restore(); };
-  if (fighting()) for (const o of net.others.values()) if (o.x !== undefined && (mate(o.id) || clock - (o.shotAt ?? -9) < 1.6)) mark(o, solo() ? '#ff6a4d' : TEAMS[teamOf(o.id)].css, 6);       // the other side only show up when they fire
+  if (fighting()) for (const o of net.others.values()) if (o.x !== undefined && (mate(o.id) || spotted() || clock - (o.shotAt ?? -9) < 1.6)) mark(o, solo() ? '#ff6a4d' : TEAMS[teamOf(o.id)].css, 6);       // the other side only show up when they fire
   if (guest) for (const o of net.others.values()) if (o.x !== undefined) { const x = o.x - me.x, z = o.z - me.z, l = hypot(x, z), k = l > 76 ? 76 / l : 1; mark({ x: me.x + x * k, z: me.z + z * k }, inkOf(o.id), 7); }       // friends, out at the rim if they're further off
   for (const o of chests) if (o.state === 'shut') mark(o, o.golden ? '#ffc21f' : '#d3a878', o.golden ? 5.5 : 4);
   for (const o of loot) mark(o, css(tierOf(o.id).color), 4);

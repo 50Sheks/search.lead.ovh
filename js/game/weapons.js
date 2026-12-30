@@ -42,7 +42,7 @@ const HANDLING = {
   pump: { how: 'shells', end: 'flip' }, double: { how: 'break', end: 'flip' }, sweeper: { end: 'roll', pull: [-0.055, 0.026, -0.1], hold: [-0.195, -0.075] },
   smg: { end: 'flip', pull: [-0.03, 0.029, 0.13], hold: [-0.19, -0.075] }, garand: { how: 'clip', end: 'roll' }, rifle: { end: 'roll', pull: [-0.05, 0.03, -0.13], hold: [-0.165, -0.085] }, minigun: { end: 'rev', hold: [-0.19, 0.005] },
   sidearm: { how: 'pistol', end: 'flip', hold: [-0.155, 0.155] }, revolver: { how: 'wheel', end: 'flip' }, burst: { end: 'flip', pull: [-0.042, 0.02, 0.02], hold: [-0.18, -0.038] },
-  rocket: { how: 'front', end: 'turn' }, grenade: { end: 'flip', hold: [-0.075, -0.06], whirl: true }, avalanche: { end: 'turn', hold: [-0.155, -0.03] }, flame: { end: 'roll', hold: [-0.135, 0] }, freeze: { end: 'turn', hold: [-0.135, -0.06] }, laser: { end: 'roll', hold: [-0.125, -0.055] },
+  rocket: { how: 'front', end: 'turn' }, grenade: { end: 'flip', hold: [-0.075, -0.06], whirl: true }, foam: { end: 'turn', hold: [-0.155, -0.03] }, flame: { end: 'roll', hold: [-0.135, 0] }, stasis: { end: 'turn', hold: [-0.135, -0.06] }, laser: { end: 'roll', hold: [-0.125, -0.055] },
   arc: { end: 'roll', hold: [-0.145, -0.05] }, hole: { end: 'turn', hold: [-0.14, -0.05] }, horn: { end: 'flip', hold: [-0.15, -0.02] }, goose: { end: 'roll', hold: [-0.155, -0.04] }, sat: { end: 'turn', hold: [-0.105, -0.03] }, lucky: { end: 'turn', hold: [-0.12, -0.04] }
 };
 // Throw a spent case out of the gun. at and v are in the gun's own directions: right, up, back
@@ -185,32 +185,32 @@ function snipe(S, o, quick, hip) {
   trails.push({ a: muzzleAt(o, d), b: end, t: 0, gold: quick, color: S.beam || (S.fx && FX[S.fx].color), wide: S.beam ? 2.6 : 1 });
 }
 
-// Flames, frost and lasers: held down, many small ticks
+// Flames, stasis and lasers: held down, many small ticks
 function spray(S, o) {
   const d = facing(aimYaw(), aimPitch()), m = muzzleAt(o, d);
-  if (clock - gun.hiss > 0.11) { gun.hiss = clock; if (S.spray === 'flame') hiss(900, 300, 0.2, 0.4); else if (S.spray === 'freeze') hiss(6500, 4200, 0.18, 0.2, 'bandpass'); else tone('sawtooth', 210, 190, 0.14, 0.1); }
+  if (clock - gun.hiss > 0.11) { gun.hiss = clock; if (S.spray === 'flame') hiss(900, 300, 0.2, 0.4); else if (S.spray === 'stasis') hiss(6500, 4200, 0.18, 0.2, 'bandpass'); else tone('sawtooth', 210, 190, 0.14, 0.1); }
   if (S.spray === 'laser') {
     const { wall, hits } = lineUp(o, d, 1.15), hit = hits[0], far = Math.min(hit ? hit.t : wall, S.range), end = o.map((v, k) => v + d[k] * far);
     trails.push({ a: m, b: end, t: 0.24, color: [0.85, 0.35, 1], wide: 2.4 });
     if (far < S.range) puff(...end, 2, 3, [1, 0.6, 1], 1, 0.05);
-    shootIce(o, d, far, S.dmg);
+    shootSpikes(o, d, far, S.dmg);
     if (hit && hit.t < S.range) { const dead = damage(hit.f, hit.vest ? SET_OFF : S.dmg * (hit.head ? 1.5 : 1), 'shot', d); hitMark(dead, hit.head); if (dead) award(TYPES[hit.f.type].worth + 25, 'Melted'); }
     return;
   }
-  const ice = S.spray === 'freeze'; shootIce(o, d, S.range, S.dmg);
+  const stasis = S.spray === 'stasis'; shootSpikes(o, d, S.range, S.dmg);
   for (let i = 0; i < 8 && bits.length < 600; i++) {
-    const q = stray(ice ? 0.07 : 0.13), v = S.range * rand(1.8, 2.4);
-    bits.push({ x: m[0], y: m[1], z: m[2], vx: q[0] * v + me.vx, vy: q[1] * v + 1.5, vz: q[2] * v + me.vz, r: ice ? 0.045 : rand(0.05, 0.17), t: 0, life: rand(0.3, 0.5), color: ice ? [0.65, 0.9, 1] : [1, rand(0.3, 0.75), 0.08], glow: ice ? 0.6 : 1 });
+    const q = stray(stasis ? 0.07 : 0.13), v = S.range * rand(1.8, 2.4);
+    bits.push({ x: m[0], y: m[1], z: m[2], vx: q[0] * v + me.vx, vy: q[1] * v + 1.5, vz: q[2] * v + me.vz, r: stasis ? 0.045 : rand(0.05, 0.17), t: 0, life: rand(0.3, 0.5), color: stasis ? [0.65, 0.9, 1] : [1, rand(0.3, 0.75), 0.08], glow: stasis ? 0.6 : 1 });
   }
   for (const f of [...foes]) {
     const T = TYPES[f.type];
     if (!hitSpheres(f).some(q => {
       const v = [q[0] - o[0], q[1] - o[1], q[2] - o[2]], l = hypot(...v) || 0.01, a = (v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / l;
-      return l < S.range + q[3] && a > Math.cos((ice ? 0.1 : 0.17) + Math.atan(q[3] / l)) && rayWorld(o, v.map(k => k / l), l) > l - q[3] - 0.5;
+      return l < S.range + q[3] && a > Math.cos((stasis ? 0.1 : 0.17) + Math.atan(q[3] / l)) && rayWorld(o, v.map(k => k / l), l) > l - q[3] - 0.5;
     })) continue;
-    if (ice) { if (!(f.frozen > 0) && (f.chill = (f.chill || 0) + (T.roam ? 0.011 : T.boss ? 0.018 : T.body === 'bear' ? 0.05 : 0.1)) >= 1) freeze(f, T.boss ? 1.8 : 4); }
+    if (stasis) { if (!(f.stalled > 0) && (f.clog = (f.clog || 0) + (T.roam ? 0.011 : T.boss ? 0.018 : T.body === 'bear' ? 0.05 : 0.1)) >= 1) stall(f, T.boss ? 1.8 : 4); }
     else f.burn = 3;
-    const dead = damage(f, S.dmg, 'blast', d); hitMark(dead); if (dead) award(T.worth + 25, ice ? 'Shattered' : 'Roasted');
+    const dead = damage(f, S.dmg, 'blast', d); hitMark(dead); if (dead) award(T.worth + 25, stasis ? 'Shattered' : 'Roasted');
   }
 }
 // A crackling line of light from a to b
@@ -290,24 +290,24 @@ function stepFields(dt) {
   }
   fields = fields.filter(q => q.t < q.life);
 }
-function freeze(f, time) { if (f.turned > 0) return; f.chill = 0; f.frozen = time; f.burn = 0; f.fuse = 0; hiss(7000, 2500, 0.25, 0.4, 'bandpass'); puff(f.x, f.y + 0.7, f.z, 14, 3, [0.7, 0.92, 1], 0.4, 0.07); }
+function stall(f, time) { if (f.turned > 0) return; f.clog = 0; f.stalled = time; f.burn = 0; f.fuse = 0; hiss(7000, 2500, 0.25, 0.4, 'bandpass'); puff(f.x, f.y + 0.7, f.z, 14, 3, [0.7, 0.92, 1], 0.4, 0.07); }
 
 function blast(x, y, z, S) {
-  const snow = S.shell === 'snow', was = via; via = S.fx ? S : null;
-  puff(x, y, z, snow ? 80 : 45, 10, snow ? [0.95, 0.97, 1] : W.dust, 0, snow ? 0.2 : 0.14); if (!snow) puff(x, y, z, 45, 9, [1, 0.55, 0.15], 1, 0.16);
+  const foam = S.shell === 'foam', was = via; via = S.fx ? S : null;
+  puff(x, y, z, foam ? 80 : 45, 10, foam ? [0.95, 0.97, 1] : W.dust, 0, foam ? 0.2 : 0.14); if (!foam) puff(x, y, z, 45, 9, [1, 0.55, 0.15], 1, 0.16);
   sound.crash(1); sound.flump(1); tone('sine', 90, 30, 0.6, 0.8);
   const d = hypot(me.x - x, me.y + 0.8 - y, me.z - z); shake = Math.max(shake, clamp(1.3 - d / 30, 0, 1));
-  if (d < S.reach * 0.75 && !S.safe) hurtMe(Math.round((snow ? 12 : S.hurt || 45) * (1 - d / S.reach)), x, z);
+  if (d < S.reach * 0.75 && !S.safe) hurtMe(Math.round((foam ? 12 : S.hurt || 45) * (1 - d / S.reach)), x, z);
   if (S.ghost) { via = was; return; } if (guest) blastFriends(x, y, z, S);
-  for (const q of spells) if (q.kind === 'ice') for (const c of q.list) if (hypot(c.x - x, c.y + 0.8 - y, c.z - z) < S.reach) crack(c, S.dmg);
-  if (!snow && !S.gentle) for (const c of [...cars]) { const l = hypot(c.x - x, c.y + 0.5 - y, c.z - z) - 1; if (l < S.reach && !(c === car && me.driving)) hurtCar(c, Math.min(S.dmg, 420) * (1 - Math.max(0, l) / S.reach * 0.7), x, z, rand(0.25, 0.7)); }
+  for (const q of spells) if (q.kind === 'spikes') for (const c of q.list) if (hypot(c.x - x, c.y + 0.8 - y, c.z - z) < S.reach) crack(c, S.dmg);
+  if (!foam && !S.gentle) for (const c of [...cars]) { const l = hypot(c.x - x, c.y + 0.5 - y, c.z - z) - 1; if (l < S.reach && !(c === car && me.driving)) hurtCar(c, Math.min(S.dmg, 420) * (1 - Math.max(0, l) / S.reach * 0.7), x, z, rand(0.25, 0.7)); }
   let kills = 0;
   for (const f of [...foes]) {
     const T = TYPES[f.type], dx = f.x - x, dy = f.y + T.mid * f.scale - y, dz = f.z - z, l = Math.max(0.01, hypot(dx, dy, dz) - T.girth * f.scale);
     if (f.hp <= 0 || l > S.reach || (T.roam && f.air < -1.2)) continue;
-    if (S.chill) freeze(f, T.boss ? 1.5 : S.chill);
-    const n = hypot(dx, dz) || 1, dead = damage(f, S.dmg * (1 - l / S.reach * 0.6) * (S.chill ? 0.5 : 1), 'blast', [dx / n, 0, dz / n]); hitMark(dead);
-    if (dead) { kills++; award(T.worth + 50, snow ? 'Snowed under' : S.label || 'Blown up'); }
+    if (S.clog) stall(f, T.boss ? 1.5 : S.clog);
+    const n = hypot(dx, dz) || 1, dead = damage(f, S.dmg * (1 - l / S.reach * 0.6) * (S.clog ? 0.5 : 1), 'blast', [dx / n, 0, dz / n]); hitMark(dead);
+    if (dead) { kills++; award(T.worth + 50, foam ? 'Foamed' : S.label || 'Blown up'); }
   }
   via = was;
   if (kills > 2) { medal('chainre'); pop(`${kills} at once +${earn(kills * 75)}`, 'gold'); }
@@ -446,7 +446,7 @@ function stepSaber(dt) {
     }
     if (guest && W.coop.friendly) for (const p of net.others.values()) if (p.x !== undefined && !(p.flags & 16) && !saber.cut.has(p) && hypot(p.x - saber.x, p.y + 1 - saber.y, p.z - saber.z) < S.reach + 0.5) { saber.cut.add(p); hitMark(false); tellFriend(p.id, STORE[me.arms.Thrown.id].dmg); }
     for (const b of balls) {
-      if (!b.gone && hypot(b.x - saber.x, b.y - saber.y, b.z - saber.z) < 1.3) { b.gone = true; puff(b.x, b.y, b.z, 16, 4); pop(`Snowball sliced +${earn(25)}`, 'green'); sound.slice(); }
+      if (!b.gone && hypot(b.x - saber.x, b.y - saber.y, b.z - saber.z) < 1.3) { b.gone = true; puff(b.x, b.y, b.z, 16, 4); pop(`Shot sliced +${earn(25)}`, 'green'); sound.slice(); }
     }
   }
 }

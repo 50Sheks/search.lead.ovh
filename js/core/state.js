@@ -2,7 +2,7 @@
 'use strict';
 
 /* ================= Game state ================= */
-const ENDINGS = ['how to apologise to a penguin', 'can penguins hold a grudge', 'nearest exit from an igloo'];
+const ENDINGS = ['how to apologise to a {one}', 'can a {one} hold a grudge', 'nearest exit from a {den}'];
 let mode = 'menu';           // menu, loading, playing, paused, dead
 let chests = [], nearChest = null, loot = [], shells = [], rings = [], fields = [], nearLoot = null, me, car, cars = [], tracks, gun, saber, foes, balls, bits, corpses, trails, wave, stats, clock = 0, flash = 0, shake = 0;
 const keys = new Set();

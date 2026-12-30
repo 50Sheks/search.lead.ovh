@@ -174,7 +174,7 @@ Object.assign(LAYOUT, {
   coldfront: {
     pads: [], spawns: [[-51, -2], [-50, 10], [-47, 21], [-49, -12], [-46, -17], [-41, 26], [-33, 33], [-37, -31], [-51, 4], [-25, -39]],
     build(k) {
-      const PANEL = [0.6, 0.66, 0.7], RED = [0.62, 0.16, 0.12], SNOW = [0.92, 0.95, 1], CEMENT = [0.5, 0.53, 0.56], cap = (x0, z0, x1, z1, y) => k.show('soft', (x0 + x1) / 2, y + 0.05, (z0 + z1) / 2, x1 - x0, 0.16, z1 - z0, SNOW);
+      const PANEL = [0.6, 0.66, 0.7], RED = [0.62, 0.16, 0.12], TOP = [0.92, 0.95, 1], CEMENT = [0.5, 0.53, 0.56], cap = (x0, z0, x1, z1, y) => k.show('soft', (x0 + x1) / 2, y + 0.05, (z0 + z1) / 2, x1 - x0, 0.16, z1 - z0, TOP);
       // The control room: raised, windows all round, two ways in and one over the roof
       k.box(-7, -5.5, 7, 5.5, 0, 0.56, CEMENT, -15); k.room(-7, -5.5, 7, 5.5, 2.9, PANEL, -12, { n: [[3.4, 4, 0.9, 2.2], k.DOOR(10)], s: [k.DOOR(4), [10.6, 4, 0.9, 2.2]], w: [[3, 3, 0.9, 2.2], k.DOOR(8)], e: [k.DOOR(3), [8, 3, 0.9, 2.2]] }, { y: 0.56, lip: 0.7, ground: [[0.32, 0.35, 0.4], -15] });
       for (const [x, z, q] of [[3, -5.65, 0], [-3, 5.65, 2], [-7.15, 2.5, 1], [7.15, -2.5, 3]]) { const o = [[0, -1.1], [-1.1, 0], [0, 1.1], [1.1, 0]][q]; k.stairs(x + o[0], z + o[1], q, 2, 2, { c: CEMENT }); }

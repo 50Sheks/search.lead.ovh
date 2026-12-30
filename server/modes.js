@@ -1,21 +1,21 @@
-/* What each game mode adds: begin, step (every update), kill, canSpawn, side, and show (what players are told) */
+/* What each game mode adds: mark (how far someone on their own has got), begin, step (every update), kill, canSpawn, side, and show (what players are told) */
 'use strict';
 const { rules } = require('./world'), { PAY, RULES, LADDER, STORE } = rules;
-const near = (p, o, r) => Math.hypot(p.x - o.x, p.z - o.z) < r && Math.abs(p.y - o.y) < 2.6, PER = 10;        // points a second for holding something
+const near = (p, o, r) => Math.hypot(p.x - o.x, p.z - o.z) < r && Math.abs(p.y - o.y) < 2.6;
 const spot = (m, [x, z, y = m.world.terrain(x, z)]) => ({ x, z, y: m.world.floorAt(x, z, y + 0.3) });
 const inside = (m, o, r) => { const n = [0, 0]; for (const p of m.live) if (near(p, o, r)) n[p.team]++; return n; };
 
 const MODE = {
   // As dom, but everyone comes back at a flag their team has, near where the fighting is. p.wants: the one they asked for
   conq: {
-    begin(m) { MODE.dom.begin(m); m.o.each = 5; }, kill(m, by) { by.score += 100; }, step(m, dt, now) { MODE.dom.step(m, dt, now); }, show: m => MODE.dom.show(m), goal: (m, p) => MODE.dom.goal(m, p), wait: 7,
+    begin(m) { MODE.dom.begin(m); }, kill(m, by) { by.score += 100; }, step(m, dt, now) { MODE.dom.step(m, dt, now); }, show: m => MODE.dom.show(m), goal: (m, p) => MODE.dom.goal(m, p), wait: 7,
     fronts(m, p) {
       const F = m.o.flags, safe = F.map((f, i) => i).filter(i => F[i].own === p.team && !m.live.some(q => m.foes(p, q) && near(q, F[i], 16))); if (!safe.length) return m.world.bases[p.team]; if (safe.includes(p.wants)) return m.world.fronts[p.wants];
       const far = i => Math.min(...F.map((f, j) => f.own === p.team ? 1e9 : Math.hypot(f.x - F[i].x, f.z - F[i].z))); safe.sort((a, b) => far(a) - far(b)); return m.world.fronts[safe[Math.random() < 0.65 ? 0 : Math.floor(Math.random() * safe.length)]];
     }
   },
-  tdm: { kill(m, by) { m.score(by, 100); } },
-  ffa: { kill(m, by) { m.score(by, 100); } },
+  tdm: { kill(m, by) { m.score(by, 100, 1); } },
+  ffa: { mark: p => p.kills, kill(m, by) { m.score(by, 100); } },
 
   // k: how far each flag has been pulled, from -1 (Grimsby's) to 1 (Cleethorpes'). It stays with whoever has it until it's pulled past the middle
   dom: {
@@ -27,7 +27,7 @@ const MODE = {
         const was = f.own; if (f.own >= 0 && (f.own ? f.k < 0 : f.k > 0)) f.own = -1; if (Math.abs(f.k) === 1) f.own = f.k > 0 ? 1 : 0;
         if (f.own !== was) { m.stale = true; if (f.own >= 0) { m.tell({ t: 'say', what: 'flag', team: f.own, n: m.o.flags.indexOf(f) }); for (const p of m.live) if (p.team === f.own && near(p, f, RULES.flag)) { p.score += 100; m.pay(p, PAY.capture); } } }
       }
-      if (now >= m.o.next) { m.o.next = now + 1000; for (const f of m.o.flags) if (f.own >= 0) m.score(null, m.o.each || PER, f.own); }
+      if (now >= m.o.next) { m.o.next = now + 2000; for (const f of m.o.flags) if (f.own >= 0) m.score(null, 0, 1, f.own); }
     },
     show: m => ({ flags: m.o.flags.map(f => [f.own, +f.k.toFixed(2)]) }),
     goal(m, p) { const f = m.o.flags, want = f.filter(q => q.own !== p.team || (p.team ? q.k < 0.9 : q.k > -0.9)); return (want.length ? want : f).map(q => [q, Math.hypot(q.x - p.x, q.z - p.z) + p.whim * (m.big ? 45 : 20) * ((f.indexOf(q) + p.id) % 3)]).sort((a, b) => a[1] - b[1])[0][0]; }, wait: 6
@@ -37,7 +37,7 @@ const MODE = {
     begin(m) { m.o.tags = []; m.o.n = 0; },
     kill(m, by, v) { m.o.tags.push({ n: ++m.o.n, x: v.x, z: v.z, y: m.world.floorAt(v.x, v.z, v.y + 0.3), team: v.team, until: m.now() + 25e3 }); m.stale = true; if (m.o.tags.length > 40) m.o.tags.shift(); },
     step(m, dt, now) {
-      for (const g of m.o.tags) for (const p of m.live) if (!g.gone && near(p, g, 1.5)) { g.gone = true; m.stale = true; m.tell({ t: 'say', what: p.team === g.team ? 'denied' : 'confirmed', who: p.id, n: g.n }); m.pay(p, PAY.tag); if (p.team !== g.team) m.score(p, 100); }
+      for (const g of m.o.tags) for (const p of m.live) if (!g.gone && near(p, g, 1.5)) { g.gone = true; m.stale = true; m.tell({ t: 'say', what: p.team === g.team ? 'denied' : 'confirmed', who: p.id, n: g.n }); m.pay(p, PAY.tag); if (p.team !== g.team) m.score(p, 100, 1); }
       if (m.o.tags.some(g => g.gone || g.until < now)) { m.o.tags = m.o.tags.filter(g => !g.gone && g.until >= now); m.stale = true; }
     },
     show: m => ({ tags: m.o.tags.map(g => [g.n, +g.x.toFixed(1), +g.y.toFixed(1), +g.z.toFixed(1), g.team]) }),
@@ -49,13 +49,14 @@ const MODE = {
     step(m, dt, now) {
       if (now >= m.o.until) { m.o.i = (m.o.i + 1) % m.arena.hills.length; m.o.at = spot(m, m.arena.hills[m.o.i]); m.o.until = now + RULES.move * 1000; m.o.own = -1; m.stale = true; m.tell({ t: 'say', what: 'moved' }); }
       const n = inside(m, m.o.at, RULES.hill), own = n[0] && n[1] ? 2 : n[0] ? 0 : n[1] ? 1 : -1; if (own !== m.o.own) { m.o.own = own; m.stale = true; }
-      if (now >= m.o.next) { m.o.next = now + 1000; if (own === 0 || own === 1) { for (const p of m.live) if (p.team === own && near(p, m.o.at, RULES.hill)) { p.score += PER; m.pay(p, 5); } m.score(null, PER, own); } }
+      if (now >= m.o.next) { m.o.next = now + 1000; if (own === 0 || own === 1) { for (const p of m.live) if (p.team === own && near(p, m.o.at, RULES.hill)) { p.score += 10; m.pay(p, 5); } m.score(null, 0, 1, own); } }
     },
     show: (m, now) => ({ hill: m.o.i, own: m.o.own, moves: Math.max(0, Math.round((m.o.until - now) / 1000)) }),
     goal: m => ({ ...m.o.at, way: m.big ? m.o.i : undefined }), wait: 5
   },
 
   gun: {
+    mark: p => p.level,
     kill(m, by, v, how) {
       if (STORE[how.gun] && ['saber', 'axe', 'bat', 'katana'].includes(how.gun) && v.level > 0) { v.level--; v.score -= 100; }        // caught by a blade: back one
       by.level++; m.score(by, 100); if (m.over || !by.alive) return; m.arm(by, LADDER[by.level], true); by.gun = rules.GUN_IDS.indexOf(by.best); by.drawn = m.now() + 160; by.socket?.tell({ t: 'kit', level: by.level, ...m.kit(by) });
@@ -66,9 +67,9 @@ const MODE = {
   // Rounds. o.att: the team attacking, who start on the -x side. o.phase: ready (buying), live, planted, done
   snd: {
     begin(m) { m.o.round = 0; m.o.begun = m.now(); m.o.att = 0; m.o.sites = m.arena.sites.map(s => spot(m, s)); MODE.snd.round(m, m.now() + 1500); },
-    round(m, now) { m.o.round++; if (m.o.round > 1 && m.o.round % 2) m.o.att = 1 - m.o.att; Object.assign(m.o, { phase: 'ready', starts: now + RULES.getReady * 1000, ends: now + (RULES.getReady + m.M.time) * 1000, bomb: null, busy: null, spawning: true, site: Math.random() < 0.5 ? 0 : 1 }); m.shells = []; m.blades = []; for (const p of m.all) { p.alive = false; p.backAt = now; p.fresh = true; } m.stale = true; m.tell({ t: 'say', what: 'round', n: m.o.round, team: m.o.att, secs: RULES.getReady }); },
+    round(m, now) { m.o.round++; if (m.o.round > 1 && m.o.round % 2) m.o.att = 1 - m.o.att; Object.assign(m.o, { phase: 'ready', starts: now + RULES.getReady * 1000, ends: now + (RULES.getReady + m.M.time) * 1000, bomb: null, busy: null, spawning: true, site: Math.random() < 0.5 ? 0 : 1 }); m.shells = []; m.blades = []; m.streaks.clear(); for (const p of m.all) { p.alive = false; p.backAt = now; p.fresh = true; } m.stale = true; m.tell({ t: 'say', what: 'round', n: m.o.round, team: m.o.att, secs: RULES.getReady }); },
     canSpawn: m => m.o.spawning, side: (m, p) => p.team === m.o.att ? 0 : 1,
-    end(m, team, why, now) { m.o.phase = 'done'; m.o.nextAt = now + 4500; m.o.busy = null; m.tell({ t: 'say', what: 'won', team, why }); for (const p of m.all) if (p.in) m.pay(p, p.team === team ? PAY.round : PAY.lost); m.score(null, 1000, team); },
+    end(m, team, why, now) { m.o.phase = 'done'; m.o.nextAt = now + 4500; m.o.busy = null; m.tell({ t: 'say', what: 'won', team, why }); for (const p of m.all) if (p.in) m.pay(p, p.team === team ? PAY.round : PAY.lost); m.score(null, 0, 1, team); },
     step(m, dt, now) {
       const o = m.o; if (o.phase === 'done') { if (now >= o.nextAt) MODE.snd.round(m, now); return; }
       // The first round waits a while for anyone still loading the map

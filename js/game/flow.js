@@ -62,7 +62,7 @@ function spy() {
 let foeTime = 0;                                         // how long enemies have waited for their turn
 function step(dt, lastOne = true) {
   clock += dt;
-  if (W.mp) { if (fighting() && net.fallen && (mode === 'playing' || mode === 'paused')) { stepFight(dt); if (W.mp.big) { stepNetCars(dt); stepGoods(dt); } if (net.alive) stepMe(dt); else stepDead(dt); if (mode === 'paused') stepShells(dt); } }        // a menu doesn't stop a match
+  if (W.mp) { if (fighting() && net.fallen && (mode === 'playing' || mode === 'paused')) { stepFight(dt); if (W.mp.big) { stepNetCars(dt); stepGoods(dt); } if (!net.alive) stepDead(dt); else if (net.ship) stepShip(dt); else stepMe(dt); if (mode === 'paused') stepShells(dt); } }        // a menu doesn't stop a match
   else if (guest) { if (mode === 'playing' || mode === 'paused') stepCoop(dt); }
   else if (mode === 'playing') { stepCars(dt); stepMe(dt); stepWave(dt); }
   // You and the cars move in two half steps a frame. Enemies only need one whole one, unless frames are taking long
@@ -229,7 +229,7 @@ function pause() {
 function die() {
   if (guest) { goDown(); return; }
   mode = 'dead'; stats.end = clock; stats.record = me.cash > best; if (stats.record) { best = me.cash; try { localStorage.setItem('grimsby-best-points', best); } catch { /* not saved, still shown */ } } keys.clear(); gun.want = gun.trigger = gun.wheel = false; gun.scope = 0; me.driving = false;
-  ending('You got battered', `Page ${wave.n}. About ${stats.kills} ${W.B.crowd} (${(stats.end - stats.start).toFixed(2)} seconds), ${stats.quick} by quickscope. Did you mean: ${pick(ENDINGS).replace('penguin', W.B.one).replace('an igloo', `${W.biome === 'arctic' ? 'an' : 'a'} ${W.B.den}`)}?`, 'Play again');
+  ending('You got battered', `Page ${wave.n}. About ${stats.kills} ${W.B.crowd} (${(stats.end - stats.start).toFixed(2)} seconds), ${stats.quick} by quickscope. Did you mean: ${pick(ENDINGS).replace('{one}', W.B.one).replace('{den}', W.B.den).replace(/\ba (?=[aeiou])/g, 'an ')}?`, 'Play again');
 }
 // The last screen: how you did, your score and your medals
 function ending(title, text, button) {
@@ -280,7 +280,7 @@ addEventListener('mousemove', e => {
 ui.addEventListener('mousedown', e => {
   if (mode !== 'playing' || net?.shop) return;
   if (!mpAlive()) { if (net.play) for (const list = [...net.others.keys()].filter(mate); list.length;) { net.watch = list[(list.indexOf(net.watch) + 1) % list.length]; break; } return; }        // watch somebody else
-  e.preventDefault();
+  e.preventDefault(); if (streakClick(e.button)) return;
   if (e.button === 0) { if (me.driving) sound.honk(); else if (gun.wheel) openWheel(false); else { gun.trigger = true; if (!spec().auto) fire(); } }
   if (e.button === 2 && !me.driving) { gun.want = true; gun.mustRelease = false; }
   if (e.button === 1) throwSaber();
@@ -313,6 +313,7 @@ addEventListener('keyup', e => { keys.delete(e.code); if (fightKeyUp(e.code)) re
 ui.addEventListener('wheel', e => {                      // scroll through what you're carrying
   if (mode !== 'playing') return;
   e.preventDefault();
+  if (net?.ship) { if (clock - (gun.scrolled ?? -9) > 0.12) { gun.scrolled = clock; net.ship.g = (net.ship.g + (e.deltaY > 0 ? 1 : 2)) % 3; } return; }
   if (me.driving || gun.wheel || net?.shop || !mpAlive() || clock - (gun.scrolled ?? -9) < 0.12) return;
   gun.scrolled = clock; const have = CLASSES.filter(c => me.arms[c]); switchTo(have[(have.indexOf(gun.cls) + (e.deltaY > 0 ? 1 : have.length - 1)) % have.length]);
 }, { passive: false });

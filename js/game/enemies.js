@@ -7,10 +7,10 @@ let guest = false;                                       // true in those browse
 let people = 1, chase = null;                            // on the server: how many are playing, and what picks out who each enemy is after
 const more = each => 1 + (people - 1) * each;            // each: how much every extra person adds
 
-/* ---------- Penguins ---------- */
-// Somewhere fair to arrive: a nearby igloo, or straight up out of the snow
+/* ---------- Enemies ---------- */
+// Somewhere fair to arrive: a nearby den, or straight up out of the ground
 function arrival() {
-  const doors = igloos.filter(o => { const d = hypot(o.x - me.x, o.z - me.z); return d > 38 && d < 95; });
+  const doors = dens.filter(o => { const d = hypot(o.x - me.x, o.z - me.z); return d > 38 && d < 95; });
   if (doors.length && Math.random() < 0.6) return pick(doors);
   const moving = hypot(me.vx, me.vz) > 8 && (me.driving || Math.random() < 0.6), ahead = Math.atan2(me.vz, me.vx);
   for (let t = 0; t < 30; t++) {
@@ -186,7 +186,7 @@ function hurtMe(amount, fx, fz) {
   if (me.hp <= 0) { me.hp = 0; die(); }
 }
 
-// Where a penguin can be hit, as spheres: head first, then body
+// Where an enemy can be hit, as spheres: head first, then body
 function hitSpheres(f) {
   const s = f.scale, fx = Math.sin(f.yaw), fz = Math.cos(f.yaw), at = (y, along, r) => [f.x + fx * along * s, f.y + y * s, f.z + fz * along * s, r * s];
   switch (TYPES[f.type].body) {
@@ -233,7 +233,7 @@ function cry(T, g) {
     default: return sound.squawk(g);
   }
 }
-function throwSnowball(f, spread) {
+function throwBall(f, spread) {
   const T = TYPES[f.type], x = f.x, y = f.y + 1.3 * f.scale, z = f.z, speed = 17;
   let tx = me.x, tz = me.z;
   const t = hypot(tx - x, tz - z) / speed;
@@ -279,14 +279,14 @@ function explode(f) {
   }
 }
 
-// Seals sit back and drop shells where you're heading; the ring on the snow shows where
+// Seals sit back and drop shells where you're heading; the ring on the ground shows where
 function mortar(f, T) {
   const time = 1.9, x = clamp(me.x + me.vx * time * 0.55 + rand(-2, 2), -W.arena, W.arena), z = clamp(me.z + me.vz * time * 0.55 + rand(-2, 2), -W.arena, W.arena), y0 = f.y + 1.2 * f.scale;
   balls.push({ x: f.x, y: y0, z: f.z, vx: (x - f.x) / time, vz: (z - f.z) / time, vy: (terrain(x, z) - y0) / time + 4.5 * time, r: 0.3, dmg: T.dmg, t: 0, color: [1, 0.5, 0.2], bomb: { x, z, time } });
   tone('sine', 200, 60, 0.25, 0.5); hiss(700, 200, 0.2, 0.4); puff(f.x, y0 + 0.4, f.z, 10, 4);
 }
 
-// Owls circle overhead, then swoop, or drop snowballs if that's their thing
+// Owls circle overhead, then swoop, or drop things if that's their thing
 function stepOwl(f, T, dt, d) {
   const x0 = f.x, z0 = f.z, y0 = f.y;
   if (f.dive > 0) {
@@ -308,7 +308,7 @@ function stepOwl(f, T, dt, d) {
     const high = (clock < f.lift ? 40 : 0) + Math.max(terrain(f.x, f.z), f.on ? me.y : -99) + 8.5 + Math.sin(clock + f.phase) * 1.5;
     const up = clamp(high - f.y, -7 * dt, 7 * dt); if (!blocked(f.x, f.y + up - 0.3, f.z)) f.y += up; else if (up > 0) { f.x += (x0 - c.x) / (hypot(x0 - c.x, z0 - c.z) || 1) * v; f.z += (z0 - c.z) / (hypot(x0 - c.x, z0 - c.z) || 1) * v; if (blocked(f.x, f.y, f.z)) { f.x = x0; f.z = z0; } }
     if (f.on && f.cool <= 0 && d < 30 && foes.reduce((n, g) => n + (g.dive > 0), 0) < 2) {          // never more than two at once
-      if (T.drops) { throwSnowball(f, 1.2); f.cool = T.rest * rand(0.7, 1.2); loadUp(f, 1.6); } else { f.dive = 2.2; sound.hoot(); }
+      if (T.drops) { throwBall(f, 1.2); f.cool = T.rest * rand(0.7, 1.2); loadUp(f, 1.6); } else { f.dive = 2.2; sound.hoot(); }
     }
   }
   unstick(f, 0.5 * f.scale, f.y - 0.3, W.arena, 0.8);
@@ -422,7 +422,7 @@ function stepGiant(f, T, dt, d, dx, dz) {
         else if (d < 60) { set('heave'); sound.aim(); }
       }
     }
-  } else {                                               // the narwhal swims through the snow and breaches
+  } else {                                               // the narwhal swims through the ground and breaches
     const y0 = f.air, spray = (n, v) => puff(f.x + rand(-1, 1), terrain(f.x, f.z) + 0.2, f.z + rand(-1, 1), n, v, W.dust, 0, 0.17);
     if (f.state === 'warn') { spray(3, 6); if (f.st > 0.85) { const time = 1.5, lx = dx + me.vx * 0.7, lz = dz + me.vz * 0.7, l = hypot(lx, lz) || 1; set('breach'); f.rise = 9 * time; f.hopV = Math.min(l + 5, 26) / time; f.dx = lx / l; f.dz = lz / l; f.yaw = Math.atan2(lx, lz); f.air = -1; spray(40, 10); sound.stomp(); } }
     else if (f.state === 'breach') {
@@ -467,16 +467,16 @@ function stepFoes(real) {
   for (const f of foes) { const T = TYPES[f.type]; f.wide = T.body === 'owl' ? 0 : T.girth * f.scale * 1.15; }        // the room each takes up on the ground
   for (const f of [...foes]) {
     if (f.hp <= 0) continue; if (chase) chase(f);
-    let dt = real; if (f.slow > 0) { f.slow -= real; dt *= TYPES[f.type].roam ? Math.max(0.7, f.slowBy) : f.slowBy; }       // chilled: everything it does takes longer
+    let dt = real; if (f.slow > 0) { f.slow -= real; dt *= TYPES[f.type].roam ? Math.max(0.7, f.slowBy) : f.slowBy; }       // slowed: everything it does takes longer
     const T = TYPES[f.type], dx = me.x - f.x, dz = me.z - f.z, d = hypot(dx, dz) || 0.01, near = (me.driving ? 1.7 : 1) + T.nose * f.scale;
     if (f.burn > 0) {
       f.burn -= dt; if (Math.random() < 0.3) puff(f.x, f.y + T.mid * f.scale, f.z, 1, 2.5, [1, rand(0.35, 0.7), 0.1], 1, 0.1);
       if ((f.burnAt = (f.burnAt || 0) - dt) <= 0) { f.burnAt = 0.3; if (damage(f, 16, 'blast', [0, 0, 0])) { award(T.worth + 25, 'Roasted'); continue; } }
     }
-    if (f.frozen > 0) {                                  // a solid block of ice: no moves, no fuse
-      f.frozen -= dt; f.hurt = 0; f.aim = f.wind = f.dive = f.slide = f.atk = 0; f.locked = false; f.rise = 0;
+    if (f.stalled > 0) {                                  // stopped dead: no moves, no fuse
+      f.stalled -= dt; f.hurt = 0; f.aim = f.wind = f.dive = f.slide = f.atk = 0; f.locked = false; f.rise = 0;
       const g = floorAt(f.x, f.z, f.y) + (T.body === 'owl' ? 0.35 * f.scale : 0); f.y = Math.max(g, f.y - 12 * dt); f.air = T.body === 'owl' ? f.y - terrain(f.x, f.z) : 0;
-      if (f.frozen <= 0) { f.ice = false; puff(f.x, f.y + 0.6, f.z, 14, 4, [0.7, 0.9, 1], 0.3, 0.08); f.cool = 1; }
+      if (f.stalled <= 0) { f.spiked = false; puff(f.x, f.y + 0.6, f.z, 14, 4, [0.7, 0.9, 1], 0.3, 0.08); f.cool = 1; }
       continue;
     }
     if (f.turned > 0) { stepTurned(f, T, dt); continue; }
@@ -551,7 +551,7 @@ function stepFoes(real) {
       } else if (f.wind > 0) {                           // wind-up, then throw
         f.wind -= dt; go = side = 0; f.flap = 2.4;
         if (f.wind <= 0) {
-          for (let i = 0; i < T.shots; i++) throwSnowball(f, T.shots > 1 ? 0.8 + T.shots * 0.3 : 0.8);
+          for (let i = 0; i < T.shots; i++) throwBall(f, T.shots > 1 ? 0.8 + T.shots * 0.3 : 0.8);
           f.cool = T.rest * rand(0.8, 1.4); loadUp(f, 1.5);
         }
       } else if (f.cool <= 0 && !way) makeMove(f, T, d, dx, dz);
@@ -591,7 +591,7 @@ function damage(f, amount, how, dir) {
   const S = via, big = S && S.tier > 4, kind = proc(S, f); via = null;       // whatever the effect does mustn't set off another
   if (kind) announce(kind, f, big);
   if (kind === 'mutiny') { turnCoat(f, big); via = S; return false; }
-  if (kind === 'snow') iceUp(f, big);
+  if (kind === 'lock') spikeUp(f, big);
   const dead = wound(f, amount, how, dir); if (CAST[kind]) CAST[kind](f, big);
   via = S; return dead;
 }
@@ -609,9 +609,9 @@ function felled(f, how, dir) {
 }
 // dealt: that's what it comes to, with everything below allowed for already
 function wound(f, amount, how, dir, dealt) {
-  if (f.frozen > 0 && !dealt) amount *= 2;
+  if (f.stalled > 0 && !dealt) amount *= 2;
   const plate = TYPES[f.type].armour;                    // crabs shrug off bullets that hit them face on
-  if (plate && !dealt && how === 'shot' && !(f.frozen > 0) && dir[0] * Math.sin(f.yaw) + dir[2] * Math.cos(f.yaw) < -0.35) { amount *= plate; if (clock - (f.pingAt ?? -9) > 0.1) { f.pingAt = clock; sound.clank(); puff(f.x + Math.sin(f.yaw) * 0.8, f.y + 0.6 * f.scale, f.z + Math.cos(f.yaw) * 0.8, 4, 4, [1, 0.8, 0.3], 1, 0.05); } }
+  if (plate && !dealt && how === 'shot' && !(f.stalled > 0) && dir[0] * Math.sin(f.yaw) + dir[2] * Math.cos(f.yaw) < -0.35) { amount *= plate; if (clock - (f.pingAt ?? -9) > 0.1) { f.pingAt = clock; sound.clank(); puff(f.x + Math.sin(f.yaw) * 0.8, f.y + 0.6 * f.scale, f.z + Math.cos(f.yaw) * 0.8, 4, 4, [1, 0.8, 0.3], 1, 0.05); } }
   const giant = TYPES[f.type].roam, voice = voiceOf(f); if (guest) tellHit(f, amount, how, dir);
   f.hp -= amount; f.hurt = giant ? 0.3 : 1;
   if (giant) { if (!(me.on.camo > 0)) f.awake = true; }
@@ -620,7 +620,7 @@ function wound(f, amount, how, dir, dealt) {
   if (f.hp > 0 && giant) { if (clock - (f.yelpAt ?? -9) > 0.25) { f.yelpAt = clock; if (voice === 'robot') sound.clank(); else sound.growl(0.4); } return false; }
   if (f.hp > 0) { if (voice === 'bear') sound.growl(0.5); else cry(TYPES[f.type], 0.6); return false; }
   felled(f, how, dir);
-  stats.kills++; if (mode === 'playing' && how !== 'nuke') decorate(f, how); if (f.ice && f.frozen > 0) frost(f.x, f.y, f.z, 5, false);
+  stats.kills++; if (mode === 'playing' && how !== 'nuke') decorate(f, how); if (f.spiked && f.stalled > 0) shatter(f.x, f.y, f.z, 5, false);
   if (corpses.length > 45) corpses.splice(corpses.findIndex(c => !c.wreck), 1);
   if (mode === 'playing') {                              // every kill keeps you going a little longer
     me.hp = Math.min(100, me.hp + 2);

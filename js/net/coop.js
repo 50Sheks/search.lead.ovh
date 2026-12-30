@@ -5,7 +5,7 @@
 
 const HOWS = ['shot', 'blast', 'saber', 'bat', 'horn', 'nuke', 'car'];
 // What can be done to an enemy, and what giants get up to, each sent as its place in the list. In the same order as in server/horde.inside.js
-const MARKS = ['frozen', 'burn', 'slow', 'slowBy', 'held', 'shove', 'sx', 'sz', 'ice', 'volts', 'air', 'rise', 'hopV', 'dx', 'dz', 'x', 'y', 'z', 'turned', 'torch'];
+const MARKS = ['stalled', 'burn', 'slow', 'slowBy', 'held', 'shove', 'sx', 'sz', 'spikes', 'volts', 'air', 'rise', 'hopV', 'dx', 'dz', 'x', 'y', 'z', 'turned', 'torch'];
 const STATES = ['truck', 'stand', 'stomp', 'spew', 'walk', 'paw', 'charge', 'rear', 'point', 'fling', 'slam', 'leap', 'heave', 'swipe', 'dig', 'warn', 'breach', 'beached'];
 const together = () => !!(W?.coop && net?.play);
 
@@ -92,7 +92,7 @@ const COOP = {
     if (o.k === 'shell') { if (!S.shell) return; shells.push({ kind: S.shell, S, x: o.x, y: o.y, z: o.z, vx: o.vx, vy: o.vy, vz: o.vz, t: 0, n: 0, ...told }); heardGun(S, o); }
     else if (o.k === 'field') { if (o.kind === 'hole') S.reach = o.reach; fields.push({ kind: o.kind, S, x: o.x, y: o.y, z: o.z, d: [o.vx, o.vy, o.vz], t: o.kind === 'beam' ? -0.4 : 0, life: clamp(o.life, 0, 6), range: ARMS.horn.range, far: o.far, size: o.size || undefined, C: o.color, fling: o.fling, tick: 0, by: o.by, ...told }); if (o.kind === 'horn' && hypot(o.x - me.x, o.z - me.z) < 60) sound.horn(); }
     else if (o.k === 'beam') { const q = fields.find(q => q.kind === 'beam' && q.by === o.by); if (q) { q.x = o.x; q.z = o.z; } }
-    else if (o.k === 'spell') { const f = net.foes.get(o.n) || { hp: 0 }; spells.push(o.kind === 'fire' ? { kind: 'fire', f, x: o.x, y: o.y, z: o.z, t: 0, life: 4, tick: 0, ...told } : { kind: 'ice', x: o.x, z: o.z, list: [], next: 0.2, n: 0, t: 0, life: 10, ...told }); }
+    else if (o.k === 'spell') { const f = net.foes.get(o.n) || { hp: 0 }; spells.push(o.kind === 'fire' ? { kind: 'fire', f, x: o.x, y: o.y, z: o.z, t: 0, life: 4, tick: 0, ...told } : { kind: 'spikes', x: o.x, z: o.z, list: [], next: 0.2, n: 0, t: 0, life: 10, ...told }); }
     else if (o.k === 'zap') { net.quiet = true; zap([o.a, o.b, o.c], [o.d, o.e, o.f], o.color || [1, 1, 1], clamp(o.w, 0, 4), clamp(o.life, 0, 1)); net.quiet = false; }
     else if (o.k === 'cast') { const f = net.foes.get(o.n), C = FX[o.kind]?.color; if (f && C) { burst(...heart(f), C, o.big ? 3.6 : 2.2, 0.45, o.big ? 9 : 0); shock(f.x, f.z, o.big ? 5 : 2.8, C, 14); } }
   }
@@ -155,7 +155,7 @@ function placeFoes(dt) {
     if (!bird) f.flap = f.fuse > 0 ? 2.2 : f.wind > 0 ? 2.4 : air > 0 ? 1.8 : lerp(f.flap, moved > 0.002 ? 0.35 : 0.1, soft);
     // Anything done to it here holds for as long as the news takes to go there and back. After that it's as the server says
     const H = f.hold, B = f.base, mark = (key, v, runs) => { if (H[key] > clock) { if (runs && f[key] > 0) f[key] = Math.max(0.001, f[key] - dt); } else f[key] = v; B[key] = +f[key]; };
-    mark('frozen', flag(128) ? 1 : 0, true); mark('ice', flag(256) ? 1 : 0); mark('burn', flag(512) ? 1 : 0, true); mark('slow', flag(1024) ? 1 : 0, true); mark('slowBy', 0.6); mark('turned', flag(2048) ? 1 : 0); mark('torch', flag(4096) ? 1 : 0); mark('volts', flag(8192) ? clock + 0.2 : 0); mark('held', flag(32768) ? 0.1 : 0, true);
+    mark('stalled', flag(128) ? 1 : 0, true); mark('spikes', flag(256) ? 1 : 0); mark('burn', flag(512) ? 1 : 0, true); mark('slow', flag(1024) ? 1 : 0, true); mark('slowBy', 0.6); mark('turned', flag(2048) ? 1 : 0); mark('torch', flag(4096) ? 1 : 0); mark('volts', flag(8192) ? clock + 0.2 : 0); mark('held', flag(32768) ? 0.1 : 0, true);
     mark('air', air); for (const key of ['shove', 'sx', 'sz', 'rise', 'hopV', 'dx', 'dz']) mark(key, 0); B.x = f.x; B.y = f.y; B.z = f.z;
     if (big && net.alive && !me.driving) { const px = me.x - f.x, pz = me.z - f.z, l = hypot(px, pz) || 0.01, room = T.girth * f.scale * 0.9 + 0.4; if (l < room && Math.abs(f.air) < 1.5 && me.y - f.y < T.mid * 2 * f.scale) { me.x += px / l * (room - l); me.z += pz / l * (room - l); } }        // you can't stand inside one
   }

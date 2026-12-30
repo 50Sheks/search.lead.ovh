@@ -75,7 +75,7 @@ function stepBurning(dt) {
 let flares = [];
 // Bullets that pass through a parked car do it no good at all
 function shootCars(o, d, far, dmg) {
-  shootIce(o, d, far, dmg);
+  shootSpikes(o, d, far, dmg);
   for (const c of cars) {
     const cx = c.x - o[0], cy = c.y + 0.55 - o[1], cz = c.z - o[2]; if (cx * d[0] + cy * d[1] + cz * d[2] < -3) continue;
     for (const q of [1.3, 0, -1.3]) {
@@ -370,7 +370,7 @@ function stepCar(dt) {
     }
   }
 
-  // Up and down: follow the snow, and leave it when it drops away faster than the car can fall
+  // Up and down: follow the ground, and leave it when it drops away faster than the car can fall
   const climb = () => clamp((terrain(car.x, car.z) - terrain(car.x - car.vx * 0.03, car.z - car.vz * 0.03)) / 0.03, -18, 17);     // slope just driven, so a lip throws you
   const floor = floorAt(car.x, car.z, car.y), raised = floor > terrain(car.x, car.z) + 0.05;
   /* The body rides on springs, with 13 cm of droop. In a dip they squash and the tyres bite; over a crest they stretch, the

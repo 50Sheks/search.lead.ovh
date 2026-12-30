@@ -10,12 +10,12 @@ const solo = () => !!MODES[net.mode]?.solo, mate = id => guest || !solo() && tea
 const fighting = () => !!(W?.mp && net?.play), mpAlive = () => !(W?.mp || guest) || !!net?.alive, elt = (tag, text, color) => { const e = document.createElement(tag); e.textContent = text; if (color) e.style.color = color; return e; };
 
 function startFight(o) {                                 // a fresh match, before being put anywhere
-  Object.assign(net, { mode: o.mode, team: o.team, limit: o.limit, alive: false, table: [], scores: [0, 0], left: timeOf(o.mode, W?.mp?.big ? 'large' : 'small'), o: null, voting: null, diedAt: -9, killer: 0, feed: [], fallen: [], blades: [], level: 0, thrownBy: null, bornAt: -9, starts: -9, slowFor: 0, waiting: true });
-  net.others.clear(); if (me) clearLarge(); clearTags(); F.feed.replaceChildren(); F.vote.hidden = true; if (W?.mp && me) { me.arms = { Pistol: full('sidearm'), Thrown: { id: 'saber' } }; gun.cls = 'Pistol'; me.cash = 0; banner(MODES[o.mode].name, MODES[o.mode].does); }
+  Object.assign(net, { mode: o.mode, team: o.team, limit: o.limit, alive: false, table: [], scores: [0, 0], left: timeOf(o.mode, W?.mp?.big ? 'large' : 'small'), o: null, voting: null, diedAt: -9, killer: 0, feed: [], fallen: [], blades: [], level: 0, thrownBy: null, bornAt: -9, starts: -9, slowFor: 0, waiting: true }); clearStreaks();
+  net.others.clear(); if (me) clearLarge(); clearTags(); F.feed.replaceChildren(); F.vote.hidden = true; if (W?.mp && me) { me.arms = { Pistol: full('sidearm'), Thrown: { id: 'saber' } }; gun.cls = 'Pistol'; me.cash = 0; banner(MODES[o.mode].name, `${MODES[o.mode].does}${MODES[o.mode].fixed ? '' : `. First to ${o.limit.toLocaleString()} ${o.limit === 1 ? MODES[o.mode].to.slice(0, -1) : MODES[o.mode].to}`}`); }
 }
-function endFight() { for (const k in F) F[k].hidden = true; F.marks.replaceChildren(); marks.clear(); shopping(false); }
+function endFight() { clearStreaks(); for (const k in F) F[k].hidden = true; F.marks.replaceChildren(); marks.clear(); shopping(false); }
 function carry(o) {                                      // what the server says you're holding
-  const was = slot()?.id; me.arms = { Thrown: { id: o.thrown } }; for (const [id, ammo, spare] of o.arms) me.arms[ARMS[id].cls] = { id, ammo, spare }; me.cash = o.cash;
+  const was = slot()?.id; me.arms = { Thrown: { id: o.thrown } }; for (const [id, ammo, spare, gild] of o.arms) me.arms[ARMS[id].cls] = { id, ammo, spare, gild: gild ? 5 : 0 }; me.cash = o.cash;
   const to = o.bought && ARMS[o.bought] ? ARMS[o.bought].cls : me.arms[gun.cls] && !o.level && !o.fresh ? gun.cls : ARMS[o.best].cls;
   if (to !== gun.cls || slot().id !== was || o.fresh) { gun.cls = to; gun.todo = []; gun.again = false; gun.bolt = gun.reload = gun.scope = gun.spin = 0; gun.draw = gun.drawFor = 0.28; gun.show = 0; gun.mustRelease = false; flair(); }
 }
@@ -25,18 +25,18 @@ const HEARD = {
   spawn(o) {
     if (net.n || net.bornAt > 0) polish(); gun.heat = {}; net.strayed = false; net.home = [o.x, o.z]; net.epoch = o.epoch; me.driving = false; net.seat = -1; net.seed = o.seed; net.n = 0; net.alive = true; net.waiting = false; net.bornAt = clock; Object.assign(me, { hp: 100, hurtAt: -9, cigs: 5, drinks: 2, cig: 0, drunk: 0, sip: 0, low: 0, pitch: 0, slow: 0, ...STEADY }); saber.state = 'held'; putMe(o); carry({ ...o, fresh: true }); if ($.banner.textContent && clock > net.starts) bannerUntil = Math.min(bannerUntil, clock + 1.2); },
   fix(o) { net.epoch = o.epoch; putMe(o); },
-  kit(o) { carry(o); if (o.level) { net.level = o.level; pop(`Gun ${o.level + 1} of ${LADDER.length}: ${ARMS[o.best].name}`, 'gold'); sound.prize(1); } else { sound.till(); sound.part('home'); } fillShop(); },
+  kit(o) { carry(o); if (o.crate) pop(`${ARMS[o.bought].name}, ${Math.round((STREAKS.crate.boost - 1) * 100)}% more damage`, 'gold'); if (o.level) { net.level = o.level; pop(`Gun ${o.level + 1} of ${LADDER.length}: ${ARMS[o.best].name}`, 'gold'); sound.prize(1); } else { sound.till(); sound.part('home'); } fillShop(); },
   cash(o) { me.cash = o.cash; fillShop(); },
   ammo(o) { const A = Object.values(me.arms).find(A => A.id === o.id); if (A) Object.assign(A, { ammo: o.ammo, spare: o.spare }); },
   hurt(o) { me.hurtAt = clock; shake = Math.max(shake, 0.12 + Math.min(0.35, o.dmg / 120)); if (clock - (net.oof ?? -9) > 0.12) { net.oof = clock; sound.hurt(); } net.from = { x: o.x, z: o.z, t: clock }; },
   hit(o) { hitMark(o.dead, o.head); const p = net.others.get(o.id); if (p) puff(p.x, p.y + (o.head ? 1.65 : 1.2), p.z, o.dead ? 14 : 5, 3, [0.6, 0.04, 0.04], 0, 0.045); },
-  slow(o) { me.slow = Math.max(me.slow || 0, o.s); if (o.s > 1.5) pop('Frozen stiff'); },
+  slow(o) { me.slow = Math.max(me.slow || 0, o.s); if (o.s > 1.5) pop('Stuck fast'); },
   kill(o) {
-    const p = net.others.get(o.who), gone = { bomb: 'bomb', car: 'car', bang: 'exploding car', sea: 'the sea', fall: 'a long fall' }[o.gun] || ITEM(o.gun)?.name || '';
+    const p = net.others.get(o.who), gone = { bomb: 'bomb', car: 'car', bang: 'exploding car', sea: 'the sea', fall: 'a long fall' }[o.gun] || ITEM(o.gun)?.name || STREAKS[o.gun]?.name || '';
     if (p && p.x !== undefined) { net.fallen.push({ ...p, past: null, fell: clock, way: Math.random() < 0.5 ? -1 : 1 }); net.others.delete(o.who); }
     if (o.who === net.id) { Object.assign(net, { alive: false, diedAt: clock, killer: o.by, killedBy: gone, rounds: MODES[net.mode].rounds, seat: -1 }); me.driving = false; keys.clear(); gun.want = gun.trigger = gun.wheel = false; gun.scope = 0; gun.reload = 0; gun.todo = []; saber.state = 'held'; me.hp = 0; me.vx = me.vz = 0; me.slide = 0; shake = 0.5; }
     if (o.by === net.id && o.who !== net.id) {
-      pop(`${nameOf(o.who)} +${o.pay}`, o.head ? 'gold' : ''); stats.kills++; if (o.multi > 1) medal('m' + Math.min(9, o.multi), 'multi'); if (o.trick === 'quick') medal('quick'); else if (o.trick === 'hip') medal('noscope'); if (o.gun === 'car') medal('road'); else if (THROWN[o.gun]) medal('back'); else if (o.far > 45) medal('long');
+      pop(`${nameOf(o.who)} +${o.pay}`, o.head ? 'gold' : ''); stats.kills++; if (o.multi > 1) medal('m' + Math.min(9, o.multi), 'multi'); if (o.trick === 'quick') medal('quick'); else if (o.trick === 'hip') medal('noscope'); if (o.gun === 'car') medal('road'); else if (THROWN[o.gun]) medal('back'); else if (o.far > 45 && !STREAKS[o.gun]) medal('long');
     }
     const row = document.createElement('div'); row.append(elt('b', o.by === o.who ? '' : nameOf(o.by), inkOf(o.by)), elt('span', `${o.by === o.who ? '' : ' '}${gone}${o.head ? ', headshot' : ''} `), elt('b', nameOf(o.who), inkOf(o.who))); if (o.by === net.id || o.who === net.id) row.className = 'me';
     F.feed.append(row); setTimeout(() => row.remove(), 6000); while (F.feed.children.length > 5) F.feed.firstChild.remove();
@@ -57,7 +57,7 @@ const HEARD = {
     else if (o.what === 'planted') { banner('Bomb planted', ours || teamOf(net.id) === net.o?.att ? `Guard it for ${o.secs} seconds` : `Defuse it within ${o.secs} seconds`); sound.horn(); }
     else if (o.what === 'won') { banner(ours ? 'Round won' : 'Round lost', { killed: 'Everyone was killed', time: 'Out of time', defused: 'Bomb defused', exploded: 'The bomb went off' }[o.why]); sound.prize(ours ? 3 : 0); }
   },
-  over(o) { net.voting = { ...o, at: clock, n: o.options.map(() => 0), mine: -1 }; freeMouse(); net.alive = false; shopping(false); keys.clear(); gun.trigger = gun.want = false; gun.scope = 0; banner(''); sound.prize(winning() ? 4 : 1); drawVote(); },
+  over(o) { clearStreaks(); net.voting = { ...o, at: clock, n: o.options.map(() => 0), mine: -1 }; freeMouse(); net.alive = false; shopping(false); keys.clear(); gun.trigger = gun.want = false; gun.scope = 0; banner(''); sound.prize(winning() ? 4 : 1); drawVote(); },
   votes(o) { if (net.voting) { net.voting.n = o.n; drawVote(); } }
 };
 const winning = () => net.voting && (net.voting.solo ? net.voting.won === net.id : net.voting.won === net.team);
@@ -90,7 +90,7 @@ function theyFired(id, i, yaw, pitch, aim) {
   if (S.spray) {
     if (clock - (p.hiss ?? -9) > 0.12) { p.hiss = clock; const v = clamp(1 - hypot(p.x - me.x, p.z - me.z) / 40, 0, 1) ** 2; if (v > 0.02) S.spray === 'laser' ? tone('sawtooth', 210, 190, 0.14, 0.08 * v) : hiss(S.spray === 'flame' ? 900 : 6500, S.spray === 'flame' ? 300 : 4200, 0.2, 0.35 * v); }
     if (S.spray === 'laser') { const l = Math.min(STORE.laser.range, rayWorld(o, f, 80)); trails.push({ a: m, b: o.map((v, k) => v + f[k] * l), t: 0.24, color: [0.85, 0.35, 1], wide: 2.4 }); return; }
-    const ice = S.spray === 'freeze'; for (let j = 0; j < 4 && bits.length < 500; j++) { const v = S.range * rand(1.4, 2); bits.push({ x: m[0], y: m[1], z: m[2], vx: (f[0] + rand(-0.1, 0.1)) * v, vy: (f[1] + rand(-0.1, 0.1)) * v + 1.5, vz: (f[2] + rand(-0.1, 0.1)) * v, r: ice ? 0.045 : rand(0.05, 0.16), t: 0, life: rand(0.3, 0.5), color: ice ? [0.65, 0.9, 1] : [1, rand(0.3, 0.75), 0.08], glow: ice ? 0.6 : 1 }); } return;
+    const stasis = S.spray === 'stasis'; for (let j = 0; j < 4 && bits.length < 500; j++) { const v = S.range * rand(1.4, 2); bits.push({ x: m[0], y: m[1], z: m[2], vx: (f[0] + rand(-0.1, 0.1)) * v, vy: (f[1] + rand(-0.1, 0.1)) * v + 1.5, vz: (f[2] + rand(-0.1, 0.1)) * v, r: stasis ? 0.045 : rand(0.05, 0.16), t: 0, life: rand(0.3, 0.5), color: stasis ? [0.65, 0.9, 1] : [1, rand(0.3, 0.75), 0.08], glow: stasis ? 0.6 : 1 }); } return;
   }
   heardGun(S, p); const loose = looseness(S, aim); puff(...m, 1, 0.3, [1, 0.75, 0.3], 1, 0.1);
   for (let j = 0; j < Math.min(5, S.pellets || 1); j++) { const a = rand(0, TAU), r = Math.random(), k = (S.pellets ? Math.sqrt(r) : r) * loose, d = facing(yaw + Math.cos(a) * k, clamp(pitch + Math.sin(a) * k, -1.55, 1.55)), l = rayWorld(o, d, 200); trails.push({ a: m, b: o.map((v, q) => v + d[q] * l), t: S.auto ? 0.18 : 0.06, gold: true, color: S.beam, wide: S.beam ? 2.4 : 1 }); if (l < 199 && j < 3) puff(o[0] + d[0] * l, o[1] + d[1] * l, o[2] + d[2] * l, 3, 2.5); }
@@ -112,7 +112,7 @@ function stepDead(dt) {
   } else if (k && k.x !== undefined && t > 0.5) { const w = Math.atan2(me.x - k.x, me.z - k.z) - me.yaw, s = 1 - Math.exp(-4 * dt); me.yaw += Math.atan2(Math.sin(w), Math.cos(w)) * s; me.pitch += (Math.atan2(k.y + 1.2 - me.y - 0.4, hypot(k.x - me.x, k.z - me.z)) - me.pitch) * s; }
 }
 function stepFight(dt) {                                 // called with every step, before you move
-  if (me.slow > 0) me.slow -= dt; if (net.alive && clock < net.starts) { const s = net.spot; if (s) { me.x = s.x; me.z = s.z; me.vx = me.vz = 0; me.slide = 0; gun.trigger = false; } }
+  stepStreaks(dt);   if (me.slow > 0) me.slow -= dt; if (net.alive && clock < net.starts) { const s = net.spot; if (s) { me.x = s.x; me.z = s.z; me.vx = me.vz = 0; me.slide = 0; gun.trigger = false; } }
 }
 
 /* ---------- The shop: Q ---------- */
@@ -161,6 +161,7 @@ const shopKey = n => shopPick(n ? n - 1 : 99);
 function fightKey(code) {
   if (!fighting()) return false; const digit = code.startsWith('Digit') ? +code.slice(5) : 0;
   if (net.voting) { if (digit) voteFor(digit - 1); return code !== 'KeyM'; }
+  if (streakKey(code)) return true;
   if (code === 'Tab') { drawBoard(); F.board.hidden = false; return true; } if (code === 'KeyQ') { shopping(!net.shop); return true; } if (net.shop && code.startsWith('Digit')) { shopKey(digit); return true; }
   if (code === 'KeyE') { if (!(isBig() && net.alive && largeKey())) ask({ t: 'hold', on: true }); return true; }
   if (!net.alive && digit && digit <= 5 && net.mode === 'conq') { net.wants = net.wants === digit - 1 ? -1 : digit - 1; ask({ t: 'at', i: net.wants }); return true; } return !net.alive && code !== 'KeyM';
@@ -170,12 +171,12 @@ function fightKeyUp(code) { if (!fighting()) return false; if (code === 'KeyE') 
 /* ---------- Scores ---------- */
 const clockOf = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 function drawTop() {
-  if (!fighting()) return; F.top.hidden = false; const M = MODES[net.mode], box = (text, css, bar) => { const d = document.createElement('div'); d.append(elt('b', text, css)); const i = document.createElement('i'); i.style.background = css; i.style.transform = `scaleX(${clamp(bar, 0, 1)})`; d.append(i); return d; }, n = v => v.toLocaleString(), mid = document.createElement('div'); mid.className = 'mid'; mid.append(elt('b', clockOf(net.left)), elt('small', M.name));
-  if (M.solo) { const r = [...net.table].sort((a, b) => b[2] - a[2]), mine = r.find(p => p[0] === net.id), top = r.find(p => p[0] !== net.id); F.top.replaceChildren(box(n(mine?.[2] || 0), '#ffc861', (mine?.[2] || 0) / net.limit), mid, box(n(top?.[2] || 0), '#f2f7ff', (top?.[2] || 0) / net.limit)); }
+  if (!fighting()) return; F.top.hidden = false; const M = MODES[net.mode], box = (text, css, bar) => { const d = document.createElement('div'); d.append(elt('b', text, css)); const i = document.createElement('i'); i.style.background = css; i.style.transform = `scaleX(${clamp(bar, 0, 1)})`; d.append(i); return d; }, n = v => v.toLocaleString(), mid = document.createElement('div'); mid.className = 'mid'; mid.append(elt('b', clockOf(net.left)), elt('small', `${M.name}, to ${net.limit.toLocaleString()}`));
+  if (M.solo) { const r = [...net.table].sort((a, b) => b[6] - a[6]), mine = r.find(p => p[0] === net.id), top = r.find(p => p[0] !== net.id); F.top.replaceChildren(box(n(mine?.[6] || 0), '#ffc861', (mine?.[6] || 0) / net.limit), mid, box(n(top?.[6] || 0), '#f2f7ff', (top?.[6] || 0) / net.limit)); }
   else { const a = net.team, b = 1 - a; F.top.replaceChildren(box(n(net.scores[a]), TEAMS[a].css, net.scores[a] / net.limit), mid, box(n(net.scores[b]), TEAMS[b].css, net.scores[b] / net.limit)); }
 }
 function drawBoard(into = F.board) {
-  const list = [...net.table].sort((a, b) => b[2] - a[2] || b[3] - a[3]), one = (rows, title, css) => { const t = document.createElement('table'), h = document.createElement('tr'); for (const s of [title, 'Points', 'Kills', 'Deaths']) h.append(elt('th', s)); h.firstChild.style.color = css; t.append(h); for (const p of rows) { const r = document.createElement('tr'); if (p[0] === net.id) r.className = 'me'; r.append(elt('td', nameOf(p[0])), elt('td', p[2].toLocaleString()), elt('td', p[3]), elt('td', p[4])); t.append(r); } return t; };
+  const list = [...net.table].sort((a, b) => (solo() ? b[6] - a[6] : 0) || b[2] - a[2] || b[3] - a[3]), one = (rows, title, css) => { const t = document.createElement('table'), h = document.createElement('tr'); for (const s of [title, 'Score', 'Kills', 'Deaths']) h.append(elt('th', s)); h.firstChild.style.color = css; t.append(h); for (const p of rows) { const r = document.createElement('tr'); if (p[0] === net.id) r.className = 'me'; r.append(elt('td', nameOf(p[0])), elt('td', p[2].toLocaleString()), elt('td', p[3]), elt('td', p[4])); t.append(r); } return t; };
   into.replaceChildren(...solo() ? [one(list, 'Player', '#ffc861')] : [net.team, 1 - net.team].map(t => one(list.filter(p => p[1] === t), `${TEAMS[t].name}  ${net.scores[t].toLocaleString()}`, TEAMS[t].css)));
 }
 // The mouse is let go to vote with, and taken back when the next match starts
@@ -193,9 +194,9 @@ function drawFightHud() {
   if (net.alive && net.home && clock >= net.starts && hypot(me.x - net.home[0], me.z - net.home[1]) > RULES.shopNear) net.strayed = true;
   if (net.shop && !inShopTime()) shopping(false);
   const h = net.from, a = h ? 1 - (clock - h.t) / 1.1 : 0; F.from.hidden = !(a > 0 && net.alive); if (a > 0) { F.from.style.opacity = a; F.from.style.transform = `rotate(${-(Math.atan2(me.x - h.x, me.z - h.z) - me.yaw)}rad)`; }
-  let say = ''; const t = clock - net.diedAt, o = net.o;
-  if (net.voting) say = ''; else if (net.alive) {
-    if (clock < net.starts) say = `Starts in ${Math.ceil(net.starts - clock)}${MODES[net.mode].shop ? '. Q to shop' : ''}`;
+  drawShipHud(); let say = ''; const t = clock - net.diedAt, o = net.o;
+  if (net.voting || net.ship) say = ''; else if (net.alive) {
+    if (streakPrompt()) say = streakPrompt(); else if (clock < net.starts) say = `Starts in ${Math.ceil(net.starts - clock)}${MODES[net.mode].shop ? '. Q to shop' : ''}`;
     else if (o?.busy && o.busy[0] === net.id) say = `${o.phase === 'planted' ? 'Defusing' : 'Planting'}, ${Math.max(0, (o.phase === 'planted' ? RULES.defuse : RULES.plant) - o.busy[1]).toFixed(1)}s`;
     else if (net.mode === 'snd' && o?.phase === 'live' && o.att === net.team && ARENAS[W.mp.id].sites.some(s => hypot(me.x - s[0], me.z - s[1]) < RULES.site)) say = 'Hold E to plant the bomb'; else if (o?.bomb && o.phase === 'planted' && o.att !== net.team && hypot(me.x - o.bomb[0], me.z - o.bomb[2]) < 1.9) say = 'Hold E to defuse the bomb';
     else if (!net.shop && inShopTime()) say = 'Q to shop'; else if (W.mp.big) say = largePrompt();
@@ -223,5 +224,6 @@ function drawObjectives(L, glow, VP) {
     }
   }
   for (const b of net.blades) { drawThrown(mul(trs(b.x, b.y, b.z, 0, 0.3, 0.2), mul(trs(0, 0, 0, b.spin, 0, 0, 1.9), trs(0, 0, -0.45, 0, Math.PI / 2, 0))), b.id, L, glow); }
+  drawStreaks(L, glow);
   for (const [k, el] of marks) if (el.seen !== tick) { el.remove(); marks.delete(k); }
 }

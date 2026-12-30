@@ -172,7 +172,7 @@ void main() {
   light += lampAt(lp[0], lc[0], n) + lampAt(lp[1], lc[1], n);
   vec3 col = base * light + high * .85 * pow(1. - max(dot(n, v), 0.), 3.) * .35;
 #ifndef QUICK
-  if (gloss > 0.) {                                         // water, car paint and glass: reflect sky, snow and sun
+  if (gloss > 0.) {                                         // water, car paint and glass: reflect sky, ground and sun
 #ifndef LAND
     float camo = mat == 2 && vC.a > -1.95 ? 1. - vC.a : 0.;       // weapon camos. 2.6: metals, 2.7: diamond, 2.8: dark matter
     if (camo > 0.) {
@@ -324,14 +324,14 @@ void main() {
   vec2 q = u - .5; c *= 1. - dot(q, q) * .2;
   o = vec4(c + (fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) - .5) / 255., 1.);
 }`;
-const FLAKE_VS = `#version 300 es
+const MOTE_VS = `#version 300 es
 layout(location=0) in vec3 p; uniform mat4 VP; uniform vec3 eye; uniform float t, size, wind, fall; out float a;
 void main() {
   vec3 w = p * 36. + vec3(t * wind + sin(t * .7 + p.y * 40.) * .4, -t * fall * (1.6 + p.x * 1.4), t * .5);
   w = eye + mod(w - eye, 36.) - 18.; float d = distance(w, eye);
   gl_Position = VP * vec4(w, 1.); gl_PointSize = clamp(size * (.6 + p.z) / d, 1., 14.); a = smoothstep(18., 9., d) * smoothstep(.4, 1.5, d);
 }`;
-const FLAKE_FS = `#version 300 es
+const MOTE_FS = `#version 300 es
 precision mediump float; in float a; out vec4 o; uniform vec3 color;
 void main() { float r = length(gl_PointCoord - .5); if (r > .5) discard; o = vec4(color, a * .85); }`;
 const SIGN_VS = `#version 300 es

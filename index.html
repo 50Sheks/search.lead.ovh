@@ -133,8 +133,9 @@
         <label id="d-mapbox">Map <select id="d-map"></select></label>
         <img id="d-pic" alt="" width="480" height="270">
         <label>Most players <input id="d-most" type="number" min="2" max="12"></label>
-        <label id="d-limitbox">Points to win <input id="d-limit" type="number" min="500" max="20000" step="500"></label>
+        <label id="d-limitbox"><span id="d-to"></span> <input id="d-limit" type="number" min="1"></label>
         <label class="tick" id="d-botsbox"><input id="d-bots" type="checkbox"> Fill empty places with bots</label>
+        <label class="tick" id="d-streaksbox"><input id="d-streaks" type="checkbox"> Killstreaks</label>
         <label class="tick" id="d-friendlybox"><input id="d-friendly" type="checkbox"> Friendly fire</label>
       </div>
       <p id="d-wait"></p>
@@ -182,6 +183,7 @@
 <script src="js/draw/frame.js"></script>
 <script src="js/draw/hud.js"></script>
 <script src="js/net/fight.js"></script>
+<script src="js/net/streaks.js"></script>
 <script src="js/net/large.js"></script>
 <script src="js/net/coop.js"></script>
 <script src="js/net/connect.js"></script>

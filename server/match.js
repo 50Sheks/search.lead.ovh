@@ -1,7 +1,7 @@
 /* One match, from the first spawn to the vote: who shot whom, money, scores and objectives. Browsers only ever ask: everything is
    checked and decided here */
 'use strict';
-const { rules, worldOf, canMove } = require('./world'), { think, outfit, navOf } = require('./bots'), { MODE } = require('./modes'), { Cars, SIZE } = require('./cars'), { Goods } = require('./goods');
+const { rules, worldOf, canMove } = require('./world'), { think, outfit, navOf } = require('./bots'), { MODE } = require('./modes'), { Cars, SIZE } = require('./cars'), { Goods } = require('./goods'), { Streaks } = require('./streaks');
 const { ARENAS, MODES, PAY, RULES, STORE, LADDER, GUN_IDS, ARMS, THROWN, LEAD, EACH, TAIL, LOADED, TAU, config, scatter, looseness, warm, bodyOf, runOf, struck, flyBlade, flyShell, facing } = rules;
 
 const TICK = 50, REWIND = 450, KEEP = 14;                // milliseconds: between updates, the furthest back a shot can be judged; and how many updates are remembered
@@ -12,7 +12,7 @@ class Match {
   constructor(lobby) {
     this.lobby = lobby; this.map = lobby.map; this.mode = lobby.mode; this.M = MODES[this.mode]; this.limit = this.M.fixed ? this.M.limit : lobby.limit; this.world = worldOf(this.map); this.arena = ARENAS[this.map]; this.big = !!this.arena.big; navOf(this.map); this.world.use(null);
     this.scores = [0, 0]; this.snaps = []; this.shots = []; this.shells = []; this.blades = []; this.over = false; this.ends = this.now() + rules.timeOf(this.mode, this.arena.size) * 1000; this.told = 0; this.stale = true;
-    this.O = MODE[this.mode]; this.o = {}; if (this.big) { this.cars = new Cars(this); this.goods = new Goods(this); } this.O.begin?.(this);
+    this.O = MODE[this.mode]; this.o = {}; this.streaks = new Streaks(this); if (this.big) { this.cars = new Cars(this); this.goods = new Goods(this); } this.O.begin?.(this);
     // Everyone's held where they are to begin with, while they buy guns. Modes played in rounds do that before every one
     if (!this.M.rounds) { this.openAt = this.now(); this.hush = (this.M.shop ? RULES.open : RULES.brief) * 1000; this.playFor = this.ends - this.openAt; this.o.starts = this.openAt + this.hush; this.ends = this.o.starts + this.playFor; }
     // Aims for a fixed beat, as timers alone run late and the whole match would run slow
@@ -29,11 +29,11 @@ class Match {
 
   /* ---------- Coming and going ---------- */
   join(p) {
-    Object.assign(p, { in: true, ready: !p.socket, alive: false, hp: 0, score: 0, kills: 0, deaths: 0, cash: PAY.start, arms: null, thrown: 'saber', level: 0, backAt: this.now() + 300, fresh: true, hurtBy: new Map(), multi: 0, multiAt: 0, held: false });
+    Object.assign(p, { in: true, ready: !p.socket, alive: false, hp: 0, score: 0, kills: 0, deaths: 0, cash: PAY.start, arms: null, thrown: 'saber', level: 0, backAt: this.now() + 300, fresh: true, hurtBy: new Map(), multi: 0, multiAt: 0, held: false, up: null }); this.streaks.join(p);
     if (this.M.rounds) p.cash = PAY.first; this.stale = true;
     p.socket?.tell({ t: 'play', map: this.map, mode: this.mode, limit: this.limit, team: this.M.solo ? -1 : p.team });
   }
-  leave(p) { if (p.car) this.cars.leave(p, true); p.alive = false; p.in = false; this.blades = this.blades.filter(b => b.by !== p); this.stale = true; }
+  leave(p) { this.streaks.dead(p); if (p.car) this.cars.leave(p, true); p.alive = false; p.in = false; this.blades = this.blades.filter(b => b.by !== p); this.stale = true; }
   // Everywhere has a score: far from the enemy and out of their sight is good, on top of somebody is bad
   spot(p) {
     if (this.big) return this.front(p);
@@ -61,27 +61,28 @@ class Match {
       cigs: 5, drinks: 2, cig: 0, sip: 0, drunk: 0, slowed: 0, seed: Math.floor(Math.random() * 2 ** 32), n: 0, held: false, home: s, strayed: false });
     if (!this.M.shop) { this.arm(p, LADDER[Math.min(p.level, LADDER.length - 1)], true); p.thrown = 'saber'; }
     else if (!p.arms) { p.arms = {}; this.arm(p, 'sidearm'); p.thrown = 'saber'; }
-    else for (const A of Object.values(p.arms)) if (this.keeps) { const S = ARMS[A.id]; A.ammo = S.mag; A.spare = S.spare ?? S.mag * 8; }        // free guns come back full. In rounds, whoever lived through the last one has what they had left
-    p.hurtBy.clear(); p.fresh = false; p.gun = GUN_IDS.indexOf(p.best);
+    else for (const A of Object.values(p.arms)) if (this.keeps) { const S = ARMS[A.id]; A.boost = 0; A.ammo = S.mag; A.spare = S.spare ?? S.mag * 8; }        // free guns come back full. In rounds, whoever lived through the last one has what they had left
+    p.hurtBy.clear(); p.fresh = false; this.streaks.fresh(p); p.gun = GUN_IDS.indexOf(p.best);
     p.socket?.tell({ t: 'spawn', x: p.x, y: p.y, z: p.z, yaw: p.yaw, epoch: p.epoch, seed: p.seed, ...this.kit(p) }); this.stale = true;
     if (p.bot) outfit(this, p);
   }
-  kit(p) { return { arms: p.arms ? Object.values(p.arms).map(A => [A.id, A.ammo, A.spare]) : [], best: p.best, thrown: p.thrown, cash: p.cash }; }
+  kit(p) { return { arms: p.arms ? Object.values(p.arms).map(A => [A.id, A.ammo, A.spare, A.boost ? 1 : 0]) : [], best: p.best, thrown: p.thrown, cash: p.cash }; }
   arm(p, id, only) { const S = ARMS[id]; if (only) p.arms = {}; p.arms ||= {}; p.arms[S.cls] = { id, ammo: S.mag, spare: S.spare ?? S.mag * 8 }; p.best = id; p.loading = null; }
 
   /* ---------- What people ask to do ---------- */
   hear(p, o) {
-    if (o.t === 'ready') { if (!p.ready) { p.ready = true; if (this.big) { for (const c of this.cars.list) p.socket?.tell(this.cars.news(c)); p.socket?.tell({ ...this.goods.all(), felled: [...this.cars.felled] }); } p.backAt = Math.max(p.backAt, this.now()); this.stale = true; } return; }
+    if (o.t === 'ready') { if (!p.ready) { p.ready = true; if (this.big) { for (const c of this.cars.list) p.socket?.tell(this.cars.news(c)); p.socket?.tell({ ...this.goods.all(), felled: [...this.cars.felled] }); } this.streaks.late(p); p.backAt = Math.max(p.backAt, this.now()); this.stale = true; } return; }
     if (o.t === 'vote') { if (this.over && Number.isInteger(o.i) && o.i >= 0 && o.i < this.options.length) { p.vote = o.i; this.polls(); } return; }
     if (this.over) return;
     if (o.t === 'buy') return this.buy(p, o.id);
     if (o.t === 'at') { if (Number.isInteger(o.i) && o.i >= -1 && o.i < 5) p.wants = o.i; return; }
     if (!p.alive) return; if (this.big) this.world.use(this.cars.felled);
+    if (p.up) { if (o.t === 'ship') this.streaks.ship(p, o); return; } if (o.t === 'streak') { this.streaks.call(p, o.id, o.yaw, o.pitch); return; }
     if (o.t === 'car') { this.cars?.use(p, o.n); return; } if (p.car) { if (o.t === 'fell') this.cars.fell(p, o.i); else if (o.t === 'dent' && finite(o.n, 0) > 0) this.cars.hit(p.car, Math.min(200, o.n) * rules.GARAGE.tough, p); }
     if (this.goods && !p.car) { if (o.t === 'open') return this.goods.open(p, o.n); if (o.t === 'wall') return this.goods.buy(p, o.n); if (o.t === 'take') return this.goods.take(p, o.k); }
     if (p.car && !['smoke', 'drink'].includes(o.t)) return;
     if (o.t === 'reload') this.reload(p); else if (o.t === 'throw') this.throw(p, finite(o.yaw, p.yaw), finite(o.pitch, 0));
-    else if (o.t === 'hold') { p.held = o.on === true; }
+    else if (o.t === 'hold') { p.held = o.on === true && !this.streaks.open(p); }
     else if (o.t === 'smoke' && p.cigs > 0 && !(p.cig > 0)) { p.cigs--; p.cig = 14; } else if (o.t === 'drink' && p.drinks > 0 && !(p.sip > 0)) { p.drinks--; p.sip = 1; }
   }
   get keeps() { return !!this.M.shop && rules.freeGuns(this.mode); }
@@ -91,12 +92,12 @@ class Match {
     const T = THROWN[id], A = T ? null : ARMS[id]; if (!p.arms) { if (p.alive) return; this.arm(p, 'sidearm'); }
     const mine = T ? p.thrown === id : p.arms[A.cls]?.id === id, price = mine ? rules.refillOf(this.mode, id) : rules.priceOf(this.mode, id);
     if (mine && (T || (p.arms[A.cls].ammo >= A.mag && p.arms[A.cls].spare >= (A.spare ?? A.mag * 8))) || p.cash < price) return;
-    p.cash -= price; if (T) p.thrown = id; else this.arm(p, id);
+    const boost = mine && !T && p.arms[A.cls].boost; p.cash -= price; if (T) p.thrown = id; else { this.arm(p, id); if (boost) p.arms[A.cls].boost = boost; }
     p.socket?.tell({ t: 'kit', bought: id, ...this.kit(p) });
   }
   // The same message as moving, with a shot on the end
   heard(p, b) {
-    if (!p.alive || this.over) return; if (this.big) this.world.use(this.cars.felled);
+    if (!p.alive || this.over || p.up) return; if (this.big) this.world.use(this.cars.felled);
     if (b[0] === 4) { if (p.car && b.length === 15 && b[1] === p.epoch) this.cars.drive(p, b); return; } if (p.car) return;
     const shot = b[0] === 3 && b.length === 29; if (!shot && (b[0] !== 1 || b.length !== 13)) return; if (b[1] !== p.epoch) return;
     if (!this.move(p, b.readInt16LE(2) / 64, b.readInt16LE(4) / 64, b.readInt16LE(6) / 64)) return;
@@ -123,7 +124,7 @@ class Match {
     else if (t >= S.reload * config.reloadPace * LOADED) { add(L.n); p.loading = null; }
   }
   fire(p, q) {
-    const A = this.inHand(p), now = this.now(); if (!A || !p.alive || this.over || now < p.drawn || now < (this.o.starts || 0)) return false; const S = ARMS[A.id], F = STORE[A.id]; if (!F) return false;
+    const A = this.inHand(p), now = this.now(); if (!A || !p.alive || p.up || this.over || now < p.drawn || now < (this.o.starts || 0)) return false; const S = ARMS[A.id], F = STORE[A.id]; if (!F) return false;
     this.settle(p, A, S); if (p.loading) { if (!p.loading.one || !A.ammo) return false; p.loading = null; }
     if (!A.ammo) { p.socket?.tell({ t: 'ammo', id: A.id, ammo: A.ammo, spare: A.spare }); return false; }
     // Shots can come in a bunch after a hiccup, but over time never faster than the gun can fire
@@ -132,13 +133,13 @@ class Match {
     const step = (q.n - p.n) & 255; if (!step || step > 60) return false; p.n = q.n;        // each shot's scatter can only be used once
     A.ammo--; p.safe = 0; p.firedAt = now; const aim = p.flags & 4 ? Math.min(q.aim, ((now - p.aimAt) / 1000 + 0.12) / S.grip.aim) : 0, o = [p.x, p.y + Math.max(0.3, Math.min(2.3, q.eye)), p.z];
     this.shots.push([p.id, p.gun, q.n, q.yaw, q.pitch, aim]);
-    if (S.shell) { this.launch(p, A.id, S, o, scatter(p.seed, q.n, 0, q.yaw, q.pitch, 0.004), q.n); return true; }
-    const t = Math.max(now - REWIND, Math.min(now, q.at + this.lobby.born)), them = this.live.filter(v => !v.car && this.foes(p, v)).map(v => [v, this.bodyAt(v, t)]), loose = looseness(S, aim, warm(A, A.id, S, Math.min(q.at, now - this.lobby.born + 250) / 1000)), took = new Map();
+    if (S.shell) { this.launch(p, A.id, S, o, scatter(p.seed, q.n, 0, q.yaw, q.pitch, 0.004), q.n, A.boost); return true; }
+    const t = Math.max(now - REWIND, Math.min(now, q.at + this.lobby.born)), them = this.live.filter(v => !v.car && this.foes(p, v)).map(v => [v, this.bodyAt(v, t)]), loose = looseness(S, aim, warm(A, A.id, S, Math.min(q.at, now - this.lobby.born + 250) / 1000)), took = new Map(), dmg = F.dmg * (A.boost || 1);
     for (let i = 0; i < (S.pellets || 1); i++) {
       const d = scatter(p.seed, q.n, i, q.yaw, q.pitch, loose, !!S.pellets), reach = S.spray ? F.range : 300, hits = []; let wall = this.world.rayWorld(o, d, reach); const metal = this.cars?.struck(o, d, wall); if (metal && !S.pierce) wall = metal.t;
       for (const [v, body] of them) { const h = struck(o, d, body, S.spray && S.spray !== 'laser' ? 1 + Math.min(1.2, Math.hypot(v.x - p.x, v.z - p.z) * 0.12) : 1); if (h && h.t < Math.min(wall, reach)) hits.push([v, h]); }
-      hits.sort((a, b) => a[1].t - b[1].t); if (!S.pierce) hits.length = Math.min(1, hits.length); if (metal && (S.pierce || !hits.length)) this.cars.hit(metal.c, F.dmg, p);
-      for (const [v, h] of hits) { const r = took.get(v) || { dmg: 0, head: false }, fade = S.range && !S.spray ? Math.max(0.35, Math.min(1, 1.6 - h.t / S.range * 0.6)) : 1; r.dmg += F.dmg * fade * (h.part === 'head' ? F.head || 1 : h.part === 'legs' ? F.legs || 0.9 : 1); r.head ||= h.part === 'head'; took.set(v, r); }
+      hits.sort((a, b) => a[1].t - b[1].t); const sky = this.streaks.list.length && this.streaks.struck(p, o, d, t, Math.min(wall, reach, hits.length ? hits[0][1].t : 1e9)); if (sky) { this.streaks.hit(sky, dmg, p); continue; } if (!S.pierce) hits.length = Math.min(1, hits.length); if (metal && (S.pierce || !hits.length)) this.cars.hit(metal.c, dmg, p);
+      for (const [v, h] of hits) { const r = took.get(v) || { dmg: 0, head: false }, fade = S.range && !S.spray ? Math.max(0.35, Math.min(1, 1.6 - h.t / S.range * 0.6)) : 1; r.dmg += dmg * fade * (h.part === 'head' ? F.head || 1 : h.part === 'legs' ? F.legs || 0.9 : 1); r.head ||= h.part === 'head'; took.set(v, r); }
     }
     for (const [v, r] of took) { if (F.slow) this.slow(v, F.slow); this.hurt(v, r.dmg, p, { gun: A.id, head: r.head, trick: S.cls === 'Sniper' ? q.trick & 1 && aim > 0 ? 'quick' : aim < 0.15 ? 'hip' : '' : '' }); }
     return true;
@@ -151,15 +152,19 @@ class Match {
   }
   clear(a, b) { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 0.01; return this.world.rayWorld(a, d.map(k => k / l), l) >= l - 0.15; }
 
-  launch(p, id, S, o, d, n) {
-    const at = o.map((v, i) => v + d[i] * 0.7), from = this.world.blocked(...at) ? o : at, s = { key: `${p.id}.${p.epoch}.${n}`, by: p, id, x: from[0], y: from[1], z: from[2], vx: d[0] * S.speed, vy: d[1] * S.speed + (S.fall ? 2 : 0), vz: d[2] * S.speed, t: 0 };
+  launch(p, id, S, o, d, n, boost) {
+    const at = o.map((v, i) => v + d[i] * 0.7), from = this.world.blocked(...at) ? o : at, s = { key: `${p.id}.${p.epoch}.${n}`, by: p, id, x: from[0], y: from[1], z: from[2], vx: d[0] * S.speed, vy: d[1] * S.speed + (S.fall ? 2 : 0), vz: d[2] * S.speed, t: 0, boost: boost || 1 };
     this.shells.push(s); this.tell({ t: 'shell', key: s.key, by: p.id, id, x: s.x, y: s.y, z: s.z, vx: s.vx, vy: s.vy, vz: s.vz });
   }
   boom(s) {
-    const F = STORE[s.id]; s.gone = true; this.cars?.near(s.x, s.y, s.z, F.splash, F.dmg * rules.GARAGE.blast, s.by); this.tell({ t: 'boom', key: s.key, id: s.id, x: s.x, y: s.y, z: s.z });
+    const F = STORE[s.id]; s.gone = true; this.tell({ t: 'boom', key: s.key, id: s.id, x: s.x, y: s.y, z: s.z }); this.blast(s.by, s.id, F, s.x, s.y, s.z, null, s.boost);
+  }
+  // Hurts everybody in reach who isn't behind something. F: {dmg, splash, slow}
+  blast(by, id, F, x, y, z, how, boost = 1) {
+    const s = { x, y, z, by }, most = F.dmg * boost; this.cars?.near(x, y, z, F.splash, most * rules.GARAGE.blast, by);
     for (const v of this.live) {
       if (v.car || v !== s.by && !this.foes(s.by, v)) continue; const c = [v.x, v.y + 1, v.z], l = Math.max(0, Math.hypot(c[0] - s.x, c[1] - s.y, c[2] - s.z) - 0.4); if (l > F.splash || (l > 0.8 && !this.clear([s.x, s.y + 0.15, s.z], c) && !this.clear([s.x, s.y + 0.15, s.z], [v.x, v.y + 1.6, v.z]))) continue;
-      if (F.slow && v !== s.by) this.slow(v, F.slow); this.hurt(v, F.dmg * (1 - l / F.splash * 0.7) * (v === s.by ? 0.5 : 1), s.by, { gun: s.id, from: [s.x, s.z] });
+      if (F.slow && v !== s.by) this.slow(v, F.slow); this.hurt(v, most * (1 - l / F.splash * 0.7) * (v === s.by ? 0.5 : 1), s.by, { gun: id, from: [s.x, s.z], ...how }); if (this.over) return;
     }
   }
   throw(p, yaw, pitch) {
@@ -178,9 +183,9 @@ class Match {
     if (by !== v) by.socket?.tell({ t: 'hit', id: v.id, head: how.head, dead, dmg: Math.round(dmg) }); if (dead) this.kill(v, by, how);
   }
   kill(v, by, how) {
-    const now = this.now(), own = by === v; this.goods?.dead(v); v.alive = false; v.hp = 0; v.deaths++; v.held = false; v.backAt = now + RULES.back * 1000; if (!this.keeps) v.arms = null; this.blades = this.blades.filter(b => b.by !== v); this.stale = true;
+    const now = this.now(), own = by === v; this.goods?.dead(v); this.streaks.dead(v); v.alive = false; v.hp = 0; v.deaths++; v.held = false; v.backAt = now + RULES.back * 1000; if (!this.keeps) v.arms = null; this.blades = this.blades.filter(b => b.by !== v); this.stale = true;
     if (!own) {
-      by.kills++; by.multi = now - by.multiAt < 4000 ? by.multi + 1 : 1; by.multiAt = now; by.cash += PAY.kill + (how.head ? PAY.head : 0);
+      if (!how.streak) this.streaks.kill(by); by.kills++; by.multi = now - by.multiAt < 4000 ? by.multi + 1 : 1; by.multiAt = now; by.cash += PAY.kill + (how.head ? PAY.head : 0);
       for (const [q, d] of v.hurtBy) if (q !== by && q.in && d >= 30) { q.cash += PAY.assist; this.owe(q); }
     }
     this.tell({ t: 'kill', who: v.id, by: by.id, gun: how.gun, head: !!how.head, trick: how.trick || '', multi: by.multi, pay: own ? 0 : PAY.kill + (how.head ? PAY.head : 0), far: Math.round(Math.hypot(v.x - by.x, v.z - by.z)) });
@@ -189,7 +194,8 @@ class Match {
   owe(p) { p.socket?.tell({ t: 'cash', cash: p.cash }); }
   pay(p, n) { p.cash += n; this.owe(p); }
   // Points towards winning. p gets the credit on the scoreboard; pass a team to give it to nobody in particular
-  score(p, n, team = p?.team) { if (this.over) return; if (p) p.score = Math.max(0, p.score + n); if (!this.M.solo) this.scores[team] += n; this.stale = true; if ((this.M.solo ? p.score : this.scores[team]) >= this.limit) this.finish(); }
+  // n: points for them. on: how much closer it gets their team to winning
+  score(p, n, on = 0, team = p?.team) { if (this.over) return; if (p) p.score = Math.max(0, p.score + n); if (!this.M.solo) this.scores[team] += on; this.stale = true; if ((this.M.solo ? this.O.mark(p) : this.scores[team]) >= this.limit) this.finish(); }
 
   /* ---------- Every update ---------- */
   tick() {
@@ -206,6 +212,7 @@ class Match {
       if (p.bot) think(this, p, dt, now);
     }
     if (this.big) { this.cars.tick(dt, now); this.goods.tick(now); if (this.over) { this.send(now); return; } }
+    this.streaks.tick(dt, now); if (this.over) { this.send(now); return; }
     const { blocked, terrain } = this.world;
     for (const s of this.shells) for (let i = 0; i < 5 && !s.gone; i++) if (flyShell(s, ARMS[s.id], dt / 5, blocked, terrain) || this.cars?.out.some(c => (s.t > 0.25 || c.by !== s.by) && Math.hypot(c.x - s.x, c.y + 0.6 - s.y, c.z - s.z) < 1.5) || this.live.some(v => (v !== s.by || s.t > 0.4) && (v === s.by || this.foes(s.by, v)) && bodyOf(v.x, v.y, v.z, v.yaw, v.flags & 2 ? 1 : 0).some(b => Math.hypot(b[0] - s.x, b[1] - s.y, b[2] - s.z) < b[3] + 0.3))) this.boom(s);
     this.shells = this.shells.filter(s => !s.gone);
@@ -232,13 +239,13 @@ class Match {
     if (now - this.told > (this.stale ? 240 : 1000)) { this.told = now; this.stale = false; this.tell(this.report(now)); }
   }
   report(now) {
-    return { t: 'score', starts: !this.M.rounds && now < this.o.starts ? this.o.starts - now : 0, left: this.over ? 0 : Math.max(0, Math.round((this.O.left ? this.O.left(this, now) : this.ends - Math.max(now, this.o.starts || 0)) / 1000)), scores: this.scores, table: this.all.filter(p => p.in).map(p => [p.id, p.team, p.score, p.kills, p.deaths, p.alive ? 1 : 0]), o: this.O.show?.(this, now) || null };
+    return { t: 'score', starts: !this.M.rounds && now < this.o.starts ? this.o.starts - now : 0, left: this.over ? 0 : Math.max(0, Math.round((this.O.left ? this.O.left(this, now) : this.ends - Math.max(now, this.o.starts || 0)) / 1000)), scores: this.scores, table: this.all.filter(p => p.in).map(p => [p.id, p.team, p.score, p.kills, p.deaths, p.alive ? 1 : 0, this.O.mark?.(p) || 0]), o: this.O.show?.(this, now) || null };
   }
 
   /* ---------- The end, and what's next ---------- */
   finish() {
-    if (this.over) return; const now = this.now(); this.over = true; this.until = now + RULES.vote * 1000; this.shells = []; this.blades = [];
-    const rank = this.all.filter(p => p.in).sort((a, b) => b.score - a.score || b.kills - a.kills), [a, b] = this.scores; this.won = this.M.solo ? rank[0]?.id ?? -1 : a === b ? -1 : a > b ? 0 : 1;
+    if (this.over) return; const now = this.now(); this.over = true; this.until = now + RULES.vote * 1000; this.shells = []; this.blades = []; this.streaks.clear();
+    const rank = this.all.filter(p => p.in).sort((a, b) => (this.M.solo ? this.O.mark(b) - this.O.mark(a) : 0) || b.score - a.score || b.kills - a.kills), [a, b] = this.scores; this.won = this.M.solo ? rank[0]?.id ?? -1 : a === b ? -1 : a > b ? 0 : 1;
     // The same again, or one of three others
     const maps = rules.readyArenas(this.lobby.size), others = maps.flatMap(map => rules.modesFor(this.lobby.size).map(mode => ({ map, mode }))).filter(o => o.map !== this.map || o.mode !== this.mode); this.options = [{ map: this.map, mode: this.mode }];
     while (this.options.length < 4 && others.length) this.options.push(others.splice(Math.floor(Math.random() * others.length), 1)[0]);

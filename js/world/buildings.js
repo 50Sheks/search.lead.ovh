@@ -15,7 +15,7 @@ function solid(s) {
 }
 const solids = [];           // {box, x, z, hx, hz} or {x, z, r}, with h = absolute top, and lo = absolute bottom if you can get beneath
 const scenery = [];          // [mesh, matrix, r, g, b, glow], uploaded once per world
-let igloos = [];
+let dens = [];
 // Things a car can knock flying. need: how fast you must be going (m/s). weight: how much of your speed it takes.
 // go: how much of your speed it gets. up: how much it hops. drag: how quickly it slides to a stop.
 const PROPS = {
@@ -34,8 +34,8 @@ function prop(kind, from, shape, y = terrain(shape.x, shape.z)) {
 }
 function build() {
   props.length = 0; propCells.clear(); tumbling = []; spouts = [];
-  solids.length = scenery.length = 0; squares.clear(); igloos = W.igloos;
-  const rnd = rngOf(W.key + '|scenery'), A = W.arena, B = W.B, SNOW = B.top.map((v, i) => v * W.tint[i]), CAP = W.biome === 'arctic' ? SNOW : W.leaf.map(v => v * 1.35), BARK = [0.3, 0.21, 0.15];
+  solids.length = scenery.length = 0; squares.clear(); dens = W.dens;
+  const rnd = rngOf(W.key + '|scenery'), A = W.arena, B = W.B, TOP = B.top.map((v, i) => v * W.tint[i]), CAP = W.biome === 'arctic' ? TOP : W.leaf.map(v => v * 1.35), BARK = [0.3, 0.21, 0.15];
   const add = (mesh, m, r, g, b, e = 0) => scenery.push([mesh, m, r, g, b, e]);
   W.roads.high = null; for (const p of W.pads) p.y = null; for (const k of W.ramps) k.set = false;
   for (const p of W.pads) p.y = Math.max(terrain(p.x, p.z), W.wet + 0.6);
@@ -52,19 +52,19 @@ function build() {
       return { r: 0.45 * s, h: 4.5 * s };
     },
     crystals(x, z, s) {
-      const y = terrain(x, z), c = W.ice.map(v => v * 0.9);
+      const y = terrain(x, z), c = W.block.map(v => v * 0.9);
       for (let i = 0; i < 7; i++) {
         const q = i ? rnd(0, TAU) : 0, lean = i ? rnd(0.3, 0.75) : 0, h = (i ? rnd(1, 2.4) : 3.6) * s, w = (i ? rnd(0.16, 0.3) : 0.36) * s, k = rnd(0.85, 1.15), M = trs(x, y - 0.3, z, q, lean, 0);
         add('hex', mul(M, trs(0, h * 0.36, 0, 0, 0, 0, w, h * 0.72, w)), ...c.map(v => v * k), 0.3); add('spike', mul(M, trs(0, h * 0.86, 0, 0, 0, 0, w, h * 0.28, w)), ...c.map(v => v * k * 1.15), 0.45);
       }
       for (let i = 0; i < 3; i++) { const q = rnd(0, TAU); add('rock', trs(x + Math.cos(q) * 0.6 * s, y, z + Math.sin(q) * 0.6 * s, q, 0, 0, 0.42 * s, 0.35 * s, 0.4 * s), ...B.rock, -18); }
-      add('sphere', trs(x, y, z, 0, 0, 0, 0.95 * s, 0.22 * s, 0.95 * s), ...SNOW);
+      add('sphere', trs(x, y, z, 0, 0, 0, 0.95 * s, 0.22 * s, 0.95 * s), ...TOP);
       return { r: 0.5 * s, h: 3.2 * s };
     },
     snowmen(x, z, s) {
       const y = terrain(x, z), face = Math.atan2(W.start.x - x, W.start.z - z), M = trs(x, y, z, face, 0, 0, s);
       const put = (mesh, m, ...c) => add(mesh, mul(M, m), ...c);
-      for (const [h, q] of [[0.6, 0.85], [1.65, 0.62], [2.45, 0.42]]) put('sphere', trs(0, h, 0, 0, 0, 0, q), ...SNOW);
+      for (const [h, q] of [[0.6, 0.85], [1.65, 0.62], [2.45, 0.42]]) put('sphere', trs(0, h, 0, 0, 0, 0, q), ...TOP);
       put('cone', trs(0, 2.45, 0.55, 0, Math.PI / 2, 0, 0.07, 0.4, 0.07), 1, 0.5, 0.12);
       for (const q of [-1, 1]) { put('sphere', trs(q * 0.15, 2.58, 0.37, 0, 0, 0, 0.05), 0.05, 0.05, 0.07); put('cyl', trs(q * 0.85, 1.9, 0, 0, 0, q * -1.1, 0.03, 0.9, 0.03), 0.25, 0.18, 0.15); }
       put('cyl', trs(0, 2.1, 0, 0, 0, 0, 0.46, 0.14, 0.46), ...W.species[0].scarf, -7); put('soft', trs(0.22, 1.86, 0.44, 0, -0.2, 0.15, 0.14, 0.46, 0.06), ...W.species[0].scarf, -7);
@@ -76,7 +76,7 @@ function build() {
     stones(x, z, s) {
       const y = terrain(x, z), q = rnd(0, TAU), h = rnd(2.2, 3.6) * s, c = [0.34, 0.38, 0.47];
       add('soft', trs(x, y + h * 0.36 - 0.4, z, q, rnd(-0.08, 0.08), rnd(-0.08, 0.08), 1.04 * s, h * 0.72, 0.66 * s), ...c, -18); add('soft', trs(x, y + h * 0.7 - 0.4, z, q + rnd(-0.1, 0.1), rnd(-0.1, 0.1), rnd(-0.08, 0.08), 0.9 * s, h * 0.62, 0.56 * s), ...c.map(v => v * 1.08), -18);
-      add('sphere', trs(x, y + h - 0.4, z, q, 0, 0, 0.5 * s, 0.2, 0.34 * s), ...SNOW); add('torus', mul(trs(x, y + h * 0.5 - 0.3, z, q), trs(0, 0, 0.33 * s, 0, Math.PI / 2, 0, 0.17 * s, 0.1 * s, 0.17 * s)), ...W.ice, 0.5);      // something carved on it, still glowing
+      add('sphere', trs(x, y + h - 0.4, z, q, 0, 0, 0.5 * s, 0.2, 0.34 * s), ...TOP); add('torus', mul(trs(x, y + h * 0.5 - 0.3, z, q), trs(0, 0, 0.33 * s, 0, Math.PI / 2, 0, 0.17 * s, 0.1 * s, 0.17 * s)), ...W.block, 0.5);      // something carved on it, still glowing
       for (let i = 0; i < 3; i++) { const a = rnd(0, TAU), k = rnd(0.2, 0.42) * s; add('rock', trs(x + Math.cos(a) * 0.8 * s, y + k * 0.2, z + Math.sin(a) * 0.8 * s, a, 0, 0, k), ...c, -18); }
       return { r: 0.6 * s, h: h - 0.4 };
     }
@@ -172,7 +172,7 @@ function build() {
   const by = terrain(0, W.sign), sz = W.sign;
   add('box', trs(0, by + 1.7, sz, 0, 0, 0, 20, 2.6, 1.6), 0.96, 0.98, 1, 0.92);
   for (const s of [-1, 1]) add('cyl', trs(s * 10, by + 1.7, sz, 0, Math.PI / 2, 0, 1.3, 1.6, 1.3), 0.96, 0.98, 1, 0.92);
-  for (let i = 0; i < 15; i++) add('sphere', trs(-10 + i * 1.43, by + 3, sz, 0, 0, 0, 1.5, rnd(0.35, 0.65), 1), ...SNOW);
+  for (let i = 0; i < 15; i++) add('sphere', trs(-10 + i * 1.43, by + 3, sz, 0, 0, 0, 1.5, rnd(0.35, 0.65), 1), ...TOP);
   solid({ box: true, x: 0, z: sz, hx: 11.3, hz: 0.8, h: by + 3 });
   }
   if (W.lab) {                                           // the test map: walls for the guns and nothing else
@@ -182,12 +182,12 @@ function build() {
     }
     return;
   }
-  // Igloos, where the penguins come from
-  for (const door of igloos) {
+  // Dens, where the enemies come from: igloos in the Arctic
+  for (const door of dens) {
     const x = door.hx, z = door.hz;
-    const y = terrain(x, z), face = Math.atan2(door.x - x, door.z - z), at = (px, py, pz, ...rest) => mul(trs(x, y, z, face), trs(px, py, pz, ...rest)), c = SNOW.map((v, i) => lerp(v, W.ice[i], 0.25));
+    const y = terrain(x, z), face = Math.atan2(door.x - x, door.z - z), at = (px, py, pz, ...rest) => mul(trs(x, y, z, face), trs(px, py, pz, ...rest)), c = TOP.map((v, i) => lerp(v, W.block[i], 0.25));
     if (W.biome !== 'arctic') {
-      const k = W.ice, dark = k.map(v => v * 0.7), night = W.stars > 0 ? 0.9 : 0.15, wood = [0.36, 0.25, 0.17];
+      const k = W.block, dark = k.map(v => v * 0.7), night = W.stars > 0 ? 0.9 : 0.15, wood = [0.36, 0.25, 0.17];
       if (W.biome === 'desert') {
         add('box', at(0, 1, 0, 0, 0, 0, 4.7, 3.6, 4.5), ...k, -10); add('box', at(0, 2.85, 0, 0, 0, 0, 4.95, 0.3, 4.75), ...dark, -10); add('box', at(0, 0, 0, 0, 0, 0, 4.9, 0.9, 4.7), ...k.map(v => v * 0.7), -15); for (const s of [-1, 1]) for (let i = -2; i <= 2; i++) { add('soft', at(i * 1.05, 3.1, s * 2.2, 0, 0, 0, 0.6, 0.36, 0.3), ...k, -10); add('soft', at(s * 2.3, 3.1, i * 1, 0, 0, 0, 0.3, 0.36, 0.56), ...k, -10); } add('sphere', at(2, 0.4, 2.9, 0, 0, 0, 0.36, 0.45, 0.36), 0.72, 0.4, 0.26, -10); add('tube', at(2, 0.88, 2.9, 0, 0, 0, 0.2, 0.16, 0.2), 0.62, 0.33, 0.21);
         for (let i = -2; i <= 2; i++) add('cyl', at(i * 0.95, 2.35, 2.3, 0, Math.PI / 2, 0, 0.1, 0.8, 0.1), ...wood, -14);
@@ -201,7 +201,7 @@ function build() {
         add('box', at(0, 0.8, 0, 0, 0, 0, 4.5, 3, 4.3), ...dark);
         for (let i = 0; i < 6; i++) { for (const q of [-1, 1]) { add('cyl', at(0, 0.2 + i * 0.4, q * 2.17, 0, 0, Math.PI / 2, 0.2, 5, 0.2), ...k, -14); add('cyl', at(q * 2.27, 0.4 + i * 0.4, 0, 0, Math.PI / 2, 0, 0.2, 4.8, 0.2), ...k, -14); for (const e of [-1, 1]) add('cyl', at(e * 2.5, 0.2 + i * 0.4, q * 2.17, 0, 0, Math.PI / 2, 0.16, 0.03, 0.16), 0.74, 0.58, 0.38); } }
         for (const q of [-1, 1]) add('wedge', at(q * 1.12, 3.2, 0, q * Math.PI / 2, 0, 0, 4.1, 1.9, 2.24), ...k, -11);
-        for (const q of [-1, 1]) { add('box', at(q * 1.35, 3.25, 0, 0, 0, q * -0.72, 3.7, 0.16, 5.4), 0.34, 0.23, 0.16, -16); add('box', at(q * 1.35, 3.36, 0, 0, 0, q * -0.72, 3.5, 0.08, 5.2), ...SNOW); }
+        for (const q of [-1, 1]) { add('box', at(q * 1.35, 3.25, 0, 0, 0, q * -0.72, 3.7, 0.16, 5.4), 0.34, 0.23, 0.16, -16); add('box', at(q * 1.35, 3.36, 0, 0, 0, q * -0.72, 3.5, 0.08, 5.2), ...TOP); }
         add('box', at(1.4, 3.8, -1, 0, 0, 0, 0.6, 2, 0.6), 0.5, 0.48, 0.45, -15);
       } else {
         add('box', at(0, 1.3, 0, 0, 0, 0.04, 4.3, 2.4, 4.1), ...k, -11); for (const [w, Y, h] of [[3.9, 3.1, 1.5], [3, 3.8, 1.5]]) add('cone', at(0, Y, 0, 0.78, 0, 0, w, h, w), 0.84 - Y * 0.03, 0.66, 0.36, -7); for (let i = 0; i < 34; i++) { const q = i / 34 * TAU; add('grass', at(Math.sin(q) * 3.2, 2.8, Math.cos(q) * 3.2, q, 2.5, 0, 0.9, 0.95, 0.9), 0.8, 0.64, 0.34); }
@@ -262,14 +262,14 @@ function build() {
     const long = rnd(1.5, 2.6), thin = rnd(0.5, 0.9), h = solidH * rnd(0.8, 1.6), hx = alongX ? long : thin, hz = alongX ? thin : long, y = terrain(x, z), n0 = scenery.length;
     if (B.wall === 'log') {                              // a stack of felled trunks
       const n = Math.max(1, Math.round(h / (thin * 1.7))), top = y + (n * 1.7 + 0.2) * thin, lie = alongX ? [0, 0, Math.PI / 2] : [0, Math.PI / 2, 0];
-      for (let i = 0; i < n; i++) { const k = rnd(0.85, 1.15), len = long * 2 + rnd(-0.3, 0.3), Y = y + (0.9 + i * 1.7) * thin; add('cyl', trs(x, Y, z, ...lie, thin * 0.97, len, thin * 0.97), ...W.ice.map(v => v * k), -14); add('cyl', trs(x, Y, z, ...lie, thin * 0.86, len + 0.03, thin * 0.86), 0.74, 0.58, 0.38); for (const [q, g] of [[0.62, 0.78], [0.4, 1.05], [0.16, 0.7]]) add('cyl', trs(x, Y, z, ...lie, thin * q, len + 0.06 - q * 0.02, thin * q), 0.74 * g, 0.56 * g, 0.36 * g); }
-      for (let i = 0; i < 3; i++) { const t = rnd(-0.8, 0.8) * long, s = i % 2 ? 1 : -1; add('leafyFar', trs(x + (alongX ? t : s * thin * 0.7), y + rnd(0.3, 0.9) * thin, z + (alongX ? s * thin * 0.7 : t), i, 0, 0, 0.3, 0.16, 0.3), ...SNOW.map(v => v * 0.85), -13); }
-      add('sphere', trs(x, top - 0.06, z, 0, 0, 0, alongX ? hx * 0.6 : hx * 0.7, 0.14, alongX ? hz * 0.7 : hz * 0.6), ...SNOW);
+      for (let i = 0; i < n; i++) { const k = rnd(0.85, 1.15), len = long * 2 + rnd(-0.3, 0.3), Y = y + (0.9 + i * 1.7) * thin; add('cyl', trs(x, Y, z, ...lie, thin * 0.97, len, thin * 0.97), ...W.block.map(v => v * k), -14); add('cyl', trs(x, Y, z, ...lie, thin * 0.86, len + 0.03, thin * 0.86), 0.74, 0.58, 0.38); for (const [q, g] of [[0.62, 0.78], [0.4, 1.05], [0.16, 0.7]]) add('cyl', trs(x, Y, z, ...lie, thin * q, len + 0.06 - q * 0.02, thin * q), 0.74 * g, 0.56 * g, 0.36 * g); }
+      for (let i = 0; i < 3; i++) { const t = rnd(-0.8, 0.8) * long, s = i % 2 ? 1 : -1; add('leafyFar', trs(x + (alongX ? t : s * thin * 0.7), y + rnd(0.3, 0.9) * thin, z + (alongX ? s * thin * 0.7 : t), i, 0, 0, 0.3, 0.16, 0.3), ...TOP.map(v => v * 0.85), -13); }
+      add('sphere', trs(x, top - 0.06, z, 0, 0, 0, alongX ? hx * 0.6 : hx * 0.7, 0.14, alongX ? hz * 0.7 : hz * 0.6), ...TOP);
       prop('wall', n0, solid({ box: true, x, z, hx, hz, h: top })); return true;
     }
     const u = (t, Y, out, l, H0, w, ...c) => add('soft', trs(x + (alongX ? t : out), y + Y, z + (alongX ? out : t), 0, 0, 0, alongX ? l : w, H0, alongX ? w : l), ...c), L2 = long * 2, T2 = thin * 2;
     if (B.wall === 'adobe') {
-      const c = W.ice, brick = rnd.chance(0.35), m = brick ? -9 : -10; add('box', trs(x, y + h / 2 - 1, z, 0, 0, 0, hx * 2, h + 2, hz * 2), ...(brick ? c.map((v, i) => v * [0.95, 0.75, 0.68][i]) : c), m);
+      const c = W.block, brick = rnd.chance(0.35), m = brick ? -9 : -10; add('box', trs(x, y + h / 2 - 1, z, 0, 0, 0, hx * 2, h + 2, hz * 2), ...(brick ? c.map((v, i) => v * [0.95, 0.75, 0.68][i]) : c), m);
       u(0, h, 0, L2 + 0.16, 0.16, T2 + 0.16, ...c.map(v => v * 0.72), brick ? -15 : -10); u(0, 0.12, 0, L2 + 0.14, 0.34, T2 + 0.14, ...c.map(v => v * 0.62), -15);
       if (!brick) { for (const s of [-1, 1]) u(s * long * rnd(0.3, 0.6), h * rnd(0.35, 0.65), (rnd.chance(0.5) ? 1 : -1) * (thin + 0.002), rnd(0.5, 0.9), rnd(0.3, 0.55), 0.02, ...c.map((v, i) => v * [0.85, 0.62, 0.52][i]), -9); for (let i = -1; i < 2; i++) add('cyl', trs(x + (alongX ? i * long * 0.6 : 0), y + h - 0.32, z + (alongX ? 0 : i * long * 0.6), 0, alongX ? Math.PI / 2 : 0, alongX ? 0 : Math.PI / 2, 0.07, T2 + 0.35, 0.07), 0.36, 0.25, 0.17, -14); }      // plaster off the bricks, beam ends
       else for (let i = -3; i <= 3; i++) if (i & 1) u(i * long / 3.6, h + 0.18, 0, long * 0.3, 0.22, T2, ...c.map((v, j) => v * [0.95, 0.75, 0.68][j]), -9);
@@ -282,12 +282,12 @@ function build() {
     } else if (make < 0.45) {                            // crates and drums under a tarpaulin's worth of snow
       const n = Math.max(2, Math.round(long * 1.4)); for (let i = 0; i < n; i++) { const w = L2 / n, t = -long + (i + 0.5) * w, H0 = h * (i % 2 ? 1 : 0.92), c = rnd.pick([[0.5, 0.35, 0.22], [0.56, 0.41, 0.27], [0.3, 0.38, 0.3]]); u(t, H0 / 2, 0, w * 0.97, H0, T2, ...c, -5); for (const Y of [0.09, H0 - 0.08]) u(t, Y, 0, w, 0.12, T2 + 0.06, ...c.map(v => v * 0.7), -5); for (const s of [-1, 1]) u(t + s * w * 0.42, H0 / 2, 0, 0.1, H0, T2 + 0.06, ...c.map(v => v * 0.7), -5); }
     } else {                                             // cut blocks of ice, in courses, with a few missing or knocked askew
-      const k = make < 0.75 ? 1 : 0.8; add('box', trs(x, y + h / 2 - 1, z, 0, 0, 0, hx * 2 - 0.12, h + 1.9, hz * 2 - 0.12), ...W.ice.map(v => v * 0.82), -18); const rows = Math.max(2, Math.round(h / 0.62)), n = Math.max(2, Math.round(long * 1.5)), H0 = h / rows;
-      for (let j = 0; j < rows; j++) for (let i = 0; i < n + (j & 1); i++) { const w = L2 / n, a = Math.max(-long, -long + (i - (j & 1) * 0.5) * w), b = Math.min(long, -long + (i + 1 - (j & 1) * 0.5) * w), q = rnd(0.86, 1.12); if (b - a > 0.1) u((a + b) / 2, (j + 0.5) * H0, rnd(-0.03, 0.03), b - a - 0.035, H0 - 0.03, T2, ...W.ice.map(v => v * q * k), -2); }
+      const k = make < 0.75 ? 1 : 0.8; add('box', trs(x, y + h / 2 - 1, z, 0, 0, 0, hx * 2 - 0.12, h + 1.9, hz * 2 - 0.12), ...W.block.map(v => v * 0.82), -18); const rows = Math.max(2, Math.round(h / 0.62)), n = Math.max(2, Math.round(long * 1.5)), H0 = h / rows;
+      for (let j = 0; j < rows; j++) for (let i = 0; i < n + (j & 1); i++) { const w = L2 / n, a = Math.max(-long, -long + (i - (j & 1) * 0.5) * w), b = Math.min(long, -long + (i + 1 - (j & 1) * 0.5) * w), q = rnd(0.86, 1.12); if (b - a > 0.1) u((a + b) / 2, (j + 0.5) * H0, rnd(-0.03, 0.03), b - a - 0.035, H0 - 0.03, T2, ...W.block.map(v => v * q * k), -2); }
     }
     for (let i = 0; i < 5; i++) {
       const q = (i / 4 - 0.5) * 1.6;
-      add('sphere', trs(x + (alongX ? q * hx : 0), y + h, z + (alongX ? 0 : q * hz), 0, 0, 0, alongX ? hx * 0.36 : hx * 1.1, rnd(0.14, 0.28), alongX ? hz * 1.1 : hz * 0.36), ...SNOW);
+      add('sphere', trs(x + (alongX ? q * hx : 0), y + h, z + (alongX ? 0 : q * hz), 0, 0, 0, alongX ? hx * 0.36 : hx * 1.1, rnd(0.14, 0.28), alongX ? hz * 1.1 : hz * 0.36), ...TOP);
     }
     for (let i = 0; i < 6; i++) { const t = rnd(-0.95, 0.95) * long, o = (i % 2 ? 1 : -1) * (thin + 0.03), l = rnd(0.15, 0.42); add('coneFar', trs(x + (alongX ? t : o), y + h - l / 2, z + (alongX ? o : t), 0, Math.PI, 0, 0.045, l, 0.045), 0.85, 0.94, 1, 0.12); }        // icicles
     prop('wall', n0, solid({ box: true, x, z, hx, hz, h: y + h }));
@@ -339,13 +339,13 @@ function build() {
       const R0 = kind === 'hut' ? F * 0.62 : F * 0.78, out = 0.55, run = F + out, up = R0 * run / F, l = hypot(run, up), a = Math.atan2(up, run), snowy = W.biome === 'arctic', tin = kind === 'barn' || (kind === 'hut' && rnd.chance(0.5)), thatch = kind === 'hut' && !tin, rc = snowy ? [0.24, 0.22, 0.24] : tin ? rnd.pick([[0.55, 0.56, 0.58], [0.5, 0.3, 0.22], [0.36, 0.48, 0.44]]) : thatch ? [0.72, 0.58, 0.32] : rnd.pick([[0.5, 0.24, 0.17], [0.3, 0.3, 0.34], [0.42, 0.3, 0.22]]);
       top = h + R0 + 0.15; for (const s of [-1, 1]) {
         add('wedge', at(0, h + R0 / 2, s * F / 2, s > 0 ? 0 : Math.PI, 0, 0, wide * 2 - 0.02, R0, F), ...c, mat); add('box', at(0, h + R0 - up / 2 + 0.1, s * run / 2, 0, s * a, 0, wide * 2 + 0.9, thatch ? 0.34 : 0.16, l + 0.1), ...rc, tin ? -12 : thatch ? -7 : -16);
-        if (snowy) { add('soft', at(0, h + R0 - up / 2 + 0.26, s * run / 2, 0, s * a, 0, wide * 2 + 0.8, 0.2, l * 0.96), ...SNOW); for (let i = 0; i < 7; i++) { const I = rnd(0.15, 0.45); add('coneFar', at((i - 3) * wide * 0.3, h + R0 - up - I / 2 + 0.02, s * run, 0, Math.PI, 0, 0.045, I, 0.045), 0.85, 0.94, 1, 0.12); } }
+        if (snowy) { add('soft', at(0, h + R0 - up / 2 + 0.26, s * run / 2, 0, s * a, 0, wide * 2 + 0.8, 0.2, l * 0.96), ...TOP); for (let i = 0; i < 7; i++) { const I = rnd(0.15, 0.45); add('coneFar', at((i - 3) * wide * 0.3, h + R0 - up - I / 2 + 0.02, s * run, 0, Math.PI, 0, 0.045, I, 0.045), 0.85, 0.94, 1, 0.12); } }
         for (const e of [-1, 1]) add('soft', at(e * (wide + 0.44), h + R0 - up / 2 + 0.06, s * run / 2, 0, s * a, 0, 0.09, 0.3, l + 0.12), ...trim, -5); if (!thatch) add('cyl', at(0, h + R0 - up - 0.02, s * (run + 0.04), 0, 0, Math.PI / 2, 0.08, wide * 2 + 0.9, 0.08), ...(tin ? rc : dark), -4);
         for (let i = 1; i < 4; i++) { const w = F * (1 - i / 4), sx = n % 2 ? w : wide, sz = n % 2 ? wide : w; if (s > 0) solid({ box: true, x, z, hx: sx, hz: sz, h: y + h + R0 * i / 4 + 0.15 }); }
       }
-      add('cyl', at(0, h + R0 + 0.2, 0, 0, 0, Math.PI / 2, thatch ? 0.26 : 0.13, wide * 2 + 0.95, thatch ? 0.26 : 0.13), ...(snowy ? SNOW : rc.map(v => v * 0.8)), thatch ? -7 : 0);
+      add('cyl', at(0, h + R0 + 0.2, 0, 0, 0, Math.PI / 2, thatch ? 0.26 : 0.13, wide * 2 + 0.95, thatch ? 0.26 : 0.13), ...(snowy ? TOP : rc.map(v => v * 0.8)), thatch ? -7 : 0);
       for (const s of [-1, 1]) { const P = mul(at(0, 0, 0, s * Math.PI / 2), trs(0, h + R0 * 0.36, wide)); add('cyl', mul(P, trs(0, 0, 0, 0, Math.PI / 2, 0, 0.38, 0.1, 0.38)), ...trim, -5); add('cyl', mul(P, trs(0, 0, 0.02, 0, Math.PI / 2, 0, 0.29, 0.1, 0.29)), ...glass); for (const [w, H0] of [[0.05, 0.6], [0.6, 0.05]]) add('box', mul(P, trs(0, 0, 0.08, 0, 0, 0, w, H0, 0.03)), ...trim); }      // round window under the ridge
-      if (!thatch) { const u = rnd.pick([-1, 1]) * wide * 0.55, v = -F * 0.4; box(u, h + R0 * 0.75, v, 0.75, R0 + 1.3, 0.75, kind === 'cottage' ? STONE : [0.52, 0.3, 0.24], kind === 'cottage' ? -15 : -9, 'box'); box(u, h + R0 * 1.25 + 0.7, v, 0.95, 0.16, 0.95, STONE, -15); add('tube', at(u, h + R0 * 1.25 + 0.95, v, 0, 0, 0, 0.18, 0.4, 0.18), 0.6, 0.34, 0.24); if (snowy) add('sphere', at(u, h + R0 * 1.25 + 0.8, v, 0, 0, 0, 0.5, 0.12, 0.5), ...SNOW); }
+      if (!thatch) { const u = rnd.pick([-1, 1]) * wide * 0.55, v = -F * 0.4; box(u, h + R0 * 0.75, v, 0.75, R0 + 1.3, 0.75, kind === 'cottage' ? STONE : [0.52, 0.3, 0.24], kind === 'cottage' ? -15 : -9, 'box'); box(u, h + R0 * 1.25 + 0.7, v, 0.95, 0.16, 0.95, STONE, -15); add('tube', at(u, h + R0 * 1.25 + 0.95, v, 0, 0, 0, 0.18, 0.4, 0.18), 0.6, 0.34, 0.24); if (snowy) add('sphere', at(u, h + R0 * 1.25 + 0.8, v, 0, 0, 0, 0.5, 0.12, 0.5), ...TOP); }
       if (kind === 'barn') { box(0, h - 0.4, F + 0.06, 1.5, 1.3, 0.1, dark, -11); for (const s of [-1, 1]) add('soft', at(0, h - 0.4, F + 0.13, 0, 0, s * 0.72, 1.85, 0.12, 0.05), ...trim, -5); add('cyl', at(0, h + 0.75, F + 0.7, 0, Math.PI / 2, 0, 0.07, 1.5, 0.07), ...wood, -5); }
     } else {
       box(0, h, 0, wide * 2 + 0.3, 0.3, F * 2 + 0.3, dark, mat === -11 ? -5 : -10); box(0, h + 0.13, 0, wide * 2 - 0.5, 0.1, F * 2 - 0.5, c.map(v => v * 0.75), -10);
@@ -356,7 +356,7 @@ function build() {
     }
     // Porch, if there's one: decking, posts with braces, a rail, a rocking chair
     if (kind === 'saloon' || kind === 'barn' ? rnd.chance(0.9) : kind === 'hut' || rnd.chance(0.55)) {
-      const pc = kind === 'saloon' || gable ? (W.biome === 'arctic' ? [0.24, 0.22, 0.24] : dark) : sign; add('soft', at(0, 2.75, F + 0.78, 0, 0.14, 0, wide * 2, 0.1, 1.7), ...pc, gable ? -16 : -11); if (W.biome === 'arctic') add('soft', at(0, 2.86, F + 0.78, 0, 0.14, 0, wide * 1.96, 0.14, 1.6), ...SNOW); box(0, 0.06, F + 0.85, wide * 2, 0.2, 1.6, wood, -11);
+      const pc = kind === 'saloon' || gable ? (W.biome === 'arctic' ? [0.24, 0.22, 0.24] : dark) : sign; add('soft', at(0, 2.75, F + 0.78, 0, 0.14, 0, wide * 2, 0.1, 1.7), ...pc, gable ? -16 : -11); if (W.biome === 'arctic') add('soft', at(0, 2.86, F + 0.78, 0, 0.14, 0, wide * 1.96, 0.14, 1.6), ...TOP); box(0, 0.06, F + 0.85, wide * 2, 0.2, 1.6, wood, -11);
       for (const q of [-1, 1]) { box(q * (wide - 0.15), 1.35, F + 1.5, 0.15, 2.6, 0.15, trim, -5); add('soft', at(q * (wide - 0.42), 2.36, F + 1.5, 0, 0, q * 0.78, 0.08, 0.75, 0.08), ...trim, -5); box(q * (wide * 0.5 + 0.55), 0.95, F + 1.5, wide - 1.25, 0.08, 0.1, trim, -5); for (let i = 0; i < 5; i++) box(q * (1.2 + i * (wide - 1.45) / 4), 0.55, F + 1.5, 0.05, 0.78, 0.05, trim); }
       const u = rnd.pick([-1, 1]) * wide * 0.55; box(u, 0.55, F + 0.6, 0.55, 0.07, 0.5, wood, -5); add('soft', at(u, 0.95, F + 0.38, 0, -0.2, 0, 0.55, 0.8, 0.06), ...wood, -5); for (const q of [-1, 1]) add('soft', at(u + q * 0.25, 0.32, F + 0.6, 0, 0, 0, 0.05, 0.5, 0.5), ...wood, -5);
     }
@@ -459,7 +459,7 @@ function build() {
         return any;
       },
       park(x, z) {
-        const y = terrain(x, z); if (!W.pads.some(p => hypot(p.x - x, p.z - z) < 5)) { W.parks.push({ x, z, r: L }); cube(x, y - 1, z, L * 2, 1.07, L * 2, SNOW); for (const a of [0, 1]) cube(x, y - 1, z, a ? 2.4 : L * 2, 1.1, a ? L * 2 : 2.4, [0.6, 0.53, 0.42]); }
+        const y = terrain(x, z); if (!W.pads.some(p => hypot(p.x - x, p.z - z) < 5)) { W.parks.push({ x, z, r: L }); cube(x, y - 1, z, L * 2, 1.07, L * 2, TOP); for (const a of [0, 1]) cube(x, y - 1, z, a ? 2.4 : L * 2, 1.1, a ? L * 2 : 2.4, [0.6, 0.53, 0.42]); }
         small(x, z, 3, 3, 0, Y => { add('cyl', trs(x, Y + 0.3, z, 0, 0, 0, 3, 0.7, 3), 0.62, 0.6, 0.57); add('cyl', trs(x, Y + 0.62, z, 0, 0, 0, 2.7, 0.1, 2.7), 0.2, 0.5, 0.62, -2); add('cyl', trs(x, Y + 1.2, z, 0, 0, 0, 0.35, 1.8, 0.35), 0.62, 0.6, 0.57); add('cyl', trs(x, Y + 2, z, 0, 0, 0, 1.2, 0.18, 1.2), 0.62, 0.6, 0.57); add('sphere', trs(x, Y + 2.6, z, 0, 0, 0, 0.42, 0.6, 0.38), 0.3, 0.5, 0.42); add('sphere', trs(x, Y + 3.3, z, 0, 0, 0, 0.27), 0.3, 0.5, 0.42); add('cone', trs(x, Y + 3.28, z + 0.33, 0, Math.PI / 2, 0, 0.08, 0.3, 0.08), 0.3, 0.5, 0.42); for (const s of [-1, 1]) add('sphere', trs(x + s * 0.45, Y + 2.6, z, 0, 0, s * 0.5, 0.1, 0.42, 0.2), 0.3, 0.5, 0.42); solid({ x, z, r: 3, h: Y + 0.66 }); solid({ x, z, r: 0.5, h: Y + 3.5, tall: true }); });
         for (let i = 0; i < 8; i++) { const a = rnd.pick([-1, 1]) * rnd(4.5, L - 1.5), b = rnd.pick([-1, 1]) * rnd(4.5, L - 1.5); if (!around(x + a, z + b).some(s => hypot(s.x - x - a, s.z - z - b) < 3)) tree(x + a, z + b, rnd(0.8, 1.3)); }
         for (const a of [-1, 1]) { bench(x + a * 6, z + 1.9, Math.PI); bench(x - 1.9, z + a * 6, Math.PI / 2); } return true;
@@ -553,17 +553,17 @@ function build() {
       bush(x, y, z, s) {
         clump(x, y, z, 0.95 * s, 1.25 * s, LEAF, 6); for (let i = 0; i < 3; i++) { const q = g(0, TAU); add('cylFar', between([x, y, z], [x + Math.cos(q) * 0.5 * s, y + 0.6 * s, z + Math.sin(q) * 0.5 * s], 0.03 * s), ...BARK); }
         const what = g(0, 1), c = g.pick(arctic ? [[0.85, 0.08, 0.1]] : PETALS); if (what < 0.55) for (let i = 0; i < 9; i++) { const q = i * 2.4, k = g(0.35, 0.95), p = [x + Math.cos(q) * 0.92 * s * k, y + (1.22 - 0.72 * k * k) * s, z + Math.sin(q) * 0.92 * s * k]; if (arctic || what < 0.15) add('sphereFar', trs(...p, 0, 0, 0, 0.055 * s), ...c); else flower(...p, 0.12 * s, c); }
-        if (arctic) for (let i = 0; i < 3; i++) add('sphere', trs(x + g(-0.4, 0.4) * s, y + g(0.95, 1.15) * s, z + g(-0.4, 0.4) * s, 0, 0, 0, g(0.35, 0.6) * s, 0.16 * s, g(0.35, 0.6) * s), ...SNOW);
+        if (arctic) for (let i = 0; i < 3; i++) add('sphere', trs(x + g(-0.4, 0.4) * s, y + g(0.95, 1.15) * s, z + g(-0.4, 0.4) * s, 0, 0, 0, g(0.35, 0.6) * s, 0.16 * s, g(0.35, 0.6) * s), ...TOP);
       },
       tuft(x, y, z, s) { const c = tint(arctic ? DRY : g.chance(0.6) ? LEAF.map(v => v * 1.15) : DRY); for (let i = 0; i < 2; i++) add('grass', trs(x + g(-0.5, 0.5) * s, y - 0.03, z + g(-0.5, 0.5) * s, g(0, 6), 0, 0, g(0.7, 1.3) * s, g(0.5, 0.9) * s, g(0.7, 1.3) * s), ...c, -13); },
       flowers(x, y, z, s) { const c = g.pick(PETALS); add('grass', trs(x, y, z, g(0, 6), 0, 0, s, 0.55 * s, s), ...tint(LEAF), -13); for (let i = 0; i < 7; i++) { const q = i * 2.4, d = 0.16 * i * s; const X = x + Math.cos(q) * d, Z = z + Math.sin(q) * d; flower(X, terrain(X, Z), Z, g(0.07, 0.11) * s, g.chance(0.8) ? c : g.pick(PETALS), g(0.25, 0.5) * s); } },
       fern(x, y, z, s) { const c = tint(LEAF, 0.9, 1.3); for (let i = 0; i < 8; i++) add('frond', trs(x, y, z, i * 2.4, -0.95 + (i % 3) * 0.25, 0, 0.8 * s, 0.85 * s, g(0.7, 0.95) * s), ...tint(c), -13); },
-      rocks(x, y, z, s) { for (let i = 0; i < 4; i++) { const q = g(0, TAU), k = (i ? g(0.14, 0.32) : 0.42) * s, d = i ? g(0.4, 0.8) * s : 0, X = x + Math.cos(q) * d, Z = z + Math.sin(q) * d; add('rock', trs(X, y + k * 0.25, Z, q, g(-0.2, 0.2), 0, k * g(0.9, 1.3), k, k), ...tint(B.rock, 0.95, 1.35), -18); if (!i) add(arctic ? 'sphere' : 'leafyFar', trs(X, y + k * 0.85, Z, q, 0, 0, k * 0.8, k * 0.24, k * 0.7), ...(arctic ? SNOW : W.biome === 'desert' ? B.rock : LEAF), arctic ? 0 : -13); } add('grass', trs(x + 0.4 * s, y, z, 0, 0, 0, 0.6 * s), ...tint(DRY), -13); },
+      rocks(x, y, z, s) { for (let i = 0; i < 4; i++) { const q = g(0, TAU), k = (i ? g(0.14, 0.32) : 0.42) * s, d = i ? g(0.4, 0.8) * s : 0, X = x + Math.cos(q) * d, Z = z + Math.sin(q) * d; add('rock', trs(X, y + k * 0.25, Z, q, g(-0.2, 0.2), 0, k * g(0.9, 1.3), k, k), ...tint(B.rock, 0.95, 1.35), -18); if (!i) add(arctic ? 'sphere' : 'leafyFar', trs(X, y + k * 0.85, Z, q, 0, 0, k * 0.8, k * 0.24, k * 0.7), ...(arctic ? TOP : W.biome === 'desert' ? B.rock : LEAF), arctic ? 0 : -13); } add('grass', trs(x + 0.4 * s, y, z, 0, 0, 0, 0.6 * s), ...tint(DRY), -13); },
       log(x, y, z, s) {
         const q = g(0, TAU), l = g(1.1, 1.9) * s, w = 0.26 * s, M = trs(x, y + w * 0.7, z, q), end = [0.72, 0.56, 0.38]; add('cyl', mul(M, trs(0, 0, 0, 0, Math.PI / 2, 0, w, l * 2, w)), ...BARK.map(v => v * 1.15), -14); for (const [k, d] of [[0.85, 1], [0.55, 0.75], [0.25, 1.05]]) add('cyl', mul(M, trs(0, 0, 0, 0, Math.PI / 2, 0, w * k, l * 2 + 0.05 - k * 0.03, w * k)), ...end.map(v => v * d));
-        add('spike', mul(M, trs(w, w * 0.8, l * 0.3, 0, 0, -0.8, 0.09 * s, 0.6 * s, 0.09 * s)), ...BARK, -14); for (let i = 0; i < 3; i++) add(arctic ? 'sphere' : 'leafy', mul(M, trs(g(-0.1, 0.1) * s, w * 0.8, (i - 1) * l * 0.6, i, 0, 0, w * 0.9, w * 0.4, l * 0.26)), ...(arctic ? SNOW : tint(LEAF)), arctic ? 0 : -13); if (!arctic) for (let i = 0; i < 4; i++) add('cone', mul(M, trs(w * 0.95, w * 0.2 + (i % 2) * 0.1, (i - 1.5) * 0.24 * s, 0, 0, 0, 0.12 * s, 0.07 * s, 0.12 * s)), 0.9, 0.66, 0.4);
+        add('spike', mul(M, trs(w, w * 0.8, l * 0.3, 0, 0, -0.8, 0.09 * s, 0.6 * s, 0.09 * s)), ...BARK, -14); for (let i = 0; i < 3; i++) add(arctic ? 'sphere' : 'leafy', mul(M, trs(g(-0.1, 0.1) * s, w * 0.8, (i - 1) * l * 0.6, i, 0, 0, w * 0.9, w * 0.4, l * 0.26)), ...(arctic ? TOP : tint(LEAF)), arctic ? 0 : -13); if (!arctic) for (let i = 0; i < 4; i++) add('cone', mul(M, trs(w * 0.95, w * 0.2 + (i % 2) * 0.1, (i - 1.5) * 0.24 * s, 0, 0, 0, 0.12 * s, 0.07 * s, 0.12 * s)), 0.9, 0.66, 0.4);
       },
-      stump(x, y, z, s) { add('cyl', trs(x, y + 0.24 * s, z, 0, 0, 0, 0.34 * s, 0.56 * s, 0.34 * s), ...BARK, -14); add('spike', trs(x, y + 0.12 * s, z, g(0, 6), 0, 0, 0.58 * s, 0.4 * s, 0.58 * s), ...BARK, -14); for (const [k, d] of [[0.9, 1], [0.62, 0.76], [0.34, 1.05], [0.12, 0.7]]) add('cyl', trs(x, y + (0.545 - k * 0.012) * s, z, 0, 0, 0, 0.34 * k * s, 0.02, 0.34 * k * s), 0.74 * d, 0.57 * d, 0.38 * d); if (arctic) add('sphere', trs(x, y + 0.55 * s, z, 0, 0, 0, 0.36 * s, 0.13 * s, 0.36 * s), ...SNOW); else add('grass', trs(x + 0.4 * s, y, z, 0, 0, 0, 0.8 * s), ...tint(LEAF), -13); },
+      stump(x, y, z, s) { add('cyl', trs(x, y + 0.24 * s, z, 0, 0, 0, 0.34 * s, 0.56 * s, 0.34 * s), ...BARK, -14); add('spike', trs(x, y + 0.12 * s, z, g(0, 6), 0, 0, 0.58 * s, 0.4 * s, 0.58 * s), ...BARK, -14); for (const [k, d] of [[0.9, 1], [0.62, 0.76], [0.34, 1.05], [0.12, 0.7]]) add('cyl', trs(x, y + (0.545 - k * 0.012) * s, z, 0, 0, 0, 0.34 * k * s, 0.02, 0.34 * k * s), 0.74 * d, 0.57 * d, 0.38 * d); if (arctic) add('sphere', trs(x, y + 0.55 * s, z, 0, 0, 0, 0.36 * s, 0.13 * s, 0.36 * s), ...TOP); else add('grass', trs(x + 0.4 * s, y, z, 0, 0, 0, 0.8 * s), ...tint(LEAF), -13); },
       mushrooms(x, y, z, s) { const c = g.pick([[0.8, 0.12, 0.08], [0.72, 0.46, 0.24], [0.9, 0.82, 0.62], [0.5, 0.3, 0.62]]); for (let i = 0; i < 6; i++) { const q = i * 2.4, d = 0.13 * i * s, k = g(0.1, 0.24) * s, X = x + Math.cos(q) * d, Z = z + Math.sin(q) * d; add('cylFar', trs(X, y + k * 0.6, Z, 0, 0, 0, k * 0.28, k * 1.4, k * 0.28), 0.92, 0.88, 0.78); add('sphere', trs(X, y + k * 1.25, Z, 0, 0, 0, k, k * 0.6, k), ...c, -2); } },
       sage(x, y, z, s) { clump(x, y, z, 0.7 * s, 0.75 * s, [0.44, 0.48, 0.36], 5); for (let i = 0; i < 6; i++) { const q = i * 2.4; add('coneFar', between([x, y, z], [x + Math.cos(q) * 0.7 * s, y + g(0.5, 0.85) * s, z + Math.sin(q) * 0.7 * s], 0.03 * s), 0.46, 0.38, 0.3); } },
       agave(x, y, z, s) { const c = tint([0.36, 0.52, 0.42]); for (let i = 0; i < 15; i++) { const lean = 0.25 + (i % 3) * 0.42, l = g(0.65, 0.95) * s; add('coneFar', mul(trs(x, y, z, i * 2.4, lean), trs(0, l / 2, 0, 0, 0, 0, 0.1 * s, l, 0.035 * s)), ...tint(c, 0.85, 1.2)); } if (g.chance(0.25)) { add('cylFar', trs(x, y + 1.3 * s, z, 0, 0, 0, 0.05 * s, 2.6 * s, 0.05 * s), 0.5, 0.42, 0.26); for (let i = 0; i < 6; i++) add('leafyFar', trs(x + Math.cos(i * 2.4) * 0.28 * s, y + (1.7 + i * 0.16) * s, z + Math.sin(i * 2.4) * 0.28 * s, 0, 0, 0, 0.22 * s, 0.1 * s, 0.22 * s), 0.9, 0.76, 0.3, -13); } },

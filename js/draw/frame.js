@@ -47,7 +47,8 @@ function render() {
     eye[1] = Math.max(eye[1], terrain(eye[0], eye[2]) + 0.4);
     lens = fov + v * 0.55;
   }
-  const cam = trs(...eye, aimYaw() + Math.sin(clock * 61) * j, aimPitch() + Math.sin(clock * 53) * j, mode === 'dead' ? Math.min(0.5, clock - stats.end) : calm ? 0 : me.bank + me.lean + me.drunk * me.drunk * Math.sin(clock * 0.8) * 0.13);
+  const ship = shipView(), haze = W.haze; if (ship) { ship.eye.forEach((v, i) => { eye[i] = v; }); lens = ship.lens; W.haze *= 0.25; }        // through the AC-130's camera, which sees further
+  const cam = trs(...eye, (ship ? ship.yaw : aimYaw()) + Math.sin(clock * 61) * j, (ship ? ship.pitch : aimPitch()) + Math.sin(clock * 53) * j, mode === 'dead' ? Math.min(0.5, clock - stats.end) : calm || ship ? 0 : me.bank + me.lean + me.drunk * me.drunk * Math.sin(clock * 0.8) * 0.13);
   lens = slim(Math.min(lens, 125));
   const V = rigidInverse(cam), VP = mul(perspective(lens, aspect, 0.12, 1600), V), LP = lightMatrix(me.x, me.z);
   Batch.eye = [...eye, Math.tan(lens * Math.PI / 360) / 0.767 * rough];
@@ -69,7 +70,7 @@ function render() {
   for (const [f, away] of queue) {
     const seems = away * Batch.eye[3] / f.scale;
     if (TYPES[f.type].roam) {
-      if (f.air < -2.4 || !inView(f.x, f.y + 5 * f.scale, f.z, 14 * f.scale)) continue;       // deep under the snow, or behind you
+      if (f.air < -2.4 || !inView(f.x, f.y + 5 * f.scale, f.z, 14 * f.scale)) continue;       // deep under the ground, or behind you
       drawGiant(trs(f.x, f.y, f.z, f.yaw, f.tilt || 0, 0, f.scale), f, hypot(f.x - me.x, f.z - me.z) > 90 && !scoped() ? simple : moving); continue;
     }
     const L = hypot(f.x - me.x, f.z - me.z) > (foes.length > 30 ? 15 : 24) * f.scale / rough && !scoped() ? simple : moving;
@@ -101,7 +102,7 @@ function render() {
   }
   for (const q of rings) {
     const n = Math.min(90, Math.ceil(q.r * 5)), h = 0.75 * (1 - q.r / q.max) + 0.15;
-    for (let i = 0; i < n; i++) { const a = i / n * TAU, x = q.x + Math.cos(a) * q.r, z = q.z + Math.sin(a) * q.r; moving.sphereFar.add(trs(x, terrain(x, z), z, -a, 0, 0, 0.45, h, 0.8), ...(q.color || (q.ice ? [0.6, 0.9, 1] : W.dust)), q.color ? 0.85 : 0.25); }
+    for (let i = 0; i < n; i++) { const a = i / n * TAU, x = q.x + Math.cos(a) * q.r, z = q.z + Math.sin(a) * q.r; moving.sphereFar.add(trs(x, terrain(x, z), z, -a, 0, 0, 0.45, h, 0.8), ...(q.color || (q.spiked ? [0.6, 0.9, 1] : W.dust)), q.color ? 0.85 : 0.25); }
   }
   drawShops(moving, simple, inView, glow); drawSpells(moving, glow);
   for (const q of fields) {
@@ -125,11 +126,11 @@ function render() {
       put('sphere', trs(0, 0, 0, 0, 0, 0, 0.2, 0.18, 0.36), 0.96, 0.97, 1); put('cyl', trs(0, 0.1, 0.42, 0, 1.2, 0, 0.055, 0.4, 0.055), 0.96, 0.97, 1); put('sphere', trs(0, 0.19, 0.64, 0, 0, 0, 0.09, 0.085, 0.11), 0.96, 0.97, 1); put('cone', trs(0, 0.17, 0.81, 0, Math.PI / 2, 0, 0.045, 0.18, 0.035), 1, 0.5, 0.1); put('cone', trs(0, 0.04, -0.42, 0, -1.4, 0, 0.12, 0.24, 0.05), 0.9, 0.92, 0.95);
       for (const s of [-1, 1]) { put('sphere', trs(s * 0.06, 0.23, 0.7, 0, 0, 0, 0.022), 0.9, 0.05, 0.05); put('box', mul(trs(s * 0.12, 0.08, 0, 0, 0, s * beat), trs(s * 0.34, 0, -0.02, 0, 0, 0, 0.68, 0.035, 0.28)), 0.93, 0.95, 0.98); }
     } else if (b.kind === 'hole') { moving.sphere.add(trs(b.x, b.y, b.z, 0, 0, 0, 0.26), 0.02, 0, 0.05, 0); glow.sphere.add(trs(b.x, b.y, b.z, clock * 9, 0.4, 0, 0.62, 0.08, 0.62), 0.6, 0.25, 1, 0.9); }
-    else if (b.kind === 'snow') moving.sphere.add(trs(b.x, b.y, b.z, 0, 0, 0, 0.42), 0.95, 0.97, 1, 0.1);
+    else if (b.kind === 'foam') moving.sphere.add(trs(b.x, b.y, b.z, 0, 0, 0, 0.42), 0.95, 0.97, 1, 0.1);
     else if (b.kind === 'grenade') moving.sphere.add(trs(b.x, b.y, b.z, 0, 0, 0, 0.12), 0.2, 0.35, 0.15, Math.sin(b.t * b.t * 30) > 0.3 ? 0.9 : 0);
     else { moving.cyl.add(mul(M, trs(0, 0, 0, 0, 0, 0, 0.08, 0.5, 0.08)), 0.3, 0.36, 0.26, 0); moving.cone.add(mul(M, trs(0, 0.34, 0, 0, 0, 0, 0.09, 0.2, 0.09)), 0.85, 0.2, 0.15, 0); glow.sphere.add(trs(b.x, b.y, b.z, 0, 0, 0, 0.4), 1, 0.55, 0.2, 0.8); }
   }
-  for (const f of foes) if (f.frozen > 0) {
+  for (const f of foes) if (f.stalled > 0) {
     const F = TYPES[f.type], h = Math.max(1.5, F.mid * 2) * f.scale;
     glow.box.add(trs(f.x, F.mid ? f.y + h / 2 : f.y, f.z, f.yaw, 0, 0, F.girth * 2.5 * f.scale, F.mid ? h : f.scale, F.girth * 2.5 * f.scale + (F.nose > 0.8 ? f.scale * 1.4 : 0)), 0.02, 0.2, 0.4, 0.5);
   }
@@ -161,7 +162,7 @@ function render() {
   for (const t of trails) { const k = (1 - t.t / (t.life || 0.35)) * (t.life ? 0.6 + 0.4 * Math.sin(clock * 90 + t.a[0] * 9) : 1); if (t.core) moving.cylFar.add(between(t.a, t.b, 0.045 * k), t.color[0] * 0.4, t.color[1] * 0.75, t.color[2] * 0.9, 0.8); glow.cyl.add(between(t.a, t.b, 0.035 * k * (t.wide || 1)), ...(t.color ? t.color : t.red ? [1, 0.25, 0.2] : t.gold ? [1, 0.75, 0.3] : [0.7, 0.85, 1]), 0.8 * k); }
   // The world's glow goes in first; the weapon's glow is drawn on its own pass.
   const worldGlow = {}; for (const k in glow) worldGlow[k] = glow[k].n;
-  const armed = mode !== 'dead' && !me.driving && mpAlive();
+  const armed = !ship && mode !== 'dead' && !me.driving && mpAlive();
   if (hook && armed) {                                   // the line, and the claw on the end of it
     const f = facing(me.yaw, me.pitch), h = [eye[0] - Math.cos(me.yaw) * 0.34 + f[0] * 0.5, eye[1] - 0.42 + f[1] * 0.5, eye[2] + Math.sin(me.yaw) * 0.34 + f[2] * 0.5], k = hook.on ? 1 : Math.min(1, hook.t / hook.time), e = h.map((v, i) => lerp(v, [hook.x, hook.y, hook.z][i], k));
     moving.cylFar.add(between(h, e, 0.022), 0.16, 0.17, 0.2, 0); moving.sphere.add(trs(...e, 0, 0, 0, 0.13), 0.75, 0.78, 0.82, 0.1);
@@ -226,7 +227,7 @@ function render() {
   gl.bindFramebuffer(gl.FRAMEBUFFER, N.scene); gl.viewport(0, 0, w, h); gl.clear(gl.DEPTH_BUFFER_BIT);
   use(R.main);
   // Solid things first, then the ground, then the sky, so nothing that's covered up gets painted
-  const look = facing(aimYaw(), aimPitch()), reach = THICK / W.haze + 30;
+  const look = ship ? facing(ship.yaw, ship.pitch) : facing(aimYaw(), aimPitch()), reach = THICK / W.haze + 30;
   const way = Math.atan2(look[0], look[2]), wide = Math.abs(look[1]) > 0.75 ? Math.PI : Math.atan(t * aspect * (1 + Math.abs(look[1]))) + Math.abs(me.bank) * 0.7;
   const lensVP = mul(perspective(lerp(62, slim(62), 0.4), aspect, 0.02, 10), V), drawn = armed && !scoped();
   if (drawn) {                                           // the weapon goes first, in a sliver of depth of its own: it never clips into walls, and nothing behind it needs painting
@@ -238,14 +239,14 @@ function render() {
 
   gl.enable(gl.BLEND); gl.depthMask(false);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-  { const u = R.dome.u; gl.useProgram(R.dome.p); gl.uniformMatrix4fv(u.VP, false, VP); gl.uniform3fv(u.eye, eye); air(u); gl.uniform3f(u.size, W.dome.r, W.dome.h, R.dome.tall); gl.bindVertexArray(R.dome.vao); gl.drawArrays(gl.TRIANGLES, 0, R.dome.count); }
+  if (!ship) { const u = R.dome.u; gl.useProgram(R.dome.p); gl.uniformMatrix4fv(u.VP, false, VP); gl.uniform3fv(u.eye, eye); air(u); gl.uniform3f(u.size, W.dome.r, W.dome.h, R.dome.tall); gl.bindVertexArray(R.dome.vao); gl.drawArrays(gl.TRIANGLES, 0, R.dome.count); }
   gl.useProgram(R.sign.p); gl.bindVertexArray(R.quadVao); gl.bindTexture(gl.TEXTURE_2D, R.signTex); gl.uniform1i(R.sign.u.tx, 0);
   gl.uniformMatrix4fv(R.sign.u.VP, false, VP); air(R.sign.u); gl.uniform3fv(R.sign.u.eye, eye);
   gl.uniform4f(R.sign.u.rect, 0, terrain(0, W.sign) + 3.55, 22, 6.875); gl.uniform1f(R.sign.u.z, W.sign + 0.83); gl.drawArrays(gl.TRIANGLES, 0, 6);
   gl.bindTexture(gl.TEXTURE_2D, R.depth); use(R.main); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); for (const k in moving) if (/Glass$/.test(k)) moving[k].draw();        // car windows
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); Batch.oneSided(false);
-  gl.useProgram(R.flake.p); gl.bindVertexArray(R.flakeVao); gl.uniformMatrix4fv(R.flake.u.VP, false, VP); gl.uniform3fv(R.flake.u.eye, eye);
-  gl.uniform1f(R.flake.u.t, clock); gl.uniform1f(R.flake.u.wind, W.wind); gl.uniform1f(R.flake.u.fall, W.B.flake[2]); gl.uniform3fv(R.flake.u.color, W.B.flake[1]); gl.uniform1f(R.flake.u.size, h * 0.035 / Math.min(1, t * 1.2)); gl.drawArrays(gl.POINTS, 0, W.flakes);
+  gl.useProgram(R.motes.p); gl.bindVertexArray(R.moteVao); gl.uniformMatrix4fv(R.motes.u.VP, false, VP); gl.uniform3fv(R.motes.u.eye, eye);
+  gl.uniform1f(R.motes.u.t, clock); gl.uniform1f(R.motes.u.wind, W.wind); gl.uniform1f(R.motes.u.fall, W.B.motes[2]); gl.uniform3fv(R.motes.u.color, W.B.motes[1]); gl.uniform1f(R.motes.u.size, h * 0.035 / Math.min(1, t * 1.2)); gl.drawArrays(gl.POINTS, 0, W.motes);
 
   const glowPass = own => {                              // own: what drawHands added, otherwise the world's
     Batch.allow = false; use(R.glowing); if (own) gl.uniformMatrix4fv(R.glowing.u.VP, false, lensVP); gl.blendFunc(gl.ONE, gl.ONE);
@@ -257,6 +258,7 @@ function render() {
   if (drawn) { gl.depthRange(0, 0.02); glowPass(true); gl.depthRange(0, 1); }
   gl.depthMask(true); gl.disable(gl.BLEND);
   Batch.oneSided(false); { const p = [0, 1, 3].map(k => VP[k] * W.sun[0] + VP[k + 4] * W.sun[1] + VP[k + 8] * W.sun[2]), x = p[0] / p[2] / 2 + 0.5, y = p[1] / p[2] / 2 + 0.5, k = clamp(1.5 - Math.max(Math.abs(x - 0.5), Math.abs(y - 0.5)) * 1.4, 0, 1); finish(N, fancy ? 0.075 : 0, fancy > 1 && N.nook && p[2] > 0 && k > 0 ? [x, y, 0.34 * k] : null); }; seeDouble(w, h);
+  W.haze = haze;
 }
 
 // Double vision: a copy of the picture that drifts about on top of the real one

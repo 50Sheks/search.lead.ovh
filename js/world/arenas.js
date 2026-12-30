@@ -17,7 +17,7 @@ const arenaRoads = id => LAYOUT[id].roads?.() || [];
 // Clears away everything the search came up with, and puts this map's own things in
 function layArena(w, plan) {
   const L = LAYOUT[plan.id];
-  Object.assign(w, { mp: plan, query: plan.name, hills: [], ramps: [], igloos: [], zones: [], sites: [], towns: [], ranges: [], cars: [], loot: [], cells: new Map(), flakes: 0, layout: 'scatter', sign: 1e6, clear: () => true });
+  Object.assign(w, { mp: plan, query: plan.name, hills: [], ramps: [], dens: [], zones: [], sites: [], towns: [], ranges: [], cars: [], loot: [], cells: new Map(), motes: 0, layout: 'scatter', sign: 1e6, clear: () => true });
   w.pads = L.pads.map(p => ({ ...p, ex: p.turn % 2 ? p.b : p.a, ez: p.turn % 2 ? p.a : p.b, y: null })); w.wave[0] = plan.flat ? 0 : 0.1; w.haze *= 0.75; if (plan.flat) w.wet = -1e6; if (plan.flat && !plan.plain) w.rim = [plan.sea || plan.biome === 'city' ? 0 : w.rim[0] * 0.6, ...w.rim.slice(1)];
   for (const p of w.pads) for (let i = Math.floor((p.x - 18) / 32); i <= Math.floor((p.x + 18) / 32); i++) for (let j = Math.floor((p.z - 18) / 32); j <= Math.floor((p.z + 18) / 32); j++) {
     const id = i * 4096 + j; if (!w.cells.has(id)) w.cells.set(id, { hills: [], ramps: [], pads: [], sites: [] }); w.cells.get(id).pads.push(p);

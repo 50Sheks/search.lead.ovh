@@ -56,6 +56,7 @@ ui.innerHTML = `
   <dt class="versus">1-7</dt><dd class="versus">Weapons</dd>
   <dt class="versus">Tab</dt><dd class="versus">Scores</dd>
   <dt class="alone">Q</dt><dd class="alone">Grappling hook</dd>
+  <dt class="versus">G</dt><dd class="versus">Killstreak</dd>
   <dt class="versus">Q</dt><dd class="versus">Choose guns</dd>
   <dt>F</dt><dd>Throw lightsaber</dd>
   <dt class="alone">E</dt><dd class="alone">Use, buy, get in or out</dd>
