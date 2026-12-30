@@ -1,0 +1,83 @@
+/* The game's own screens: heads-up display, scope, menus. The search page is styled in index.html */
+#game { position: fixed; inset: 0; z-index: 2147483600; overflow: hidden; background: #16243d; color: #f2f7ff;
+  font-family: "Segoe UI", system-ui, sans-serif; user-select: none; cursor: crosshair; }
+#game[hidden], #game [hidden] { display: none !important; }
+#game > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#game .layer { position: absolute; inset: 0; pointer-events: none; }
+/* Text and displays grow and shrink with the window (see fit) */
+#game .fit { left: var(--left, 0); right: auto; bottom: auto; width: calc(var(--across, 100%) / var(--k, 1)); height: calc(100% / var(--k, 1)); transform: scale(var(--k, 1)); transform-origin: 0 0; }
+#game .panel.fit { left: 0; width: calc(100% / var(--k, 1)); box-sizing: border-box; }
+#game .panel:has([data-id=fov]:active) { background: rgb(12 22 42 / .25); text-shadow: 0 1px 4px #0b1526; }        /* see what the slider does */
+#game .corner { position: absolute; text-shadow: 0 1px 4px #0b1526; }
+#game .num { font-size: 34px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+#game .small { font-size: 15px; }
+#game .tag { width: fit-content; padding: 3px 9px; border-radius: 6px; background: rgb(8 18 38 / .6); }
+#game .tag:empty { display: none; }
+#game .bar { width: 220px; height: 10px; margin-top: 8px; border-radius: 5px; background: rgb(8 18 38 / .55); overflow: hidden; }
+#game .bar i { display: block; height: 100%; width: 100%; background: #f2f7ff; transform-origin: left; }
+#game .rounds { display: flex; gap: 5px; justify-content: flex-end; margin-top: 8px; }
+#game .rounds i { width: 7px; height: 22px; border-radius: 4px 4px 1px 1px; background: #ffb45e; }
+#game .rounds i.spent { background: rgb(8 18 38 / .55); }
+#game .aim { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 3px #000; }
+#game .hit { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; opacity: 0; color: #fff; overflow: visible; }
+#game .hit path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; } #game .hit path:first-child { stroke: rgb(5 8 14 / .75); stroke-width: 6; }
+/* The scope: a clear picture 92% of the window's height across, a slim housing, and everything outside it out of focus */
+#game .scope { animation: g-scope .13s cubic-bezier(.2, .8, .3, 1); }
+#game .scope div { position: absolute; inset: 0; }
+#game .scope .blur { background: rgb(6 9 14 / .3); -webkit-backdrop-filter: blur(16px) saturate(.85); backdrop-filter: blur(16px) saturate(.85);
+  -webkit-mask: radial-gradient(circle at center, transparent 45.8vmin, #000 46.4vmin); mask: radial-gradient(circle at center, transparent 45.8vmin, #000 46.4vmin); }
+#game .scope .body { background: radial-gradient(circle at center, transparent 45.9vmin, #04060a 46.2vmin, #1b2028 46.9vmin, #0b0e13 47.6vmin, rgb(6 8 12 / .85) 48.4vmin, rgb(6 8 12 / .35) 50.5vmin, transparent 54vmin); }
+#game .scope .body::before, #game .scope .body::after { content: ''; position: absolute; background: #0b0e13; border-radius: 1.2vmin; filter: blur(.7vmin); }
+#game .scope .body::before { left: calc(50% + 47.5vmin); top: calc(50% - 7vmin); width: 9vmin; height: 14vmin; }
+#game .scope .body::after { left: calc(50% - 53vmin); top: calc(50% - 5vmin); width: 6vmin; height: 10vmin; }
+#game .scope .shade { background: radial-gradient(circle at calc(50% + var(--sx, 0) * 1vmin) calc(50% + var(--sy, 0) * 1vmin), transparent 36vmin, rgb(3 5 9 / .28) 42vmin, rgb(3 5 9 / .8) 46.5vmin); -webkit-mask: radial-gradient(circle at center, #000 46vmin, transparent 46.4vmin); mask: radial-gradient(circle at center, #000 46vmin, transparent 46.4vmin); }
+#game .scope .glass { background: linear-gradient(200deg, rgb(150 190 255 / .1), transparent 28% 76%, rgb(190 150 255 / .06)); -webkit-mask: radial-gradient(circle at center, #000 46vmin, transparent 46.4vmin); mask: radial-gradient(circle at center, #000 46vmin, transparent 46.4vmin); }
+#game .scope svg { position: absolute; left: 50%; top: 50%; width: 92vmin; height: 92vmin; transform: translate(-50%, -50%); }
+@keyframes g-scope { from { transform: scale(1.22); opacity: .2; } }
+#game .pops { position: absolute; left: 0; right: 0; top: 60%; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+#game .pops b { font-size: 21px; font-weight: 600; text-shadow: 0 1px 5px #0b1526; animation: g-pop 1.5s both; }
+#game .pops b.gold { color: #ffc861; font-size: 28px; }
+#game .pops b.green { color: var(--saber); }
+#game .banner { position: absolute; left: 0; right: 0; top: 20%; text-align: center; font-size: clamp(28px, 5vw, 56px); font-weight: 600; text-shadow: 0 2px 14px #0b1526; }
+#game .banner small { display: block; font-size: 18px; font-weight: 400; margin-top: 6px; }
+#game .prompt { position: absolute; left: 0; right: 0; bottom: 15%; text-align: center; font-size: 20px; font-weight: 600; text-shadow: 0 1px 5px #0b1526; }
+#game .camo { background: radial-gradient(circle, transparent 40%, rgb(60 190 150 / .38)); }
+#game .hurt { background: radial-gradient(circle, transparent 45%, rgb(190 30 40 / .75)); opacity: 0; }
+#game .edge { background: radial-gradient(ellipse 78% 82%, transparent 55%, rgb(5 8 20 / .42) 115%); }
+#game .aura { background: radial-gradient(circle, transparent 42%, currentColor 130%); opacity: 0; }
+#game .splat { position: absolute; background: radial-gradient(circle at 40% 35%, var(--splat1, #fff), var(--splat2, #dbe7f7) 75%); animation: g-slide 2.4s ease-in both; }
+#game .panel { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 18px; overflow: auto;
+  padding: 24px; text-align: center; background: rgb(12 22 42 / .8); cursor: default; }
+#game .brief { display: grid; gap: 4px; max-width: 64ch; font-size: 14px; line-height: 1.5; color: #d5e2f5; }
+#game .brief b { color: #ffc861; font-weight: 600; }
+#game .panel h2 { overflow-wrap: anywhere; max-width: 100%; margin: 0; font-size: clamp(22px, 2.6vw, 32px); font-weight: 600; color: #8fbdf5; }
+#game .panel p { margin: 0; line-height: 1.5; font-size: 15px; max-width: 80ch; }
+#game .panel dl { display: grid; grid-template-columns: repeat(3, auto auto); gap: 8px 14px; margin: 0; text-align: left; font-size: 15px; }
+@media (max-width: 900px) { #game .panel dl { grid-template-columns: repeat(2, auto auto); } } @media (max-width: 560px) { #game .panel dl { grid-template-columns: auto auto; } }
+#game .panel dt { font-weight: 600; text-align: right; padding-left: 14px; }
+#game .panel dd { margin: 0; color: #d5e2f5; }
+#game .set:not([hidden]) ~ dl { order: 1; margin-top: 10px; }        /* paused: settings and buttons first, keys after */
+#game .set[hidden] { display: none; }
+#game .set { display: grid; grid-template-columns: auto minmax(120px, 340px) auto; gap: 14px 18px; align-items: center; text-align: left; font-size: 17px; }
+#game .set label { font-weight: 600; text-align: right; } #game .set > span { white-space: nowrap; font-variant-numeric: tabular-nums; } #game .set small { font-size: 14px; line-height: 1.35; color: #d5e2f5; }
+#game .set input[type=range] { width: 100%; margin: 0; accent-color: #ff8a3c; cursor: pointer; }
+#game .set input[type=number] { width: 6.2em; padding: 7px 9px; border: 1px solid #8fa6c8; border-radius: 6px; background: #f2f7ff; color: #14203a; font: inherit; font-variant-numeric: tabular-nums; user-select: text; }
+#game .set input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; } #game .set input:invalid { border-color: #ff6a5a; box-shadow: 0 0 0 2px #ff6a5a; }
+#game .final span { display: block; font-size: 17px; color: #d5e2f5; }
+#game .final b { font-size: clamp(56px, 10vw, 112px); line-height: 1.05; font-weight: 700; color: #ffc861; font-variant-numeric: tabular-nums; }
+#game .cabinet { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 16px; max-width: 900px; }
+#game .cabinet div { width: 92px; font-size: 13px; line-height: 1.25; } #game .cabinet svg { width: 50px; height: 50px; display: block; margin: 0 auto 4px; } #game .cabinet b { color: #ffc861; }
+#game .medals { position: absolute; left: 0; right: 0; top: 33%; display: flex; justify-content: center; gap: 18px; }
+#game .medals div { width: 112px; text-align: center; font-size: 15px; font-weight: 700; line-height: 1.2; text-shadow: 0 1px 5px #0b1526, 0 0 2px #0b1526; animation: g-medal 2.3s both; }
+#game .medals svg { width: 62px; height: 62px; display: block; margin: 0 auto 3px; filter: drop-shadow(0 2px 5px rgb(5 10 25 / .7)); }
+#game .medals small { display: block; font-size: 13px; font-weight: 600; color: #ffc861; }
+@keyframes g-medal { 0% { opacity: 0; transform: scale(2.4); } 8% { opacity: 1; transform: scale(.9); } 13% { transform: none; } 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-14px); } }
+@media (prefers-reduced-motion: reduce) { #game .medals div { animation-name: g-still; } } @keyframes g-still { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+#game .btns { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+#game button { padding: 12px 30px; border: 0; border-radius: 8px; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; background: #ff8a3c; color: #1c1206; }
+#game button.plain { background: #dbe6f7; color: #1c2636; }
+#game button:hover { filter: brightness(1.1); }
+#game button:disabled { opacity: .5; filter: none; cursor: default; }
+#game button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@keyframes g-pop { 0% { opacity: 0; transform: translateY(10px) scale(1.3); } 12% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-16px); } }
+@keyframes g-slide { 0% { opacity: 1; transform: scale(.5); } 5% { transform: scale(1); } 40% { opacity: .95; } 100% { opacity: 0; transform: translateY(26vh) scale(.9, 1.25); } }

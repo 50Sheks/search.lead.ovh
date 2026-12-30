@@ -1,0 +1,98 @@
+/* Settings you can tweak, and the small helpers everything else leans on: numbers, matrices, repeatable random numbers */
+'use strict';
+
+const hypot = (a, b = 0, c = 0, d = 0) => Math.sqrt(a * a + b * b + c * c + d * d);        // many times quicker than Math.hypot
+
+/* ---------- Settings (also live at window.snearch.config) ---------- */
+const config = {
+  sensitivity: 0.0022,       // radians turned per count from the mouse. The pause menu sets this and the volume, and remembers them
+  fov: 80, scopeFov: 17,     // degrees
+  scopeTime: 0.15,           // seconds to raise the scope
+  quickWindow: 0.32,         // fire this soon after the scope is up = quickscope
+  boltTime: 0.6, reloadTime: 1.6, magazine: 5,
+  reloadPace: 0.5,           // every reload takes this much of its listed time
+  glide: 1,                  // camera banking, look inertia and speed zoom; 0 turns it all off
+  walk: 11, sprint: 19, jump: 7.5,
+  hop: 7.6,                        // the second jump, in mid-air
+  wallTime: 1.7, wallSpeed: 21, wallKick: 8.5,   // running along walls: how long, how fast, and how hard you leap off
+  reach: 2.35,                     // the highest ledge you can pull yourself up on to, from your feet
+  slideSpeed: 29, slideTime: 0.7,   // the slide starts this fast and eases back to a sprint
+  saberSpeed: 30, saberTime: 0.65,
+  topSpeed: 45, engine: 15.5, carJump: 8.5, flipTime: 0.52,   // cars; m/s, m/s^2, m/s, seconds per flip (each model scales the first two)
+  carWeight: 1,                        // heavier cars build up a slide, and swing out of one, more slowly
+  drift: 1,                            // how far the cars hang their tails out: 0 = on rails, 1 = drifty, 1.3 = daft
+  nitrous: 1,                          // how hard the nitrous shoves: 0 takes it out
+  camber: { tuner: [5, 1.5], muscle: [5, 1.5], super: [1, 1], rally: [0.5, 0.5] },      // degrees the wheels lean in at the top, front and rear
+  angleKit: 1.25,                      // tuners and muscle cars only: how much tighter they turn than on a standard steering rack. 1 takes the kit off
+  carHealth: 1,                        // how tough vehicles are (a multiple)
+  temper: 0.75,                        // how often enemies attack once they are after you: 1 is relentless
+  pressure: 0.7,                       // how keen the map is to keep something on your tail: 0 leaves herds to wander, 2 is relentless
+  enemyPace: 0.68,                     // how fast enemies get about on foot (a multiple)
+  snipers: 2,                          // most enemy snipers on the map at any one time
+  sight: 0.8, escape: 9, forget: 1,   // how far enemies notice you (a multiple), metres beyond that to shake them off, and for how many seconds
+  hook: { range: 60, speed: 38, charges: 2, recharge: 4 },      // grappling hook: metres, m/s, how many you can store, seconds to win one back
+  points: 0.4, combo: 3,               // everything that earns points is multiplied by the first; quick kills multiply it again, up to the second
+  fog: 1,                              // how close the fog comes in (a multiple): 0.5 lets you see twice as far, and costs more to draw
+  volume: 0.5
+};
+window.snearch = { config };
+
+const TAU = Math.PI * 2;
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= Matrices (column-major) ================= */
+function mul(a, b) {
+  const a0 = a[0], a1 = a[1], a2 = a[2], a3 = a[3], a4 = a[4], a5 = a[5], a6 = a[6], a7 = a[7], a8 = a[8], a9 = a[9], a10 = a[10], a11 = a[11], a12 = a[12], a13 = a[13], a14 = a[14], a15 = a[15];
+  return [
+    a0 * b[0] + a4 * b[1] + a8 * b[2] + a12 * b[3], a1 * b[0] + a5 * b[1] + a9 * b[2] + a13 * b[3], a2 * b[0] + a6 * b[1] + a10 * b[2] + a14 * b[3], a3 * b[0] + a7 * b[1] + a11 * b[2] + a15 * b[3],
+    a0 * b[4] + a4 * b[5] + a8 * b[6] + a12 * b[7], a1 * b[4] + a5 * b[5] + a9 * b[6] + a13 * b[7], a2 * b[4] + a6 * b[5] + a10 * b[6] + a14 * b[7], a3 * b[4] + a7 * b[5] + a11 * b[6] + a15 * b[7],
+    a0 * b[8] + a4 * b[9] + a8 * b[10] + a12 * b[11], a1 * b[8] + a5 * b[9] + a9 * b[10] + a13 * b[11], a2 * b[8] + a6 * b[9] + a10 * b[10] + a14 * b[11], a3 * b[8] + a7 * b[9] + a11 * b[10] + a15 * b[11],
+    a0 * b[12] + a4 * b[13] + a8 * b[14] + a12 * b[15], a1 * b[12] + a5 * b[13] + a9 * b[14] + a13 * b[15], a2 * b[12] + a6 * b[13] + a10 * b[14] + a14 * b[15], a3 * b[12] + a7 * b[13] + a11 * b[14] + a15 * b[15]];
+}
+// Translate, then turn by yaw (Y), pitch (X), roll (Z), then scale
+function trs(x, y, z, yaw = 0, pitch = 0, roll = 0, sx = 1, sy = sx, sz = sx) {
+  const a = Math.cos(yaw), b = Math.sin(yaw), c = Math.cos(pitch), d = Math.sin(pitch), e = Math.cos(roll), f = Math.sin(roll);
+  return [                                               // plain arrays: these are made by the thousand every frame, and typed ones are slow to make
+    (a * e + b * d * f) * sx, c * f * sx, (-b * e + a * d * f) * sx, 0,
+    (-a * f + b * d * e) * sy, c * e * sy, (b * f + a * d * e) * sy, 0,
+    b * c * sz, -d * sz, a * c * sz, 0,
+    x, y, z, 1];
+}
+function rigidInverse(m) {
+  const dot = i => -(m[i] * m[12] + m[i + 1] * m[13] + m[i + 2] * m[14]);
+  return new Float32Array([m[0], m[4], m[8], 0, m[1], m[5], m[9], 0, m[2], m[6], m[10], 0, dot(0), dot(4), dot(8), 1]);
+}
+function perspective(fovDeg, aspect, near, far) {
+  const f = 1 / Math.tan(fovDeg * Math.PI / 360);
+  return new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0]);
+}
+const facing = (yaw, pitch) => [-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
+
+// The search text is the seed. Everything below is decided by it, so the same words
+// always give the same game, and any other words give a different one.
+function rngOf(text) {
+  let h = 2166136261;
+  for (const ch of text) h = Math.imul(h ^ ch.codePointAt(0), 16777619);
+  h = Math.imul(h ^ h >>> 15, 2246822519); h ^= h >>> 13;
+  const next = () => { h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const f = (a, b) => a + next() * (b - a);
+  f.int = (a, b) => Math.floor(f(a, b + 1));
+  f.pick = list => list[Math.floor(next() * list.length)];
+  f.chance = p => next() < p;
+  f.take = list => list.splice(Math.floor(next() * list.length), 1)[0];
+  return f;
+}
+function hsl(h, sat, l) {
+  const f = n => { const k = (n + h * 12) % 12; return l - sat * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+  return [f(0), f(8), f(4)];
+}
+const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+
+function between(a, b, r) {           // a matrix that lays a cylinder from a to b
+  const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], l = hypot(x, y, z) || 1;
+  return trs((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, Math.atan2(x, z), Math.acos(clamp(y / l, -1, 1)), 0, r, l, r);
+}

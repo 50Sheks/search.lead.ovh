@@ -1,0 +1,649 @@
+/* How enemies and giants arrive, hunt, attack and get hurt */
+'use strict';
+
+/* ---------- Penguins ---------- */
+// Somewhere fair to arrive: a nearby igloo, or straight up out of the snow
+function arrival() {
+  const doors = igloos.filter(o => { const d = hypot(o.x - me.x, o.z - me.z); return d > 38 && d < 95; });
+  if (doors.length && Math.random() < 0.6) return pick(doors);
+  const moving = hypot(me.vx, me.vz) > 8 && (me.driving || Math.random() < 0.6), ahead = Math.atan2(me.vz, me.vx);
+  for (let t = 0; t < 30; t++) {
+    const a = moving ? ahead + rand(-0.9, 0.9) : rand(0, TAU), d = me.driving && moving ? rand(65, 110) : rand(42, 80), x = me.x + Math.cos(a) * d, z = me.z + Math.sin(a) * d;
+    if (hypot(x, z) < W.arena - 5 && !blocked(x, terrain(x, z) + 0.5, z)) return { x, z };
+  }
+  return doors[0] || { x: me.x * 0.5, z: me.z * 0.5 + (me.z > 0 ? -40 : 40) };
+}
+// Animals arrive in herds, which wander about together until one of them spots you
+const herdAt = o => ({ x: o.x, z: o.z, gx: o.x, gz: o.z, rest: rand(0, 2), t: -1, moved: -9, hunt: -9, tired: -9, aimAt: 0 });
+const hunt = { wait: 0, calm: 0, lonely: false, peace: -9 };
+const sightOf = T => config.sight * (T.boss ? 42 : { fox: 55, seal: 50, lob: 32 }[T.kind] || (T.body === 'owl' ? 36 : 26));
+function lockOn(f, T = TYPES[f.type]) {
+  if (f.on || T.roam || f.turned > 0 || me.on.camo > 0 || W.lab) return;
+  f.on = true; f.lostAt = clock; f.cool = Math.max(f.cool, rand(0.4, 1.1));
+  if (clock - (me.heardAt ?? -9) > 0.35) { me.heardAt = clock; cry(T, 0.7); }
+}
+const dxOf = f => me.x - f.x, dzOf = f => me.z - f.z;
+// Decides whether this one is hunting you or minding its own business
+function track(f, T, d) {
+  if (W.lab) return;
+  if (me.on.camo > 0) { f.on = false; return; }
+  const sight = sightOf(T);
+  if (!f.on) {
+    if (d < sight) { lockOn(f, T); for (const g of foes) if (g.herd === f.herd && !g.on && hypot(g.x - f.x, g.z - f.z) < 7) lockOn(g); }
+    return;
+  }
+  const busy = f.fuse > 0 || f.slide > 0 || f.dive > 0 || (f.air > 0 && T.body !== 'owl');
+  // Out of sight counts for a lot: past half their range, a building between you is as good as distance
+  if (d > sight * 0.5 && !(clock < f.lookAt)) { f.lookAt = clock + 0.3; const v = [dxOf(f), me.y - f.y, dzOf(f)], l = hypot(...v) || 1; f.unseen = rayWorld([f.x, f.y + 1.1, f.z], v.map(q => q / l), l) < l - 1; }
+  if ((d < sight + config.escape && !(f.unseen && d > sight * 0.5)) || clock < (f.grudge || 0)) f.lostAt = clock;
+  else if (!busy && clock - f.lostAt > config.forget) {  // you got away: they settle down where they are
+    f.on = f.locked = false; f.aim = f.wind = 0; f.herd.tired = clock + 14; hunt.calm = Math.min(hunt.calm, -2); if (!foes.some(g => g.on)) hunt.peace = clock + 7;        // and don't pick the trail straight back up
+    if (hypot(f.herd.x - f.x, f.herd.z - f.z) > 15) Object.assign(f.herd, { x: f.x, z: f.z, gx: f.x, gz: f.z, rest: rand(1, 3) });
+  }
+}
+// Round the block: when buildings are in the way, make for whichever street corner is on the way there. Null for straight ahead.
+function streets(f, tx, tz) {
+  const E = W.city.every, H = W.city.half + 0.5, go = (x, z) => { const l = hypot(x - f.x, z - f.z) || 1; return [(x - f.x) / l, (z - f.z) / l, l]; };
+  if (!(clock < f.mapAt)) {
+    f.mapAt = clock + rand(0.35, 0.6); f.map = null;
+    const [dx, dz, l] = go(tx, tz), far = Math.min(l, 45);
+    f.hid = rayWorld([f.x, f.y + 1.2, f.z], [dx, 0, dz], far) < far - 0.8;
+    if (f.hid && l > 34) {
+      const X = Math.round(f.x / E), Z = Math.round(f.z / E), ox = f.x - X * E, oz = f.z - Z * E, inX = Math.abs(ox) < H, inZ = Math.abs(oz) < H, u = Math.sign(ox) || 1, v = Math.sign(oz) || 1;
+      if (!inX && !inZ) f.map = Math.abs(ox) < Math.abs(oz) ? [X * E, f.z] : [f.x, Z * E];              // out of the yard and on to the nearest street
+      else {
+        const ways = inX && inZ ? [[X + 1, Z], [X - 1, Z], [X, Z + 1], [X, Z - 1]] : inX ? [[X, Z], [X, Z + v]] : [[X, Z], [X + u, Z]]; let best = 1e9;
+        for (const [i, j] of ways) { const x = i * E, z = j * E, c = hypot(x - f.x, z - f.z) + Math.abs(x - tx) + Math.abs(z - tz) + (hypot(x, z) > W.arena - 6 ? 200 : 0) + (i !== X ? 0 : Math.sin(f.phase0 || 0)); if (c < best) { best = c; f.map = [x, z]; } }
+      }
+    }
+  }
+  return f.map ? go(...f.map) : null;
+}
+/* Keeps you under threat. Herds still roam, spot you for themselves and lose you if you get away. But when too few are
+   after you, the nearest herd picks up your trail and comes looking. After a clean getaway you're owed a few seconds' peace. */
+function direct(dt) {
+  if ((hunt.wait -= dt) > 0 || me.on.camo > 0) return; hunt.wait = 0.5;
+  let after = 0, near = 0, total = 0; const herds = new Map(), v = hypot(me.vx, me.vz), go = me.driving ? [car.vx, car.vz] : [me.vx, me.vz], pace = hypot(...go) || 1;
+  for (const f of foes) {
+    const T = TYPES[f.type]; if (T.roam || f.turned > 0) continue;
+    const dx = f.x - me.x, dz = f.z - me.z, d = hypot(dx, dz); total++; if (d < 75) near++;
+    if (f.on ? d < 60 : clock < f.herd.hunt && d < (W.city ? 60 : 80)) { after++; continue; }
+    if (f.on || isSniper(f.type) || clock < f.herd.hunt || clock < f.herd.tired) continue;
+    const cost = d - (pace > 6 ? 30 * (dx * go[0] + dz * go[1]) / (d || 1) / pace : 0); if (d < 175 && !(herds.get(f.herd) <= cost)) herds.set(f.herd, cost);       // ones up ahead first
+  }
+  hunt.lonely = near < 7;
+  const want = Math.min(total, Math.round((3 + Math.min(5, wave.n * 0.6)) * config.pressure));
+  if (after >= want) { hunt.calm = 0; return; }
+  if ((hunt.calm += 0.5) < (after ? 1.5 : 3.5) / Math.max(0.2, config.pressure)) return;
+  const next = [...herds].sort((a, b) => a[1] - b[1])[0]; if (!next) return;
+  next[0].hunt = clock + (W.city ? 18 : 11); next[0].aimAt = 0; hunt.calm = 0;
+}
+function wander(h, dt) {
+  if (h.t === clock || W.lab) return;                             // once a frame, whoever asks first
+  h.t = clock; const hunting = clock < h.hunt;
+  const x = h.gx - h.x, z = h.gz - h.z, l = hypot(x, z);
+  if (l > 1 && !(hunting && !W.city && clock > h.aimAt)) { const v = (hunting ? 12 : 2.4) * dt; h.x += x / l * Math.min(l, v); h.z += z / l * Math.min(l, v); return; }
+  if (!hunting && (h.rest -= dt) > 0) return;
+  h.aimAt = clock + 0.7;
+  // Mostly anywhere nearby, sometimes over towards you. The last few of a round come looking.
+  const few = !wave.queue.length && foes.length < 9, near = hunting || few || Math.random() < 0.35, a = rand(0, TAU), q = hunting ? rand(0, 8) : near ? rand(10, few ? 22 : 45) : rand(20, 55);
+  const lead = hunting ? 2 : 0, by = me.driving ? car : me;                  // hunters head you off rather than follow you round
+  let gx = (near ? me.x + by.vx * lead : h.x) + Math.cos(a) * q, gz = (near ? me.z + by.vz * lead : h.z) + Math.sin(a) * q; const out = hypot(gx, gz) / (W.arena - 12);
+  if (out > 1) { gx /= out; gz /= out; }
+  if (W.city) {                                          // herds keep to the streets, a block at a time
+    const E = W.city.every, X = Math.round(h.x / E), Z = Math.round(h.z / E), inX = Math.abs(h.x - X * E) < 3, inZ = Math.abs(h.z - Z * E) < 3;
+    if (inX && (!inZ || Math.abs(gz - h.z) > Math.abs(gx - h.x))) { gx = X * E; gz = (gz > h.z ? Math.floor(h.z / E + 1.1) : Math.ceil(h.z / E - 1.1)) * E; }
+    else if (inZ) { gz = Z * E; gx = (gx > h.x ? Math.floor(h.x / E + 1.1) : Math.ceil(h.x / E - 1.1)) * E; }
+    else if (Math.abs(h.x - X * E) < Math.abs(h.z - Z * E)) { gx = X * E; gz = h.z; } else { gx = h.x; gz = Z * E; }
+    if (hypot(gx, gz) > W.arena - 8) { gx = X * E; gz = Z * E; }
+    h.gx = gx; h.gz = gz; h.rest = few || hunting ? 0 : rand(0, 1.5); return;
+  }
+  h.gx = gx; h.gz = gz; h.rest = few ? 0.5 : rand(1.5, 6);
+}
+const isSniper = type => TYPES[type].kind === 'fox', sniping = () => foes.reduce((n, f) => n + isSniper(f.type), 0);
+function spawn(type, home = arrival(), herd = herdAt(home)) {
+  // Never more than a couple of snipers: any others are swapped for something ordinary, so rounds stay the same size
+  if (!W.lab && isSniper(type) && sniping() >= config.snipers) type = pick(W.species.filter(o => !isSniper(o.id) && !o.few && !FEW[o.id] && o.from <= Math.max(1, wave.n))).id;
+  const T = TYPES[type];
+  const f = { type, herd, on: false, x: home.x + rand(-1.6, 1.6), z: home.z + rand(-1.6, 1.6), y: 0, hp: T.hp, scale: T.scale, yaw: rand(0, TAU), speed: T.speed * (T.body === 'owl' ? 1 : (T.boss ? 1.25 : 1.4) * config.enemyPace) * rand(0.85, 1.15) * (1 + Math.min(10, wave.n) * 0.03),
+    phase: rand(0, TAU), hurt: 0, slide: 0, phase0: T.body === 'owl' ? undefined : rand(0, TAU), cool: T.boss ? 1.5 : rand(2, 4), callAt: 0, aim: 0, ax: 0, ay: 0, az: 0, dive: 0, wind: 0, air: 0, rise: 0, hopV: 0, fuse: 0, dodge: 0, side: 1, peck: 0, atk: 0, load: 0, loadFor: 1, jobs: 0, grab: 0, flap: 0, dx: 0, dz: 0, lx: 0, lz: 0 };
+  for (let t = 0; t < 8 && blocked(f.x, terrain(f.x, f.z) + 0.6, f.z); t++) { f.x = home.x + rand(-1.6, 1.6); f.z = home.z + rand(-1.6, 1.6); }
+  if (T.body === 'owl') f.air = 13;
+  f.y = terrain(f.x, f.z) + f.air;
+  foes.push(f);
+  puff(f.x, f.y + 0.3, f.z, 14, 3);
+}
+
+function nextWave() {
+  if (wave.n && !stats.hit && stats.kills > stats.pageKills + 9) medal('flawless'); stats.hit = false; stats.pageKills = stats.kills;
+  const q = W.round(++wave.n), n = q.list.length;
+  wave.queue = q.list; wave.next = 0; wave.gap = q.gap;
+  if (wave.n > 1) { me.cigs += 2; me.drinks++; pop('Two smokes and a drink, on the house'); }
+  banner(`Page ${wave.n}`, `About ${n} results (${q.seconds} seconds)${q.note ? '. ' + q.note : ''}`);
+  sound.wave();
+  if (wave.n > 1 && Math.random() < 0.7) deliver();
+  for (const id of W.roam(wave.n)) if (foes.filter(f => TYPES[f.type].roam).length < 3) arrive(id);
+}
+// A car falls out of the sky, somewhere ahead of you
+function deliver(id = rollCar(Math.random, cars, 'drop')) {
+  for (let t = 0; t < 40; t++) {
+    const a = -me.yaw - Math.PI / 2 + rand(-0.9, 0.9) * (1 + t / 12), d = rand(18, 45), x = me.x + Math.cos(a) * d, z = me.z + Math.sin(a) * d;
+    if (hypot(x, z) > W.arena - 8 || around(x, z).some(s => hypot(Math.max(0, Math.abs(s.x - x) - (s.hx || s.r)), Math.max(0, Math.abs(s.z - z) - (s.hz || s.r))) < 3.2) || cars.some(o => hypot(o.x - x, o.z - z) < 6)) continue;
+    const c = Object.assign(makeCar(painted({ id, x, z, yaw: rand(0, TAU), paint: pick(PAINTS) })), { ground: false, vy: -4, dropped: true }); c.y = c.camY = terrain(x, z) + 45;
+    cars.push(c); pop(`Free delivery: ${MODELS[id].name} (${CAR_TIERS[MODELS[id].tier].name})`, 'gold'); sound.honk();
+    if (cars.length > 34) { let far = null; for (const o of cars) if (o !== car && (!far || hypot(o.x - me.x, o.z - me.z) > hypot(far.x - me.x, far.z - me.z))) far = o; cars.splice(cars.indexOf(far), 1); }
+    return c;
+  }
+}
+// A giant wanders in from somewhere far off
+function arrive(id) {
+  spawn(id);
+  const f = foes[foes.length - 1], T = TYPES[id];
+  for (let t = 0; t < 60; t++) {
+    const a = rand(0, TAU), d = rand(110, 190); f.x = me.x + Math.cos(a) * d; f.z = me.z + Math.sin(a) * d;
+    if (hypot(f.x, f.z) < W.arena - 15) break;
+  }
+  Object.assign(f, { state: id === 'slop' ? 'truck' : id === 'narwhal' ? 'dig' : 'walk', st: 0, morph: 0, awake: false, struck: false, gx: 0, gz: 0, goalAt: -1, air: id === 'narwhal' ? -3 : 0, speed: 1, cool: 2, yaw: rand(0, TAU) });
+  setTimeout(() => { if (mode === 'playing' && foes.includes(f)) { banner(T.name, 'is roaming the map'); sound.horn(); } }, 3200);
+  return f;
+}
+
+// A close-up attack: drawn back, landed after BLOW seconds, over after BLOW_END. Get out of reach in time and it misses
+const BLOW = 0.17, BLOW_END = 0.52;
+// Ranged animals reload while they wait for their next shot, so it never slows them down
+function loadUp(f, most, share = 0.88) { f.load = f.loadFor = Math.max(0.3, Math.min(most, f.cool * share)); f.jobs = 0; }
+function stepLoad(f, T, dt, d) {
+  if (!(f.load > 0)) return;
+  f.load -= dt; const p = 1 - f.load / f.loadFor, due = T.kind === 'fox' ? f.snap ? [0.3, 0.6] : [0.2, 0.56, 0.8] : T.kind === 'seal' ? [0.8] : T.body === 'penguin' || T.body === 'snowman' ? [] : [0.5];
+  while (f.jobs < due.length && p >= due[f.jobs]) {
+    f.jobs++; sound.distant(d, f.jobs > 1 || due.length < 2);
+    if (T.kind === 'fox' && f.jobs === 1 && d < 60) { const s = f.scale, x = Math.cos(f.yaw), z = -Math.sin(f.yaw); bits.push({ case: 'rifle', x: f.x + x * 0.25 * s, y: f.y + s, z: f.z + z * 0.25 * s, vx: x * 2, vy: 2.4, vz: z * 2, r: 0, t: 0, life: 1.6, spin: 18, yaw: rand(0, TAU), hit: true, color: [1, 1, 1], glow: 0 }); }
+  }
+}
+// In a crowd only so many can get a bite in
+function bite(amount, f) {
+  if (clock - (me.bitAt ?? -9) < 0.22) return false;
+  me.bitAt = clock; hurtMe(amount, f.x, f.z); return true;
+}
+function hurtMe(amount, fx, fz) {
+  if (mode !== 'playing') return;
+  if (clock < me.safe) return;                           // your own nuke doesn't get you
+  if (me.driving) { hurtCar(car, amount, fx, fz); return; }       // the car takes it for you
+  amount *= 1 - 0.4 * me.drunk;                          // can't feel a thing
+  stats.clean = 0; stats.hit = true;
+  me.hp -= amount; me.hurtAt = clock; shake = Math.max(shake, 0.35);
+  const d = hypot(me.x - fx, me.z - fz) || 1;
+  me.vx += (me.x - fx) / d * amount * 0.35; me.vz += (me.z - fz) / d * amount * 0.35;
+  sound.hurt();
+  if (W.lab) me.hp = Math.max(1, me.hp);                 // nobody dies on the test map
+  if (me.hp <= 0) { me.hp = 0; die(); }
+}
+
+// Where a penguin can be hit, as spheres: head first, then body
+function hitSpheres(f) {
+  const s = f.scale, fx = Math.sin(f.yaw), fz = Math.cos(f.yaw), at = (y, along, r) => [f.x + fx * along * s, f.y + y * s, f.z + fz * along * s, r * s];
+  switch (TYPES[f.type].body) {
+    case 'fox': return [at(0.97, 0.5, 0.27), at(0.64, 0.12, 0.36), at(0.64, -0.35, 0.34)];
+    case 'bear': return [at(1.14, 1.15, 0.38), at(0.98, 0.4, 0.62), at(0.95, -0.45, 0.6)];
+    case 'robot': return f.morph > 0.5 ? [at(10.1, 0.2, 1.15), at(7.6, 0, 2.2), at(5.6, 0, 1.9), at(3.4, 0, 1.6), at(1.3, 0, 1.6)] : [at(2.2, 3.1, 1.5), at(2.3, 0.4, 2), at(2.4, -2.4, 2.1)];
+    case 'mammoth': return [at(3.3, 2.1, 1.1), at(2.9, 0.4, 1.7), at(2.5, -1.2, 1.6), at(1, 0, 1.2)];
+    case 'ram': return [at(3.75, 0.45, 0.72), at(2.5, 0, 1.2), at(1.1, 0, 0.95)];
+    case 'yeti': return [at(4.1, 0.25, 0.75), at(2.9, 0, 1.25), at(1.2, 0, 0.95)];
+    case 'narwhal': return f.air < -1.2 ? [] : [at(0.9, 2.2, 0.95), at(0.9, 0.4, 1.15), at(0.9, -1.6, 0.9)];
+    case 'wolf': return [at(1.05, 0.62, 0.28), at(0.75, 0.15, 0.38), at(0.75, -0.4, 0.36)];
+    case 'hare': return [at(0.95, 0.15, 0.27), at(0.5, 0, 0.36)];
+    case 'snowman': return [at(1.62, 0, 0.32), at(1.1, 0, 0.42), at(0.45, 0, 0.56)];
+    case 'crab': return [at(0.95, 0.4, 0.24), at(0.5, 0, 0.72)];
+    case 'seal': return [at(1, 0.35, 0.33), at(0.5, 0, 0.5), at(0.35, -0.7, 0.36)];
+    case 'snake': return [at(0.62, 0.55, 0.24), at(0.2, 0.05, 0.42)];
+    case 'dillo': return f.slide > 0 ? [at(0.45, 0, 0.48)] : [at(0.42, 0.62, 0.25), at(0.46, 0, 0.5)];
+    case 'scorpion': return [at(0.45, 0.4, 0.3), at(0.42, 0, 0.55), at(1.2, -0.3, 0.3)];
+    case 'cactus': return [at(1.55, 0, 0.36), at(1, 0, 0.44), at(0.4, 0, 0.42)];
+    case 'critter': return [at(1.02, 0.06, 0.27), at(0.5, 0, 0.38)];
+    case 'bin': return [at(1.18, 0.1, 0.36), at(0.6, 0, 0.5)];
+    case 'cone': return [at(0.85, 0, 0.3), at(0.32, 0, 0.42)];
+    case 'meter': return [at(1.42, 0, 0.34), at(0.75, 0, 0.3), at(0.2, 0, 0.32)];
+    case 'cat': return [at(1.02, 0.72, 0.27), at(0.75, 0.25, 0.38), at(0.75, -0.4, 0.36)];
+    case 'frog': return [at(0.68, 0.15, 0.32), at(0.36, 0, 0.44)];
+    case 'gator': return [at(0.42, 1.05, 0.33), at(0.36, 0.2, 0.46), at(0.34, -0.6, 0.42)];
+    case 'turtle': return [at(0.55, 0.85, 0.24), at(0.5, 0, 0.66)];
+    case 'walrus': return [at(1.62, 0.08, 0.34), at(0.95, 0, 0.6), at(0.4, 0, 0.45)];
+    case 'owl': return [at(0.12, 0.42, 0.27), at(0, 0, 0.52)];
+  }
+  return f.slide > 0 ? [at(0.45, 0.75, 0.33), at(0.4, 0, 0.52)] : [at(1.28, 0, 0.31), at(0.68, 0, 0.52)];
+}
+
+// Each sort of animal has its own voice
+function cry(T, g) {
+  switch (T.body) {
+    case 'snake': return sound.rattle(g);
+    case 'frog': return sound.croak(g);
+    case 'cat': case 'gator': case 'bear': return sound.growl(g * 0.7);
+    case 'critter': case 'fox': case 'wolf': case 'hare': return sound.yip();
+    case 'owl': return T.skin === 'mozzie' || T.skin === 'drone' ? sound.whine(g) : sound.hoot();
+    case 'bin': case 'cone': case 'meter': return sound.clank();
+    case 'cactus': case 'scorpion': case 'turtle': case 'dillo': return sound.click(g);
+    default: return sound.squawk(g);
+  }
+}
+function throwSnowball(f, spread) {
+  const T = TYPES[f.type], x = f.x, y = f.y + 1.3 * f.scale, z = f.z, speed = 17;
+  let tx = me.x, tz = me.z;
+  const t = hypot(tx - x, tz - z) / speed;
+  tx += me.vx * t * 0.6 + rand(-spread, spread); tz += me.vz * t * 0.6 + rand(-spread, spread);
+  const time = Math.max(0.2, hypot(tx - x, tz - z) / speed);
+  balls.push({ x, y, z, vx: (tx - x) / time, vz: (tz - z) / time, vy: (me.y + 1.1 - y) / time + 4.5 * time, r: T.ball, dmg: Math.round(T.dmg * (T.boss ? 0.6 : 0.9)), t: 0, color: T.toss });
+  cry(T, 0.4);
+}
+
+// Start whichever special move suits the distance; false if none does
+function makeMove(f, T, d, dx, dz) {
+  const close = T.boss ? 0 : 1, near = { throw: [4 * close, 34], slide: [1.5 + 2.5 * close, T.body === 'bear' ? 30 : 19], hop: [3 * close, 15], summon: [0, 60] }, can = T.moves.filter(m => d > near[m][0] && d < near[m][1] && (m !== 'throw' || T.boss || balls.length + foes.reduce((n, g) => n + (g.wind > 0), 0) < 7) && (m !== 'summon' || (foes.length < W.most && clock > f.callAt)));
+  if (!can.length) return false;
+  const m = pick(can);
+  if (m === 'throw') {
+    const o = [f.x, f.y + 1.3 * f.scale, f.z], h = me.y + 1.3 - o[1], l = hypot(dx, h, dz);
+    if (rayWorld(o, [dx / l, h / l, dz / l], l) < l - 0.6) { f.cool = 0.4; return false; }
+    f.wind = 0.55;
+  } else if (m === 'slide') { f.slide = 1.7; f.dx = dx / d; f.dz = dz / d; f.yaw = Math.atan2(dx, dz); if (T.body === 'bear') sound.growl(0.9); else cry(T, 0.6); }
+  else if (m === 'hop') {
+    const time = T.boss ? 1.05 : 0.8, tx = dx + me.vx * time * 0.5, tz = dz + me.vz * time * 0.5, l = hypot(tx, tz) || 1;
+    f.rise = 8 * time; f.air = 0.01; f.hopV = Math.min(l, 13) / time; f.dx = tx / l; f.dz = tz / l; cry(T, 0.6); puff(f.x, f.y, f.z, 8, 2.5);
+  } else {
+    for (let i = 0; i < 2; i++) spawn(pick(W.species.filter(o => o.from <= Math.max(1, wave.n))).id);
+    f.callAt = clock + 9; f.cool = T.rest; f.flap = 2.4; cry(T, 1); pop(`${T.name} calls for backup`);
+  }
+  return true;
+}
+
+// A Popper going off: hurts you, and sets off or flattens its neighbours
+function explode(f) {
+  const T = TYPES[f.type], y = f.y + 0.7 * f.scale, reach = T.reach || 2.8 + f.scale;
+  if (T.reach) { puff(f.x, y, f.z, 40, 12, [0.72, 0.52, 0.32], 0, 0.12); puff(f.x, y, f.z, 30, 10, [1, 0.55, 0.15], 1, 0.14); shake = 1; sound.crash(1); }
+  puff(f.x, y, f.z, 45, 9, W.dust, 0, 0.13); puff(f.x, y, f.z, 16, 7, [1, 0.6, 0.2], 1, 0.08);
+  sound.crash(1); sound.flump(1); shake = Math.max(shake, 0.5);
+  const d = hypot(me.x - f.x, me.y + 0.8 - y, me.z - f.z);
+  if (d < reach) { splatScreen(); hurtMe(Math.round(T.dmg * 2.4 * (1 - d / reach * 0.6)), f.x, f.z); }
+  for (const c of cars) { const l = hypot(c.x - f.x, c.z - f.z) - 1; if (l < reach && Math.abs(c.y - f.y) < 3 && !(c === car && me.driving)) hurtCar(c, T.dmg * 2.4 * (1 - Math.max(0, l) / reach * 0.6), f.x, f.z); }
+  for (const g of [...foes]) {
+    const dx = g.x - f.x, dz = g.z - f.z, l = hypot(dx, dz) || 1;
+    if (g !== f && g.hp > 0 && l < reach && Math.abs(g.y - f.y) < 4 && damage(g, 150, 'blast', [dx / l, 0, dz / l])) award(TYPES[g.type].worth + 50, 'Chain reaction', 'gold');
+  }
+}
+
+// Seals sit back and drop shells where you're heading; the ring on the snow shows where
+function mortar(f, T) {
+  const time = 1.9, x = clamp(me.x + me.vx * time * 0.55 + rand(-2, 2), -W.arena, W.arena), z = clamp(me.z + me.vz * time * 0.55 + rand(-2, 2), -W.arena, W.arena), y0 = f.y + 1.2 * f.scale;
+  balls.push({ x: f.x, y: y0, z: f.z, vx: (x - f.x) / time, vz: (z - f.z) / time, vy: (terrain(x, z) - y0) / time + 4.5 * time, r: 0.3, dmg: T.dmg, t: 0, color: [1, 0.5, 0.2], bomb: { x, z, time } });
+  tone('sine', 200, 60, 0.25, 0.5); hiss(700, 200, 0.2, 0.4); puff(f.x, y0 + 0.4, f.z, 10, 4);
+}
+
+// Owls circle overhead, then swoop, or drop snowballs if that's their thing
+function stepOwl(f, T, dt, d) {
+  const x0 = f.x, z0 = f.z, y0 = f.y;
+  if (f.dive > 0) {
+    f.dive -= dt;
+    const x = me.x - f.x, y = me.y + 1.1 - f.y, z = me.z - f.z, l = hypot(x, y, z) || 0.01, v = 14 * dt;
+    f.x += x / l * v; f.y += y / l * v; f.z += z / l * v;
+    if (l < (me.driving ? 1.9 : 1.1) + 0.25 * f.scale) { hurtMe(T.dmg, f.x, f.z); puff(f.x, f.y, f.z, 10, 3); f.dive = 0; f.grab = 1.4; }
+    else if (blocked(f.x, f.y, f.z) || blocked(f.x + x / l * 0.7 * f.scale, f.y, f.z + z / l * 0.7 * f.scale)) { f.x = x0; f.y = y0; f.z = z0; f.dive = 0; }
+    if (f.dive <= 0) f.cool = T.rest * rand(0.8, 1.3);
+  } else {
+    if (!f.on) wander(f.herd, dt);
+    const c = f.on ? me : f.herd, a = Math.atan2(f.z - c.z, f.x - c.x) + 0.5 * (f.phase0 ??= Math.random() < 0.5 ? -1 : 1), R = f.on ? 17 : 11, x = c.x + Math.cos(a) * R - f.x, z = c.z + Math.sin(a) * R - f.z, l = hypot(x, z) || 1;
+    const v = f.speed * (f.on || clock < f.herd.hunt ? 1 : 0.7) * dt;
+    f.x += x / l * v; f.z += z / l * v;
+    const wall = (x, y, z) => blocked(x, y, z) || blocked(x + (x - x0) / (v || 1) * 0.8 * f.scale, y, z + (z - z0) / (v || 1) * 0.8 * f.scale);
+    if (wall(f.x, f.y, f.z)) {              // a building: turn back, and climb a bit in case that's the way over
+      f.x = x0; f.z = z0; f.lift = clock + 0.8; if (!(clock < f.bankAt)) { f.phase0 *= -1; f.bankAt = clock + 1.6; }
+    }
+    const high = (clock < f.lift ? 40 : 0) + Math.max(terrain(f.x, f.z), f.on ? me.y : -99) + 8.5 + Math.sin(clock + f.phase) * 1.5;
+    const up = clamp(high - f.y, -7 * dt, 7 * dt); if (!blocked(f.x, f.y + up - 0.3, f.z)) f.y += up; else if (up > 0) { f.x += (x0 - c.x) / (hypot(x0 - c.x, z0 - c.z) || 1) * v; f.z += (z0 - c.z) / (hypot(x0 - c.x, z0 - c.z) || 1) * v; if (blocked(f.x, f.y, f.z)) { f.x = x0; f.z = z0; } }
+    if (f.on && f.cool <= 0 && d < 30 && foes.reduce((n, g) => n + (g.dive > 0), 0) < 2) {          // never more than two at once
+      if (T.drops) { throwSnowball(f, 1.2); f.cool = T.rest * rand(0.7, 1.2); loadUp(f, 1.6); } else { f.dive = 2.2; sound.hoot(); }
+    }
+  }
+  unstick(f, 0.5 * f.scale, f.y - 0.3, W.arena, 0.8);
+  f.y = Math.max(f.y, terrain(f.x, f.z) + 0.5); f.air = f.y - terrain(f.x, f.z);
+  const mx = f.x - x0, mz = f.z - z0;
+  if (hypot(mx, mz) > 1e-4) { const w = Math.atan2(mx, mz); f.yaw += Math.atan2(Math.sin(w - f.yaw), Math.cos(w - f.yaw)) * Math.min(1, dt * 7); }
+  f.tilt = lerp(f.tilt || 0, clamp((y0 - f.y) / dt * 0.06, -0.4, 0.9), Math.min(1, dt * 6));
+  f.beat = (f.beat || 0) + dt * (f.dive > 0 ? 3 : 9); f.grab = lerp(f.grab || 0, f.dive > 0 && hypot(me.x - f.x, me.y + 1 - f.y, me.z - f.z) < 8 ? 1 : 0, Math.min(1, dt * 7));
+}
+
+/* ---------- Giants ---------- */
+function ring(x, z, max, dmg) { rings.push({ x, z, r: 1, max, dmg, hit: false }); sound.stomp(); shake = Math.max(shake, clamp(1.4 - hypot(me.x - x, me.z - z) / 45, 0, 1)); puff(x, terrain(x, z) + 0.2, z, 40, 9, W.dust, 0, 0.2); }
+// Shockwaves roll outwards along the ground: jump them
+function stepRings(dt) {
+  for (const q of rings) {
+    q.r += (q.v || 13) * dt;
+    const d = hypot(me.x - q.x, me.z - q.z);
+    if (!q.hit && Math.abs(d - q.r) < 0.7 && (me.driving ? car.ground : me.y - terrain(me.x, me.z) < 0.45)) { q.hit = true; hurtMe(Math.round(q.dmg * (1 - q.r / q.max * 0.5)), q.x, q.z); if (!me.driving && mode === 'playing') { me.vy = 5; me.ground = false; } }
+  }
+  rings = rings.filter(q => q.r < q.max);
+}
+function lob(x, y, z, spread, speed, size, dmg, color) {
+  const far = hypot(me.x - x, me.z - z) / speed, tx = me.x + me.vx * far * 0.7 + rand(-spread, spread), tz = me.z + me.vz * far * 0.7 + rand(-spread, spread), time = Math.max(0.3, hypot(tx - x, tz - z) / speed);
+  balls.push({ x, y, z, vx: (tx - x) / time, vz: (tz - z) / time, vy: (me.y + 0.8 - y) / time + 4.5 * time, r: size, dmg, t: 0, color });
+}
+function stepGiant(f, T, dt, d, dx, dz) {
+  const S = f.scale, set = state => { f.state = state; f.st = 0; f.struck = false; };
+  f.hurt = Math.max(0, f.hurt - dt * 3); f.st += dt; f.cool -= dt;
+  const apart = () => {                                  // you can't stand inside one
+    const px = me.x - f.x, pz = me.z - f.z, l = hypot(px, pz) || 0.01, room = T.girth * S * 0.9 + 0.4;
+    if (!me.driving && l < room && Math.abs(f.air) < 1.5 && me.y - f.y < T.mid * 2 * S) { me.x += px / l * (room - l); me.z += pz / l * (room - l); }
+  };
+  if (W.lab) {                                           // on show: stands there, and the lorry keeps changing its mind
+    f.awake = false; f.air = 0; f.y = terrain(f.x, f.z);
+    if (T.body === 'robot') { const goal = Math.floor(clock / 9) % 2; f.state = goal ? 'stand' : 'truck'; f.morph += clamp(goal - f.morph, -dt / 1.3, dt / 1.3); }
+    apart(); return;
+  }
+  if (!f.awake && d < T.sight && !(me.on.camo > 0)) { f.awake = true; f.cool = 1.5; sound.horn(); }
+  if (f.awake && (d > T.sight * 1.5 || me.on.camo > 0)) { f.awake = false; f.goalAt = -1; }
+  if (!f.awake && (f.goalAt < clock || hypot(f.gx - f.x, f.gz - f.z) < 8)) { const a = rand(0, TAU), q = Math.sqrt(Math.random()) * (W.arena - 25); f.gx = Math.cos(a) * q; f.gz = Math.sin(a) * q; f.goalAt = clock + 60; }
+  const tx = f.awake ? dx : f.gx - f.x, tz = f.awake ? dz : f.gz - f.z, round = W.city && T.body !== 'narwhal' ? streets(f, f.x + tx, f.z + tz) : null, want = (round ? Math.atan2(round[0], round[1]) : Math.atan2(tx, tz)) + (clock < f.skirt ? (f.way || 1) * 1.35 : 0);       // up against a building: go round it
+  const turn = rate => { const a = Math.atan2(Math.sin(want - f.yaw), Math.cos(want - f.yaw)); f.yaw += clamp(a, -rate * dt, rate * dt); return Math.abs(a); };
+  const go = v => { f.x += Math.sin(f.yaw) * v * dt; f.z += Math.cos(f.yaw) * v * dt; f.phase += v * dt / S * (T.body === 'robot' ? 0.55 : 1); };
+  const bump = (reach, dmg) => { if (!f.struck && d < reach + (me.driving ? 1 : 0) && Math.abs(me.y - f.y) < 3) { f.struck = true; f.atk = BLOW; hurtMe(dmg, f.x, f.z); sound.crash(1); } };
+  const at = (along, across, y) => [f.x + Math.sin(f.yaw) * along * S + Math.cos(f.yaw) * across * S, f.y + y * S, f.z + Math.cos(f.yaw) * along * S - Math.sin(f.yaw) * across * S];
+
+  if (T.body === 'robot') {
+    const goal = f.state === 'truck' ? 0 : 1;
+    if (f.morph !== goal) {                              // folding up or unfolding: sparks, noise, no moving
+      f.morph += clamp(goal - f.morph, -dt / 1.3, dt / 1.3); f.st = 0; f.cool = Math.max(f.cool, 0.8);
+      if (Math.random() < 0.3) puff(f.x + rand(-2, 2), f.y + rand(1, 7), f.z + rand(-2, 2), 3, 5, [1, 0.7, 0.2], 1, 0.08);
+    } else if (f.state === 'truck') {
+      const off = f.awake && d < 13 ? 9 : turn((f.awake ? 1.3 : 0.8) * (W.city ? 2 : 1));
+      go(W.city && off > 0.3 && off < 9 ? 5 : f.awake ? (off < 0.8 || off === 9 ? 18 : 9) : 10);
+      if (Math.random() < 0.4) puff(...at(-4, rand(-1.5, 1.5), 0.3), 2, 4, W.dust, 0, 0.14);
+      if (Math.random() < 0.12) puff(...at(-4.3, rand(-1, 1), 1.8), 1, 2, T.scarf, 0.3, 0.16);
+      if (f.awake) {
+        bump(3.3 * S, T.dmg); if (d < 14) f.close = true;
+        if (f.st > 9 || f.struck || (f.close && d > 20)) { if (d < 60) { f.close = false; set('stand'); sound.shift(); } }
+      }
+    } else if (!f.awake || (f.st > 20 && f.state === 'stand') || (d > 75 && f.state === 'stand')) { set('truck'); sound.shift(); }
+    else if (f.state === 'stomp') {
+      if (f.st > 1.05) { ring(...[at(1.5, 1, 0)].map(q => [q[0], q[2]])[0], 19 * S, T.dmg); const t = f.since; set('stand'); f.st = t; f.cool = T.rest; }
+    } else if (f.state === 'spew') {
+      turn(1.2);
+      if ((f.next -= dt) <= 0) { f.next = 0.13; const m = at(1.7, rand(-0.8, 0.8), 7.4); lob(...m, 5, 21, rand(0.28, 0.5), 9, T.scarf); puff(...m, 3, 4, T.scarf, 0.3, 0.14); sound.flump(0.3); }
+      if (f.st > 1.9) { const t = f.since; set('stand'); f.st = t; f.cool = T.rest; loadUp(f, 1.9); }
+    } else {
+      turn(0.9); const was = Math.floor(f.phase / Math.PI); if (d > 7 * S) go(4.6);
+      if (Math.floor(f.phase / Math.PI) !== was) { hiss(300, 60, 0.3, clamp(24 / d, 0.05, 0.7)); shake = Math.max(shake, clamp(0.5 - d / 70, 0, 0.5)); }
+      if (f.cool <= 0) { const t = f.st; if (d < 13 * S) { set('stomp'); f.since = t; sound.aim(); } else if (d < 70) { set('spew'); f.since = t; f.next = 0.5; sound.growl(1); } }
+    }
+  } else if (T.body === 'mammoth') {
+    if (f.state === 'paw') { turn(1.6); if (Math.random() < 0.3) puff(...at(1.4, 0.7, 0.1), 3, 4); if (f.st > 1) { set('charge'); sound.growl(1); } }
+    else if (f.state === 'charge') { if (d > 9) turn(0.45); go(17); if (Math.random() < 0.6) puff(...at(-1, rand(-1, 1), 0.2), 2, 4, W.dust, 0, 0.14); bump(3 * S, T.dmg); if (f.st > 3) { set('walk'); f.cool = T.rest; } }
+    else if (f.state === 'rear') { if (f.st > 0.9) { const q = at(2, 0, 0); ring(q[0], q[2], 13 * S, T.dmg * 0.8); set('walk'); f.cool = T.rest; } }
+    else {
+      const off = turn(1.1); if (!f.awake || d > 6) go(f.awake ? 5.5 : 2.6);
+      if (f.awake && f.cool <= 0) { if (d < 8 * S) set('rear'); else if (d < 60 && off < 0.6) { set('paw'); sound.horn(); } }
+    }
+    f.tilt = lerp(f.tilt || 0, f.state === 'rear' ? -0.55 * Math.sin(Math.min(1, f.st / 0.9) * Math.PI) : f.state === 'charge' ? 0.08 : 0, Math.min(1, dt * 8));
+  } else if (T.body === 'ram') {
+    const say = (...t) => pop(`${T.name}: "${pick(t)}"`);
+    if (f.state === 'point') {                           // a pointed finger, then a fistful of rings
+      turn(3); if (f.st > 0.75) { set('fling'); f.next = 0; f.left = 6; }
+    } else if (f.state === 'fling') {
+      turn(2); if ((f.next -= dt) <= 0) { f.next = 0.11; f.left--; lob(...at(1.7, -0.9, 3), 2.6, 24, 0.3, 10, [1, 0.74, 0.15]); tone('triangle', rand(1500, 2300), 1400, 0.12, 0.15); }
+      if (f.left <= 0) { set('walk'); f.cool = T.rest; loadUp(f, 1.4); }
+    } else if (f.state === 'paw') { turn(2.4); if (Math.random() < 0.3) puff(...at(0.6, 0.5, 0.1), 3, 4); if (f.st > 0.8) { set('charge'); sound.baa(1); } }
+    else if (f.state === 'charge') { if (d > 8) turn(0.6); go(18); if (Math.random() < 0.6) puff(...at(-0.6, rand(-0.6, 0.6), 0.2), 2, 4, W.dust, 0, 0.14); bump(2.6 * S, T.dmg); if (f.st > 2.4) { set('walk'); f.cool = T.rest * 0.8; } }
+    else if (f.state === 'slam') { if (f.st > 0.8) { const q = at(1.6, 1.1, 0); ring(q[0], q[2], 13 * S, T.dmg * 0.8); set('walk'); f.cool = T.rest; } }
+    else {
+      const off = turn(1.9); if (!f.awake || d > 4) go(f.awake ? 6 : 2.8);
+      if (f.awake && f.cool <= 0) {
+        if (d < 7 * S) { set('slam'); sound.aim(); say('Mind the coat!', 'Off the sheepskin!'); }
+        else if (d < 60 && off < 0.7) { if (Math.random() < 0.45) { set('paw'); sound.baa(0.7); } else { set('point'); sound.baa(1); say('Oi! You!', 'Ewe what?', 'Real gold, this!', "I'll ram that search bar!"); } }
+      }
+    }
+    f.tilt = lerp(f.tilt || 0, f.state === 'charge' ? 0.42 : f.state === 'paw' ? 0.2 : 0, Math.min(1, dt * 7));
+  } else if (T.body === 'yeti') {
+    if (f.state === 'leap') {
+      f.rise -= 16 * dt; f.air += f.rise * dt; f.x += f.dx * f.hopV * dt; f.z += f.dz * f.hopV * dt;
+      if (f.air <= 0) { f.air = 0; ring(f.x, f.z, 11 * S, T.dmg); bump(3 * S, T.dmg); set('walk'); f.cool = T.rest; }
+    } else if (f.state === 'heave') { turn(2); if (f.st > 0.9) { lob(...at(0.8, 0, 5), 1.2, 23, 0.75, T.dmg, [0.75, 0.85, 0.95]); sound.growl(0.7); set('walk'); f.cool = T.rest * 0.8; } }
+    else if (f.state === 'swipe') { if (f.st > 0.45) { bump(4.2 * S, T.dmg); set('walk'); f.cool = 1.4; } }
+    else {
+      turn(2.2); if (!f.awake || d > 3.2 * S) go(f.awake ? 6.2 : 3);
+      if (f.awake && f.cool <= 0) {
+        if (d < 4.2 * S) { set('swipe'); sound.growl(0.8); }
+        else if (d < 32 && Math.random() < 0.5) { const time = 1.2, lx = dx + me.vx * time * 0.75, lz = dz + me.vz * time * 0.75, l = hypot(lx, lz) || 1; set('leap'); f.rise = 8 * time; f.air = 0.01; f.hopV = Math.min(l, 40) / time; f.dx = lx / l; f.dz = lz / l; sound.growl(1); puff(f.x, f.y, f.z, 24, 5, W.dust, 0, 0.15); }
+        else if (d < 60) { set('heave'); sound.aim(); }
+      }
+    }
+  } else {                                               // the narwhal swims through the snow and breaches
+    const y0 = f.air, spray = (n, v) => puff(f.x + rand(-1, 1), terrain(f.x, f.z) + 0.2, f.z + rand(-1, 1), n, v, W.dust, 0, 0.17);
+    if (f.state === 'warn') { spray(3, 6); if (f.st > 0.85) { const time = 1.5, lx = dx + me.vx * 0.7, lz = dz + me.vz * 0.7, l = hypot(lx, lz) || 1; set('breach'); f.rise = 9 * time; f.hopV = Math.min(l + 5, 26) / time; f.dx = lx / l; f.dz = lz / l; f.yaw = Math.atan2(lx, lz); f.air = -1; spray(40, 10); sound.stomp(); } }
+    else if (f.state === 'breach') {
+      f.rise -= 16 * dt; f.air += f.rise * dt; f.x += f.dx * f.hopV * dt; f.z += f.dz * f.hopV * dt;
+      if (!f.struck && hypot(me.x - f.x, me.y + 0.8 - terrain(f.x, f.z) - f.air - 0.9, me.z - f.z) < 2.3 * S) { f.struck = true; hurtMe(T.dmg, f.x, f.z); }
+      if (f.air <= 0 && f.rise < 0) { f.air = 0; ring(f.x, f.z, 8 * S, T.dmg * 0.6); set('beached'); }
+    } else if (f.state === 'beached') { if (Math.random() < 0.15) spray(3, 3); if (f.st > 3) { set('dig'); f.cool = T.rest; spray(20, 5); } }
+    else { f.air = Math.max(-3, Math.min(0, f.air) - 3 * dt); turn(1.8); if (!f.awake || d > 7) go(f.awake ? 11 : 5); if (Math.random() < 0.5) spray(2, 3); if (f.awake && d < 15 && f.cool <= 0 && f.air < -2.5) { set('warn'); sound.aim(); } }
+    f.tilt = f.state === 'beached' ? Math.sin(clock * 9) * 0.08 : f.state === 'breach' ? clamp((y0 - f.air) / dt * 0.07, -0.9, 0.9) : lerp(f.tilt || 0, 0, 0.1);
+  }
+  const edge = hypot(f.x, f.z), most = W.arena - 5; if (edge > most) { f.x *= most / edge; f.z *= most / edge; }
+  if (f.air > -1 || T.body !== 'narwhal') {               // too big for the shops, but wades through the traffic. Out of town it shoves past trees as well
+    const feet = terrain(f.x, f.z) + 1.6 + (W.city ? 2 : 0), wild = !W.city, body = unstick(f, Math.min(4, T.girth * S * 0.85), feet, W.arena, 3, wild), head = headClear(f, T.nose * S * 0.85, feet, wild);
+    if ((body || head) && wild) { if (!(clock < f.skirt)) f.way = Math.sin(want - Math.atan2(f.x - f.wasX, f.z - f.wasZ)) > 0 ? -1 : 1; f.skirt = clock + 0.9; }
+  }
+  f.wasX = f.x; f.wasZ = f.z;
+  f.y = terrain(f.x, f.z) + f.air;
+  apart();
+}
+
+// Foxes: a laser swings on to you, holds still for a moment, then fires. Move once it stops.
+const muzzle = f => [f.x + Math.sin(f.yaw) * 1.1 * f.scale, f.y + 0.93 * f.scale, f.z + Math.cos(f.yaw) * 1.1 * f.scale];
+function foxAim(f, T, dt) {
+  const LOCK = 0.3, lead = LOCK + 1 / 8;                 // aims where you'll be, so change direction when it goes solid
+  f.aim -= dt;
+  if (f.aim > LOCK) { const k = 1 - Math.exp(-8 * dt); f.ax += (me.x + me.vx * lead - f.ax) * k; f.ay += (me.y + 1.1 - f.ay) * k; f.az += (me.z + me.vz * lead - f.az) * k; }
+  else if (!f.locked) { f.locked = true; sound.lock(); }
+  if (f.aim > 0) return;
+  const o = muzzle(f), v = [f.ax - o[0], f.ay - o[1], f.az - o[2]], l = hypot(...v), d = v.map(q => q / l), wall = rayWorld(o, d, 220);
+  const c = [me.x - o[0], me.y + (me.driving ? 0.6 : 1) - o[1], me.z - o[2]], t = c[0] * d[0] + c[1] * d[1] + c[2] * d[2], miss = hypot(c[0] - d[0] * t, (c[1] - d[1] * t) * (me.driving ? 1 : 0.6), c[2] - d[2] * t);
+  const hit = t > 0 && t < wall + 0.5 && miss < (me.driving ? 1.4 : 0.6), end = hit ? t : wall;
+  trails.push({ a: o, b: o.map((q, i) => q + d[i] * end), t: 0, red: true });
+  sound.crack(clamp(60 / l, 0.35, 1));
+  if (hit) hurtMe(T.dmg, f.x, f.z); else puff(...o.map((q, i) => q + d[i] * end), 10, 3);
+  f.aim = 0; f.locked = false;
+  if (Math.random() < 0.4 && (f.again = (f.again || 0) + 1) < 3) { f.aim = 0.75; f.load = f.loadFor = 0.62; f.jobs = 0; f.snap = true; } else { f.again = 0; f.cool = T.rest * rand(0.35, 0.65); f.dodge = 0.7; f.side = Math.random() < 0.5 ? -1 : 1; f.snap = false; loadUp(f, 1.9, 0.95); }     // follow-up shots, then a new spot
+}
+
+function stepFoes(real) {
+  let aiming = foes.reduce((n, f) => n + (f.aim > 0), 0);
+  for (const f of [...foes]) {
+    if (f.hp <= 0) continue;
+    let dt = real; if (f.slow > 0) { f.slow -= real; dt *= TYPES[f.type].roam ? Math.max(0.7, f.slowBy) : f.slowBy; }       // chilled: everything it does takes longer
+    const T = TYPES[f.type], dx = me.x - f.x, dz = me.z - f.z, d = hypot(dx, dz) || 0.01, near = (me.driving ? 1.7 : 1) + T.nose * f.scale;
+    if (f.burn > 0) {
+      f.burn -= dt; if (Math.random() < 0.3) puff(f.x, f.y + T.mid * f.scale, f.z, 1, 2.5, [1, rand(0.35, 0.7), 0.1], 1, 0.1);
+      if ((f.burnAt = (f.burnAt || 0) - dt) <= 0) { f.burnAt = 0.3; if (damage(f, 16, 'blast', [0, 0, 0])) { award(T.worth + 25, 'Roasted'); continue; } }
+    }
+    if (f.frozen > 0) {                                  // a solid block of ice: no moves, no fuse
+      f.frozen -= dt; f.hurt = 0; f.aim = f.wind = f.dive = f.slide = f.atk = 0; f.locked = false; f.rise = 0;
+      const g = floorAt(f.x, f.z, f.y) + (T.body === 'owl' ? 0.35 * f.scale : 0); f.y = Math.max(g, f.y - 12 * dt); f.air = T.body === 'owl' ? f.y - terrain(f.x, f.z) : 0;
+      if (f.frozen <= 0) { f.ice = false; puff(f.x, f.y + 0.6, f.z, 14, 4, [0.7, 0.9, 1], 0.3, 0.08); f.cool = 1; }
+      continue;
+    }
+    if (f.turned > 0) { stepTurned(f, T, dt); continue; }
+    f.hurt = Math.max(0, f.hurt - dt * 4); f.cool -= dt * config.temper; f.peck -= dt * config.temper; f.dodge -= dt; stepLoad(f, T, dt, d);
+    if (f.atk > 0) {
+      f.atk += dt;
+      if (!f.struck && !T.roam && f.atk > BLOW && f.atk < BLOW + 0.17 && d < near + 0.45 && Math.abs(me.y - f.y) < 1.6 * Math.max(0.8, f.scale) && bite(T.boss ? T.dmg : Math.ceil(T.dmg * 0.65), f)) f.struck = true;
+      if (f.atk > BLOW_END) { f.atk = 0; if (!f.struck) f.peck = Math.min(f.peck, 0.1); }
+    }
+    if (T.roam) { stepGiant(f, T, dt, d, dx, dz); continue; }
+    track(f, T, d);
+    if (!W.lab && !f.on && d > (hunt.lonely ? me.driving ? 120 : 105 : me.driving ? 210 : 165)) {           // a long way off and calm: the herd turns up somewhere else, still minding its own business
+      const h = f.herd; if (clock - h.moved > 4) { const a = arrival(); Object.assign(h, { x: a.x, z: a.z, gx: a.x, gz: a.z, rest: rand(0, 2), moved: clock }); }
+      for (let t = 0; t < 8; t++) { f.x = h.x + rand(-2, 2); f.z = h.z + rand(-2, 2); if (!blocked(f.x, terrain(f.x, f.z) + 0.6, f.z)) break; }
+      f.y = terrain(f.x, f.z) + f.air; f.slide = f.aim = f.dive = 0; f.locked = false; puff(f.x, f.y + 0.3, f.z, 14, 3);
+      continue;
+    }
+    if (f.held > 0) { f.held -= dt; if (f.held <= 0) f.air = Math.max(0, T.body === 'owl' ? f.y - terrain(f.x, f.z) : 0); continue; }      // caught in a vortex
+    if (f.shove > 0.3) { f.x += f.sx * f.shove * dt; f.z += f.sz * f.shove * dt; f.shove *= Math.exp(-3.5 * dt); }
+    if (T.body === 'owl') { stepOwl(f, T, dt, d); continue; }
+    f.lx = f.x; f.lz = f.z;
+    let vx = 0, vz = 0;
+    if (f.fuse > 0) {                                    // about to pop: flashes, then bang
+      if (T.reach && Math.floor(f.fuse / 0.16) !== Math.floor((f.fuse - dt) / 0.16)) sound.lock();
+      f.fuse -= dt; f.hurt = Math.sin(f.fuse * 40) > 0 ? 1 : 0; f.flap = 2.2;
+      if (f.fuse <= 0) { f.hp = 0; foes.splice(foes.indexOf(f), 1); explode(f); continue; }
+    } else if (f.slide > 0) {                            // belly slide: fast and straight
+      const dash = T.body === 'bear' ? 11.5 : 13;
+      f.slide -= dt; vx = f.dx * dash; vz = f.dz * dash;
+      if (Math.random() < 0.5) puff(f.x, f.y + 0.1, f.z, 1, 2);
+      if (d < (me.driving ? 1.6 : 0.8) + T.nose * f.scale && me.y - f.y < 0.9 * f.scale && me.y - f.y > -1.5) { hurtMe(Math.round(T.dmg * 1.5), f.x, f.z); f.slide = 0; f.cool = T.rest + 1; f.atk = BLOW; f.struck = true; }
+      if (f.slide <= 0) f.cool = Math.max(f.cool, T.rest * rand(0.8, 1.3));
+    } else if (f.air > 0) {                              // mid-leap
+      f.rise -= 16 * dt; f.air += f.rise * dt; vx = f.dx * f.hopV; vz = f.dz * f.hopV; f.flap = 1.8;
+      if (f.air <= 0) {
+        f.air = 0; f.cool = T.rest * rand(0.8, 1.3); puff(f.x, terrain(f.x, f.z) + 0.1, f.z, 10 * f.scale, 3 + f.scale); sound.flump(0.4);
+        if (d < 4 + f.scale) { f.atk = BLOW; f.struck = true; }
+        if (d < 0.9 + 0.75 * f.scale && Math.abs(me.y - f.y) < 1.2) bite(Math.round(T.dmg * 1.3), f);
+        if (T.boss && d < 16) shake = Math.max(shake, 0.5);
+      }
+    } else if (!f.on) {                                  // strolling along with the herd
+      wander(f.herd, dt);
+      const a = f.phase0 * 7, o = W.lab ? 0 : 1.5 + (f.phase0 * 3) % 5, tx = f.herd.x + Math.cos(a) * o - f.x, tz = f.herd.z + Math.sin(a) * o - f.z, l = hypot(tx, tz) || 0.01;
+      if (l > 1.2) f.strolling = true; else if (l < 0.4) f.strolling = false;
+      const out = f.strolling && f.herd.x !== undefined && padAt(f.x, f.z) && wayTo(f, { x: f.herd.x, y: terrain(f.herd.x, f.herd.z), z: f.herd.z }); f.inward = !!out;
+      if (out) { vx = out[0] * 3; vz = out[1] * 3; f.yaw = Math.atan2(vx, vz); if (f.dodge > 0) { vx += -out[1] * f.side * 3; vz += out[0] * f.side * 3; } }       // wandered indoors: find the way out again
+      else if (f.strolling) {
+        const k = clock < f.herd.hunt ? Math.min(f.speed * (l > 6 ? 1.5 : 0.95), l > 3 ? 9 : 4.5) : Math.min(f.speed * 0.6, l > 12 ? 3.6 : 2.2), side = f.dodge > 0 ? f.side : 0, go = f.dodge > 0 ? 0.3 : 1, w = Math.atan2(tx, tz);
+        vx = (tx / l * go - tz / l * side) * k; vz = (tz / l * go + tx / l * side) * k;
+        f.yaw += Math.atan2(Math.sin(w - f.yaw), Math.cos(w - f.yaw)) * Math.min(1, dt * 3);
+      } else if (W.lab) { const w = (f.herd.yaw ?? f.yaw) + Math.sin(clock * 0.7 + f.phase0 * 5) * 0.4 - f.yaw; f.yaw += Math.atan2(Math.sin(w), Math.cos(w)) * Math.min(1, dt * 3); }
+      else f.yaw += Math.sin(clock * 0.7 + f.phase0 * 5) * 0.5 * dt;       // having a look round
+    } else {
+      const block = W.city && !(f.aim > 0) && !padAt(f.x, f.z) ? streets(f, me.x, me.z) : null, way = block || (T.kind === 'fox' || T.kind === 'seal' || T.roam || T.girth * f.scale > 1.7 ? null : wayTo(f)), wanted = way ? Math.atan2(way[0], way[1]) : Math.atan2(dx, dz), level = Math.abs(me.y - f.y) < 2.6 * Math.max(1, f.scale); f.inward = !!way && !block;
+      f.yaw += Math.atan2(Math.sin(wanted - f.yaw), Math.cos(wanted - f.yaw)) * Math.min(1, dt * 6);
+      let go = 1, side = 0;
+      if (T.kind === 'lob') { go = d > 20 ? 1 : d < 10 ? -0.7 : 0; side = d <= 20 ? Math.sin(clock * 0.6 + f.phase) * 0.8 : 0; }
+      if (T.kind === 'lob' && block === null && W.city && f.hid && d > 5) { go = 1; side = 0; }      // no use throwing things at a wall
+      if (T.kind === 'lob' && f.load > 0 && f.load < f.loadFor * 0.85 && f.load > f.loadFor * 0.4) { go *= 0.3; side *= 0.3; }       // stooping for another
+      if (T.kind === 'hare') side = Math.sin(clock * 1.7 + f.phase0) * 0.4;
+      if (T.kind === 'crab') { side = Math.sin(clock * 0.9 + f.phase0) > 0 ? 0.9 : -0.9; go = d > 6 ? 0.8 : 1; if (d < 5) side *= 0.3; }
+      if (T.kind === 'wolf' && f.cool > 0 && d < 13) { go = d < 7 ? -0.4 : 0.15; side = f.phase0 > Math.PI ? 1 : -1; }
+      if (T.kind === 'seal') { go = d > 52 ? 1 : d < 20 ? -0.8 : 0; if (f.cool <= 0 && d < 75) { mortar(f, T); f.cool = T.rest * rand(0.8, 1.3); loadUp(f, 1.8); } }
+      if (T.kind === 'fox') {
+        go = d > 48 ? 1 : d < 16 ? -1 : 0; side = Math.sin(clock * 0.8 + f.phase0) * (go ? 0.4 : 1); if (W.city && f.hid && d > 12) { go = 1; side *= 0.4; }
+        if (f.aim > 0) { go = 0; side *= f.locked ? 0 : 0.35; foxAim(f, T, dt); }
+        else if (f.cool <= 0 && d < 130) {               // a few lasers on you at once, more as the rounds go on
+          const o = muzzle(f), v = [me.x - o[0], me.y + 1.1 - o[1], me.z - o[2]], l = hypot(...v);
+          if (l < 1.1 / W.haze && aiming < Math.min(5, 2 + (wave.n >> 1)) && rayWorld(o, v.map(q => q / l), l) >= l - 1) { aiming++; f.aim = 1.2; f.ax = me.x + rand(-6, 6); f.ay = me.y + rand(0, 3); f.az = me.z + rand(-6, 6); sound.aim(); }
+          else { f.cool = 0.3; f.dodge = 0.5; f.side = Math.random() < 0.5 ? -1 : 1; }
+        }
+      } else if (f.wind > 0) {                           // wind-up, then throw
+        f.wind -= dt; go = side = 0; f.flap = 2.4;
+        if (f.wind <= 0) {
+          for (let i = 0; i < T.shots; i++) throwSnowball(f, T.shots > 1 ? 0.8 + T.shots * 0.3 : 0.8);
+          f.cool = T.rest * rand(0.8, 1.4); loadUp(f, 1.5);
+        }
+      } else if (f.cool <= 0 && !way) makeMove(f, T, d, dx, dz);
+      if (level && d < near + (T.boom ? T.trigger || 0.8 : 0)) {
+        go = 0;
+        if (T.boom) { f.fuse = T.fuse || 0.7; if (T.reach) pop(pick(['Nigel: "Special delivery!"', 'Nigel: "Sign here!"', 'Nigel: "Handle with care!"'])); else cry(T, 1); }
+        else if (f.peck <= 0 && Math.abs(me.y - f.y) < 1.6 * Math.max(0.8, f.scale)) { if (!(f.atk > 0)) { f.atk = 0.001; f.struck = false; f.peck = 0.9; } }
+      }
+      if (f.dodge > 0) { side = f.side; go *= 0.3; }     // walk around whatever is in the way
+      const pace = f.speed;
+      if (way && f.wind <= 0 && f.fuse <= 0) { side = f.dodge > 0 ? f.side : 0; go = side ? 0.35 : 1; vx = (way[0] * go - way[1] * side) * pace; vz = (way[1] * go + way[0] * side) * pace; }
+      else { vx = (dx / d * go - dz / d * side) * pace; vz = (dz / d * go + dx / d * side) * pace; }
+    }
+    f.x += vx * dt; f.z += vz * dt;
+    for (const g of foes) {                              // personal space
+      if (g === f) continue;
+      const ex = f.x - g.x, ez = f.z - g.z, e = hypot(ex, ez) || 0.01, gap = (T.girth * f.scale + TYPES[g.type].girth * g.scale) * 1.15;
+      if (TYPES[g.type].body === 'owl') continue;
+      if (e < gap) { f.x += ex / e * (gap - e) * 0.5; f.z += ez / e * (gap - e) * 0.5; }
+    }
+    const gx = f.x - me.x, gz = f.z - me.z, g = hypot(gx, gz) || 0.01, room = 0.55 + T.nose * f.scale;
+    if (!me.driving && g < room && f.air <= 0 && me.y - f.y < 1.2 * f.scale) { const k = Math.min(room - g, 6 * dt); f.x += gx / g * k; f.z += gz / g * k; }     // keeps its face out of yours
+    const atCar = pushFromCar(f, T.girth * f.scale);
+    const wide = T.girth * f.scale, tight = !T.roam && wide <= 1.7 && (padAt(f.x, f.z) || f.inward);       // breathe in: doors and stairs are narrow
+    const r0 = tight ? Math.min(0.42, wide) : wide, long = T.nose * f.scale * 0.85, bumped = long > r0 && headClear(f, long, f.y);
+    if (unstick(f, r0, f.y) || bumped || (atCar && !me.driving)) {
+      if (f.slide > 0) { f.slide = 0; f.cool = T.rest; puff(f.x, f.y + 0.4, f.z, 16, 4); sound.flump(0.5); }
+      else if (f.dodge <= 0) { if (clock - (f.dodgedAt ?? -9) > 3 || (tight && Math.random() < 0.3)) f.side = Math.random() < 0.5 ? -1 : 1; f.dodgedAt = clock; f.dodge = tight ? rand(0.25, 0.6) : rand(0.6, 1.2); }      // keeps going the same way round something big
+    }
+    const under = terrain(f.x, f.z), stand = floorAt(f.x, f.z, Math.max(f.base ?? under, under));
+    f.base = Math.max(stand, (f.base ?? under) - 14 * dt); f.y = f.base + f.air;
+    const moved = hypot(f.x - f.lx, f.z - f.lz);
+    f.phase += moved * 4.2 / f.scale; f.flap = lerp(f.flap, moved > 0.005 ? 0.35 : 0.1, Math.min(1, dt * 6));
+  }
+}
+
+function damage(f, amount, how, dir) {
+  if (f.hp <= 0 || (f.turned > 0 && how !== 'nuke')) return false;
+  const S = via, big = S && S.tier > 4, kind = proc(S, f); via = null;       // whatever the effect does mustn't set off another
+  if (kind) announce(kind, f, big);
+  if (kind === 'mutiny') { turnCoat(f, big); via = S; return false; }
+  if (kind === 'snow') iceUp(f, big);
+  const dead = wound(f, amount, how, dir); if (CAST[kind]) CAST[kind](f, big);
+  via = S; return dead;
+}
+function wound(f, amount, how, dir) {
+  if (f.frozen > 0) amount *= 2;
+  const plate = TYPES[f.type].armour;                    // crabs shrug off bullets that hit them face on
+  if (plate && how === 'shot' && !(f.frozen > 0) && dir[0] * Math.sin(f.yaw) + dir[2] * Math.cos(f.yaw) < -0.35) { amount *= plate; if (clock - (f.pingAt ?? -9) > 0.1) { f.pingAt = clock; sound.clank(); puff(f.x + Math.sin(f.yaw) * 0.8, f.y + 0.6 * f.scale, f.z + Math.cos(f.yaw) * 0.8, 4, 4, [1, 0.8, 0.3], 1, 0.05); } }
+  const giant = TYPES[f.type].roam, voice = giant && TYPES[f.type].body !== 'robot' ? 'bear' : TYPES[f.type].body;
+  f.hp -= amount; f.hurt = giant ? 0.3 : 1;
+  if (giant) { if (!(me.on.camo > 0)) f.awake = true; }
+  else { f.grudge = clock + 3; lockOn(f); for (const g of foes) if (g.herd === f.herd && !g.on && hypot(g.x - f.x, g.z - f.z) < 12) { g.grudge = clock + 3; lockOn(g); } }
+  puff(f.x, f.y + 0.8 * f.scale, f.z, 8, 3.5, TYPES[f.type].coat);
+  if (f.hp > 0 && giant) { if (clock - (f.yelpAt ?? -9) > 0.25) { f.yelpAt = clock; if (voice === 'robot') sound.clank(); else sound.growl(0.4); } return false; }
+  if (f.hp > 0) { if (voice === 'bear') sound.growl(0.5); else cry(TYPES[f.type], 0.6); return false; }
+  foes.splice(foes.indexOf(f), 1);
+  const y = f.y, look = { type: f.type, scale: f.scale, yaw: f.yaw, slide: f.slide > 0 };
+  const fling = how === 'saber' ? 2.5 : how === 'bat' ? 17 : how === 'horn' || how === 'nuke' ? 24 : how === 'car' ? 4 + hypot(car.vx, car.vz) * 0.6 : 7;
+  const body = part => ({ ...look, part, x: f.x, y, z: f.z, vx: dir[0] * fling + rand(-1, 1), vy: part === 'low' ? 1 : rand(4, 6.5), vz: dir[2] * fling + rand(-1, 1),
+    pitch: 0, spin: part === 'low' ? rand(-1, 1) : rand(5, 9) * (Math.random() < 0.5 ? -1 : 1), t: 0 });
+  if (giant) topple(f); else if (how === 'saber') corpses.push(body('top'), body('low')); else corpses.push(body('all'));
+  puff(f.x, y + 0.8 * f.scale, f.z, 26 * f.scale, 5);
+  if (voice === 'bear') sound.growl(1); else if (voice === 'fox' || voice === 'wolf' || voice === 'hare') sound.yip(); else if (voice === 'owl' && TYPES[f.type].skin !== 'drone') sound.hoot(); else if (voice === 'snowman') sound.flump(1); else if (voice === 'crab') sound.crash(0.4); else cry(TYPES[f.type], 1);
+  stats.kills++; if (mode === 'playing' && how !== 'nuke') decorate(f, how); if (f.ice && f.frozen > 0) frost(f.x, f.y, f.z, 5, false);
+  if (corpses.length > 45) corpses.splice(corpses.findIndex(c => !c.wreck), 1);
+  if (mode === 'playing') {                              // every kill keeps you going a little longer
+    me.hp = Math.min(100, me.hp + 2);
+    for (const c of CLASSES) { const A = me.arms[c], G = A && ARMS[A.id]; if (G && G.spare && c !== 'Wonder' && c === gun.cls) A.spare = Math.min(G.spare, A.spare + Math.ceil(G.mag * 0.1)); }
+  }
+  for (let i = 0; i < (TYPES[f.type].splits || 0); i++) spawn('snowkid', { x: f.x, z: f.z });
+  if (TYPES[f.type].boss || Math.random() < 0.04) dropChest(f.x + 0.8, f.z, !!TYPES[f.type].boss);
+  stats.combo = clock - stats.comboAt < 4 ? Math.min(config.combo, stats.combo + 1) : 1; stats.comboAt = clock;
+  if (TYPES[f.type].boom) explode(f);
+  if (TYPES[f.type].boss) banner(`${TYPES[f.type].name} removed`, 'This result is no longer available');
+  return true;
+}
+// Giants don't fly off: they go over like a tree
+function topple(f) {
+  corpses.push({ type: f.type, scale: f.scale, yaw: f.yaw, morph: f.morph, wreck: true, x: f.x, y: terrain(f.x, f.z), z: f.z, t: 0, phase: f.phase });
+  sound.horn(); sound.stomp(); shake = 1;
+  for (let i = 0; i < 3; i++) puff(f.x + rand(-2, 2), f.y + rand(1, 5), f.z + rand(-2, 2), 30, 10, i ? TYPES[f.type].coat : [1, 0.6, 0.2], i ? 0 : 1, 0.22);
+  for (let i = 0; i < 2; i++) dropChest(f.x + rand(-4, 4), f.z + rand(-4, 4), true);
+}
+
+function stepWave(dt) {
+  stepMedals(); if (W.lab) { stepLab(dt); return; }
+  const small = foes.reduce((n, f) => n + !(TYPES[f.type].roam || f.turned > 0), 0);       // mutineers and giants don't hold a round up
+  if (!small && !wave.queue.length) {
+    if ((wave.rest -= dt) <= 0) { nextWave(); wave.rest = 3.2; }
+    return;
+  }
+  direct(dt);
+  // Don't make anyone mop up an empty map: once it thins out, the next page loads on top of what's left
+  if (!wave.queue.length && small <= Math.round((12 + Math.min(6, wave.n)) * config.pressure)) { if ((wave.soon = (wave.soon || 0) + dt) > 4) { wave.soon = 0; nextWave(); } } else wave.soon = 0;
+  wave.next -= dt;
+  if (wave.queue.length && wave.next <= 0 && clock > hunt.peace && small < Math.min(W.most, 26 + wave.n * 5)) {
+    const home = arrival(), herd = herdAt(home);         // a clump at a time, all out of the same hole
+    for (let i = Math.min(wave.queue.length, 3 + Math.floor(rand(0, 5))); i > 0; i--) {
+      const scarce = q => TYPES[q].few || FEW[q], id = wave.queue.shift(), most = scarce(id);
+      if (most && wave.queue.some(q => !scarce(q)) && (isSniper(id) ? sniping() >= config.snipers : foes.reduce((n, f) => n + (f.type === id), 0) >= most)) wave.queue.push(id); else spawn(id, home, herd);
+    }
+    wave.next = wave.gap * rand(0.7, 1.3);
+  }
+}

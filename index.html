@@ -68,6 +68,7 @@
   .buttons button:focus-visible { outline: 2px solid #1f5fbf; outline-offset: 2px; }
   #status { margin: 24px 0 0; color: #b3261e; text-align: center; }
 </style>
+<link rel="stylesheet" href="css/game.css">
 </head>
 <body>
 
@@ -86,6 +87,33 @@
   </div>
   <p id="status" role="alert"></p>
 
-<script src="game.js"></script>
+<!-- The game. These share one set of names and run in this order, so a file that needs another as it loads must come after it -->
+<script src="js/core/settings.js"></script>
+<script src="js/core/page.js"></script>
+<script src="js/data/maps.js"></script>
+<script src="js/data/weapons.js"></script>
+<script src="js/data/cars.js"></script>
+<script src="js/core/state.js"></script>
+<script src="js/core/sound.js"></script>
+<script src="js/world/generate.js"></script>
+<script src="js/world/buildings.js"></script>
+<script src="js/graphics/shaders.js"></script>
+<script src="js/graphics/shapes.js"></script>
+<script src="js/graphics/renderer.js"></script>
+<script src="js/graphics/scenery.js"></script>
+<script src="js/graphics/sculpt.js"></script>
+<script src="js/draw/enemies.js"></script>
+<script src="js/draw/cars.js"></script>
+<script src="js/draw/guns.js"></script>
+<script src="js/game/player.js"></script>
+<script src="js/game/weapons.js"></script>
+<script src="js/game/effects.js"></script>
+<script src="js/game/enemies.js"></script>
+<script src="js/game/medals.js"></script>
+<script src="js/game/cars.js"></script>
+<script src="js/game/shops.js"></script>
+<script src="js/draw/frame.js"></script>
+<script src="js/draw/hud.js"></script>
+<script src="js/game/flow.js"></script>
 </body>
 </html>
