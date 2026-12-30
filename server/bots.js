@@ -103,11 +103,11 @@ const TASTE = { burst: [2, 16], revolver: [1.2, 40], smg: [6, 28], garand: [3, 7
 /* notice: milliseconds to realise somebody's there, longer the further off they are and the further from where the bot is looking.
    react: then to bring the gun round and start shooting. again: the same for somebody who only ducked out of sight. settle: seconds
    before their aim keeps up with someone moving. guess: metres out they are about where people might be */
-const SMALL = { see: 60, notice: [200, 420], react: [170, 330], again: [220, 420], settle: 1.3, guess: 14, turn: 5.5, wander: 0.052, off: [0.11, 0.2], pace: 8.8, fight: 7, crowd: 4, burst: [4, 8], rest: [220, 480], hear: 38, hunt: 0.3, strafe: true };
-const LARGE = { see: 58, notice: [350, 700], react: [350, 750], again: [400, 800], settle: 2, guess: 25, turn: 4.5, wander: 0.072, off: [0.2, 0.36], pace: 7.6, fight: 5.6, crowd: 2, burst: [3, 6], rest: [550, 1200], hear: 0, hunt: 0, strafe: false };
+const SMALL = { see: 60, notice: [200, 420], react: [170, 330], again: [220, 420], settle: 1.3, guess: 14, turn: 5.5, wander: 0.052, off: [0.11, 0.2], pace: 8, fight: 5.4, crowd: 4, burst: [4, 8], rest: [220, 480], hear: 38, hunt: 0.3, strafe: true };
+const LARGE = { see: 58, notice: [350, 700], react: [350, 750], again: [400, 800], settle: 2, guess: 25, turn: 4.5, wander: 0.072, off: [0.2, 0.36], pace: 7.2, fight: 4.8, crowd: 2, burst: [3, 6], rest: [550, 1200], hear: 0, hunt: 0, strafe: false };
 const between = ([a, b]) => a + Math.random() * (b - a);
 function outfit(m, p) {                                  // on spawning: a look in the shop
-  Object.assign(p, { path: null, want: null, restAt: 0, foe: null, lookAt: 0, whim: Math.random(), planAt: 0, turnTo: p.yaw, err: [0, 0], stuck: 0, waitAt: null, chase: null, left: 0, dodgeAt: 0, spot: null, mark: null, noticeAt: 0, sharp: 0, from: null }); const free = m.keeps; if (!m.M.shop || !m.canShop(p) || p.best !== 'sidearm' && p.best && !(free && Math.random() < 0.3)) return; if (free) { p.arms = {}; m.arm(p, 'sidearm'); }
+  Object.assign(p, { path: null, want: null, restAt: 0, foe: null, lookAt: 0, whim: Math.random(), planAt: 0, turnTo: p.yaw, err: [0, 0], stuck: 0, waitAt: null, chase: null, left: 0, speed: 0, way: null, dodgeAt: 0, spot: null, mark: null, noticeAt: 0, sharp: 0, from: null }); const free = m.keeps; if (!m.M.shop || !m.canShop(p) || p.best !== 'sidearm' && p.best && !(free && Math.random() < 0.3)) return; if (free) { p.arms = {}; m.arm(p, 'sidearm'); }
   const can = Object.keys(TASTE).filter(id => rules.priceOf(m.mode, id) <= p.cash), liked = id => TASTE[id][0] * (free ? 1 : STORE[id].price); if (!can.length || Math.random() < (free ? 0.04 : 0.12)) { p.gun = GUN_IDS.indexOf(p.best); return; }
   let r = Math.random() * can.reduce((s, id) => s + liked(id), 0); for (const id of can) if ((r -= liked(id)) <= 0) { m.buy(p, id); break; } p.gun = GUN_IDS.indexOf(p.best); p.drawn = m.now() + 300;
 }
@@ -165,12 +165,15 @@ function think(m, p, dt, now) {
   let dx = 0, dz = 0; if (early || now < p.restAt) still = true;
   if (foe && S) { const d = Math.hypot(mark.x - p.x, mark.z - p.z), good = TASTE[A.id]?.[1] || 25; if (S.cls === 'Sniper') still ||= d > 12 && now - p.sawAt < 400; pace = K.fight;
     // In a fight they close in if they're too far off for their gun, and otherwise dodge from side to side
-    if (K.strafe && !still && !p.held && now >= p.dodgeAt) { p.dodgeAt = now + 550 + Math.random() * 600; const far = d > good * 0.75, s = (Math.random() < 0.5 ? -1 : 1) * (2.5 + Math.random() * 2.5), x = (mark.x - p.x) / (d || 1), z = (mark.z - p.z) / (d || 1), on = far ? 5 : d < 5 ? -2 : 0.5, way = taking ? null : nav.path(nav.near(p.x, p.y, p.z), nav.near(p.x + x * on - z * s, p.y, p.z + z * on + x * s), 260); if (way) { p.path = way; p.step = 1; p.planAt = now + 1100; } } }
+    if (K.strafe && !still && !p.held && now >= p.dodgeAt) { p.dodgeAt = now + 900 + Math.random() * 900; const far = d > good * 0.75, s = (Math.random() < 0.5 ? -1 : 1) * (2.5 + Math.random() * 2.5), x = (mark.x - p.x) / (d || 1), z = (mark.z - p.z) / (d || 1), on = far ? 5 : d < 5 ? -2 : 0.5, way = taking ? null : nav.path(nav.near(p.x, p.y, p.z), nav.near(p.x + x * on - z * s, p.y, p.z + z * on + x * s), 260); if (way) { p.path = way; p.step = 1; p.planAt = now + 1100; } } }
   if (!still && p.path && p.step < p.path.length) {
-    let go = pace * dt; while (go > 0 && p.step < p.path.length) {
+    // Nobody turns on the spot at full speed: they slow for a corner, more the sharper it is, and take a moment to get going again
+    { const n = p.path[p.step], x = nav.x[n] - p.x, z = nav.z[n] - p.z, l = Math.hypot(x, z) || 1, way = p.way || [0, 0], along = Math.max(0, (x * way[0] + z * way[1]) / l); p.speed = Math.min(pace, Math.max(1.2, (p.speed || 0) * (0.35 + 0.65 * Math.min(1, along / 0.7))) + 22 * dt); p.way = [x / l, z / l]; }
+    let go = p.speed * dt; while (go > 0 && p.step < p.path.length) {
       const n = p.path[p.step], x = nav.x[n] - p.x, z = nav.z[n] - p.z, l = Math.hypot(x, z); if (l <= go + 0.02) { p.x = nav.x[n]; p.z = nav.z[n]; go -= l; p.step++; } else { p.x += x / l * go; p.z += z / l * go; go = 0; } if (l > 0.01) { dx = x / l; dz = z / l; }
     }
   } else if (!still && p.path) { p.path = null; if (p.going && Math.hypot(p.going.x - p.x, p.going.z - p.z) < 4) p.going = null; }
+  if (!dx && !dz) p.speed = 0;
   const floor = w.floorAt(p.x, p.z, p.y + 0.1); p.fall = floor < p.y - 0.05 ? (p.fall || 0) + 18 * dt : 0; p.y = floor > p.y ? floor : Math.max(floor, p.y - p.fall * dt); p.flags = (p.y - floor < 0.1 ? 1 : 0) | (foe ? 4 : 0); if (foe && !p.aimAt) p.aimAt = now; if (!foe) p.aimAt = 0;
 
   /* Hands */

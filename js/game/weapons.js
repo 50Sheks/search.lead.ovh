@@ -15,7 +15,7 @@ function reload() {
     return;
   }
   if (gun.bolt > 0 && S.rate > 0.4) { gun.again = true; return; }        // finish working the action first
-  const n = Math.min(S.mag - A.ammo, A.spare), H = HANDLING[A.id] || {}, singles = H.how === 'shells';
+  delete gun.heat[A.id]; const n = Math.min(S.mag - A.ammo, A.spare), H = HANDLING[A.id] || {}, singles = H.how === 'shells';
   gun.reloadFor = singles ? LEAD + n * EACH + TAIL : S.reload * config.reloadPace;
   gun.reload = gun.reloadFor; gun.dry = !A.ammo; gun.had = A.ammo; gun.toLoad = n; gun.show = 0; gun.mustRelease = !!S.bolt; flair(); gun.todo = [];
   if (W.mp) { sendMe(true); ask({ t: 'reload' }); }
@@ -142,9 +142,9 @@ function shoot() {
   }
   if (S.cls === 'Sniper') { snipe(S, o, quick, hip); return; }
   // Pellets and bullets: add up what each target takes, then hurt it once
-  const took = new Map();
+  const took = new Map(), loose = looseness(S, gun.scope, warm(gun.heat[A.id] ||= {}, A.id, S, clock));
   for (let i = 0; i < (S.pellets || 1); i++) {
-    const d = stray(S.spread * lerp(1, S.pellets ? 0.75 : 0.35, gun.scope)), { wall, hits } = lineUp(o, d), stop = S.pierce ? hits.length : 1;
+    const d = stray(loose), { wall, hits } = lineUp(o, d), stop = S.pierce ? hits.length : 1;
     for (const { f, t, head, vest } of hits.slice(0, stop)) {
       const q = took.get(f) || { dmg: 0, head: false, d };
       q.dmg += S.dmg * (head ? S.head || 1.3 : 1) * clamp(1.6 - t / S.range * 0.6, 0.25, 1); q.head ||= head; if (vest) { q.dmg = SET_OFF; q.vest = true; } took.set(f, q);

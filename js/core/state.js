@@ -14,7 +14,7 @@ function reset() {
   wrecks = []; flares = []; hook = null;
   loot = []; nearChest = null;
   cars = W.cars.map(o => makeCar(o)); car = cars[0]; tracks = [];
-  gun = { cls: 'Sniper', bolt: 0, reload: 0, todo: [], scope: 0, want: false, mustRelease: false, upAt: -9, trigger: false, draw: 0, spin: 0, wheel: false, wx: 0, wy: 0, hiss: 0 };
+  gun = { heat: {}, cls: 'Sniper', bolt: 0, reload: 0, todo: [], scope: 0, want: false, mustRelease: false, upAt: -9, trigger: false, draw: 0, spin: 0, wheel: false, wx: 0, wy: 0, hiss: 0 };
   me.arms = { Sniper: { id: 'bolt', ammo: config.magazine, spare: Infinity }, Thrown: { id: 'saber' } };
   chests = placeChests(); openShops(); spells = []; via = null; shells = []; rings = []; fields = []; nearLoot = null;
   saber = { state: 'held', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, spin: 0, cut: new Set() };

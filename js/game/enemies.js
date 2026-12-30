@@ -114,7 +114,7 @@ function spawn(type, home = arrival(), herd = herdAt(home)) {
   puff(f.x, f.y + 0.3, f.z, 14, 3);
 }
 
-function nextWave() {
+function nextWave() { polish();
   if (wave.n && !stats.hit && stats.kills > stats.pageKills + 9) medal('flawless'); stats.hit = false; stats.pageKills = stats.kills;
   const q = W.round(++wave.n), n = q.list.length;
   wave.queue = q.list; wave.next = 0; wave.gap = q.gap;

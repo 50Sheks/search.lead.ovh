@@ -19,7 +19,7 @@ const MODES = {
 const limitOf = (mode, size) => MODES[mode][size === 'large' ? 'big' : 'limit'], modesFor = size => Object.keys(MODES).filter(m => limitOf(m, size)), timeOf = (mode, size) => MODES[mode].time * (size === 'large' ? 2 : 1);
 const LIMITS = [500, 50000];                             // the fewest and most points a host can ask for
 const PAY = { start: 500, respawn: 150, kill: 100, head: 50, assist: 50, capture: 100, tag: 50, round: 1000, lost: 600, first: 800 };
-const RULES = { back: 3, safe: 1.5, shopTime: 20, flag: 4.5, hill: 5, site: 3.5, plant: 4, defuse: 6, fuse: 40, getReady: 7, move: 60, vote: 15 };        // seconds and metres
+const RULES = { back: 3, safe: 1.5, shopTime: 10, shopNear: 4, open: 15, brief: 5, flag: 4.5, hill: 5, site: 3.5, plant: 4, defuse: 6, fuse: 40, getReady: 15, move: 60, vote: 15 };        // seconds and metres. open: everyone's held still that long at the start, to buy guns. brief: the same where there's no shop
 /* Large maps, where nobody can shop. chest, golden: points to open one. shut: seconds before it can be opened again. lie: seconds a
    dropped gun lies there */
 const FIND = { chest: 400, golden: 900, roll: 1.5, shut: 45, lie: 35, reach: 3, walls: ['burst', 'smg', 'pump', 'marksman', 'garand', 'bolt'] };
@@ -30,12 +30,12 @@ const GARAGE = { tough: 3, blast: 5, back: 30, left: 60, fuse: 2.2, reach: 7, dm
 /* What's for sale, cheapest first in each class. dmg: to a body, out of 100 health. head, legs: multiples of it. The rest of a gun is as it is in weapons.js.
    splash: metres its blast reaches. slow: seconds it slows people down for */
 const STORE = {
-  sidearm: { price: 0, dmg: 21, head: 2 }, burst: { price: 250, dmg: 11.5, head: 1.5 }, revolver: { price: 450, dmg: 55, head: 2 },
-  smg: { price: 500, dmg: 13.5, head: 1.5 }, garand: { price: 750, dmg: 34, head: 2.2 }, rifle: { price: 800, dmg: 19, head: 1.7 }, minigun: { price: 1800, dmg: 8.5, head: 1.3 },
-  pump: { price: 500, dmg: 11.5, head: 1.2 }, double: { price: 650, dmg: 8.5, head: 1.2 }, sweeper: { price: 1100, dmg: 6.5, head: 1.2 },
-  bolt: { price: 700, dmg: 100, head: 2, legs: 0.7 }, marksman: { price: 750, dmg: 45, head: 2.3 }, rail: { price: 1600, dmg: 130, head: 2 },
+  sidearm: { price: 0, dmg: 22.5, head: 2 }, burst: { price: 250, dmg: 12.6, head: 1.5 }, revolver: { price: 450, dmg: 55, head: 2 },
+  smg: { price: 500, dmg: 14.5, head: 1.5 }, garand: { price: 750, dmg: 36, head: 2.2 }, rifle: { price: 800, dmg: 20.5, head: 1.7 }, minigun: { price: 1800, dmg: 9.5, head: 1.3 },
+  pump: { price: 500, dmg: 12.2, head: 1.2 }, double: { price: 650, dmg: 9.2, head: 1.2 }, sweeper: { price: 1100, dmg: 7.2, head: 1.2 },
+  bolt: { price: 700, dmg: 100, head: 2, legs: 0.7 }, marksman: { price: 750, dmg: 48, head: 2.2 }, rail: { price: 1600, dmg: 130, head: 2 },
   grenade: { price: 1000, dmg: 95, splash: 4.5 }, avalanche: { price: 1200, dmg: 60, splash: 5, slow: 2.5 }, rocket: { price: 1500, dmg: 140, splash: 4.5 },
-  flame: { price: 900, dmg: 5, range: 10 }, freeze: { price: 900, dmg: 4, range: 18, slow: 1 }, laser: { price: 1300, dmg: 5, head: 1.5, range: 60 },
+  flame: { price: 900, dmg: 5.5, range: 10 }, freeze: { price: 900, dmg: 4, range: 18, slow: 1 }, laser: { price: 1300, dmg: 5.5, head: 1.5, range: 60 },
   saber: { price: 0, dmg: 75 }, katana: { price: 250, dmg: 70 }, bat: { price: 250, dmg: 90 }, axe: { price: 350, dmg: 120 }
 };
 const AMMO_PRICE = id => Math.max(50, STORE[id].price * COST.refill);
@@ -49,11 +49,18 @@ function scatter(seed, n, i, yaw, pitch, loose) {
   let h = Math.imul(seed ^ Math.imul(n + 1, 0x9E3779B1), 0x85EBCA6B) ^ Math.imul(i + 1, 0xC2B2AE35); const next = () => { h = Math.imul(h ^ h >>> 15, 2246822519) + 0x6D2B79F5 | 0; h ^= h >>> 13; return (h >>> 0) / 4294967296; };
   const a = next() * TAU, k = Math.sqrt(next()) * loose; return facing(yaw + Math.cos(a) * k, clamp(pitch + Math.sin(a) * k, -1.55, 1.55));
 }
-const looseness = (S, aim) => S.cls === 'Sniper' ? aim >= 0.9 ? 0 : 0.055 * (1 - aim) + 0.01 : S.spray ? 0 : (S.spread || 0.004) * lerp(1, S.pellets ? 0.75 : 0.35, aim);
+/* Holding the trigger down makes a gun hotter, from 0 to 1, and its shots go wider. It cools once you let go, and reloading puts it
+   right. HEAT: how many shots in a row it takes to get as bad as it gets. t: seconds. H: {heat, heatAt}, kept for each gun */
+const HEAT = { smg: 16, rifle: 12, burst: 12, minigun: 60, garand: 5, sidearm: 6, revolver: 3, pump: 3, double: 2, sweeper: 6 };
+const heatOf = (H, S, t) => H?.heat ? clamp(H.heat - Math.max(0, t - H.heatAt - S.rate * 1.3) * 2.2, 0, 1) : 0;
+function warm(H, id, S, t) { const h = heatOf(H, S, t); H.heat = HEAT[id] ? Math.min(1, h + 1 / HEAT[id]) : 0; H.heatAt = t; return h; }        // for one shot: how hot it was
+const looseness = (S, aim, heat = 0) => S.cls === 'Sniper' ? aim >= 0.9 ? 0 : 0.055 * (1 - aim) + 0.01 : S.spray ? 0 : (S.spread || 0.004) * (S.pellets ? lerp(1, 0.75, aim) + heat * 0.2 : lerp(0.7, 0.18, aim) + heat * (S.spinUp ? 0.3 : 0.5));
 // Where someone can be hit: [x, y, z, radius, which part], head first. slid: how far into a slide they are, 0 to 1
-function bodyOf(x, y, z, yaw, slid) {
-  const s = Math.sin(yaw), c = Math.cos(yaw), at = (up, back, r, part) => [x + s * back, y + up, z + c * back, r, part];
-  return [at(lerp(1.67, 0.9, slid), slid * 0.75, 0.19, 'head'), at(lerp(1.3, 0.55, slid), slid * 0.45, 0.31, 'body'), at(lerp(0.98, 0.38, slid), slid * 0.12, 0.28, 'body'), at(lerp(0.55, 0.24, slid), slid * -0.3, 0.24, 'legs'), at(0.2, slid * -0.7, 0.2, 'legs')];
+// run: how fast they're running forwards, -1 to 1. It tips them over a little and stretches their legs out, just as it's drawn
+const runOf = (vx, vz, yaw) => clamp(-(vx * Math.sin(yaw) + vz * Math.cos(yaw)) / 11, -1, 1);
+function bodyOf(x, y, z, yaw, slid, run = 0) {
+  const s = Math.sin(yaw), c = Math.cos(yaw), tip = run * (1 - slid) * 0.1, step = Math.abs(run) * (1 - slid) * 0.3, at = (up, back, r, part) => [x + s * (back - up * tip), y + up, z + c * (back - up * tip), r, part];
+  return [at(lerp(1.67, 0.9, slid), slid * 0.75, 0.2, 'head'), at(lerp(1.32, 0.55, slid), slid * 0.45, 0.33, 'body'), at(lerp(1, 0.38, slid), slid * 0.12, 0.3, 'body'), at(lerp(0.7, 0.3, slid), slid * -0.12, 0.26, 'legs'), at(lerp(0.42, 0.24, slid), slid * -0.4 - step, 0.24, 'legs'), at(lerp(0.42, 0.22, slid), slid * -0.4 + step, 0.24, 'legs'), at(0.17, slid * -0.75 - step * 1.3, 0.21, 'legs'), at(0.17, slid * -0.75 + step * 1.3, 0.21, 'legs')];
 }
 // How far along a line it first touches one of those, and which. null: it misses. wide: how forgiving to be
 function struck(o, d, body, wide = 1) {

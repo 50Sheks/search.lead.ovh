@@ -8,7 +8,8 @@ const HEFT = { Pistol: 0.75, Automatic: 1, Shotgun: 1.1, Sniper: 1.2, Launcher: 
 // Rolling and zooming happen around the crosshair, so shots still go exactly where it points.
 function glide(dt) {
   if (!(dt > 0)) return;                                 // two frames can share a timestamp
-  const soft = calm ? 0 : config.glide, W0 = me.driving ? 0.65 : heft(), k = soft && W0 > 0 ? 1 - Math.exp(-lerp(lerp(17, 12, me.tote), 32, gun.scope) / (soft * W0) * dt) : 1, tx = me.turnX * k, was = me.pitch;
+  // The further there is to turn, the harder the gun's swung: small movements keep their weight, and a flick gets there
+  const soft = calm ? 0 : config.glide, flick = 1 + Math.min(2, hypot(me.turnX, me.turnY) * 3.5), W0 = me.driving ? 0.65 : heft(), k = soft && W0 > 0 ? 1 - Math.exp(-lerp(lerp(20, 15, me.tote), 35, gun.scope) * flick / (soft * W0) * dt) : 1, tx = me.turnX * k, was = me.pitch;
   let ty = me.turnY * k; me.turnY -= ty; me.turnX -= tx; me.yaw += tx;
   if (ty < 0 && me.push > 0) { const q = Math.min(-ty, me.push, me.kick); me.push -= q; me.kick -= q; ty += q; }        // fighting the recoil
   me.pitch = clamp(me.pitch + ty, -1.5, 1.5);
@@ -22,7 +23,7 @@ function glide(dt) {
   me.eyeY = me.driving ? me.y : clamp(me.eyeY + (me.y - me.eyeY) * (1 - Math.exp(-(me.ground ? 16 : 40) * dt)), me.y - 0.35, me.y + 0.35);      // floats over the bumps
   me.dipV += (-me.dip * 170 - me.dipV * 17) * dt; me.dip = calm ? 0 : clamp(me.dip + me.dipV * dt, -0.4, 0.15);
   // The gun trails behind where you look, and swings a little past when you stop
-  const pull = 95 / Math.max(0.5, W0), drag = 13 / Math.sqrt(Math.max(0.5, W0)), h = Math.min(dt, 0.03); me.lagVX = (me.lagVX || 0) + ((clamp((me.spin * 0.025 - side * 0.0032) * W0, -0.12, 0.12) - me.lagX) * pull - (me.lagVX || 0) * drag) * h; me.lagVY = (me.lagVY || 0) + ((clamp(((me.pitch - was) / dt * 0.017 + me.vy * 0.0055) * W0, -0.08, 0.08) - me.lagY) * pull - (me.lagVY || 0) * drag) * h;
+  const pull = 125 / Math.max(0.5, W0), drag = 15.5 / Math.sqrt(Math.max(0.5, W0)), h = Math.min(dt, 0.03); me.lagVX = (me.lagVX || 0) + ((clamp((me.spin * 0.025 - side * 0.0032) * W0, -0.09, 0.09) - me.lagX) * pull - (me.lagVX || 0) * drag) * h; me.lagVY = (me.lagVY || 0) + ((clamp(((me.pitch - was) / dt * 0.017 + me.vy * 0.0055) * W0, -0.06, 0.06) - me.lagY) * pull - (me.lagVY || 0) * drag) * h;
   me.lagX += me.lagVX * h; me.lagY += me.lagVY * h;
 }
 /* Recoil. Each shot shoves your aim up and a little sideways, and the gun itself back into your shoulder. Your aim drifts back by
@@ -141,7 +142,7 @@ function walk(dt) {
   // Sprinting is only forwards, builds up over a few strides, and stops the moment you want to shoot
   const fast = (keys.has('ShiftLeft') || keys.has('ShiftRight')) && f > 0 && !(gun.want && !gun.mustRelease) && !gun.trigger && clock - (gun.asked ?? -9) > 0.45 && clock - me.shotAt > 0.3;
   me.run = clamp(me.run + (fast ? dt / config.sprintUp : -dt * 5), 0, 1);
-  const speed = (gun.want && !gun.mustRelease ? config.walk * 0.65 : lerp(config.walk, config.sprint, me.run * (2 - me.run))) * (gun.trigger && spec().slow || 1) * (me.on.speed > 0 ? 1.3 : 1) * (me.slow > 0 ? 0.45 : 1);
+  const speed = (gun.want && !gun.mustRelease ? config.walk * 0.65 : lerp(config.walk, config.sprint, me.run * (2 - me.run))) * (gun.trigger && spec().slow || 1) * (me.on.speed > 0 ? 1.3 : 1) * (me.slow > 0 ? 0.45 : 1) * (f < 0 ? config.back : r && !f ? config.sidle : 1);
   const tx = (-s * f + c * r) / l * speed, tz = (-c * f - s * r) / l * speed, grip = 1 - Math.exp(-(!me.ground ? f || r ? 3.4 : 0.6 : iceAt(me.x, me.z) && me.y < terrain(me.x, me.z) + 0.2 ? f || r ? 2.6 : 0.8 : f || r ? lerp(6.5, 3.6, me.run) : 5.5) * dt);     // builds up, glides out
   const pace = hypot(me.vx, me.vz);
   if (clock - me.slideWant < 0.25 && me.ground && !me.slide && pace > 5.5 && clock - me.slideAt > 0.2) {      // pressed in the air, it goes off as you land
@@ -168,7 +169,7 @@ function walk(dt) {
     if (Math.random() < dt * 45) puff(me.x + me.sdx * 0.6, me.y + 0.05, me.z + me.sdz * 0.6, 2, 3.5);
   } else {
     const hold = !me.ground && pace > speed + 1 ? 0.3 : 1;       // jumping out of a slide carries its speed
-    me.vx += (tx - me.vx) * grip * hold; me.vz += (tz - me.vz) * grip * hold;
+    const ax = (tx - me.vx) * grip * hold, az = (tz - me.vz) * grip * hold, k = me.ground ? Math.min(1, config.push * dt / (hypot(ax, az) || 1)) : 1; me.vx += ax * k; me.vz += az * k;
   }
   if (me.ground) me.off = 0; else me.off = (me.off || 0) + dt;
   if (keys.has('Space') && me.vy <= 0.01 && (me.ground || me.off < 0.1)) { me.vy = config.jump; me.ground = false; me.off = 1; me.jumpWant = -9; if (me.slide > 0) { me.slide = 0; me.slideAt = clock; } }

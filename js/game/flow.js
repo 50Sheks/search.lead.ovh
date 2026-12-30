@@ -69,7 +69,9 @@ function step(dt) {
   if (mode === 'playing') { stepRings(dt); stepFields(dt); stepSpells(dt); }
   stepThings(dt);
 }
-let last = 0;
+// Waits for the graphics card to finish what it's been given
+async function cardIdle() { const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), since = performance.now(); gl.flush(); do await breathe(1); while (gl.getSyncParameter(done, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - since < 1500); gl.deleteSync(done); }
+let last = 0, busyAt = 0, drawnAt = 0;                   // when it was last being played, or its settings changed, and last drawn
 function frame(now) {
   if (mode === 'menu' || mode === 'loading') return;
   requestAnimationFrame(frame);
@@ -77,7 +79,9 @@ function frame(now) {
   if (mode !== 'paused' || W.mp) { const slow = gun.wheel ? 0.2 : 1; step(dt / 2 * slow); step(dt / 2 * slow); }
   if (hum) hum.gain.setTargetAtTime(mode === 'playing' && me.arms.Thrown.id === 'saber' ? (saber.state === 'held' ? 0 : 0.035 + 0.3 / (1 + hypot(saber.x - me.x, saber.z - me.z) * 0.25)) : 0, ac.currentTime, 0.05);
   if (fighting()) { sendMe(); placeOthers(dt); }
-  carSound(); render(); drawHud();
+  carSound(); if (mode === 'playing') busyAt = now;
+  // Left on a menu, there's no need to redraw it all sixty times a second and keep the graphics card busy
+  if (now - busyAt < 8000 || now - drawnAt > (W.mp ? 95 : 240)) { drawnAt = now; render(); drawHud(); }
 }
 
 function panel(title, text, go, showKeys) {
@@ -110,6 +114,7 @@ function showSettings(typing) {                          // typing: the box bein
   setText($.rawnote, raw === false ? 'Set this to match your mouse. This browser gives no raw input, so for exact cm/360 turn off "Enhance pointer precision" in Windows' : 'Set this to match your mouse, or cm/360 will be wrong');
 }
 function changed(from) {
+  busyAt = performance.now();
   if (from === $.sens) { config.sensitivity = SLOW * (FAST / SLOW) ** ($.sens.value / 1000); set.exact = 0; }
   else if (from === $.aimspeed) config.aimSpeed = set.aim = $.aimspeed.value / 100;
   else if (from === $.fov) config.fov = set.fov = upright(+$.fov.value);
@@ -192,6 +197,11 @@ async function openMap(query, plan) {                    // plan: a multiplayer 
       do { await breathe(8); if (mine !== search) { gl.deleteSync(done); return; } } while (gl.getSyncParameter(done, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - since < 1500);
       gl.deleteSync(done);
     }
+    // The first time ever, find how good a picture this computer can manage, rather than changing it while you play
+    for (; !tried; setLevel(level + 1)) {
+      render(); await cardIdle(); if (mine !== search) return; const since = performance.now(); for (let i = 0; i < 6; i++) render(); await cardIdle(); if (mine !== search) return;
+      if ((performance.now() - since) / 6 < 14 || level > 4) tried = true; if (tried) break;
+    }
     mode = 'paused'; last = performance.now();
   } catch (e) {
     if (mine !== search) return;
@@ -206,7 +216,7 @@ function go() {
   initAudio();
   if (mode === 'dead') reset();
   $.panel.hidden = true; $.banner.hidden = false; $.go.blur(); keys.clear(); gun.want = gun.trigger = gun.wheel = false;
-  mode = 'playing'; if (!net?.voting) capture(); if (W.mp) ask({ t: 'ready' });
+  polish(); mode = 'playing'; if (!net?.voting) capture(); if (W.mp) ask({ t: 'ready' });
 }
 function pause() {
   if (mode !== 'playing') return;

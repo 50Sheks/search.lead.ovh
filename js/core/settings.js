@@ -13,6 +13,8 @@ const config = {
   boltTime: 0.6, reloadTime: 1.6, magazine: 5,
   reloadPace: 0.5,           // every reload takes this much of its listed time
   glide: 1,                  // camera banking, look inertia and speed zoom; 0 turns it all off
+  // push: the most your speed can change in a second on foot, so turning about takes a moment. sidle, back: how fast you go that way
+  push: 46, sidle: 0.88, back: 0.8,
   walk: 8.2, sprint: 14, jump: 7.3,
   sprintUp: 0.95,            // seconds to work up from a walk to a full sprint
   sprintOut: 0.24,           // seconds to bring a lowered gun back up after sprinting, before it will fire

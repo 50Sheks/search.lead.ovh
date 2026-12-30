@@ -6,7 +6,7 @@ const tags = new Map(), nameless = document.createElement('div'); nameless.class
 function clearTags() { nameless.replaceChildren(); tags.clear(); }
 
 function placeOthers(dt) {
-  const t = performance.now() - (net.lag ?? 0) - BEHIND;
+  const t = net.shown = performance.now() - (net.lag ?? 0) - BEHIND;
   for (const p of net.others.values()) {
     const h = p.past; let i = h.length - 1; while (i > 0 && h[i].t > t) i--;
     const a = h[i], b = h[i + 1] || a, k = b === a ? 0 : clamp((t - a.t) / (b.t - a.t), 0, 1), jump = hypot(b.x - a.x, b.y - a.y, b.z - a.z) > 8, x = p.x, z = p.z;

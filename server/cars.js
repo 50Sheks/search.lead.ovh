@@ -17,6 +17,7 @@ class Cars {
 
   /* ---------- Getting in and out ---------- */
   use(p, n) {
+    if (this.m.now() < (this.m.o.starts || 0)) return;
     if (p.car) { if (this.m.now() - p.satAt > 250) this.leave(p); return; }
     const c = this.list[n]; if (!Number.isInteger(n) || !c || c.gone || c.by || c.fuse || Math.hypot(c.x - p.x, c.z - p.z) > 4.6 || Math.abs(c.y - p.y) > 2.6) return;
     const now = this.m.now(); Object.assign(c, { by: p, room: 6, movedAt: now, airAt: now }); Object.assign(p, { car: c, satAt: now, loading: null, held: false, safe: 0, flags: 1, x: c.x, y: c.y, z: c.z }); p.epoch = (p.epoch + 1) & 255; p.socket?.tell({ t: 'seat', n: c.n, epoch: p.epoch }); this.m.tell(this.news(c));

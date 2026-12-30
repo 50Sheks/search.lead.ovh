@@ -4,7 +4,7 @@ let T=1e12;Date.now=()=>T;global.setInterval=()=>({unref(){}});const later=globa
 const {Match}=require('./match'),{rules}=require('./world');let bad=0;const ok=(n,v)=>{if(!v)bad++;console.log(v?'  ok  ':'  BAD ',n)};
 const mk=(id,team)=>{const said=[];return{id,name:'p'+id,team,epoch:0,x:0,y:0,z:0,in:false,ready:false,alive:false,said,socket:{tell:o=>said.push(o),send:()=>{},sendState:()=>{}}}};
 const a=mk(1,0),b=mk(2,1),L={map:'radiomast',mode:'conq',limit:10000,size:'large',everyone:()=>[a,b],halt(){},goOn(){}};
-const m=new Match(L);for(const p of[a,b]){m.join(p);m.hear(p,{t:'ready'})}const run=s=>{for(let i=0;i<s*20;i++){T+=50;m.tick()}};run(4);
+const m=new Match(L);for(const p of[a,b]){m.join(p);m.hear(p,{t:'ready'})}const run=s=>{for(let i=0;i<s*20;i++){T+=50;m.tick()}};run(4);ok('no cars before the start',(m.hear(a,{t:'car',n:0}),!a.car));run(15);
 const put=(p,x,z,y)=>Object.assign(p,{x,z,y:y??m.world.floorAt(x,z,m.world.terrain(x,z)+.3),safe:0,vx:0,vz:0});const last=(p,t)=>p.said.filter(o=>o.t===t).pop();
 ok('both alive',a.alive&&b.alive);ok('told of cars and goods',a.said.filter(o=>o.t==='car').length>=12&&last(a,'goods').chests.length===m.goods.chests.length);
 const c=m.cars.list[0];put(a,c.x+40,c.z);m.hear(a,{t:'car',n:0});ok('no car from 40 m',!a.car);for(const n of[-5,999,1.5,'0',null,{}])m.hear(a,{t:'car',n});ok('no nonsense cars',!a.car);

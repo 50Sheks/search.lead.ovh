@@ -5,10 +5,13 @@
 // hardly shows. After that the finishing touches go: 1 loses the soft shade and moving reflections, 0 the glare too. Once it has run
 // smoothly for a while it tries the next one up. The level that suits this computer is remembered
 // Last of all, how much sooner things switch to their simpler shapes as they get further off
-const LEVELS = [[1, 2, 1], [0.93, 2, 1.1], [0.86, 2, 1.15], [0.76, 2, 1.25], [0.68, 2, 1.45], [0.68, 1, 1.6], [0.6, 1, 1.8], [0.52, 0, 2.1]];
+// The last number is samples for each dot, which smooth the edges. Four cost a quarter of the whole frame and barely look better than two, so that goes first
+const LEVELS = [[1, 2, 1, 4], [1, 2, 1.1, 2], [0.9, 2, 1.15, 2], [0.8, 2, 1.25, 2], [0.7, 2, 1.45, 2], [0.68, 1, 1.6, 2], [0.6, 1, 1.8, 2], [0.52, 0, 2.1, 2]];
+let samples = 4, better = false;                          // better: it's running well enough to try the next level up
 let level = 0, rough = 1, fancy = 2, sharp = 1, pace = 16, paceN = 0, paceAt = 0, easyFor = 0, wait = 8000, before = null, rising = false, slowFor = 0;
-function setLevel(n) { level = clamp(n, 0, LEVELS.length - 1); [sharp, fancy, rough] = LEVELS[level]; paceN = easyFor = slowFor = 0; pace = 16.7; try { localStorage.setItem('grimsby-level', level); } catch { /* no storage here */ } }
-try { setLevel(Math.round(+localStorage.getItem('grimsby-level')) || 0); } catch { /* no storage here */ }
+function setLevel(n) { level = clamp(n, 0, LEVELS.length - 1); [sharp, fancy, rough, samples] = LEVELS[level]; better = false; paceN = easyFor = slowFor = 0; pace = 16.7; try { localStorage.setItem('grimsby-looks', level); } catch { /* no storage here */ } }
+let tried = false;                                       // whether this computer has a level that suits it yet
+try { tried = localStorage.getItem('grimsby-looks') !== null; setLevel(Math.round(+localStorage.getItem('grimsby-looks')) || 0); } catch { /* no storage here */ }
 function keepPace() {
   const now = performance.now(), ms = now - paceAt; paceAt = now;
   if (ms > 400 || mode !== 'playing') return;            // paused or in the background
@@ -19,8 +22,11 @@ function keepPace() {
     if (!before) before = { level, pace }; const was = rising; rising = false;
     if (level < LEVELS.length - 1) { if (was) wait = Math.min(120000, wait * 2.5); setLevel(level + (pace > 27 && !was ? 2 : 1)); }       // a step up that didn't work out: longer before the next try
     else if (before.level < level && pace > before.pace * 0.9) { setLevel(before.level); paceN = -3600; }         // it made no difference, so something else is holding it up: have the good looks back
-  } else if (easyFor > 3000) { before = null; if (rising && easyFor > 8000) { wait = 8000; rising = false; } if (level && easyFor > wait) { setLevel(level - 1); rising = true; } }
+  } else if (easyFor > 3000) { before = null; if (rising && easyFor > 8000) { wait = 8000; rising = false; } better = level > 0 && easyFor > wait; }
 }
+// Changing the picture's size holds everything up for a moment, so it's only made better when nobody will notice: coming back from a
+// menu, between rounds, or on respawning
+function polish() { if (better) { setLevel(level - 1); rising = true; } }
 
 const aimFov = () => Math.min(spec().zoom || 58, config.fov * 0.725);       // aiming always brings things closer, however narrow the view is set
 function render() {
@@ -160,7 +166,7 @@ function render() {
     moving.cylFar.add(between(h, e, 0.022), 0.16, 0.17, 0.2, 0); moving.sphere.add(trs(...e, 0, 0, 0, 0.13), 0.75, 0.78, 0.82, 0.1);
     for (let i = 0; i < 3; i++) moving.box.add(trs(...e, i * 2.1, 0.7, 0, 0.05, 0.05, 0.5), 0.75, 0.78, 0.82, 0.1);
   }
-  if (armed) drawHands(cam, hands, glow);
+  if (armed) { drawHands(cam, hands, glow); drawReticle(cam, glow, Math.tan(lerp(62, slim(62), 0.4) * Math.PI / 360) / Math.tan(lens * Math.PI / 360)); }
   for (const l of [moving, hands, glow]) for (const k in l) l[k].upload();
   const drawAll = l => { for (const k in l) if (!/Glass$/.test(k)) l[k].draw(); }, N = canvases(w, h);        // see-through glass comes later
 

@@ -60,10 +60,10 @@ function toolkit(M, L, camo) {
       k.row(10, i => { const a = i / 10 * TAU; k.box(Math.cos(a) * 0.0125, y + 0.026, z - 0.01 + Math.sin(a) * 0.0125, 0.002, 0.018, 0.002, GUNMETAL, METAL); }); k.box(0, y + 0.0405, z - 0.014, 0.0015, 0.0015, 0.008, [1, 0.95, 0.8], 0.5);
       for (const d of [-0.075, 0.055]) { k.rod(0, y, z + d, 0.0215, 0.02, GUNMETAL, METAL); k.box(0, y - 0.03, z + d, 0.024, 0.034, 0.022, GUNMETAL, METAL); k.box(0, y + 0.02, z + d, 0.012, 0.006, 0.022, GUNMETAL, METAL); k.both(s => k.pin(s * 0.0165, y - 0.032, z + d, 0.0055, 0.01, STEEL, METAL, 'hex')); }
     },
-    // A little window with a dot floating in it, level with your eye when you aim
-    dot(z = 0, y = 0.1, base = 0.05, c = [1, 0.12, 0.08]) {
-      k.box(0, base + 0.004, z, 0.03, 0.01, 0.052, COAL, METAL); const up = y - base; k.both(s => { k.box(s * 0.0225, y - 0.004, z - 0.014, 0.005, 0.05, 0.02, COAL, METAL); k.wedge(s * 0.0165, base + 0.014, z + 0.008, 0.005, 0.022, 0.028, COAL, METAL); });
-      k.box(0, y + 0.0225, z - 0.014, 0.05, 0.005, 0.022, COAL, METAL); k.box(0, y - 0.026, z - 0.012, 0.05, Math.max(0.006, up * 0.24), 0.026, COAL, METAL); k.ball(0, y, z - 0.018, 0.0024, c, 1); k.pin(0.026, y - 0.02, z - 0.012, 0.006, 0.006, GUNMETAL, METAL); k.ball(0, base + 0.012, z + 0.016, 0.003, c, 0.8);
+    // A little window to aim through. bare: what floats in it is drawn by drawReticle instead
+    dot(z = 0, y = 0.1, base = 0.05, c = [1, 0.12, 0.08], bare = false, big = 1) {
+      k.box(0, base + 0.004, z, 0.03, 0.01, 0.052, COAL, METAL); const up = y - base; k.both(s => { k.box(s * 0.0225 * big, y - 0.004 + 0.0225 * (big - 1) / 2, z - 0.014, 0.005, 0.05 + 0.0225 * (big - 1), 0.02, COAL, METAL); k.wedge(s * 0.0165, base + 0.014, z + 0.008, 0.005, 0.022, 0.028, COAL, METAL); });
+      k.box(0, y + 0.0225 * big, z - 0.014, 0.05 * big, 0.005, 0.022, COAL, METAL); k.box(0, y - 0.026, z - 0.012, 0.05 * big, Math.max(0.006, up * 0.24), 0.026, COAL, METAL); if (!bare) k.ball(0, y, z - 0.018, 0.0024, c, 1); k.pin(0.026 * big, y - 0.02, z - 0.012, 0.006, 0.006, GUNMETAL, METAL); if (!bare) k.ball(0, base + 0.012, z + 0.016, 0.003, c, 0.8);
     },
     // Notch at the back, blade at the front
     irons(back, front, y, base = y - 0.02) { const h = y - base; k.box(0, base + h * 0.3, back, 0.026, h * 0.6, 0.012, COAL, METAL); k.both(s => { k.box(s * 0.0085, y - h * 0.18, back, 0.009, h * 0.62, 0.009, COAL, METAL); k.ball(s * 0.0085, y - h * 0.2, back + 0.0048, 0.0018, [0.5, 1, 0.5], 0.9); }); k.box(0, y - h * 0.48, front, 0.005, h * 0.98, 0.012, COAL, METAL); k.ball(0, y - 0.003, front + 0.0062, 0.0022, [1, 0.35, 0.15], 0.9); },
@@ -168,7 +168,7 @@ const GUNS = {
     k.barrel(-0.315, 0.05, 0.0105, 'flash'); k.rod(0, 0.012, -0.325, 0.0165, 0.02, GUNMETAL, METAL);
     k.both(s => { k.link([s * 0.0215, 0.008, 0.09], [s * 0.0215, 0.008, 0.315], 0.0048, STEEL, METAL); k.pin(s * 0.0205, -0.012, 0.09, 0.0075, 0.005, STEEL, METAL); k.link([s * 0.0218, -0.012, 0.09], [s * 0.0218, -0.007, 0.066], 0.0032, COAL, METAL); }); k.pill(0, 0.006, 0.12, 0.05, 0.034, 0.024, COAL, METAL); k.pill(0, -0.018, 0.322, 0.05, 0.088, 0.02, C, METAL, -0.12); k.pill(0, -0.018, 0.334, 0.046, 0.084, 0.012, RUBBER, GRIPPY, -0.12); k.pill(0, 0.012, 0.297, 0.047, 0.018, 0.045, COAL, GRIPPY);
     k.box(0.0205, 0.018, -0.03, 0.003, 0.02, 0.062, VOID); k.box(0.021, 0.018, -0.03 + Math.max(o.charge, o.kick) * 0.045, 0.003, 0.017, 0.058, STEEL, METAL); k.box(0, 0.029, 0.128 + o.charge * 0.07, 0.046, 0.009, 0.018, COAL, METAL); k.box(0, 0.029, 0.1 + o.charge * 0.07, 0.013, 0.007, 0.06, STEEL, METAL); k.torch(-0.034, 0.012, -0.27, 0.0098);
-    k.box(0, 0.053, -0.295, 0.018, 0.02, 0.014, COAL, METAL); k.pins(0.039, [-0.022, 0.125], [-0.022, 0.03]); k.dot(0.01, 0.1, 0.047);
+    k.box(0, 0.053, -0.295, 0.018, 0.02, 0.014, COAL, METAL); k.pins(0.039, [-0.022, 0.125], [-0.022, 0.03]);
   },
   rifle(k, o) {                                          // a tall flat-sided upper under one long rail, on a stock shaped like a boot
     const T = [0.6, 0.49, 0.33], C = [0.5, 0.41, 0.28], b = Math.max(o.charge, o.kick) * 0.055; k.grip(0.13, -0.088, COAL); k.trigger(0.075, -0.045, C);
@@ -180,7 +180,7 @@ const GUNS = {
     // Bolt, with its handle on your side riding back and forth
     k.box(0.0222, 0.017, -0.03, 0.003, 0.022, 0.068, VOID); k.box(0.0228, 0.017, -0.03 + b, 0.003, 0.02, 0.064, STEEL, METAL); k.box(-0.0222, 0.028, -0.09, 0.003, 0.008, 0.13, VOID); k.link([-0.021, 0.028, -0.13 + b], [-0.042, 0.03, -0.13 + b], 0.0058, STEEL, METAL); k.ball(-0.044, 0.03, -0.13 + b, 0.0082, COAL, METAL);
     k.barrel(-0.33, 0.2, 0.0112, 'flash'); k.pill(0, 0.021, -0.385, 0.026, 0.05, 0.036, COAL, METAL); k.rod(0, 0.034, -0.41, 0.0075, 0.03, STEEL, METAL); k.box(0, 0.056, -0.385, 0.004, 0.022, 0.01, COAL, METAL); k.both(s => k.box(s * 0.009, 0.054, -0.385, 0.004, 0.024, 0.014, COAL, METAL)); k.box(0, 0.056, 0.105, 0.022, 0.012, 0.03, COAL, METAL); k.torch(-0.041, 0.01, -0.3, 0.011);
-    k.pins(0.042, [-0.024, 0.115], [-0.024, 0.0], [0.004, -0.135]); k.dot(0, 0.1, 0.05, [0.2, 1, 0.3]);
+    k.pins(0.042, [-0.024, 0.115], [-0.024, 0.0], [0.004, -0.135]);
   },
   minigun(k, o) {                                        // frosted armour over a big motor, and coils that heat up as it fires
     const C = [0.62, 0.72, 0.8], D = [0.24, 0.27, 0.32], X = [lerp(0.35, 1, o.kick), lerp(0.8, 0.45, o.kick), lerp(1, 0.15, o.kick)], Y = 0.012; k.grip(0.13, -0.094); k.trigger(0.075, -0.052);
@@ -304,6 +304,7 @@ function drawGun(M, id, L, o = {}) {
 function drawParts(M, id, L, o) {
   const k = toolkit(M, L, CAMOS[o.tier ?? 1]), full = { work: 0, kick: 0, lift: 0, pull: 0, pump: 0, charge: 0, slide: 0, open: 0, swing: 0, ...o };
   if (o.magazine !== 'only') GUNS[id](k, full);
+  if (o.magazine !== 'only' && RETICLES[id]) k.dot(RETICLES[id][0], ARMS[id].eye || 0.1, RETICLES[id][1], RETICLES[id][3], true, RETICLES[id][4]);
   if (o.magazine !== 'off' && MAGS[id]) MAGS[id](k, full);
 }
 function drawThrown(M, id, L, G) {
@@ -468,5 +469,34 @@ function drawHands(cam, H, G) {
     } else if (h.pull) fist(mix(low, mul(P, trs(h.pull[0], h.pull[1], h.pull[2])), h.reach), -1);
     else if (S.cls !== 'Pistol' && h.left > 0.02 && !(me.sip > 0)) fist(h.left < 1 ? mix(low, fore, h.left) : fore, -1);       // and otherwise steadies the gun
     if (flash > 0) for (const r of [0.05, 0.12]) G.sphere.add(mul(M, trs(0, 0.012, -S.tip, 0, 0, 0, r * flash, r * flash, r * 1.7 * flash)), ...(S.glow || [1, 0.75, 0.35]), 0.9);
+  }
+}
+
+/* Red dot sights: how far back each sits, what it stands on, the shape floating in it, its colour, and how much bigger it is than usual. Everything that hits the moment
+   you fire has one, apart from the M1 Garand, and the snipers, which have scopes */
+const RED = [1, 0.14, 0.08], GREEN = [0.2, 1, 0.3], AMBER = [1, 0.55, 0.08], CYAN = [0.25, 0.85, 1];
+const RETICLES = {
+  sidearm: [0.05, 0.036, 'dot', RED], revolver: [0.05, 0.042, 'chevron', RED], burst: [0.05, 0.04, 'corners', RED], smg: [0.01, 0.047, 'ticks', RED], rifle: [0, 0.05, 'cross', GREEN],
+  minigun: [0, 0.075, 'wide', CYAN], pump: [0.02, 0.048, 'ring', AMBER, 1.25], double: [0.03, 0.034, 'pair', AMBER, 1.4], sweeper: [0, 0.072, 'notched', AMBER, 1.4], laser: [-0.03, 0.05, 'diamond', CYAN]
+};
+/* What you see in the sight. Its size is where the shots can really go, so it opens up as the gun gets hot. narrow: how much bigger
+   the world looks than your hands do */
+function drawReticle(cam, G, narrow) {
+  const id = slot().id, Z = RETICLES[id], on = clamp((gun.scope - 0.55) / 0.35, 0, 1); if (!Z || on <= 0 || gun.reload > 0 || gun.draw > 0 || me.climb || gun.show > 0) return;
+  const S = spec(), D = 0.5, u = 0.00072, R = Math.max(u * 5, Math.tan(looseness(S, gun.scope, heatNow(S, id))) * narrow * D), c = Z[3], glow = 0.95 * on;
+  const bar = (x, y, w, h, roll = 0) => G.box.add(mul(cam, trs(x, y, -D, 0, 0, roll, w, h, 0.0002)), ...c, glow), dot = r => G.sphere.add(mul(cam, trs(0, 0, -D, 0, 0, 0, r, r, 0.0002)), ...c, glow);
+  const ring = (r, from = 0, to = TAU, x = 0) => { const n = Math.max(6, Math.round(28 * (to - from) / TAU)), step = (to - from) / n; for (let i = 0; i < n; i++) { const a = from + (i + 0.5) * step; bar(x + Math.cos(a) * r, Math.sin(a) * r, u * 1.7, r * step * 1.08, a); } };
+  const spokes = (r, l, w = u * 1.7) => { for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, m = r + l / 2; bar(Math.cos(a) * m, Math.sin(a) * m, l, w, a); } };
+  switch (Z[2]) {
+    case 'dot': dot(u * 2.6); if (R > u * 6) ring(R); break;
+    case 'chevron': dot(u * 1.3); for (const s of [-1, 1]) bar(s * u * 5, -R - u * 3, u * 14, u * 2, s * -0.8); break;
+    case 'corners': dot(u * 1.6); for (const x of [-1, 1]) for (const y of [-1, 1]) { bar(x * (R - u * 2.5), y * R, u * 6, u * 1.7); bar(x * R, y * (R - u * 2.5), u * 1.7, u * 6); } break;
+    case 'ticks': dot(u * 1.8); ring(R, 0.35, Math.PI - 0.35); ring(R, Math.PI + 0.35, TAU - 0.35); for (const s of [-1, 1]) bar(s * (R + u * 4), 0, u * 8, u * 1.7); break;
+    case 'cross': dot(u * 1.3); spokes(R, u * 13); break;
+    case 'wide': dot(u * 1.8); ring(R); spokes(R + u * 3, u * 7); break;
+    case 'ring': dot(u * 1.8); ring(R); break;
+    case 'pair': dot(u * 1.8); ring(R); ring(R * 0.5); break;
+    case 'notched': dot(u * 1.8); for (let i = 0; i < 4; i++) ring(R, i * Math.PI / 2 + 0.22, (i + 1) * Math.PI / 2 - 0.22); break;
+    case 'diamond': dot(u * 1.5); for (const x of [-1, 1]) for (const y of [-1, 1]) bar(x * u * 5, y * u * 5, u * 14, u * 1.7, x * y * -Math.PI / 4); break;
   }
 }

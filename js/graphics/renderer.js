@@ -278,7 +278,7 @@ function* initRenderer() {
    smaller and smaller for the shade and the glare. Made again whenever the window changes size */
 const ROUND = 256;
 function canvases(w, h) {
-  const fine = fancy ? 4 : 2, T = R.pics; if (T && T.w === w && T.h === h && T.fine === fine) return T;       // samples for each dot. All this takes a good deal of the card's memory, and once that's full everything crawls
+  const fine = samples, T = R.pics; if (T && T.w === w && T.h === h && T.fine === fine) return T;       // samples for each dot. All this takes a good deal of the card's memory, and once that's full everything crawls
   if (T) { for (const x of T.tex) gl.deleteTexture(x); for (const x of T.fbo) gl.deleteFramebuffer(x); for (const x of T.rb) gl.deleteRenderbuffer(x); }
   const N = R.pics = { w, h, fine, tex: [], fbo: [], rb: [] }, color = R.deep ? gl.R11F_G11F_B10F : gl.RGBA8, most = Math.min(fine, ...[color, gl.DEPTH_COMPONENT24].map(f => (gl.getInternalformatParameter(gl.RENDERBUFFER, f, gl.SAMPLES) || [0])[0] || 0));
   const pic = (a, b, f, soft) => { const x = gl.createTexture(); N.tex.push(x); gl.bindTexture(gl.TEXTURE_2D, x); gl.texStorage2D(gl.TEXTURE_2D, 1, f, a, b); for (const k of ['MIN', 'MAG']) gl.texParameteri(gl.TEXTURE_2D, gl[`TEXTURE_${k}_FILTER`], soft ? gl.LINEAR : gl.NEAREST); for (const k of 'ST') gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_WRAP_' + k], gl.CLAMP_TO_EDGE); return x; };
