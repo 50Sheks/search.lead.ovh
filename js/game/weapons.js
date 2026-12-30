@@ -77,7 +77,7 @@ function swag(S, p) {
 }
 function switchTo(cls) {
   if (!cls || !me.arms[cls] || cls === gun.cls) return;
-  gun.todo = []; gun.again = false; gun.cls = cls; gun.bolt = gun.reload = gun.scope = gun.spin = 0; gun.draw = 0.28; gun.show = 0; gun.mustRelease = false; flair(); sound.scope(); hiss(1800, 1200, 0.07, 0.3, 'bandpass');
+  gun.todo = []; gun.again = false; gun.cls = cls; gun.bolt = gun.reload = gun.scope = gun.spin = 0; gun.draw = gun.drawFor = 0.36 * Math.max(0.8, heft()); gun.show = 0; gun.mustRelease = false; flair(); sound.scope(); hiss(1800, 1200, 0.07, 0.3, 'bandpass');
 }
 
 // The dynamite on a postie's chest: a box across the front of him. Distance to it along a line, or Infinity
@@ -117,6 +117,7 @@ function muzzleAt(o, d) {
 
 function fire() {
   if (me.climb) return;                                  // hands full
+  if (lowered()) { if (!spec().auto && gun.reload <= 0 && gun.draw <= 0) gun.asked = clock; return; }
   const S = spec(), before = stats.shots;
   via = S; shoot(); via = null;
   if (stats.shots !== before) recoil(S);         // only once the shot has left
@@ -365,7 +366,7 @@ function takeLoot(o) {
   if (old && !W.lab) loot.push({ ...old, x: o.x, y: o.y, z: o.z, shy: true });      // the old one stays where the new one was
   me.arms[I.cls] = I.cls === 'Thrown' ? { id: o.id } : { ...full(o.id), ...(o.ammo === undefined ? {} : { ammo: o.ammo, spare: o.spare, tier: o.tier, fx: o.fx }) };
   pop(`${I.name}: ${I.does}`, 'gold');
-  if (I.cls === gun.cls) { gun.todo = []; gun.again = false; gun.bolt = gun.reload = gun.scope = gun.spin = 0; gun.draw = 0.28; } else if (I.cls !== 'Thrown' && !old && !gun.trigger) switchTo(I.cls);
+  if (I.cls === gun.cls) { gun.todo = []; gun.again = false; gun.bolt = gun.reload = gun.scope = gun.spin = 0; gun.draw = gun.drawFor = 0.28; } else if (I.cls !== 'Thrown' && !old && !gun.trigger) switchTo(I.cls);
   loot = loot.filter(q => !q.gone); nearLoot = null;
 }
 function stepLoot(dt) {

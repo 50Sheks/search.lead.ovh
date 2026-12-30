@@ -3,33 +3,9 @@
 
 // Roads have to be known before anything else on the map. P: points two metres apart
 const straight = (x0, z0, x1, z1) => { const n = Math.round(hypot(x1 - x0, z1 - z0) / 2); return { loop: false, P: Array.from({ length: n + 1 }, (_, i) => [lerp(x0, x1, i / n), lerp(z0, z1, i / n)]) }; };
-const LAYOUT = {
-  culdesac: {
-    roads: () => [straight(0, -76, 0, 76)],
-    // The two houses you can go in, facing each other over the road
-    pads: [{ x: -21, z: 3, a: 8.4, b: 7.4, turn: 1, storeys: 2, look: 0.2 }, { x: 21, z: -3, a: 8.4, b: 7.4, turn: 3, storeys: 2, look: 0.75 }],
-    spawns: [[-38, -22], [-38, -4], [-38, 11], [-38, 25], [-24, -25], [-24, 26], [38, 22], [38, 4], [38, -11], [38, -25], [24, 25], [24, -26], [-10, 27], [10, -27]],
-    build(k, add, { tall, house }) {
-      const FENCE = [0.86, 0.85, 0.8], [w, d] = W.mp.edge;
-      // The edge of the map: a tall garden fence, with the neighbours' houses looking over it
-      for (const s of [-1, 1]) {
-        k.fence(-w, s * (d + 0.6), w, s * (d + 0.6), 3, [0.5, 0.36, 0.25]); k.fence(s * (w + 0.6), -d, s * (w + 0.6), d, 3, [0.5, 0.36, 0.25]);
-        for (const x of [-30, -15, 15, 30]) house(x + s * 2, s * (d + 11), s > 0 ? 2 : 0); for (const z of [-20, 0, 20]) house(s * (w + 11), z, s > 0 ? 3 : 1);
-        k.barrier(-5.6, s * (d - 0.4), 5.6, s * (d - 0.4));
-      }
-      for (const s of [-1, 1]) {                         // each half is the other one turned round
-        const at = (x, z) => [x * s, z * s];
-        k.garage(...at(-20, -14), s > 0 ? 1 : 3, s > 0 ? [0.78, 0.76, 0.7] : [0.55, 0.65, 0.7]);
-        k.fence(...at(-10.5, 16), ...at(-10.5, 26), 1.05, FENCE, true); k.fence(...at(-10.5, -26), ...at(-10.5, -19.5), 1.05, FENCE, true);
-        k.fence(...at(-31, -8.5), ...at(-41, -8.5), 1.3, FENCE); k.fence(...at(-31, 15), ...at(-36, 15), 1.3, FENCE);
-        k.shed(...at(-35, 21)); k.crates(...at(-33.5, -1), 2); k.crates(...at(-13, 21), 1); k.crates(...at(-28.5, -24), 2); k.table(...at(-35, 5)); k.hedge(...at(-11.5, -3.5), 0.55, 1.6); k.hedge(...at(-16, 13.5), 2.6, 0.5); k.hedge(...at(-25, 18.5), 1.8, 0.5);
-        for (const [x, z] of [[-37, -15], [-29, 24], [-14, -24.5]]) { const [X, Z] = at(x, z), n0 = scenery.length, o = tall.oaks(X, Z, 0.95); solid({ x: X, z: Z, r: o.r, h: terrain(X, Z) + o.h, tall: true }); }
-        k.lamp(...at(-7, 14)); k.lamp(...at(-7, -17)); k.postbox(...at(-7.2, 5));
-      }
-      k.bus(1.2, -7.5, 0.12); k.lorry(-1.4, 9.5, -0.1); k.wreck(3.2, 21, 0.5, [0.75, 0.2, 0.16]); k.wreck(-3.2, -20.5, -0.35, [0.2, 0.42, 0.62]); k.crates(-4.4, -1.5, 1); k.crates(4.6, 2.2, 1);
-    }
-  }
-};
+// Places given for one half, and the same again turned round for the other
+const twice = list => list.flatMap(([x, z, ...more]) => [[x, z, ...more], [-x, -z, ...more]]);
+const LAYOUT = {};        // filled in by suburb.js, skatepark.js, smallmaps.js and largemaps.js
 // The same with bends in it: a smooth line through all of these, joined up at the ends if it's a loop
 const winding = (loop, ...V) => {
   const m = V.length, at = i => loop ? V[(i + m) % m] : V[clamp(i, 0, m - 1)], P = [];
@@ -47,7 +23,7 @@ function layArena(w, plan) {
     const id = i * 4096 + j; if (!w.cells.has(id)) w.cells.set(id, { hills: [], ramps: [], pads: [], sites: [] }); w.cells.get(id).pads.push(p);
   }
   if (plan.big) return layBig(w, plan, L);
-  w.spawns = L.spawns.map(([x, z, y = L.up]) => ({ x, z, y, yaw: Math.atan2(x, z) })); w.start = { ...w.spawns[0] };
+  w.spawns = twice(L.spawns).map(([x, z, y = L.up]) => ({ x, z, y, yaw: Math.atan2(x, z) })); w.start = { ...w.spawns[0] };
   return w;
 }
 /* The large ones have hills and landmarks too, given as [x, z, height, radius] and { kind, x, z, turn }. A plot is level ground to
@@ -65,8 +41,12 @@ function layBig(w, plan, L) {
   w.clear = (x, z, r) => w.roads.gap(x, z) > r + ROAD + 0.8 && keep.every(([a, b, R]) => hypot(a - x, b - z) > R + r); return w;
 }
 function buildArena(id, add, tools) {
-  const L = LAYOUT[id], [w, d] = ARENAS[id].edge; L.size = { w, d }; L.build(morePieces(add, arenaKit(add), tools.tall), add, tools);
-  if (!W.mp.big) return;
+  const L = LAYOUT[id], [w, d] = ARENAS[id].edge; L.size ||= { w, d }; const kit = morePieces(add, arenaKit(add), tools.tall); L.build(kit, add, tools); L.more?.(kit);
+  if (!W.mp.big) {                                       // nobody starts inside a crate: shuffle along to the nearest clear spot
+    const free = (x, z, y) => hypot(x, z) < W.arena - 1.5 && around(x, z).every(s => y + 0.4 > s.h || y + 2 < (s.lo ?? -1e9) || (s.box ? Math.abs(x - s.x) > s.hx + 0.9 || Math.abs(z - s.z) > s.hz + 0.9 : hypot(x - s.x, z - s.z) > s.r + 0.9));
+    for (const s of W.spawns) for (let i = 0, x = s.x, z = s.z; i < 400; i++) { const a = i * 2.4, r = Math.sqrt(i) * 0.5; x = s.x + Math.cos(a) * r; z = s.z + Math.sin(a) * r; if (free(x, z, s.y ?? 0)) { s.x = x; s.z = z; break; } }
+    W.start = { ...W.spawns[0] }; return;
+  }
   // Guns for sale: either side of the way into each building, and wherever the map has put a rack
   for (const p of W.pads) for (const s of [1, -1]) { const [ax, az] = quarter(p.turn, 0, 1), [x, z] = quarter(p.turn, (p.a + 1.7) / 2, s * (p.b - 0.34)); W.racks.push({ x: p.x + x, y: p.y, z: p.z + z, yaw: Math.atan2(ax, az) + (s > 0 ? Math.PI : 0) }); }
   W.racks.forEach((o, i) => { o.id = FIND.walls[i % FIND.walls.length]; });

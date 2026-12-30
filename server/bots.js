@@ -12,12 +12,12 @@ class Nav {
     this.open = (x, z, y) => { const list = w.around(x, z); for (let i = 0; i < list.length; i++) { const s = list[i]; if (y + 0.55 < s.h && !(y + 1.65 < s.lo) && (s.box ? Math.abs(x - s.x) < s.hx + 0.34 && Math.abs(z - s.z) < s.hz + 0.34 : Math.hypot(x - s.x, z - s.z) < s.r + 0.34)) return false; } return true; };
     const node = (i, j, y) => { const k = i * 4096 + j; let list = this.cells.get(k); if (!list) this.cells.set(k, list = []); for (const n of list) if (Math.abs(Y[n] - y) < 0.6) return n; const n = X.length; X.push(i * STEP); Y.push(y); Z.push(j * STEP); if (n * 8 >= to.length) { const more = new Int32Array(to.length * 2).fill(-1); more.set(to); to = more; } list.push(n); todo.push(n, i, j); return n; };
     for (const s of w.W.spawns) { const i = Math.round(s.x / STEP), j = Math.round(s.z / STEP), y = w.floorAt(i * STEP, j * STEP, (s.y ?? w.terrain(s.x, s.z)) + 0.3); if (this.open(i * STEP, j * STEP, y)) node(i, j, y); }
-    const ok = new Float64Array(8), out = (x, z) => big ? Math.hypot(x, z) > edge[0] - 1.5 : Math.abs(x) > edge[0] - 0.6 || Math.abs(z) > edge[1] - 0.6;
+    const ok = new Float64Array(8), out = (x, z) => Math.hypot(x, z) > edge[0] - (big ? 1.5 : 0.8);
     while (todo.length) {
       const j = todo.pop(), i = todo.pop(), n = todo.pop(), y = Y[n];
       for (let e = 0; e < 8; e++) {
         const [a, b] = AROUND[e], x = (i + a) * STEP, z = (j + b) * STEP; ok[e] = NaN; if (out(x, z)) continue; if (e > 3 && (ok[a > 0 ? 0 : 1] !== ok[a > 0 ? 0 : 1] || ok[b > 0 ? 2 : 3] !== ok[b > 0 ? 2 : 3])) continue;
-        const mx = x - a * STEP / 2, mz = z - b * STEP / 2, my = w.floorAt(mx, mz, y + 0.05), top = w.floorAt(x, z, my + 0.05); if (top - y > 0.9 || y - top > 3.4 || !this.open(x, z, top) || !this.open(mx, mz, Math.max(my, Math.min(y, top)))) continue; ok[e] = top;
+        const mx = x - a * STEP / 2, mz = z - b * STEP / 2, my = w.floorAt(mx, mz, y + 0.05), top = w.floorAt(x, z, my + 0.05); if (top - y > 0.9 || y - top > 3.4 || rules.lethal(w.W.mp, x, top, z) || !this.open(x, z, top) || !this.open(mx, mz, Math.max(my, Math.min(y, top)))) continue; ok[e] = top;
       }
       for (let e = 0; e < 8; e++) if (ok[e] === ok[e]) { const m = node(i + AROUND[e][0], j + AROUND[e][1], ok[e]); to[n * 8 + e] = m; }
     }
@@ -74,7 +74,7 @@ function navOf(id) { if (!navs.has(id)) navs.set(id, new Nav(id)); return navs.g
 /* On large maps there's no shop, so anyone with only a pistol looks for something better nearby. What they're after, or null */
 function wanted(m, p) {
   if (Object.values(p.arms).some(A => A.id !== 'sidearm' && A.ammo + A.spare > 0)) return null; let best = null, low = 48; const G = m.goods, look = (o, cost, get) => { const d = Math.hypot(o.x - p.x, o.z - p.z) + Math.abs(o.y - p.y) * 4 + cost; if (d < low) { low = d; best = { x: o.x, y: o.y, z: o.z, get }; } };
-  for (const o of G.lying.values()) if (!o.by && ARMS[o.id]) look(o, 0, () => G.take(p, o.k)); for (const w of G.walls) if (STORE[w.id].price <= p.cash) look(w, 6, () => G.buy(p, w.n)); if (p.cash >= rules.FIND.chest) for (const c of G.chests) if (c.state === 'shut' && !c.high && (!c.golden || p.cash >= rules.FIND.golden)) look(c, 10, () => { G.open(p, c.n); p.restAt = m.now() + 1700; }); return best;
+  for (const o of G.lying.values()) if (!o.by && ARMS[o.id]) look(o, 0, () => G.take(p, o.k)); for (const w of G.walls) if (rules.priceOf(m.mode, w.id) <= p.cash) look(w, 6, () => G.buy(p, w.n)); if (p.cash >= rules.FIND.chest) for (const c of G.chests) if (c.state === 'shut' && !c.high && (!c.golden || p.cash >= rules.FIND.golden)) look(c, 10, () => { G.open(p, c.n); p.restAt = m.now() + 1700; }); return best;
 }
 
 /* ---------- Who they are ---------- */
@@ -82,32 +82,44 @@ const NAMES = ['Haddock Barry', 'Cod Almighty', 'Trawler Trev', 'Chip Shop Chris
 
 // How much each gun is liked, and how far off they'll use it
 const TASTE = { burst: [2, 16], revolver: [2, 40], smg: [5, 28], garand: [3, 70], rifle: [7, 60], minigun: [1, 35], pump: [3, 12], double: [2, 10], sweeper: [2, 13], bolt: [2, 90], marksman: [3, 80], flame: [1, 9], laser: [1, 45] };
+/* How they fight. see: how far off they notice you. react: the least and most time before the first shot, in milliseconds. wander: how
+   much their aim drifts. off: how far out it starts. pace, fight: metres a second, going somewhere and in a fight. crowd: how many of
+   them will take on the same person at once. burst, rest: shots before letting go, and for how long. hear: how far off shooting brings
+   them running. hunt: how many of them go after people instead of the objective. Large maps have five times as many of them, so each
+   one is less of a handful */
+const SMALL = { see: 60, react: [180, 420], wander: 0.034, off: [0.08, 0.17], pace: 8.8, fight: 7, crowd: 4, burst: [5, 10], rest: [150, 350], hear: 38, hunt: 0.3, strafe: true };
+const LARGE = { see: 58, react: [650, 1350], wander: 0.072, off: [0.2, 0.36], pace: 7.6, fight: 5.6, crowd: 2, burst: [3, 6], rest: [550, 1200], hear: 0, hunt: 0, strafe: false };
+const between = ([a, b]) => a + Math.random() * (b - a);
 function outfit(m, p) {                                  // on spawning: a look in the shop
-  Object.assign(p, { path: null, want: null, restAt: 0, foe: null, lookAt: 0, whim: Math.random(), planAt: 0, turnTo: p.yaw, err: [0, 0], stuck: 0, waitAt: null }); if (!m.M.shop || !m.canShop(p) || p.best !== 'sidearm' && p.best) return;
-  const can = Object.keys(TASTE).filter(id => STORE[id].price <= p.cash); if (!can.length || Math.random() < 0.12) return;
-  let r = Math.random() * can.reduce((s, id) => s + TASTE[id][0] * STORE[id].price, 0); for (const id of can) if ((r -= TASTE[id][0] * STORE[id].price) <= 0) { m.buy(p, id); break; } p.gun = GUN_IDS.indexOf(p.best); p.drawn = m.now() + 300;
+  Object.assign(p, { path: null, want: null, restAt: 0, foe: null, lookAt: 0, whim: Math.random(), planAt: 0, turnTo: p.yaw, err: [0, 0], stuck: 0, waitAt: null, chase: null, left: 0, dodgeAt: 0 }); const free = m.keeps; if (!m.M.shop || !m.canShop(p) || p.best !== 'sidearm' && p.best && !(free && Math.random() < 0.3)) return; if (free) { p.arms = {}; m.arm(p, 'sidearm'); }
+  const can = Object.keys(TASTE).filter(id => rules.priceOf(m.mode, id) <= p.cash), liked = id => TASTE[id][0] * (free ? 1 : STORE[id].price); if (!can.length || Math.random() < (free ? 0.04 : 0.12)) { p.gun = GUN_IDS.indexOf(p.best); return; }
+  let r = Math.random() * can.reduce((s, id) => s + liked(id), 0); for (const id of can) if ((r -= liked(id)) <= 0) { m.buy(p, id); break; } p.gun = GUN_IDS.indexOf(p.best); p.drawn = m.now() + 300;
 }
 
 const turn = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 function think(m, p, dt, now) {
-  const nav = navOf(m.map), w = m.world, early = now < (m.o.starts || 0);
+  const nav = navOf(m.map), w = m.world, K = m.big ? LARGE : SMALL, early = now < (m.o.starts || 0);
+  const goal = m.O.goal && !m.M.rounds, keen = !goal || p.whim < 0.55, taking = goal && m.o.flags?.some(f => (f.own !== p.team || Math.abs(f.k) < 1) && Math.hypot(f.x - p.x, f.z - p.z) < 4);
   /* Eyes, five times a second */
   if (now >= p.lookAt) {
-    p.lookAt = now + 170 + Math.random() * 60; let best = null, near = m.big ? 75 : 60; const eye = [p.x, p.y + 1.6, p.z];
+    p.lookAt = now + 170 + Math.random() * 60; let best = null; const held = m.inHand(p), reach = held && TASTE[held.id]?.[1] || 25; let near = m.big ? Math.min(75, Math.max(26, reach * (reach > 60 ? 1 : 0.95))) : K.see; if (reach <= 60) near = Math.min(near, K.see); const eye = [p.x, p.y + 1.6, p.z];
     for (const q of m.live) {
       if (!m.foes(p, q)) continue; const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) * (q === p.foe ? 0.7 : 1); if (d >= near) continue;
-      if (q !== p.foe && d > 5 && !(p.seen === q && now - p.hurtAt < 1500) && Math.abs(turn(p.yaw, Math.atan2(-dx, -dz))) > 1.05) continue; if (!m.clear(eye, [q.x, q.y + 1.3, q.z])) continue; near = d; best = q;
+      if (q !== p.foe && d > 5 && !(p.seen === q && now - p.hurtAt < 1500) && Math.abs(turn(p.yaw, Math.atan2(-dx, -dz))) > 1.05) continue; if (q !== p.foe) { let on = 0; for (const o of m.live) if (o.bot && o !== p && o.foe === q) on++; if (on >= K.crowd + (d < 9 ? 1 : 0)) continue; }        // enough of us on that one already
+      if (!m.clear(eye, [q.x, q.y + 1.3, q.z])) continue; near = d; best = q;
     }
-    if (best) { if (best !== p.foe) { p.metAt = now + 420 + Math.random() * 480; const r = 0.16 + Math.random() * 0.13, a = Math.random() * TAU; p.err = [Math.cos(a) * r, Math.sin(a) * r * 0.6]; } p.foe = best; p.sawAt = now; } else if (p.foe && (now - p.sawAt > 700 || !p.foe.alive)) p.foe = null;
+    if (best) { if (best !== p.foe) { p.metAt = now + between(K.react); p.left = 0; const r = between(K.off), a = Math.random() * TAU; p.err = [Math.cos(a) * r, Math.sin(a) * r * 0.6]; } p.foe = best; p.sawAt = now; } else if (p.foe && (now - p.sawAt > 700 || !p.foe.alive)) { if (K.hear && keen && !taking && p.foe.alive) { p.chase = { x: p.foe.x, y: p.foe.y, z: p.foe.z, until: now + 4500 }; p.planAt = 0; } p.foe = null; }
+    // Nobody in sight, but somebody's shooting not far off
+    if (K.hear && keen && !taking && !p.foe && !p.chase && !m.M.rounds) { let far = goal ? K.hear * 0.6 : K.hear; for (const q of m.live) if (m.foes(p, q) && now - (q.firedAt || 0) < 700) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < far) { far = d; p.chase = { x: q.x, y: q.y, z: q.z, until: now + 4000 }; } } if (p.chase) p.planAt = 0; }
   }
-  const foe = p.foe?.alive ? p.foe : null, A = m.inHand(p), S = A && ARMS[A.id], F = A && STORE[A.id]; let pace = 8.6, still = false;
+  const foe = p.foe?.alive ? p.foe : null, A = m.inHand(p), S = A && ARMS[A.id], F = A && STORE[A.id]; let pace = K.pace, still = false; if (p.chase && (now > p.chase.until || Math.hypot(p.chase.x - p.x, p.chase.z - p.z) < 2.5)) p.chase = null;
 
   /* Where to go */
   if (now >= p.planAt || !p.path) {
-    p.want = m.big ? wanted(m, p) : null; let g = p.want || m.O.goal?.(m, p), wait = p.want ? 0 : m.O.wait || 0; p.planAt = now + 900 + Math.random() * 900;
-    if (g && wait && Math.hypot(g.x - p.x, g.z - p.z) < wait) { if (!p.waitAt || now > p.waitAt) { p.waitAt = now + 1500 + Math.random() * 3000; g = { x: g.x + (Math.random() - 0.5) * wait * 1.2, y: g.y, z: g.z + (Math.random() - 0.5) * wait * 1.2 }; } else g = null; }
+    p.want = m.big ? wanted(m, p) : null; const after = !m.M.rounds && p.chase, hunting = !after && !m.M.rounds && !p.want && p.whim < K.hunt; let g = p.want || after || (hunting ? null : m.O.goal?.(m, p)), wait = p.want || after ? 0 : m.O.wait || 0; p.planAt = now + 900 + Math.random() * 900;
+    if (g && wait && Math.hypot(g.x - p.x, g.z - p.z) < wait) { if (!p.waitAt || now > p.waitAt) { p.waitAt = now + (m.big || m.M.rounds ? 1500 + Math.random() * 3000 : 700 + Math.random() * 1200); g = { x: g.x + (Math.random() - 0.5) * wait * 1.2, y: g.y, z: g.z + (Math.random() - 0.5) * wait * 1.2 }; } else g = null; }
     else if (!g && (!p.path || now > (p.huntAt || 0))) {       // no job: go looking for somebody, or just somewhere
-      p.huntAt = now + 5000 + Math.random() * 5000; const them = m.live.filter(q => m.foes(p, q)), q = them.length && Math.random() < 0.75 ? them[Math.floor(Math.random() * them.length)] : null, n = m.big ? nav.places[Math.floor(Math.random() * nav.places.length)].goal : Math.floor(Math.random() * nav.x.length); g = q ? { x: q.x + (Math.random() - 0.5) * 8, y: q.y, z: q.z + (Math.random() - 0.5) * 8 } : { x: nav.x[n], y: nav.y[n], z: nav.z[n] };
+      p.huntAt = now + (m.big ? 5000 + Math.random() * 5000 : 2500 + Math.random() * 2500); const them = m.live.filter(q => m.foes(p, q)), q = them.length && Math.random() < (m.big ? 0.75 : 0.92) ? them[Math.floor(Math.random() * them.length)] : null, n = m.big ? nav.places[Math.floor(Math.random() * nav.places.length)].goal : Math.floor(Math.random() * nav.x.length); g = q ? { x: q.x + (Math.random() - 0.5) * 8, y: q.y, z: q.z + (Math.random() - 0.5) * 8 } : { x: nav.x[n], y: nav.y[n], z: nav.z[n] };
     }
     if (!g && m.big && p.path && p.going) g = p.going;
     if (g) { p.going = p.want ? null : g; p.path = nav.route(p, g); p.step = 1; }
@@ -121,7 +133,9 @@ function think(m, p, dt, now) {
 
   /* Legs */
   let dx = 0, dz = 0; if (early || now < p.restAt) still = true;
-  if (foe && S) { const d = Math.hypot(foe.x - p.x, foe.z - p.z), good = TASTE[A.id]?.[1] || 25; if (S.cls === 'Sniper') still ||= d > 12 && now - p.sawAt < 400; pace = d < good * 0.6 ? 6 : 8; }
+  if (foe && S) { const d = Math.hypot(foe.x - p.x, foe.z - p.z), good = TASTE[A.id]?.[1] || 25; if (S.cls === 'Sniper') still ||= d > 12 && now - p.sawAt < 400; pace = K.fight;
+    // In a fight they close in if they're too far off for their gun, and otherwise dodge from side to side
+    if (K.strafe && !still && !p.held && now >= p.dodgeAt) { p.dodgeAt = now + 550 + Math.random() * 600; const far = d > good * 0.75, s = (Math.random() < 0.5 ? -1 : 1) * (2.5 + Math.random() * 2.5), x = (foe.x - p.x) / (d || 1), z = (foe.z - p.z) / (d || 1), on = far ? 5 : d < 5 ? -2 : 0.5, way = taking ? null : nav.path(nav.near(p.x, p.y, p.z), nav.near(p.x + x * on - z * s, p.y, p.z + z * on + x * s), 260); if (way) { p.path = way; p.step = 1; p.planAt = now + 1100; } } }
   if (!still && p.path && p.step < p.path.length) {
     let go = pace * dt; while (go > 0 && p.step < p.path.length) {
       const n = p.path[p.step], x = nav.x[n] - p.x, z = nav.z[n] - p.z, l = Math.hypot(x, z); if (l <= go + 0.02) { p.x = nav.x[n]; p.z = nav.z[n]; go -= l; p.step++; } else { p.x += x / l * go; p.z += z / l * go; go = 0; } if (l > 0.01) { dx = x / l; dz = z / l; }
@@ -131,12 +145,12 @@ function think(m, p, dt, now) {
 
   /* Hands */
   if (foe) {
-    const o = [p.x, p.y + 1.6, p.z], d = Math.hypot(foe.x - p.x, foe.z - p.z) || 0.1, wander = 0.046 + (foe.flags & 2 ? 0.03 : 0), k = Math.exp(-dt * 1.3);
+    const o = [p.x, p.y + 1.6, p.z], d = Math.hypot(foe.x - p.x, foe.z - p.z) || 0.1, wander = K.wander + (foe.flags & 2 ? 0.03 : 0), k = Math.exp(-dt * 1.3);
     p.err[0] = p.err[0] * k + (Math.random() - 0.5) * wander; p.err[1] = p.err[1] * k + (Math.random() - 0.5) * wander * 0.7;
     const lead = S?.shell ? d / S.speed : 0, tx = foe.x - p.x, tz = foe.z - p.z, yaw = Math.atan2(-tx, -tz) + p.err[0], pitch = Math.atan2(foe.y + 1.15 - o[1] + (S?.fall ? S.fall * lead * lead / 2 : 0), d) + p.err[1];
     const q = turn(p.yaw, yaw), most = 7 * dt; p.yaw += Math.max(-most, Math.min(most, q)); p.pitch = pitch;
     if (now > p.metAt && now - p.sawAt < 350 && Math.abs(q) < 0.12 && A && d < (F.range || 200)) {
-      if (!p.fireAt || now >= p.fireAt) { const ok = m.fire(p, { at: now - m.lobby.born, yaw: p.yaw, pitch: p.pitch, eye: 1.6, aim: S.cls === 'Sniper' ? 1 : 0.6, trick: 0, n: (p.n + 1) & 255 }); if (ok) p.fireAt = now + Math.max(S.rate * 1000, S.auto ? 0 : 220 + Math.random() * 160) + (S.auto && Math.random() < 0.12 ? 250 + Math.random() * 350 : 0); }
+      if (!p.fireAt || now >= p.fireAt) { if (!(p.left > 0)) p.left = Math.round(between(K.burst)); const ok = m.fire(p, { at: now - m.lobby.born, yaw: p.yaw, pitch: p.pitch, eye: 1.6, aim: S.cls === 'Sniper' ? 1 : 0.6, trick: 0, n: (p.n + 1) & 255 }); if (ok) p.fireAt = now + Math.max(S.rate * 1000, S.auto ? 0 : 220 + Math.random() * 160) + (S.auto ? --p.left > 0 ? 0 : between(K.rest) * (d < 8 ? 0.4 : 1) : m.big ? Math.random() * 300 : 0); }
     }
     if (d < 9 && !m.blades.some(b => b.by === p) && Math.random() < dt * 0.12) m.throw(p, p.yaw, p.pitch);
   } else {

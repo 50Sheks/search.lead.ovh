@@ -92,5 +92,48 @@ function morePieces(raw, k, tall, fix = solid) {
     const y = lift || terrain(x, z), a = turn % 2 ? 0.1 : 1.3, b = turn % 2 ? 1.3 : 0.1, [dx, dz] = quarter(turn, 0, 1), was = lift; lift = y; box(x - a, z - b, x + a, z + b, 0, 2.3, [0.3, 0.33, 0.3], -11); show('box', x + dx * 0.3, 2.4, z + dz * 0.3, turn % 2 ? 1.1 : 2.9, 0.1, turn % 2 ? 2.9 : 1.1, [0.42, 0.2, 0.14], -12);
     for (const s of [-1, 1]) show('box', x + (turn % 2 ? 0 : s * 1.32), 1.2, z + (turn % 2 ? s * 1.32 : 0), 0.14, 2.4, 0.14, WOOD, -5); lift = was; W.racks.push({ x: x + dx * 0.12, y, z: z + dz * 0.12, yaw: Math.atan2(dx, dz) });
   };
-  return { ...k, on, rod, wagon, rails, rack, dim, show, hard, box, floor, wall, room, DOOR, WIDE, WINDOW, stairs, deck, container, barrel, bags, tank, pipe, curve, tree, stall, skyscraper, rock, sofa, lampAt: lamp, glass, ring, WOOD, IRON, DARK, WHITE, RUBBER };
+  /* A panel for running along, clear of the ground if y0 is above it. The lit arrows say you can. Straight along x or z */
+  const glide = (x0, z0, x1, z1, y0, y1, c = [0.86, 0.88, 0.9], glow = [0.15, 0.75, 0.95], base = 0) => {
+    const along = Math.abs(x1 - x0) > Math.abs(z1 - z0), a = along ? Math.min(x0, x1) : Math.min(z0, z1), b = along ? Math.max(x0, x1) : Math.max(z0, z1), q = along ? z0 : x0, at = (u, v, w, d, lo, hi, col, e, s) => along ? box(u, q - d, v, q + d, lo, hi, col, e, s) : box(q - d, u, q + d, v, lo, hi, col, e, s);
+    at(a, b, 0, 0.16, y0, y1, c, -12); for (const y of [y0, y1 - 0.14]) at(a - 0.04, b + 0.04, 0, 0.2, y, y + 0.14, dim(c, 0.45), -4, false);
+    for (let i = 0, n = Math.max(2, Math.round((b - a) / 2.2)); i < n; i++) { const u = a + (b - a) * (i + 0.5) / n, y = (y0 + y1) / 2; for (const s of [-1, 1]) for (const t of [-1, 1]) along ? show('box', u, y + t * 0.2, q + s * 0.17, 0.62, 0.13, 0.03, glow, 0.55, 0, 0, t * -0.7) : show('box', q + s * 0.17, y + t * 0.2, u, 0.03, 0.13, 0.62, glow, 0.55, 0, t * 0.7); }
+    if (y0 > base + 0.3) for (let i = 0, n = Math.max(1, Math.round((b - a) / 6)); i <= n; i++) { const u = a + 0.12 + (b - a - 0.24) * i / n, X = along ? u : q, Z = along ? q : u; show('box', X, (base + y0) / 2, Z, 0.2, y0 - base, 0.2, IRON, -4); solid({ x: X, z: Z, r: 0.12, h: y0, lo: base || -3 }); }
+  };
+  // A bowl for skating in, let into a deck of height h. hx, hz: half the flat part at the bottom. rim: how wide the deck round it is
+  const bowl = (x, z, hx, hz, h, c, rim = 2) => {
+    const R = h / 0.8275, X = hx + R, Z = hz + R; curve(x, z + hz, 0, hx * 2, R, c, rim); curve(x, z - hz, 2, hx * 2, R, c, rim); curve(x + hx, z, 1, hz * 2, R, c, rim); curve(x - hx, z, 3, hz * 2, R, c, rim); floor(x - hx, z - hz, x + hx, z + hz, dim(c, 0.86), -15, 0.045);
+    for (const s of [-1, 1]) for (const t of [-1, 1]) {   // the corners, rounded off as well as steps can
+      box(x + s * X, z + t * hz, x + s * (X + rim), z + t * (Z + rim), 0, h, dim(c, 0.9), -15); box(x + s * hx, z + t * Z, x + s * X, z + t * (Z + rim), 0, h, dim(c, 0.9), -15);
+      const n = 6, l = R / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const d = Math.min(1, hypot(i + 0.5, j + 0.5) / n), y = Math.max(0.04, R - Math.sqrt(Math.max(0, R * R - (d * R * 0.985) ** 2))); box(x + s * (hx + i * l), z + t * (hz + j * l), x + s * (hx + (i + 1) * l), z + t * (hz + (j + 1) * l), 0, Math.min(h, y), dim(c, 0.97 - (i + j) % 2 * 0.02), -15); }
+    }
+  };
+  // A concrete pipe you can run through, lying along x or z. Inside it's 2.3 high
+  const tube = (x, z, along, l, c = [0.74, 0.72, 0.68]) => {
+    const r = 1.75, n = 12, put = (u0, v0, u1, v1, y0, y1) => along ? hard(x + u0, z + v0, x + u1, z + v1, y0, y1) : hard(x + v0, z + u0, x + v1, z + u1, y0, y1);
+    for (const s of [-1, 1]) put(-l / 2, s * 1.4, l / 2, s * 1.85, 0, 2.9); put(-l / 2, -1.85, l / 2, 1.85, 2.45, 2.95);
+    for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU, v = Math.sin(a) * r, y = 1.15 + Math.cos(a) * r; if (y < -0.2) continue; along ? show('box', x, y, z + v, l, 0.2, 0.96, dim(c, 1 - i % 2 * 0.06), -15, 0, a) : show('box', x + v, y, z, 0.96, 0.2, l, dim(c, 1 - i % 2 * 0.06), -15, 0, 0, -a); }
+    for (const q of [-1, 1]) for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU, v = Math.sin(a) * (r + 0.1), y = 1.15 + Math.cos(a) * (r + 0.1); if (y > -0.2) along ? show('box', x + q * l / 2, y, z + v, 0.25, 0.3, 1.02, dim(c, 0.6), -4, 0, a) : show('box', x + v, y, z + q * l / 2, 1.02, 0.3, 0.25, dim(c, 0.6), -4, 0, 0, -a); }
+  };
+  // A round patch of ground, a shop dummy, and a lamp post
+  const disc = (x, z, r, c, y = 0.03) => show('cyl', x, y - 0.04, z, r, 0.08, r, c, -15);
+  const dummy = (x, z, c = [0.85, 0.62, 0.5], y = 0) => { const W0 = [0.9, 0.86, 0.8]; show('cyl', x, y + 0.03, z, 0.28, 0.06, 0.28, IRON); for (const s of [-1, 1]) { show('cyl', x + s * 0.1, y + 0.45, z, 0.075, 0.8, 0.075, dim(c, 0.6)); show('cyl', x + s * 0.27, y + 1.08, z, 0.05, 0.6, 0.05, W0, 0, 0, 0, s * 0.18); } show('soft', x, y + 1.14, z, 0.42, 0.62, 0.24, c); show('sphere', x, y + 1.62, z, 0.12, 0.16, 0.13, W0); solid({ x, z, r: 0.26, h: y + 1.75, lo: y || -3 }); };
+  // Bits of cover dotted about wherever there's room, the same on both sides. make: things that take (x, z), used in turn
+  const litter = (from, to, n, room, make) => {
+    const q = rngOf(W.key + '|litter' + from), clear = (x, z) => around(x, z).every(s => hypot(Math.max(0, Math.abs(s.x - x) - (s.hx || s.r)), Math.max(0, Math.abs(s.z - z) - (s.hz || s.r))) > room) && W.spawns.every(s => hypot(s.x - x, s.z - z) > 3.2) && [...W.mp.flags, ...W.mp.sites].every(f => hypot(f[0] - x, f[1] - z) > 3.5);
+    for (let i = 0, t = 0; i < n && t < n * 60; t++) { const a = q(0, TAU), r = Math.sqrt(q(from * from, to * to)), x = Math.cos(a) * r, z = Math.sin(a) * r; if (!clear(x, z) || !clear(-x, -z)) continue; make[i % make.length](x, z, 1); make[i % make.length](-x, -z, -1); i++; }
+  };
+  return { ...k, glide, bowl, tube, disc, dummy, litter, on, rod, wagon, rails, rack, dim, show, hard, box, floor, wall, room, DOOR, WIDE, WINDOW, stairs, deck, container, barrel, bags, tank, pipe, curve, tree, stall, skyscraper, rock, sofa, lampAt: lamp, glass, ring, WOOD, IRON, DARK, WHITE, RUBBER };
 }
+
+/* The same parts for the other team's half: everything lands on the far side of the middle, turned round, so a half only has to be laid out once */
+function mirrored(k) {
+  const flip = f => (x0, z0, x1, z1, ...more) => f(-x1, -z1, -x0, -z0, ...more), spot = f => (x, z, ...more) => f(-x, -z, ...more), half = f => (x, z, dir, ...more) => f(-x, -z, (dir + 2) % 4, ...more), angled = f => (x, z, yaw, ...more) => f(-x, -z, yaw + Math.PI, ...more), back = (gaps = [], l) => gaps.map(([m, ...g]) => [l - m, ...g]).reverse(), K = { ...k };
+  for (const n of ['box', 'hard', 'floor', 'pipe', 'glide', 'fence']) K[n] = flip(k[n]); for (const n of ['container', 'barrel', 'bags', 'tank', 'tree', 'stall', 'rock', 'sofa', 'skyscraper', 'wagon', 'crates', 'table', 'hedge', 'lamp', 'postbox', 'shed', 'bowl', 'tube', 'disc', 'dummy']) K[n] = spot(k[n]);
+  for (const n of ['stairs', 'curve']) K[n] = half(k[n]); for (const n of ['bus', 'lorry', 'wreck']) K[n] = angled(k[n]); K.lampAt = (x, y, z) => k.lampAt(-x, y, -z);
+  K.show = (mesh, x, y, z, w, h, d, c, e = 0, yaw = 0, pitch = 0, roll = 0) => k.show(mesh, -x, y, -z, w, h, d, c, e, yaw + Math.PI, pitch, roll);
+  K.wall = (x0, z0, x1, z1, h, c, e, gaps, o) => k.wall(-x1, -z1, -x0, -z0, h, c, e, back(gaps, Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0))), o);
+  K.room = (x0, z0, x1, z1, h, c, e, g = {}, o) => k.room(-x1, -z1, -x0, -z0, h, c, e, { n: back(g.s, x1 - x0), s: back(g.n, x1 - x0), w: back(g.e, z1 - z0), e: back(g.w, z1 - z0) }, o);
+  K.deck = (x0, z0, x1, z1, y, c, e, rails = '', legs) => k.deck(-x1, -z1, -x0, -z0, y, c, e, [...rails].map(r => ({ n: 's', s: 'n', e: 'w', w: 'e' })[r]).join(''), legs);
+  return K;
+}
+const halves = (k, make) => { make(k, 1); make(mirrored(k), -1); };

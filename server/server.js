@@ -12,7 +12,8 @@ const { join, ready } = require('./lobbies'), { navOf } = require('./bots');
 const { rules, worldOf } = require('./world'); for (const id of rules.readyArenas('small')) { worldOf(id); navOf(id); }       // built now, so no match has to wait for it
 const origins = LOCAL ? [`http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`] : [ORIGIN];
 // each: from one address, enough for a full lobby in one house. new: those who haven't signed in yet. asks: everything but moving and shooting
-const LIMIT = { sockets: 400, each: 80, new: 20, wait: 15e3, joins: 10, rate: 90, burst: 160, asks: 25, askBurst: 80 };
+const LIMIT = { sockets: 400, each: 80, new: 20, wait: 15e3, joins: 10, rate: 90, burst: 160, backlog: 1500, asks: 25, askBurst: 80 };
+let settled = process.env.MAPS === 'small' ? 0 : Infinity;        // when the large maps are done
 // A house with IPv6 has billions of addresses, which all start the same way, so they count as one
 function home(ip) {
   const v4 = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip); if (v4) return v4[1]; if (!ip.includes(':')) return ip;
@@ -40,7 +41,8 @@ server.on('upgrade', (req, raw, head) => {
   sockets.add(s); count(from, ip, 1); count(waiting, ip, 1);
   let seat = null, joining = false, joins = 0, left = LIMIT.burst, asks = LIMIT.askBurst, at = Date.now();
   s.since = at;
-  s.allow = () => { const now = Date.now(), dt = (now - at) / 1000; at = now; left = Math.min(LIMIT.burst, left + dt * LIMIT.rate); asks = Math.min(LIMIT.askBurst, asks + dt * LIMIT.asks); return --left >= 0; };
+  // While the large maps are being made the server stops for seconds at a time, and everything sent meanwhile arrives at once
+  s.allow = () => { const now = Date.now(), dt = (now - at) / 1000; at = now; left = Math.min(now < settled ? LIMIT.backlog : LIMIT.burst, left + dt * (now < settled ? LIMIT.rate * 3 : LIMIT.rate)); asks = Math.min(LIMIT.askBurst, asks + dt * LIMIT.asks); return --left >= 0; };
   s.onclose = () => { sockets.delete(s); count(from, ip, -1); if (!s.seated) count(waiting, ip, -1); if (seat) seat.lobby.drop(seat.player); seat = null; };
   s.onmessage = (d, binary) => {
     if (binary) { if (seat?.player.in) seat.lobby.match?.heard(seat.player, d); return; }
@@ -57,8 +59,8 @@ server.on('upgrade', (req, raw, head) => {
     else if (o.t === 'out') lobby.out(player); else if (o.t === 'end') lobby.end(player); else if (player.in) lobby.match?.hear(player, o);
   };
 });
-setInterval(() => { const now = Date.now(); for (const s of sockets) { if (now - s.heard > 30e3 || (!s.seated && now - s.since > LIMIT.wait)) s.close(CLOSE.policy); else s.ping(); } }, 10e3);
+setInterval(() => { const now = Date.now(); if (now < settled) for (const s of sockets) s.heard = Math.max(s.heard, now - 15e3); for (const s of sockets) { if (now - s.heard > 30e3 || (!s.seated && now - s.since > LIMIT.wait)) s.close(CLOSE.policy); else s.ping(); } }, 10e3);
 server.listen(PORT, '127.0.0.1', () => console.log(LOCAL ? `Open http://localhost:${PORT}` : `Ready on port ${PORT} for ${ORIGIN}`));
 // The large maps take a few seconds each, so they're done one at a time once the door's open. Nobody's playing yet, this soon after starting
-const large = process.env.MAPS === 'small' ? [] : [...rules.readyArenas('large')], next = () => { const id = large.shift(); if (!id) { console.log('All maps ready'); return; } worldOf(id); navOf(id); ready.add(id); setTimeout(next, 150); }; server.on('listening', () => setTimeout(next, 150));
+const large = process.env.MAPS === 'small' ? [] : [...rules.readyArenas('large')], next = () => { const id = large.shift(); if (!id) { settled = Date.now() + 3000; console.log('All maps ready'); return; } worldOf(id); navOf(id); ready.add(id); setTimeout(next, 150); }; server.on('listening', () => setTimeout(next, 150));
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(0));

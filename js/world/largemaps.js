@@ -2,8 +2,7 @@
    Bases and flags are in data/arenas.js, and [x, z] here is always in metres from the middle */
 'use strict';
 
-const twice = list => list.flatMap(([x, z, ...more]) => [[x, z, ...more], [-x, -z, ...more]]);
-// The same for things that face somewhere: pads and landmarks by quarter turns, cars by angle
+// Both halves of a list of things that face somewhere: pads and landmarks by quarter turns, cars by angle
 const faced = list => list.flatMap(o => [o, { ...o, x: -o.x, z: -o.z, turn: ((o.turn || 0) + 2) % 4, ...(o.look === undefined ? {} : { look: (o.look + 0.43) % 1 }) }]);
 const parked = list => list.flatMap(([x, z, yaw]) => [[x, z, yaw], [-x, -z, yaw + Math.PI]]);
 const pad = (x, z, turn, storeys, look, a = 8, b = 7.2) => ({ x, z, a, b, turn, storeys, look });

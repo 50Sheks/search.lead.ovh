@@ -101,7 +101,7 @@ function stepGoods(dt) {
 const lack = n => me.cash < n ? `, ${(n - me.cash).toLocaleString()} short` : '';
 function largePrompt() {
   if (me.driving) return car?.fuse ? 'Press E to bail out!' : ''; if (nearLoot) { const mine = me.arms[ITEM(nearLoot.id).cls]; return `E to ${mine && mine.id !== 'sidearm' ? `swap your ${ITEM(mine.id).name} for` : 'take'} the ${ITEM(nearLoot.id).name}`; }
-  if (nearWall) { const cost = costOf(nearWall.id), own = me.arms[ARMS[nearWall.id].cls]?.id === nearWall.id; return `E to ${own ? 'refill' : 'buy'} the ${ARMS[nearWall.id].name} (${cost.toLocaleString()}${lack(cost)})`; }
+  if (nearWall) { const cost = costOf(nearWall.id), own = me.arms[ARMS[nearWall.id].cls]?.id === nearWall.id; return `E to ${own ? 'refill' : cost ? 'buy' : 'take'} the ${ARMS[nearWall.id].name}${cost ? ` (${cost.toLocaleString()}${lack(cost)})` : ''}`; }
   if (nearChest) { const n = nearChest.golden ? FIND.golden : FIND.chest; return `E to open the ${nearChest.golden ? 'golden ' : ''}chest (${n.toLocaleString()}${lack(n)})`; }
   return nearCar() ? `E to drive the ${MODELS[car.id].name}` : '';
 }

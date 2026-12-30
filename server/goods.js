@@ -2,7 +2,7 @@
 'use strict';
 const { rules } = require('./world');
 const { navOf } = require('./bots');
-const { FIND, TIERS, STORE, ARMS, THROWN, AMMO_PRICE, STOREY } = rules;
+const { FIND, TIERS, STORE, ARMS, THROWN, STOREY } = rules;
 
 const near = (p, o, r = FIND.reach) => p.alive && !p.car && Math.hypot(p.x - o.x, p.z - o.z) < r && Math.abs(p.y - o.y) < 2.4;
 const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -34,7 +34,7 @@ class Goods {
     this.m.pay(p, -cost); Object.assign(c, { state: 'rolling', at: this.m.now() + FIND.roll * 1000, by: p, prize: this.roll(p, c.golden) }); this.m.tell({ t: 'chest', n: c.n, state: 'rolling', prize: c.prize });
   }
   buy(p, n) {
-    const w = Number.isInteger(n) && this.walls[n]; if (!w || !near(p, w)) return; const S = ARMS[w.id], mine = p.arms[S.cls]?.id === w.id, price = mine ? AMMO_PRICE(w.id) : STORE[w.id].price; if (p.cash < price || mine && this.full(p, w.id)) return;
+    const w = Number.isInteger(n) && this.walls[n]; if (!w || !near(p, w)) return; const S = ARMS[w.id], mine = p.arms[S.cls]?.id === w.id, price = mine ? rules.refillOf(this.m.mode, w.id) : rules.priceOf(this.m.mode, w.id); if (p.cash < price || mine && this.full(p, w.id)) return;
     p.cash -= price; this.give(p, { id: w.id });
   }
   full(p, id) { const A = p.arms[ARMS[id].cls], S = ARMS[id]; return A.ammo >= S.mag && A.spare >= (S.spare ?? S.mag * 8); }

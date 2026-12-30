@@ -428,7 +428,9 @@ function drawHands(cam, H, G) {
   const s = gun.scope, ease = s * s * (3 - 2 * s), v = hypot(me.vx, me.vz), bob = me.ground ? Math.min(1, v / 6) * (1 - ease) : 0;
   const bx = Math.sin(me.step * Math.PI) * 0.012 * bob, by = -Math.abs(Math.cos(me.step * Math.PI)) * 0.014 * bob;
   const S = spec(), id = slot().id;
-  const p = gun.reload > 0 ? 1 - gun.reload / gun.reloadFor : gun.show > 0 ? 1 - gun.show / SHOW : 0, busy = me.climb ? Math.sin(Math.min(1, me.climb.t / me.climb.time) * Math.PI) ** 0.7 : 0, dip = gun.draw / 0.28 + busy * 0.45, loose = 1 - ease;
+  // Running: the gun hangs low across you, muzzle to the left, and swings with each stride
+  const tote = me.tote * me.tote * (3 - 2 * me.tote) * (1 - ease), beat = Math.sin(me.step * Math.PI), short = S.cls === 'Pistol', swing = tote * Math.min(1, v / 9), one = short ? 0.55 : 1;
+  const p = gun.reload > 0 ? 1 - gun.reload / gun.reloadFor : gun.show > 0 ? 1 - gun.show / SHOW : 0, busy = me.climb ? Math.sin(Math.min(1, me.climb.t / me.climb.time) * Math.PI) ** 0.7 : 0, dip = gun.draw / (gun.drawFor || 0.28) + busy * 0.45, loose = 1 - ease;
   if (me.cig > 0 && !scoped()) {                          // hanging out of the corner of your mouth
     const len = 0.03 + 0.05 * me.cig / 14, C = mul(cam, trs(-0.035, -0.112 + by * 0.4, -0.17, 0.22, 0.12, 0)), at = (m, z, rad, l, c, e) => H.cyl.add(mul(C, m(trs(0, 0, z, 0, Math.PI / 2, 0, rad, l, rad))), ...c, e), same = m => m;
     at(same, 0, 0.0052, 0.03, [0.93, 0.6, 0.3], 0.1); at(same, -0.015 - len / 2, 0.005, len, [0.97, 0.97, 0.95], 0.15);
@@ -441,8 +443,8 @@ function drawHands(cam, H, G) {
     drawSupply(B, 'drink', H); drawFist(mul(B, trs(0, -0.1, 0, 0, 0, 0, 2.6)), H, -1, 0.042, [-0.1, -0.2, 0.22]);
   }
   if (!scoped()) {
-    const M = mul(cam, trs(lerp(0.24, 0, ease) + bx + me.lagX * loose, lerp(-0.23, -(S.eye || 0.1), ease) + by - dip * 0.3 - me.lagY * loose + Math.sin(clock * 1.6) * 0.003 * loose, lerp(-0.66, -0.3, ease) + me.jolt * 1.6,
-      lerp(0.045, 0, ease) + me.lagX * 1.6 * loose, me.jolt * lerp(1.9, 0.35, ease) - dip * 0.8 - me.lagY * 1.5 * loose, me.lagX * 2.4 * loose + me.low * 0.4 * loose + me.twist * lerp(1, 0.4, ease)));
+    const M = mul(cam, trs(lerp(0.24, 0, ease) + bx + me.lagX * loose - tote * (short ? 0.08 : 0.07) + beat * swing * 0.035, lerp(-0.23, -(S.eye || 0.1), ease) + by - dip * 0.3 - me.lagY * loose + Math.sin(clock * 1.6) * 0.003 * loose - tote * (short ? 0.03 : 0.085) - Math.abs(beat) * swing * 0.028, lerp(-0.66, -0.3, ease) + me.jolt * 1.6 + tote * 0.1,
+      lerp(0.045, 0, ease) + me.lagX * 1.6 * loose + tote * 0.85 * one + beat * swing * 0.07, me.jolt * lerp(1.9, 0.35, ease) - dip * 0.8 - me.lagY * 1.5 * loose - tote * (short ? 0.62 : 0.42) + Math.abs(beat) * swing * 0.05, tote * 0.3 * one + me.lagX * 2.4 * loose + me.low * 0.4 * loose + me.twist * lerp(1, 0.4, ease)));
     const h = gun.show > 0 ? { ...IDLE, pose: swag(S, p), left: 0, loose: true } : handle(S, id, p), twirl = dip * dip * 2.2 * (S.cls === 'Pistol' ? 2.5 : 1), about = m => mul(trs(0, -0.06, 0.1), mul(m, trs(0, 0.06, -0.1)));
     const calmer = 1 - ease * 0.8, [ax, ay, az, yw, pt, rl] = h.pose.map(v => v * calmer), P = mul(M, about(trs(ax, ay, az, yw, pt, rl + twirl))), spun = mul(P, about(trs(0, 0, 0, h.turn, h.flip, h.roll))), hand = h.loose ? M : P;       // your hands go with the gun, but not round with its spins
     const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t)), LEFT = [-0.16, -0.24, 0.32], fist = (m, s, ...a) => drawFist(m, H, s, 0.021, s < 0 ? LEFT : [0.12, -0.2, 0.25], ...a);

@@ -39,6 +39,8 @@ const STORE = {
   saber: { price: 0, dmg: 75 }, katana: { price: 250, dmg: 70 }, bat: { price: 250, dmg: 90 }, axe: { price: 350, dmg: 120 }
 };
 const AMMO_PRICE = id => Math.max(50, STORE[id].price * COST.refill);
+// What it costs in a mode. Only modes played in rounds charge for guns: in the rest they're free, and you keep them when you die
+const freeGuns = mode => !MODES[mode].rounds, priceOf = (mode, id) => freeGuns(mode) ? 0 : STORE[id].price, refillOf = (mode, id) => freeGuns(mode) ? 0 : AMMO_PRICE(id);
 const LADDER = ['sidearm', 'burst', 'revolver', 'pump', 'double', 'smg', 'sweeper', 'rifle', 'garand', 'marksman', 'bolt', 'minigun', 'flame', 'laser', 'grenade', 'rocket', 'rail', 'avalanche'];        // Gun Game
 const GUN_IDS = Object.keys(ARMS);                       // a gun is sent as its place in this list
 

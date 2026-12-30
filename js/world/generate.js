@@ -157,7 +157,7 @@ function makeWorld(query, only, plan) {
   /* Where things go. `keep` holds circles that have to stay clear. */
   const A = w.arena, side = g.chance(0.5) ? 1 : -1, vary = (a, b) => lerp((a + b) / 2, g(a, b), chaos);
   // The dome: its radius and height, and how high the glass is over any spot
-  w.dome = { r: A + 5, h: Math.max(75, A * 0.5) }; w.lid = (x, z) => w.dome.h * Math.sqrt(Math.max(0, 1 - (x * x + z * z) / w.dome.r ** 2));
+  w.dome = plan && !plan.big ? { r: A + 0.9, h: Math.max(44, A * 0.85) } : { r: A + 5, h: Math.max(75, A * 0.5) }; w.lid = (x, z) => w.dome.h * Math.sqrt(Math.max(0, 1 - (x * x + z * z) / w.dome.r ** 2));
   const mix = Object.keys(LAYOUTS), plans = [w.layout]; for (let n = Math.round(chaos * mix.length); n > 0 && mix.length; n--) plans.push(g.take(mix));
   w.start = { x: 0, z: 20 };
   w.sign = -g.int(22, 34);

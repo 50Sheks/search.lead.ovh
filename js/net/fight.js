@@ -17,7 +17,7 @@ function endFight() { for (const k in F) F[k].hidden = true; F.marks.replaceChil
 function carry(o) {                                      // what the server says you're holding
   const was = slot()?.id; me.arms = { Thrown: { id: o.thrown } }; for (const [id, ammo, spare] of o.arms) me.arms[ARMS[id].cls] = { id, ammo, spare }; me.cash = o.cash;
   const to = o.bought && ARMS[o.bought] ? ARMS[o.bought].cls : me.arms[gun.cls] && !o.level && !o.fresh ? gun.cls : ARMS[o.best].cls;
-  if (to !== gun.cls || slot().id !== was || o.fresh) { gun.cls = to; gun.todo = []; gun.again = false; gun.bolt = gun.reload = gun.scope = gun.spin = 0; gun.draw = 0.28; gun.show = 0; gun.mustRelease = false; flair(); }
+  if (to !== gun.cls || slot().id !== was || o.fresh) { gun.cls = to; gun.todo = []; gun.again = false; gun.bolt = gun.reload = gun.scope = gun.spin = 0; gun.draw = gun.drawFor = 0.28; gun.show = 0; gun.mustRelease = false; flair(); }
 }
 
 /* ---------- News from the server ---------- */
@@ -32,7 +32,7 @@ const HEARD = {
   hit(o) { hitMark(o.dead, o.head); const p = net.others.get(o.id); if (p) puff(p.x, p.y + (o.head ? 1.65 : 1.2), p.z, o.dead ? 14 : 5, 3, [0.6, 0.04, 0.04], 0, 0.045); },
   slow(o) { me.slow = Math.max(me.slow || 0, o.s); if (o.s > 1.5) pop('Frozen stiff'); },
   kill(o) {
-    const p = net.others.get(o.who), gone = { bomb: 'bomb', car: 'car', bang: 'exploding car' }[o.gun] || ITEM(o.gun)?.name || '';
+    const p = net.others.get(o.who), gone = { bomb: 'bomb', car: 'car', bang: 'exploding car', sea: 'the sea', fall: 'a long fall' }[o.gun] || ITEM(o.gun)?.name || '';
     if (p && p.x !== undefined) { net.fallen.push({ ...p, past: null, fell: clock, way: Math.random() < 0.5 ? -1 : 1 }); net.others.delete(o.who); }
     if (o.who === net.id) { Object.assign(net, { alive: false, diedAt: clock, killer: o.by, killedBy: gone, rounds: MODES[net.mode].rounds, seat: -1 }); me.driving = false; keys.clear(); gun.want = gun.trigger = gun.wheel = false; gun.scope = 0; gun.reload = 0; gun.todo = []; saber.state = 'held'; me.hp = 0; me.vx = me.vz = 0; me.slide = 0; shake = 0.5; }
     if (o.by === net.id && o.who !== net.id) {
@@ -56,7 +56,7 @@ const HEARD = {
     else if (o.what === 'planted') { banner('Bomb planted', ours || teamOf(net.id) === net.o?.att ? `Guard it for ${o.secs} seconds` : `Defuse it within ${o.secs} seconds`); sound.horn(); }
     else if (o.what === 'won') { banner(ours ? 'Round won' : 'Round lost', { killed: 'Everyone was killed', time: 'Out of time', defused: 'Bomb defused', exploded: 'The bomb went off' }[o.why]); sound.prize(ours ? 3 : 0); }
   },
-  over(o) { net.voting = { ...o, at: clock, n: o.options.map(() => 0), mine: -1 }; net.alive = false; shopping(false); keys.clear(); gun.trigger = gun.want = false; gun.scope = 0; banner(''); sound.prize(winning() ? 4 : 1); drawVote(); },
+  over(o) { net.voting = { ...o, at: clock, n: o.options.map(() => 0), mine: -1 }; freeMouse(); net.alive = false; shopping(false); keys.clear(); gun.trigger = gun.want = false; gun.scope = 0; banner(''); sound.prize(winning() ? 4 : 1); drawVote(); },
   votes(o) { if (net.voting) { net.voting.n = o.n; drawVote(); } }
 };
 const winning = () => net.voting && (net.voting.solo ? net.voting.won === net.id : net.voting.won === net.team);
@@ -111,32 +111,33 @@ function stepFight(dt) {                                 // called with every st
   if (me.slow > 0) me.slow -= dt; if (net.alive && clock < net.starts) { const s = net.spot; if (s) { me.x = s.x; me.z = s.z; me.vx = me.vz = 0; me.slide = 0; gun.trigger = false; } }
 }
 
-/* ---------- The shop: Q, on small maps ---------- */
-const inShopTime = () => fighting() && MODES[net.mode].shop && !W.mp.big && !net.voting && (net.alive ? clock - net.bornAt < RULES.shopTime || clock < net.starts : !MODES[net.mode].rounds && !net.waiting);
+/* ---------- The shop: Q ---------- */
+const inShopTime = () => fighting() && MODES[net.mode].shop && !net.voting && (net.alive ? clock - net.bornAt < RULES.shopTime || clock < net.starts : !MODES[net.mode].rounds && !net.waiting);
 const SHELVES = [...CLASSES.filter(c => c !== 'Wonder'), 'Thrown'].map(c => [c, Object.keys(STORE).filter(id => (ARMS[id] || THROWN[id]).cls === c)]);
 let shopCol = -1, shopHot = -1;                          // which class is open, if any, and which slice the mouse is over (99: the middle)
 const shopPaint = document.createElement('canvas'), shopSays = document.createElement('p'); shopPaint.width = shopPaint.height = 1040; F.shop.append(shopPaint, shopSays);
 const shopSlices = () => shopCol < 0 ? SHELVES.length : SHELVES[shopCol][1].length;
 function shopping(on) {
-  if (on === !!net?.shop || !net) { if (!net) F.shop.hidden = true; return; } if (on && !inShopTime()) { pop(MODES[net.mode].shop && !W.mp.big ? 'You can shop just after you respawn' : W.mp.big ? 'No shop here. Look for chests and guns on walls' : 'No shop in this mode'); return; }
-  net.shop = on; shopCol = shopHot = -1; F.shop.hidden = !on; if (on) { gun.trigger = gun.want = false; fillShop(); document.exitPointerLock?.(); } else if (mode === 'playing' && !document.pointerLockElement) capture();
+  if (on === !!net?.shop || !net) { if (!net) F.shop.hidden = true; return; } if (on && !inShopTime()) { pop(MODES[net.mode].shop ? 'You can shop just after you respawn' : 'No shop in this mode'); return; }
+  net.shop = on; shopCol = shopHot = -1; F.shop.hidden = !on; if (on) { gun.trigger = gun.want = false; fillShop(); document.exitPointerLock?.(); } else if (mode === 'playing' && !net.voting && !document.pointerLockElement) capture();
 }
 // What one costs you now: a gun you've already got is topped up with ammo instead. null: nothing to buy
-function costOf(id) { const S = ARMS[id] || THROWN[id], mine = me.arms[S.cls]?.id === id; return !mine ? STORE[id].price : THROWN[id] ? null : AMMO_PRICE(id); }
+function costOf(id) { const S = ARMS[id] || THROWN[id], mine = me.arms[S.cls]?.id === id; return !mine ? priceOf(net.mode, id) : THROWN[id] ? null : refillOf(net.mode, id); }
+const freeHere = () => freeGuns(net.mode);
 function fillShop() {                                    // a wheel of classes, then a wheel of what's in the one you pick
   if (!net?.shop) return; const g = shopPaint.getContext('2d'), n = shopSlices(), font = (px, w = 400) => { g.font = `${w} ${px}px "Segoe UI", system-ui, sans-serif`; };
   g.clearRect(0, 0, 1040, 1040); g.textAlign = 'center'; g.textBaseline = 'middle';
   for (let i = 0; i < n; i++) {
-    const a = i / n * TAU - Math.PI / 2, half = Math.PI / n - 0.018, x = 520 + Math.cos(a) * 355, y = 520 + Math.sin(a) * 355, hot = i === shopHot, [cls, ids] = SHELVES[shopCol < 0 ? i : shopCol], id = shopCol < 0 ? me.arms[cls]?.id : ids[i], cost = shopCol < 0 ? Math.min(...ids.map(q => STORE[q].price)) : costOf(id), own = shopCol >= 0 && me.arms[cls]?.id === id, can = cost !== null && cost <= me.cash;
+    const a = i / n * TAU - Math.PI / 2, half = Math.PI / n - 0.018, x = 520 + Math.cos(a) * 355, y = 520 + Math.sin(a) * 355, hot = i === shopHot, [cls, ids] = SHELVES[shopCol < 0 ? i : shopCol], id = shopCol < 0 ? me.arms[cls]?.id : ids[i], cost = shopCol < 0 ? Math.min(...ids.map(q => priceOf(net.mode, q))) : costOf(id), own = shopCol >= 0 && me.arms[cls]?.id === id, can = cost !== null && cost <= me.cash;
     g.beginPath(); g.arc(520, 520, 510, a - half, a + half); g.arc(520, 520, 205, a + half, a - half, true); g.closePath(); g.fillStyle = hot ? can ? 'rgb(255 138 60 / .95)' : 'rgb(120 130 150 / .9)' : own ? 'rgb(36 96 66 / .93)' : 'rgb(12 22 42 / .94)'; g.fill();
     const ink = hot && can ? '#1c1206' : '#f2f7ff', pic = id || ids[0]; g.fillStyle = ink; g.globalAlpha = can || own ? 1 : 0.5; font(28, 600);
     if (ARMS[pic]) { g.save(); if (shopCol < 0 && !id) g.globalAlpha *= 0.55; sketch(g, pic, x, y - 6, 1); g.restore(); }
     const at = ARMS[pic] ? y - 74 : y - 26; g.fillText(`${i + 1}  ${shopCol < 0 ? cls : (ARMS[id] || THROWN[id]).name}`, x, at, 290); font(25, own ? 600 : 400); g.fillStyle = hot && can ? ink : '#ffc861';
-    g.fillText(shopCol < 0 ? id ? (ARMS[id] || THROWN[id]).name : `From ${cost.toLocaleString()}` : cost === null ? 'Yours' : own ? `Ammo ${cost}` : cost ? cost.toLocaleString() : 'Free', x, ARMS[pic] ? y + 64 : y + 18, 280); g.globalAlpha = 1;
+    g.fillText(shopCol < 0 ? id ? (ARMS[id] || THROWN[id]).name : cost ? `From ${cost.toLocaleString()}` : '' : cost === null ? 'Yours' : own ? cost ? `Ammo ${cost}` : 'Yours' : cost ? cost.toLocaleString() : 'Free', x, ARMS[pic] ? y + 64 : y + 18, 280); g.globalAlpha = 1;
   }
   g.beginPath(); g.arc(520, 520, 190, 0, TAU); g.fillStyle = shopHot === 99 && shopCol >= 0 ? 'rgb(52 84 132 / .95)' : 'rgb(12 22 42 / .92)'; g.fill();
   const id = shopCol >= 0 && shopHot >= 0 && shopHot < n ? SHELVES[shopCol][1][shopHot] : null, S = id && (ARMS[id] || THROWN[id]);
-  g.fillStyle = '#ffc861'; font(40, 600); g.fillText(me.cash.toLocaleString(), 520, S ? 400 : 480); g.fillStyle = '#f2f7ff'; font(24); g.fillText('points', 520, S ? 434 : 516);
+  g.fillStyle = '#ffc861'; font(40, 600); g.fillText(freeHere() ? 'Free' : me.cash.toLocaleString(), 520, S ? 400 : 480); g.fillStyle = '#f2f7ff'; font(24); g.fillText(freeHere() ? 'and yours to keep' : 'points', 520, S ? 434 : 516);
   if (S) {
     g.fillText(S.does, 520, 482, 340); const bar = (t, k, y) => { font(21); g.textAlign = 'left'; g.fillText(t, 385, y); g.fillStyle = 'rgb(255 255 255 / .2)'; g.fillRect(500, y - 6, 150, 12); g.fillStyle = '#ffc861'; g.fillRect(500, y - 6, 150 * clamp(k, 0.04, 1), 12); g.fillStyle = '#f2f7ff'; g.textAlign = 'center'; };
     bar('Damage', STORE[id].dmg * (S.pellets || 1) / 160, 526); if (ARMS[id]) { bar('Fire rate', 0.09 / S.rate, 558); bar('Magazine', S.mag / 60, 590); } else { bar('Reach', S.reach / 1.5, 558); bar('Speed', S.speed / 1.4, 590); }
@@ -155,7 +156,7 @@ const shopKey = n => shopPick(n ? n - 1 : 99);
 // Keys that mean something else here. true: dealt with
 function fightKey(code) {
   if (!fighting()) return false; const digit = code.startsWith('Digit') ? +code.slice(5) : 0;
-  if (net.voting) { if (digit && digit <= net.voting.options.length) { net.voting.mine = digit - 1; ask({ t: 'vote', i: digit - 1 }); drawVote(); } return code !== 'KeyM'; }
+  if (net.voting) { if (digit) voteFor(digit - 1); return code !== 'KeyM'; }
   if (code === 'Tab') { drawBoard(); F.board.hidden = false; return true; } if (code === 'KeyQ') { shopping(!net.shop); return true; } if (net.shop && code.startsWith('Digit')) { shopKey(digit); return true; }
   if (code === 'KeyE') { if (!(isBig() && net.alive && largeKey())) ask({ t: 'hold', on: true }); return true; }
   if (!net.alive && digit && digit <= 5 && net.mode === 'conq') { net.wants = net.wants === digit - 1 ? -1 : digit - 1; ask({ t: 'at', i: net.wants }); return true; } return !net.alive && code !== 'KeyM';
@@ -173,10 +174,14 @@ function drawBoard(into = F.board) {
   const list = [...net.table].sort((a, b) => b[2] - a[2] || b[3] - a[3]), one = (rows, title, css) => { const t = document.createElement('table'), h = document.createElement('tr'); for (const s of [title, 'Points', 'Kills', 'Deaths']) h.append(elt('th', s)); h.firstChild.style.color = css; t.append(h); for (const p of rows) { const r = document.createElement('tr'); if (p[0] === net.id) r.className = 'me'; r.append(elt('td', nameOf(p[0])), elt('td', p[2].toLocaleString()), elt('td', p[3]), elt('td', p[4])); t.append(r); } return t; };
   into.replaceChildren(...solo() ? [one(list, 'Player', '#ffc861')] : [net.team, 1 - net.team].map(t => one(list.filter(p => p[1] === t), `${TEAMS[t].name}  ${net.scores[t].toLocaleString()}`, TEAMS[t].css)));
 }
+// The mouse is let go to vote with, and taken back when the next match starts
+function freeMouse() { if (document.pointerLockElement) document.exitPointerLock(); }
+function voteFor(i) { const V = net?.voting; if (!V || !V.options[i]) return; V.mine = i; ask({ t: 'vote', i }); sound.scope(); drawVote(); }
+F.vote.addEventListener('mousedown', e => { const b = e.target.closest('.cols > div'); e.stopPropagation(); if (b && e.button === 0) voteFor([...b.parentNode.children].indexOf(b)); });
 function drawVote() {
   const V = net.voting, title = V.won === -1 ? 'A draw' : V.solo ? V.won === net.id ? 'You win' : `${nameOf(V.won)} wins` : `${TEAMS[V.won].name} wins`, board = document.createElement('div'), list = document.createElement('div'); board.className = 'both'; drawBoard(board); list.className = 'cols';
   V.options.forEach((o, i) => { const b = document.createElement('div'); b.className = i === V.mine ? 'on' : ''; b.append(elt('b', `${i + 1} ${MODES[o.mode].name}`), elt('span', i ? ARENAS[o.map].name : `${ARENAS[o.map].name}, again`), elt('small', `${V.n[i]} ${V.n[i] === 1 ? 'vote' : 'votes'}`)); list.append(b); });
-  F.vote.replaceChildren(elt('h2', title, V.solo || V.won < 0 ? '#ffc861' : TEAMS[V.won].css), board, elt('p', 'Press a number to vote for what\u2019s next'), list); F.vote.hidden = false;
+  F.vote.replaceChildren(elt('h2', title, V.solo || V.won < 0 ? '#ffc861' : TEAMS[V.won].css), board, elt('p', 'Click to vote for what\u2019s next'), list); F.vote.hidden = false;
 }
 let topAt = 0;
 function drawFightHud() {
@@ -189,7 +194,7 @@ function drawFightHud() {
     else if (o?.busy && o.busy[0] === net.id) say = `${o.phase === 'planted' ? 'Defusing' : 'Planting'}, ${Math.max(0, (o.phase === 'planted' ? RULES.defuse : RULES.plant) - o.busy[1]).toFixed(1)}s`;
     else if (net.mode === 'snd' && o?.phase === 'live' && o.att === net.team && ARENAS[W.mp.id].sites.some(s => hypot(me.x - s[0], me.z - s[1]) < RULES.site)) say = 'Hold E to plant the bomb'; else if (o?.bomb && o.phase === 'planted' && o.att !== net.team && hypot(me.x - o.bomb[0], me.z - o.bomb[2]) < 1.9) say = 'Hold E to defuse the bomb';
     else if (!net.shop && inShopTime() && clock - net.bornAt < 6) say = 'Q to shop'; else if (W.mp.big) say = largePrompt();
-  } else if (net.killer && t < 60 && !net.waiting) say = `${net.killer === net.id ? 'You blew yourself up' : `${nameOf(net.killer)} got you with the ${net.killedBy}`}${net.rounds ? '' : `. Back in ${Math.max(1, Math.ceil(RULES.back - t))}`}${net.mode === 'conq' ? net.wants >= 0 ? `, at ${'ABCDE'[net.wants]} if it\u2019s safe` : '. Press 1 to 5 to pick a flag' : ''}`; else if (mode === 'playing') say = 'Waiting to spawn';
+  } else if (net.killer && t < 60 && !net.waiting) say = `${{ 'the sea': 'You fell in the sea', 'a long fall': 'You fell' }[net.killedBy] || (net.killer === net.id ? 'You blew yourself up' : `${nameOf(net.killer)} got you with the ${net.killedBy}`)}${net.rounds ? '' : `. Back in ${Math.max(1, Math.ceil(RULES.back - t))}`}${net.mode === 'conq' ? net.wants >= 0 ? `, at ${'ABCDE'[net.wants]} if it\u2019s safe` : '. Press 1 to 5 to pick a flag' : ''}`; else if (mode === 'playing') say = 'Waiting to spawn';
   setText($.prompt, say);
 }
 

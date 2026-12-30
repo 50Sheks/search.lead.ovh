@@ -7,16 +7,19 @@ const hypot = (a, b = 0, c = 0, d = 0) => Math.sqrt(a * a + b * b + c * c + d * 
 const config = {
   sensitivity: 0.0022,       // radians turned per count from the mouse. The pause menu sets this and the volume, and remembers them
   fov: 80, scopeFov: 17,     // degrees
-  scopeTime: 0.15,           // seconds to raise the scope
+  scopeTime: 0.2,            // seconds to raise the scope, or the sights. Heavier guns take longer
   quickWindow: 0.32,         // fire this soon after the scope is up = quickscope
   boltTime: 0.6, reloadTime: 1.6, magazine: 5,
   reloadPace: 0.5,           // every reload takes this much of its listed time
   glide: 1,                  // camera banking, look inertia and speed zoom; 0 turns it all off
-  walk: 11, sprint: 19, jump: 7.5,
+  walk: 8.2, sprint: 14, jump: 7.3,
+  sprintUp: 0.95,            // seconds to work up from a walk to a full sprint
+  sprintOut: 0.24,           // seconds to bring a lowered gun back up after sprinting, before it will fire
+  heft: 1,                   // how heavy guns and aiming feel (a multiple): 0 makes the view follow the mouse instantly
   boost: { kick: 3.2, rise: 6.6, pull: 58, time: 0.3, least: 0.09 },      // boost jump: the first shove, how fast it lifts you and how hard it pulls (m/s, m/s^2), and how long it burns: held, and just tapped
-  wallTime: 1.7, wallSpeed: 21, wallKick: 8.5,   // running along walls: how long, how fast, and how hard you leap off
+  wallTime: 1.7, wallSpeed: 16, wallKick: 7.5,   // running along walls: how long, how fast, and how hard you leap off
   reach: 2.35,                     // the highest ledge you can pull yourself up on to, from your feet
-  slideSpeed: 29, slideTime: 0.7,   // the slide starts this fast and eases back to a sprint
+  slideSpeed: 21, slideTime: 0.75,   // the slide starts this fast and eases back to a sprint
   saberSpeed: 30, saberTime: 0.65,
   topSpeed: 45, engine: 15.5, carJump: 8.5, flipTime: 0.52,   // cars; m/s, m/s^2, m/s, seconds per flip (each model scales the first two)
   carWeight: 1,                        // heavier cars build up a slide, and swing out of one, more slowly
@@ -27,7 +30,7 @@ const config = {
   carHealth: 1,                        // how tough vehicles are (a multiple)
   temper: 0.75,                        // how often enemies attack once they are after you: 1 is relentless
   pressure: 0.7,                       // how keen the map is to keep something on your tail: 0 leaves herds to wander, 2 is relentless
-  enemyPace: 0.68,                     // how fast enemies get about on foot (a multiple)
+  enemyPace: 0.55,                     // how fast enemies get about on foot (a multiple)
   snipers: 2,                          // most enemy snipers on the map at any one time
   sight: 0.8, escape: 9, forget: 1,   // how far enemies notice you (a multiple), metres beyond that to shake them off, and for how many seconds
   hook: { range: 60, speed: 38, charges: 2, recharge: 4 },      // grappling hook: metres, m/s, how many you can store, seconds to win one back

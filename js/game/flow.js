@@ -140,7 +140,7 @@ function capture() {
 function describe() {
   const line = (label, text) => { const d = document.createElement('div'), b = document.createElement('b'); b.textContent = label + ' '; d.append(b, text); $.brief.append(d); };
   $.brief.textContent = '';
-  if (W.mp) { const M = MODES[net?.play?.mode]; if (M) line(M.name + ':', M.does); if (M?.shop) line('Q:', 'buy guns with the points you earn'); line('Tab:', 'scores'); }
+  if (W.mp) { const M = MODES[net?.play?.mode]; if (M) line(M.name + ':', M.does); if (M?.shop) line('Q:', freeGuns(net.play.mode) ? 'pick your guns. They\u2019re free, and you keep them' : 'buy guns with the points you earn. Live through the round to keep them'); line('Tab:', 'scores'); }
   else if (W.lab) line('Test map:', 'everything is free, and nothing attacks you');
   else {
     line('Map:', `${W.skyName} ${W.B.title.toLowerCase()}, ${W.arena * 2} m across`);
@@ -203,7 +203,7 @@ function go() {
   initAudio();
   if (mode === 'dead') reset();
   $.panel.hidden = true; $.banner.hidden = false; $.go.blur(); keys.clear(); gun.want = gun.trigger = gun.wheel = false;
-  mode = 'playing'; capture(); if (W.mp) ask({ t: 'ready' });
+  mode = 'playing'; if (!net?.voting) capture(); if (W.mp) ask({ t: 'ready' });
 }
 function pause() {
   if (mode !== 'playing') return;
@@ -242,7 +242,7 @@ $.go.addEventListener('click', go);
 $.quit.addEventListener('click', quit);
 document.addEventListener('pointerlockchange', () => {
   if (document.pointerLockElement === view) { everLocked = true; freeLook = false; if (mode !== 'playing') document.exitPointerLock(); }
-  else if (mode === 'playing' && !freeLook && !net?.shop) pause();
+  else if (mode === 'playing' && !freeLook && !net?.shop && !net?.voting) pause();
 });
 ui.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('mousemove', e => {

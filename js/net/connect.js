@@ -47,7 +47,7 @@ function told(o) {
   else if (o.t === 'busy') setText(D.wait, o.why);
   else if (o.t === 'play') {                             // into a match. The next one after a vote may be on the map that's already up
     net.play = o; door.close(); if (mode === 'loading') return; if (mode === 'menu') { openArena(o); return; }
-    if (W.mp.id === o.map) { reset(); startFight(o); if (mode === 'playing') ask({ t: 'ready' }); } else { document.exitPointerLock?.(); mode = 'menu'; endFight(); openArena(o); }
+    if (W.mp.id === o.map) { reset(); startFight(o); if (mode === 'playing') { ask({ t: 'ready' }); if (!document.pointerLockElement && !freeLook) capture(); } } else { document.exitPointerLock?.(); mode = 'menu'; endFight(); openArena(o); }
   }
   else if (o.t === 'end') { net.play = null; net.alive = false; if (mode !== 'menu') quit(); showDoor(); }
   else if (net.play && me && W?.mp && mode !== 'menu' && mode !== 'loading' && Object.hasOwn(HEARD, o.t)) HEARD[o.t](o);
