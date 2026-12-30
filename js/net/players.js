@@ -25,7 +25,7 @@ const LONG = { Pistol: 0.26, Automatic: 0.62, Shotgun: 0.8, Sniper: 1, Launcher:
 function roughGun(G, id, L) { const l = LONG[ARMS[id].cls] || 0.6, put = (m, c) => L.box.add(mul(G, m), c, c, c * 1.1, -4); put(trs(0, 0, -l * 0.25, 0, 0, 0, 0.055, 0.085, l * 0.55), 0.13); if (l > 0.3) { put(trs(0, 0.01, -l * 0.7, 0, 0, 0, 0.028, 0.03, l * 0.5), 0.09); put(trs(0, -0.03, l * 0.12, 0, 0, 0, 0.045, 0.1, l * 0.24), 0.16); } }
 // tiny: someone a long way off, in as few pieces as will still look like somebody running
 function drawPerson(p, L, near, tiny) {
-  const safe = p.flags & 8 && !p.fell ? 0.45 + 0.35 * Math.sin(clock * 14) : 0, suit = (solo() ? SUITS[(p.id - 1) % SUITS.length] : TEAMS[teamOf(p.id)].color.map((v, i) => v * (0.62 + (p.id * 7 + i * 3) % 5 * 0.05))).map(v => v + (1 - v) * safe), dark = suit.map(v => v * 0.5), VEST = [0.13, 0.14, 0.16], SKIN = [[0.86, 0.66, 0.53], [0.55, 0.36, 0.25], [0.72, 0.5, 0.36], [0.36, 0.23, 0.16]][p.id % 4], BOOT = [0.07, 0.07, 0.08], WHITE = [0.9, 0.9, 0.88];
+  const safe = p.flags & 8 && !p.fell ? 0.45 + 0.35 * Math.sin(clock * 14) : 0, suit = (solo() || guest ? SUITS[(p.id - 1) % SUITS.length] : TEAMS[teamOf(p.id)].color.map((v, i) => v * (0.62 + (p.id * 7 + i * 3) % 5 * 0.05))).map(v => v + (1 - v) * safe), dark = suit.map(v => v * 0.5), VEST = [0.13, 0.14, 0.16], SKIN = [[0.86, 0.66, 0.53], [0.55, 0.36, 0.25], [0.72, 0.5, 0.36], [0.36, 0.23, 0.16]][p.id % 4], BOOT = [0.07, 0.07, 0.08], WHITE = [0.9, 0.9, 0.88];
   const slid = p.slid, v = hypot(p.vx, p.vz), pace = Math.min(1, v / 11) * (1 - slid), s = Math.sin(p.yaw), c = Math.cos(p.yaw), ahead = v > 0.5 ? (-p.vx * s - p.vz * c) / v : 1, swing = Math.sin(p.phase) * pace, bob = Math.abs(Math.cos(p.phase)) * 0.06 * pace;
   const down = p.fell ? Math.min(1, (clock - p.fell) * 2.6) ** 2 : 0, M = mul(trs(p.x, p.y + bob + down * 0.15 - (p.fell ? Math.max(0, clock - p.fell - 3.2) * 0.6 : 0), p.z, p.yaw, down * (p.way || 0) * 1.5), trs(0, 0, 0, 0, slid * 0.75 - pace * ahead * 0.1, 0)), far = near ? '' : 'Far', add = (mesh, m, col, e = 0) => L[mesh].add(mul(M, m), ...col, e), limb = (a, b, r, col) => add('cyl' + far, between(a, b, r), col), ball = (x, y, z, r, col, ry = r, rz = r) => add('sphere' + far, trs(x, y, z, 0, 0, 0, r, ry, rz), col);
   if (tiny) {
@@ -53,7 +53,7 @@ function drawPerson(p, L, near, tiny) {
   for (const [q, hand] of [[1, local([0, -0.05, 0.03])], [-1, local(two ? [-0.01, -0.04, -0.27] : [-0.03, -0.06, 0.03])]]) {
     const sh = [q * 0.24, neck - 0.07, 0], el = [(sh[0] + hand[0]) / 2 + q * 0.09, (sh[1] + hand[1]) / 2 - 0.12, (sh[2] + hand[2]) / 2 + 0.04]; ball(...sh, 0.085, suit); limb(sh, el, 0.062, suit); limb(el, hand, 0.05, suit); ball(...el, 0.058, suit); ball(...hand, 0.052, [0.62, 0.05, 0.05]);
   }
-  if (id) near ? drawGun(G, id, L, { ammo: 9 }) : roughGun(G, id, L);
+  if (id) near ? drawGun(G, id, L, p.tier > 1 ? { ammo: 9, tier: p.tier, fx: p.fx } : { ammo: 9 }) : roughGun(G, id, L);
 }
 function drawOthers(L, simple, inView, VP, eye) {
   const w = ui.clientWidth, h = ui.clientHeight, seen = new Set();

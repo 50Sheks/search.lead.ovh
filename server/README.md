@@ -44,6 +44,7 @@ These need Node.js 22 or newer, and start a server of their own, so run them on 
 
     node server/test.js             the rules, and signing in
     node server/testlarge.js        cars, chests and guns on large maps
+    node server/testcoop.js         co-op: settings, playing, friendly fire, nonsense, four big matches at once (uses ports 8460 to 8464)
     node server/testattack.js       ten kinds of attack, while somebody else is playing (uses ports 8440 to 8450)
     node server/testload.js people  nearly 400 people at once
     node server/testload.js bots    five large matches full of bots

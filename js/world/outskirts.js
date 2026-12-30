@@ -126,22 +126,6 @@ const OUTSKIRTS = {
       k.container(12, 32, false, BOXES[1], { open: true }); k.container(18.6, 35, true, BOXES[4]); k.container(18.6, 35, true, BOXES[0], { y: 2.6 }); k.crates(-24, 32, 2); k.crates(-41, 12, 2); k.bags(-39, -15.6, true, 5); for (const [x, z] of [[-42, -20], [-44, 17], [-28, 39], [7, 42], [-32, -34], [26, 28]]) k.tree(x, z, 'pines', 1.15);
     });
     k.litter(33, 50, 7, 2.6, [(x, z) => k.crates(x, z, 1), (x, z) => k.barrel(x, z, [0.2, 0.35, 0.45]), (x, z) => k.box(x - 0.9, z - 0.6, x + 0.9, z + 0.6, 0, 1.2, ICE, -2)]);
-  },
-
-  party(k) {
-    const M = 3.08, TEAK = [0.62, 0.43, 0.26], HULL = [0.22, 0.27, 0.32], STEEL = [0.5, 0.52, 0.54], ORANGE = [0.95, 0.45, 0.1];
-    halves(k, (k, s) => {
-      const afloat = (x0, z0, x1, z1, c, top = M) => { k.box(x0, z0, x1, z1, 0.2, top - 0.12, c, -12); k.box(x0 - 0.1, z0 - 0.1, x1 + 0.1, z1 + 0.1, top - 0.12, top, k.dim(c, 1.5), -4); };
-      const crate = (x, z, r = 0.7, h = 1.15) => k.box(x - r, z - r, x + r, z + r, M, M + h, TEAK, -11);
-      // A supply barge tied up alongside, and a trawler beyond it
-      afloat(-19, 17, 13, 27, HULL); k.box(-11, 6.4, -9, 17.2, M - 0.18, M, TEAK, -11); k.container(-3, 24.6, true, BOXES[s > 0 ? 0 : 3], { y: M }); k.container(5, 19.4, true, BOXES[s > 0 ? 1 : 4], { y: M, open: true }); k.glide(-13, 19.4, -3, 19.4, M + 0.5, M + 4.4, STEEL, ORANGE, M);
-      k.room(-18, 21, -11.6, 26.4, 2.7, k.WHITE, -4, { n: [k.DOOR(3.2)], s: [k.WINDOW(3.2, 2.4)], w: [k.WINDOW(2.7)], e: [k.DOOR(2.7)] }, { y: M, t: 0.2, ground: [TEAK, -11] }); crate(-16, 18.6); crate(9.4, 25.4); crate(10.4, 22.4, 0.6, 0.9); k.barrel(3, 25.6, ORANGE, M); k.barrel(3.8, 25.9, ORANGE, M);
-      afloat(-9, 33.4, 15, 41.6, s > 0 ? [0.12, 0.3, 0.44] : [0.44, 0.14, 0.12]); k.box(-1, 26.8, 1, 33.6, M - 0.18, M, TEAK, -11); k.room(6, 35, 12.6, 40, 2.6, k.WHITE, -4, { n: [k.WINDOW(3.3, 2.6)], s: [k.WINDOW(3.3, 2.6)], w: [k.DOOR(2.5)], e: [k.DOOR(2.5)] }, { y: M, t: 0.2, ground: [TEAK, -11] }); k.show('cyl', -3, M + 4, 37.4, 0.12, 8, 0.12, k.IRON, -4); k.rod([-3, M + 6, 37.4], [-8, M + 7.4, 37.4], 0.08, k.IRON); crate(-5.6, 35, 0.8, 1.2); crate(-6.4, 39.6, 0.7, 0.8); crate(2.4, 39.8, 0.8, 1.2); k.glide(-6, 41, 4, 41, M + 0.4, M + 3.8, STEEL, ORANGE, M);
-      // A tender off the bow
-      afloat(19.6, 15.6, 31.4, 22.6, [0.86, 0.88, 0.9]); k.box(24.5, 6.4, 26.5, 15.8, M - 0.18, M, TEAK, -11); crate(21, 21.4); crate(30, 17, 0.7, 0.9); k.box(27.4, 19.6, 30, 21.4, M, M + 1.6, [0.86, 0.88, 0.9], -2); k.show('box', 27.36, M + 1.2, 20.5, 0.05, 0.5, 1.6, k.DARK, -2);
-      // Floats and sails between them, for anybody in a hurry
-      for (const [x, z] of [[-24.6, 12.4], [16.4, 12.4], [16.4, 24.6], [-14, 31.4], [21, 30]]) { afloat(x - 1.4, z - 1.4, x + 1.4, z + 1.4, ORANGE, 2.3); } k.glide(-4, 11.6, 10, 11.6, M - 0.4, M + 3.6, k.WHITE, ORANGE); k.glide(18, 24, 18, 34, M - 0.4, M + 3.4, k.WHITE, ORANGE);
-    });
   }
 };
 for (const id in OUTSKIRTS) LAYOUT[id].more = OUTSKIRTS[id];

@@ -37,7 +37,7 @@ function burst(x, y, z, color, r, life = 0.5, pillar = 0) {
 }
 const shock = (x, z, r, color, v = 20) => rings.push({ x, z, r: 0.5, max: r, dmg: 0, hit: true, color, v });
 const glim = (x, y, z, w, color) => glims.push([x, y, z, w, color]);
-function announce(kind, f, big) { const F = FX[kind], H = heart(f); pop(big ? `${F.name} II` : F.name, 'gold', css(F.color)); burst(...H, F.color, big ? 3.6 : 2.2, big ? 0.55 : 0.4, big ? 9 : 0); shock(f.x, f.z, big ? 5 : 2.8, F.color, 14); tone('sine', big ? 100 : 130, 40, big ? 0.4 : 0.25, big ? 0.35 : 0.22); }
+function announce(kind, f, big) { if (guest) showCast(kind, f, big); const F = FX[kind], H = heart(f); pop(big ? `${F.name} II` : F.name, 'gold', css(F.color)); burst(...H, F.color, big ? 3.6 : 2.2, big ? 0.55 : 0.4, big ? 9 : 0); shock(f.x, f.z, big ? 5 : 2.8, F.color, 14); tone('sine', big ? 100 : 130, 40, big ? 0.4 : 0.25, big ? 0.35 : 0.22); }
 const CAST = {
   sith(f, big) {
     const C = FX.sith.color, H = heart(f), done = new Set([f]); let from = H; hiss(9000, 1200, 0.25, 0.45, 'bandpass'); tone('sawtooth', 1200, 90, 0.22, 0.11);
@@ -83,14 +83,14 @@ function stepSpells(dt) {
     if (q.kind === 'fire') {                             // the ring goes wherever its victim goes
       if (q.f.hp > 0) { q.x = q.f.x; q.y = q.f.y; q.z = q.f.z; }
       q.r = 4 * Math.min(1, q.t * 2.5); if ((q.tick -= dt) > 0) continue; q.tick = 0.4; hiss(700, 300, 0.3, 0.16);
-      for (const g of [...foes]) if (g !== q.f && g.hp > 0 && !(g.turned > 0) && hypot(g.x - q.x, g.z - q.z) < q.r + TYPES[g.type].girth * g.scale && Math.abs(g.y - q.y) < 3.5) { g.burn = Math.max(g.burn || 0, 2); strike(g, 20, FORCE.inferno, q.x, q.z); }
-      if (q.f.hp > 0) q.f.burn = Math.max(q.f.burn || 0, 0.5);
+      for (const g of q.ghost ? [] : [...foes]) if (g !== q.f && g.hp > 0 && !(g.turned > 0) && hypot(g.x - q.x, g.z - q.z) < q.r + TYPES[g.type].girth * g.scale && Math.abs(g.y - q.y) < 3.5) { g.burn = Math.max(g.burn || 0, 2); strike(g, 20, FORCE.inferno, q.x, q.z); }
+      if (q.f.hp > 0 && !q.ghost) q.f.burn = Math.max(q.f.burn || 0, 0.5);
     } else {
       if (q.n < 5 && (q.next -= dt) <= 0) {
         q.next = 0.55; const a = q.n * 2.4 + q.x, l = 1.9 + q.n * 0.5, x = q.x + Math.cos(a) * l, z = q.z + Math.sin(a) * l, y = floorAt(x, z, terrain(q.x, q.z) + 0.3); q.n++;
         if (!blocked(x, y + 0.6, z)) { q.list.push({ x, y, z, hp: 60, t: 0, yaw: rand(0, TAU), size: rand(0.95, 1.4) }); puff(x, y + 0.3, z, 10, 4, [0.75, 0.93, 1], 0.5, 0.09); tone('triangle', rand(1500, 2200), 2600, 0.12, 0.06); }
       }
-      for (const c of q.list) { c.t += dt; if (!c.gone) for (const g of foes) if (hypot(g.x - c.x, g.z - c.z) < 0.7 + TYPES[g.type].girth * g.scale && Math.abs(g.y - c.y) < 2.5) chillOut(g, 1.5, 0.45); }
+      for (const c of q.list) { c.t += dt; if (!c.gone && !q.ghost) for (const g of foes) if (hypot(g.x - c.x, g.z - c.z) < 0.7 + TYPES[g.type].girth * g.scale && Math.abs(g.y - c.y) < 2.5) chillOut(g, 1.5, 0.45); }
       q.list = q.list.filter(c => !c.gone);
     }
   }

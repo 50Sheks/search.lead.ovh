@@ -63,12 +63,12 @@ let foeTime = 0;                                         // how long enemies hav
 function step(dt, lastOne = true) {
   clock += dt;
   if (W.mp) { if (fighting() && net.fallen && (mode === 'playing' || mode === 'paused')) { stepFight(dt); if (W.mp.big) { stepNetCars(dt); stepGoods(dt); } if (net.alive) stepMe(dt); else stepDead(dt); if (mode === 'paused') stepShells(dt); } }        // a menu doesn't stop a match
+  else if (guest) { if (mode === 'playing' || mode === 'paused') stepCoop(dt); }
   else if (mode === 'playing') { stepCars(dt); stepMe(dt); stepWave(dt); }
   // You and the cars move in two half steps a frame. Enemies only need one whole one, unless frames are taking long
-  if (mode === 'playing' && !W.mp) { foeTime += dt; if (lastOne || foeTime > 0.012) { const t = foeTime; foeTime = 0; stepFoes(t); } }
-  if (mode === 'playing') stepSaber(dt);
-  if (mode === 'playing') stepShells(dt);
-  if (mode === 'playing') { stepRings(dt); stepFields(dt); stepSpells(dt); }
+  const on = mode === 'playing' || guest && mode === 'paused';
+  if (on && !W.mp && !guest) { foeTime += dt; if (lastOne || foeTime > 0.012) { const t = foeTime; foeTime = 0; stepFoes(t); } }
+  if (on) { stepSaber(dt); stepShells(dt); stepRings(dt); stepFields(dt); stepSpells(dt); if (guest) claim(); }
   stepThings(dt);
 }
 // Waits for the graphics card to finish what it's been given
@@ -78,17 +78,17 @@ function frame(now) {
   if (mode === 'menu' || mode === 'loading') return;
   requestAnimationFrame(frame);
   const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
-  if (mode !== 'paused' || W.mp) { const slow = gun.wheel ? 0.2 : 1; step(dt / 2 * slow, false); step(dt / 2 * slow); }
+  if (mode !== 'paused' || W.mp || guest) { const slow = gun.wheel && !guest ? 0.2 : 1; step(dt / 2 * slow, false); step(dt / 2 * slow); }
   if (hum) hum.gain.setTargetAtTime(mode === 'playing' && me.arms.Thrown.id === 'saber' ? (saber.state === 'held' ? 0 : 0.035 + 0.3 / (1 + hypot(saber.x - me.x, saber.z - me.z) * 0.25)) : 0, ac.currentTime, 0.05);
-  if (fighting()) { sendMe(); placeOthers(dt); }
+  if (fighting() || guest) { sendMe(); if (guest) sendCoop(); placeOthers(dt); }
   carSound(); if (mode === 'playing') busyAt = now;
   // Left on a menu, there's no need to redraw it all sixty times a second and keep the graphics card busy
-  if (now - busyAt < 8000 || now - drawnAt > (W.mp ? 95 : 240)) { drawnAt = now; render(); drawHud(); }
+  if (now - busyAt < 8000 || now - drawnAt > (W.mp || guest ? 95 : 240)) { drawnAt = now; render(); drawHud(); }
 }
 
 function panel(title, text, go, showKeys) {
-  setText($.ptitle, title); setText($.quit, W?.mp && net ? 'Back to lobby' : 'Back to search'); setText($.ptext, text); setText($.go, go);
-  $.keys.hidden = !showKeys; $.keys.classList.toggle('versus', !!W?.mp); $.set.hidden = title !== 'Paused'; if (!$.set.hidden) showSettings(); $.panel.scrollTop = 0; $.brief.hidden = title === 'Paused' || mode === 'dead'; $.ptext.hidden = !text; $.final.hidden = $.cabinet.hidden = true; $.panel.hidden = false; $.scope.hidden = true; $.banner.hidden = true;
+  setText($.ptitle, title); setText($.quit, net?.play ? 'Back to lobby' : 'Back to search'); setText($.ptext, text); setText($.go, go);
+  $.keys.hidden = !showKeys; $.keys.classList.toggle('versus', !!W?.mp); $.set.hidden = title !== 'Paused'; if (!$.set.hidden) showSettings(); $.panel.scrollTop = 0; $.quit.hidden = false; $.brief.hidden = title === 'Paused' || mode === 'dead'; $.ptext.hidden = !text; $.final.hidden = $.cabinet.hidden = true; $.panel.hidden = false; $.scope.hidden = true; $.banner.hidden = true;
 }
 
 /* Settings. cm/360 is how far the mouse travels on the desk for one full turn (from the hip: aiming slows it down). A mouse sends
@@ -216,9 +216,9 @@ async function openMap(query, plan) {                    // plan: a multiplayer 
 function go() {
   if (mode === 'loading') return;
   initAudio();
-  if (mode === 'dead') reset();
+  if (mode === 'dead' && net?.play) { quit(); return; } if (mode === 'dead') reset();
   $.panel.hidden = true; $.banner.hidden = false; $.go.blur(); keys.clear(); gun.want = gun.trigger = gun.wheel = false;
-  polish(); mode = 'playing'; if (!net?.voting) capture(); if (W.mp) ask({ t: 'ready' });
+  polish(); mode = 'playing'; if (!net?.voting) capture(); if (W.mp || guest) ask({ t: 'ready' });
 }
 function pause() {
   if (mode !== 'playing') return;
@@ -227,17 +227,22 @@ function pause() {
   panel('Paused', W.mp ? '' : `${me.cash.toLocaleString()} points`, 'Resume', true);
 }
 function die() {
+  if (guest) { goDown(); return; }
   mode = 'dead'; stats.end = clock; stats.record = me.cash > best; if (stats.record) { best = me.cash; try { localStorage.setItem('grimsby-best-points', best); } catch { /* not saved, still shown */ } } keys.clear(); gun.want = gun.trigger = gun.wheel = false; gun.scope = 0; me.driving = false;
+  ending('You got battered', `Page ${wave.n}. About ${stats.kills} ${W.B.crowd} (${(stats.end - stats.start).toFixed(2)} seconds), ${stats.quick} by quickscope. Did you mean: ${pick(ENDINGS).replace('penguin', W.B.one).replace('an igloo', `${W.biome === 'arctic' ? 'an' : 'a'} ${W.B.den}`)}?`, 'Play again');
+}
+// The last screen: how you did, your score and your medals
+function ending(title, text, button) {
   setTimeout(() => {
     if (mode !== 'dead') return;
     document.exitPointerLock?.();
-    panel('You got battered', `Page ${wave.n}. About ${stats.kills} ${W.B.crowd} (${(stats.end - stats.start).toFixed(2)} seconds), ${stats.quick} by quickscope. Did you mean: ${pick(ENDINGS).replace('penguin', W.B.one).replace('an igloo', `${W.biome === 'arctic' ? 'an' : 'a'} ${W.B.den}`)}?`, 'Play again', false);
+    panel(title, text, button, false); $.quit.hidden = !!net?.play;
     $.final.hidden = false; setText($.record, stats.record ? 'New high score!' : `High score ${best.toLocaleString()}`); $.record.style.color = stats.record ? '#7fe0a0' : ''; showMedals();
     const from = performance.now(), count = () => { if (mode !== 'dead') return; const k = calm ? 1 : Math.min(1, (performance.now() - from) / 1400); setText($.total, Math.round(me.cash * (1 - (1 - k) ** 3)).toLocaleString()); if (k < 1) requestAnimationFrame(count); }; count();
   }, 1100);
 }
 function quit() {
-  const match = W?.mp && mode !== 'menu'; mode = 'menu'; search++; ui.hidden = true; document.exitPointerLock?.();
+  const match = (W?.mp || net?.play) && mode !== 'menu'; mode = 'menu'; search++; ui.hidden = true; document.exitPointerLock?.();
   if (hum) hum.gain.value = engine.g.gain.value = engine.jet.gain.value = skid.gain.value = 0;
   if (match) leftMatch();
 }

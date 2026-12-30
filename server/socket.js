@@ -38,7 +38,8 @@ class Socket {
     const n = body.length, head = Buffer.alloc(n < 126 ? 2 : 4); head[0] = 128 | kind; if (n < 126) head[1] = n; else { head[1] = 126; head.writeUInt16BE(n, 2); }
     this.raw.write(Buffer.concat([head, body]));
   }
-  tell(o) { this.frame(1, Buffer.from(JSON.stringify(o))); }
+  tell(o) { this.shout(JSON.stringify(o)); }
+  shout(text) { this.frame(1, Buffer.from(text)); }
   // Positions are only worth having fresh, so someone whose connection has backed up misses some
   send(buffer) { if (this.raw.writableLength < 32768) this.frame(2, buffer); }
   ping() { this.frame(9, Buffer.alloc(0)); }

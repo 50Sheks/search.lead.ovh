@@ -2,7 +2,7 @@
    them out. How your own car drives is worked out here, and the server checks it */
 'use strict';
 
-const isBig = () => fighting() && !!W.mp.big;
+const isBig = () => guest || fighting() && !!W.mp.big;
 const LYING = o => ({ id: o.id, x: o.x, y: o.y, z: o.z, k: o.k, ammo: o.ammo, spare: o.spare, by: o.by, wait: 0.15, chest: o.chest === undefined ? undefined : chests[o.chest] });
 function clearLarge() { for (const p of net.others.values()) p.shotAt = -9; cars = []; car = undefined; chests = []; loot = []; nearChest = nearLoot = nearWall = null; me.driving = false; net.seat = -1; net.dent = 0; net.wants = -1; }
 // Somebody drove through this before you turned up
@@ -78,7 +78,7 @@ const out15 = new DataView(new ArrayBuffer(15));
 function sendCar() {                                     // instead of where I am, while driving
   const b = out15, cm = v => Math.round(clamp(v, -511, 511) * 64), tight = (v, most) => Math.round(clamp(v / most, -1, 1) * 127), c = car;
   b.setUint8(0, 4); b.setUint8(1, net.epoch); b.setInt16(2, cm(c.x), true); b.setInt16(4, cm(c.y), true); b.setInt16(6, cm(c.z), true); b.setUint16(8, Math.round(((c.yaw % TAU + TAU) % TAU) / TAU * 65535), true);
-  b.setInt8(10, tight(c.pitch, 1.5)); b.setInt8(11, tight(c.roll + c.lean, 1.5)); b.setInt8(12, tight(Math.atan2(Math.sin(c.flip), Math.cos(c.flip)), Math.PI)); b.setInt8(13, tight(c.lock || 0, 1.5)); b.setUint8(14, (c.brake ? 1 : 0) | (c.juice > 0.5 ? 2 : 0) | (c.gas > 0 ? 4 : 0) | (c.ground && c.sliding > 3.5 ? 8 : 0)); net.ws.send(b.buffer);
+  b.setInt8(10, tight(c.pitch, 1.5)); b.setInt8(11, tight(c.roll + c.lean, 1.5)); b.setInt8(12, tight(Math.atan2(Math.sin(c.flip), Math.cos(c.flip)), Math.PI)); b.setInt8(13, tight(c.lock || 0, 1.5)); b.setUint8(14, (c.brake ? 1 : 0) | (c.juice > 0.5 ? 2 : 0) | (c.gas > 0 ? 4 : 0) | (c.ground && c.sliding > 3.5 ? 8 : 0)); if (guest) sendTail(b, 15); else net.ws.send(b.buffer);
 }
 // Whose engine you hear: your own, or the nearest anyone's driving. How loud, too
 const soundCar = () => me.driving || !isBig() ? car : cars.filter(c => c.by).sort((a, b) => hear(b, 70) - hear(a, 70))[0] || cars[0];

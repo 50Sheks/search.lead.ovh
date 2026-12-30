@@ -6,8 +6,8 @@ const hudBox = ui.querySelector('[data-id=hud]'), make = (cls, tag = 'div', into
 const F = { top: make('mptop'), feed: make('mpfeed'), from: make('mpfrom'), board: make('mpboard'), vote: make('mpvote'), shop: make('mpshop'), marks: make('names marks', 'div', ui) };
 ui.insertBefore(F.marks, hudBox);
 const nameOf = id => net.lobby?.players.find(p => p.id === id)?.name || 'Somebody', teamOf = id => net.lobby?.players.find(p => p.id === id)?.team ?? 0;
-const solo = () => !!MODES[net.mode]?.solo, mate = id => !solo() && teamOf(id) === net.team, inkOf = id => solo() ? id === net.id ? '#ffc861' : '#f2f7ff' : TEAMS[teamOf(id)].css;
-const fighting = () => !!(W?.mp && net?.play), mpAlive = () => !W?.mp || !!net?.alive, elt = (tag, text, color) => { const e = document.createElement(tag); e.textContent = text; if (color) e.style.color = color; return e; };
+const solo = () => !!MODES[net.mode]?.solo, mate = id => guest || !solo() && teamOf(id) === net.team, inkOf = id => guest ? css(SUITS[(id - 1) % SUITS.length].map(v => 0.35 + v)) : solo() ? id === net.id ? '#ffc861' : '#f2f7ff' : TEAMS[teamOf(id)].css;
+const fighting = () => !!(W?.mp && net?.play), mpAlive = () => !(W?.mp || guest) || !!net?.alive, elt = (tag, text, color) => { const e = document.createElement(tag); e.textContent = text; if (color) e.style.color = color; return e; };
 
 function startFight(o) {                                 // a fresh match, before being put anywhere
   Object.assign(net, { mode: o.mode, team: o.team, limit: o.limit, alive: false, table: [], scores: [0, 0], left: timeOf(o.mode, W?.mp?.big ? 'large' : 'small'), o: null, voting: null, diedAt: -9, killer: 0, feed: [], fallen: [], blades: [], level: 0, thrownBy: null, bornAt: -9, starts: -9, slowFor: 0, waiting: true });
@@ -85,7 +85,7 @@ function fireAt(S, A, quick, hip) {
 // Somebody else's shot: a bang, quieter the further off, and a trail
 function heardGun(S, at) { const far = hypot(at.x - me.x, at.z - me.z); if (!S.snd || far > 110) return; const v = clamp(1.05 - far / 75, 0.04, 1) ** 2 * 0.75; sound.gun([S.snd[0] * (0.35 + v * 0.65), S.snd[1], S.snd[2], S.snd[3] * v]); }
 function theyFired(id, i, yaw, pitch, aim) {
-  const p = net.others.get(id), S = ARMS[GUN_IDS[i]]; if (!p || p.x === undefined || !S) return; p.shotAt = clock; if (S.shell) return;
+  const p = net.others.get(id), S = ARMS[GUN_IDS[i]]; if (!p || p.x === undefined || !S) return; p.shotAt = clock; if (S.shell || S.wonder) return;
   const o = [p.x, p.y + 1.45, p.z], f = facing(yaw, pitch), m = [o[0] + f[0] * 0.8 + Math.cos(yaw) * 0.12, o[1] - 0.08 + f[1] * 0.8, o[2] + f[2] * 0.8 - Math.sin(yaw) * 0.12];
   if (S.spray) {
     if (clock - (p.hiss ?? -9) > 0.12) { p.hiss = clock; const v = clamp(1 - hypot(p.x - me.x, p.z - me.z) / 40, 0, 1) ** 2; if (v > 0.02) S.spray === 'laser' ? tone('sawtooth', 210, 190, 0.14, 0.08 * v) : hiss(S.spray === 'flame' ? 900 : 6500, S.spray === 'flame' ? 300 : 4200, 0.2, 0.35 * v); }
@@ -184,7 +184,7 @@ function voteFor(i) { const V = net?.voting; if (!V || !V.options[i]) return; V.
 F.vote.addEventListener('mousedown', e => { const b = e.target.closest('.cols > div'); e.stopPropagation(); if (b && e.button === 0) voteFor([...b.parentNode.children].indexOf(b)); });
 function drawVote() {
   const V = net.voting, title = V.won === -1 ? 'A draw' : V.solo ? V.won === net.id ? 'You win' : `${nameOf(V.won)} wins` : `${TEAMS[V.won].name} wins`, board = document.createElement('div'), list = document.createElement('div'); board.className = 'both'; drawBoard(board); list.className = 'cols';
-  V.options.forEach((o, i) => { const b = document.createElement('div'); b.className = i === V.mine ? 'on' : ''; b.append(elt('b', `${i + 1} ${MODES[o.mode].name}`), elt('span', i ? ARENAS[o.map].name : `${ARENAS[o.map].name}, again`), elt('small', `${V.n[i]} ${V.n[i] === 1 ? 'vote' : 'votes'}`)); list.append(b); });
+  V.options.forEach((o, i) => { const b = document.createElement('div'); b.className = i === V.mine ? 'on' : ''; const img = new Image(); picture(img, o.map); b.append(img, elt('b', `${i + 1} ${MODES[o.mode].name}`), elt('span', i ? ARENAS[o.map].name : `${ARENAS[o.map].name}, again`), elt('small', `${V.n[i]} ${V.n[i] === 1 ? 'vote' : 'votes'}`)); list.append(b); });
   F.vote.replaceChildren(elt('h2', title, V.solo || V.won < 0 ? '#ffc861' : TEAMS[V.won].css), board, elt('p', 'Click to vote for what\u2019s next'), list); F.vote.hidden = false;
 }
 let topAt = 0;

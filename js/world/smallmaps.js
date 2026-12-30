@@ -192,27 +192,62 @@ Object.assign(LAYOUT, {
     }
   },
 
-  /* A yacht. Long, narrow, and nowhere to hide. Below deck is at 0, the main deck at 3.08 and the top deck at 6.16 */
+  /* One big yacht: a cabin at each end of an open middle with a hot tub, a balcony over each, and the engine room underneath to sneak through.
+     Below deck is at 0, the main deck at 3.08 and the top deck at 6.16. The bow is at +x */
   party: {
-    pads: [], up: 3.08, size: { w: 31.6, d: 6.6 }, spawns: [[-28, -3], [-28, 3], [-30, 0], [-24, -4.6], [-17, 19], [-7, 26], [-29, -19], [-23.4, -20], [-22, 0, 0], [-7.6, -20]],
+    pads: [], up: 3.08, spawns: [[-37.2, -3], [-37.2, 3], [-31.4, -1.6], [-30.8, -7.4], [-31, 8], [-26.4, 4, 0], [-19, -8.4], [-10.6, 8.4], [-15.6, 0.6, 6.16], [-4.6, -8.6]],
     build(k) {
-      const HULL = [0.94, 0.95, 0.96], TEAK = [0.62, 0.43, 0.26], NAVY = [0.08, 0.14, 0.28], M = 3.08, T = 6.16, { w, d } = this.size, SEA = [0.05, 0.36, 0.48];
-      for (const s of [-1, 1]) { k.box(-80, s > 0 ? d + 0.3 : -80, 80, s > 0 ? 80 : -d - 0.3, 0.3, 1.1, SEA, -2, false); k.box(s > 0 ? w + 0.3 : -80, -d - 0.3, s > 0 ? 80 : -w - 0.3, d + 0.3, 0.3, 1.1, SEA, -2, false); }
-      k.wall(-w, -d, w, -d, M + 0.95, HULL, -2, [6.1, 41.6].map(m => [m, 2, M, M + 0.95]), { t: 0.4 }); k.wall(-w, d, w, d, M + 0.95, HULL, -2, [21.6, 57.1].map(m => [m, 2, M, M + 0.95]), { t: 0.4 }); for (const s of [-1, 1]) { k.wall(s * w, -d, s * w, d, M + 0.95, HULL, -2, [], { t: 0.4 }); k.show('box', 0, 2.2, s * (d + 0.22), w * 2, 0.4, 0.06, NAVY, -2); } k.show('wedge', w + 4, 2, 0, d * 2, 4, 9, HULL, -2, -Math.PI / 2);
-      // The main deck, with two hatches down on stairs
-      const hatch = [-19, 13]; k.box(-w, -d, w, -2, M - 0.2, M, TEAK, -11); k.box(-w, 2, w, d, M - 0.2, M, TEAK, -11); k.box(-w, -2, -19, 2, M - 0.2, M, TEAK, -11); k.box(-12.4, -2, 12.4, 2, M - 0.2, M, TEAK, -11); k.box(19, -2, w, 2, M - 0.2, M, TEAK, -11);
-      k.stairs(-18.9, 0, 1, 2, 11, { c: TEAK, e: -11 }); k.stairs(18.9, 0, 3, 2, 11, { c: TEAK, e: -11 }); for (const s of [-1, 1]) for (const q of [-1, 1]) k.box(s > 0 ? 12.9 : -19, q * 1.9 - 0.08, s > 0 ? 19 : -12.9, q * 1.9 + 0.08, M, M + 0.8, HULL, -2);
-      // Below: a long engine room and cabins off a corridor
-      k.floor(-w, -d, w, d, [0.35, 0.37, 0.4], -15); for (const x of [-8, 0, 8]) { k.wall(x, -d + 0.2, x, d - 0.2, 2.88, [0.8, 0.82, 0.84], -4, [[d - 0.2 - 3.4, 1.8, 0, 2.3], [d - 0.2 + 3.4, 1.8, 0, 2.3]], { t: 0.2 }); } for (const s of [-1, 1]) { k.tank(s * 4, 0, 1.1, 2, [0.2, 0.42, 0.32]); k.box(s * 10 - 1, -1, s * 10 + 1, 1, 0, 1.1, [0.7, 0.5, 0.15], -4); k.box(s * 24 - 1, -d + 0.2, s * 24 + 1, -d + 2, 0, 0.6, NAVY, -7); k.box(s * 24 - 1, d - 2, s * 24 + 1, d - 0.2, 0, 0.6, NAVY, -7); } for (let i = -3; i <= 3; i++) k.lampAt(i * 7.6, 2.6, 0);
-      // The saloon, with a deck on top of it
-      const g = [k.WIDE(3, 2.2), [8, 3.4, 0.9, 2.1], [14, 3.4, 0.9, 2.1], k.WIDE(19, 2.2)]; k.room(-11, -4.4, 11, 4.4, 2.88, HULL, -2, { n: g, s: g, w: [k.WIDE(4.4, 2.6)], e: [k.WIDE(4.4, 2.6)] }, { y: M, roof: null, t: 0.2, ground: [[0.5, 0.12, 0.16], -7] }); k.box(-11.6, -5.2, 11.6, 5.2, T - 0.2, T, TEAK, -11);
-      k.box(-3, -0.8, 3, 0.8, M, M + 1.1, [0.3, 0.2, 0.14], -11); k.show('box', 0, M + 1.13, 0, 6.2, 0.08, 1.8, [0.9, 0.9, 0.92], -2); for (let i = 0; i < 6; i++) k.show('cyl', -2.4 + i * 0.9, M + 1.35, 0.1, 0.06, 0.4, 0.06, hsl(i * 0.17, 0.7, 0.45), -2); for (const s of [-1, 1]) { k.box(s * 7 - 1, -3.6, s * 7 + 1, -2.7, M, M + 0.5, k.WHITE, -7); k.box(s * 7 - 1, 2.7, s * 7 + 1, 3.6, M, M + 0.5, k.WHITE, -7); }
-      // Up to the top deck at both ends, on opposite sides
-      k.stairs(-17.8, -5.4, 1, 1.7, 11, { y: M, c: HULL, e: -2 }); k.stairs(17.8, 5.4, 3, 1.7, 11, { y: M, c: HULL, e: -2 }); k.box(-11.8, -6.25, -9, -4.6, T - 0.2, T, TEAK, -11); k.box(9, 4.6, 11.8, 6.25, T - 0.2, T, TEAK, -11);
-      for (const s of [-1, 1]) { k.box(-8.8, -5.2 , 11.6, -5.1, T, T + 0.9, HULL, -2, s > 0); k.box(-11.6, 5.1, 8.8, 5.2, T, T + 0.9, HULL, -2, s > 0); } k.box(-2.6, -2.2, 2.6, 2.2, T, T + 1.1, NAVY, -2); k.show('cyl', 0, T + 1.12, 0, 1.6, 0.1, 1.6, [0.2, 0.75, 0.85], 0.3); for (const s of [-1, 1]) k.box(s * 7 - 0.4, -1.4, s * 7 + 0.4, 1.4, T, T + 1, HULL, -2); k.show('cyl', 0, T + 3.4, 3.4, 0.08, 5, 0.08, k.IRON, -4); k.show('sphere', 0, T + 6, 3.4, 0.7, 0.3, 0.7, k.WHITE, -4);
-      // Fore and aft: a hot tub, sun loungers, lifeboats, boxes of haddock
-      k.tank(-24.4, 0, 1.6, 0.8, k.WHITE, M, false); k.show('cyl', -24.4, M + 0.86, 0, 1.4, 0.06, 1.4, [0.3, 0.8, 0.9], -2); k.box(22.6, -1.8, 26.2, 1.8, M, M + 0.4, k.WHITE, -15); k.show('box', 24.4, M + 0.42, 0, 2.6, 0.04, 0.5, NAVY); k.show('box', 23.4, M + 0.42, 0, 0.5, 0.04, 2.4, NAVY); k.show('box', 25.4, M + 0.42, 0, 0.5, 0.04, 2.4, NAVY);
-      both(at => { for (const [x, z] of [[-21, 5.4], [-14.6, 5.6], [-28.6, -5.4]]) { const [a, b] = at(x, z); k.box(a - 0.7, b - 0.6, a + 0.7, b + 0.6, M, M + 1.15, TEAK, -11); } const [a, b] = at(-21.4, -5.6); k.box(a - 1.2, b - 0.55, a + 1.2, b + 0.55, M, M + 0.9, [0.95, 0.45, 0.1], -7); });
+      const HULL = [0.94, 0.95, 0.96], TEAK = [0.62, 0.43, 0.26], NAVY = [0.08, 0.14, 0.28], GOLD = [0.78, 0.6, 0.28], CREAM = [0.88, 0.84, 0.76], GREY = [0.5, 0.46, 0.4], M = 3.08, T = 6.16, D = 10, IN = 29.4, SEA = [0.05, 0.36, 0.48];
+      for (const s of [-1, 1]) { k.box(-80, s > 0 ? D - 0.1 : -80, 80, s > 0 ? 80 : -D + 0.1, 0.3, 1.1, SEA, -2, false); k.box(s > 0 ? IN + 0.3 : -80, -D, s > 0 ? 80 : -IN - 0.3, D, 0.3, 1.1, SEA, -2, false); }
+      halves(k, (k, s) => {
+        const bench = (x0, z0, x1, z1, c = CREAM, y = M) => { k.box(x0, z0, x1, z1, y, y + 0.45, c, -7); }, crate = (x, z, r = 0.65, h = 1.1, y = M) => { k.box(x - r, z - r, x + r, z + r, y, y + h, TEAK, -11); k.show('soft', x, y + h, z, r * 2 + 0.08, 0.1, r * 2 + 0.08, k.dim(TEAK, 0.6), -4); };
+        // The side of the hull, with gaps in the rail, portholes and a stripe
+        k.wall(0, D, 30, D, M + 0.95, HULL, -2, [[4, 2.4, M, M + 0.95], [20, 2.4, M, M + 0.95]], { t: 0.4 }); k.wall(0, -D, 30, -D, M + 0.95, HULL, -2, [[12, 2.4, M, M + 0.95], [25, 2.4, M, M + 0.95]], { t: 0.4 });
+        for (const q of [-1, 1]) { k.show('box', 15, 2.75, q * (D + 0.21), 30, 0.36, 0.06, NAVY, -2); k.show('box', 15, 2.48, q * (D + 0.21), 30, 0.07, 0.06, GOLD, -2); for (let i = 0; i < 9; i++) { k.show('cyl', 2 + i * 3.3, 1.75, q * (D + 0.2), 0.36, 0.1, 0.36, GOLD, -2, 0, Math.PI / 2); k.show('cyl', 2 + i * 3.3, 1.75, q * (D + 0.23), 0.27, 0.1, 0.27, [0.1, 0.16, 0.22], -2, 0, Math.PI / 2); } }
+        // The main deck, round two ways down: one out in the open, one inside the cabin
+        for (const [x0, z0, x1, z1] of [[0, -D, 11, D], [11, -D, 17.05, 3.7], [11, 5.6, 17.05, D], [17.05, -D, 23, D], [23, -D, 29.05, -4.5], [23, -2.5, 29.05, D], [29.05, -D, 30, D]]) k.box(x0, z0, x1, z1, M - 0.2, M, TEAK, -11);
+        k.stairs(23, -3.5, 1, 2, 11, { c: TEAK, e: -11 }); k.stairs(11, 4.65, 1, 1.9, 11, { c: TEAK, e: -11 }); for (const z of [-4.58, -2.42]) k.box(22.9, z - 0.07, 28.4, z + 0.07, M, M + 0.85, HULL, -2); k.box(22.85, -4.6, 22.99, -2.4, M, M + 0.85, HULL, -2); k.box(10.9, 3.56, 16.6, 3.7, M, M + 0.85, GOLD, -4); k.box(10.85, 3.6, 10.99, 5.7, M, M + 0.85, GOLD, -4);
+        // Below: bunks one side, stores the other, and half the engine room
+        k.floor(0, -D, IN, D, GREY, -15); k.wall(IN + 0.1, -D + 0.2, IN + 0.1, D - 0.2, M - 0.2, HULL, -4); k.wall(8, -D + 0.2, 8, D - 0.2, 2.88, [0.8, 0.82, 0.84], -4, [[5, 1.8, 0, 2.3], [11.4, 2.4, 0, 2.4]], { t: 0.2 }); k.wall(21.2, -D + 0.2, 21.2, D - 0.2, 2.88, [0.8, 0.82, 0.84], -4, [[3, 1.8, 0, 2.3], [10.6, 2.6, 0, 2.4]], { t: 0.2 }); k.wall(8.1, -2.2, 21.1, -2.2, 2.88, CREAM, -7, [[3, 1.8, 0, 2.3], [10, 1.8, 0, 2.3]], { t: 0.2 });
+        for (const x of [9.4, 13.4, 17.4]) { k.box(x, -9.6, x + 2.1, -8.6, 0, 0.55, NAVY, -7); k.box(x, -9.6, x + 2.1, -8.6, 1.5, 1.62, k.WHITE, -7); k.show('soft', x + 0.35, 0.62, -9.1, 0.5, 0.16, 0.7, k.WHITE, -7); } k.box(14.7, -7.4, 14.9, -4.4, 0, 2.88, CREAM, -7);
+        crate(10, 8.4, 0.8, 1.3, 0); crate(18.6, 7.6, 0.8, 1.6, 0); crate(19.2, 3, 0.6, 1, 0); k.barrel(12, 8.9, [0.16, 0.32, 0.5]); k.barrel(12.8, 9.1, [0.16, 0.32, 0.5]); k.box(26, 6.4, 28.6, 8.6, 0, 1.2, [0.7, 0.5, 0.15], -4);
+        k.box(1.4, 3.2, 6.4, 5.4, 0, 1.5, [0.2, 0.42, 0.32], -4); k.box(1.9, 3.6, 5.9, 5, 1.5, 2.1, [0.25, 0.27, 0.3], -4); for (let i = 0; i < 5; i++) k.show('cyl', 2.3 + i * 0.8, 2.2, 4.3, 0.24, 0.3, 0.24, GOLD, -4); k.tank(4, -7.6, 1.1, 2.2, [0.62, 0.2, 0.13]); k.pipe(0, 8.6, 7.8, 8.6, 2.3, 0.18, GOLD); for (const [x, z] of [[4, 0], [14.6, 0.8], [14.6, -5.6], [25.4, 2]]) k.lampAt(x, 2.6, z);
+        // The cabin: bar on one side, lounge on the other
+        k.room(8, -6, 22, 6, 2.88, HULL, -2, { n: [[3, 3, 0.9, 2.2], k.DOOR(7), [11, 3.4, 0.9, 2.2]], s: [[3.4, 3, 0.9, 2.2], [8, 3, 0.9, 2.2], k.DOOR(12)], w: [k.WIDE(6.2, 4)], e: [k.WIDE(5, 3)] }, { y: M, roof: null, t: 0.2 }); k.floor(8.1, -5.9, 11, 5.9, NAVY, -7, M + 0.03); k.floor(17.05, -5.9, 21.9, 5.9, NAVY, -7, M + 0.03); k.floor(11, -5.9, 17.05, 3.5, NAVY, -7, M + 0.03);
+        k.box(12, -3.4, 17, -2.6, M, M + 1.1, [0.3, 0.2, 0.14], -11); k.show('box', 14.5, M + 1.13, -3, 5.2, 0.07, 1, [0.9, 0.9, 0.92], -2); for (let i = 0; i < 7; i++) k.show('cyl', 12.5 + i * 0.6, M + 1.34, -3.1, 0.055, 0.36, 0.055, hsl(i * 0.17, 0.7, 0.45), -2); for (let i = 0; i < 4; i++) { k.show('cyl', 12.8 + i * 1.2, M + 0.4, -1.9, 0.05, 0.8, 0.05, GOLD, -4); k.show('cyl', 12.8 + i * 1.2, M + 0.8, -1.9, 0.24, 0.1, 0.24, [0.6, 0.12, 0.14], -7); }
+        bench(19.4, 3.6, 21.4, 5.4); bench(18, 0.2, 19.2, 2.4, [0.6, 0.12, 0.14]); k.lampAt(11.4, T - 0.5, 0); k.lampAt(18.6, T - 0.5, 0);
+        // On top of it, a balcony over the middle, and the owner's suite or the bridge behind that
+        k.box(8, -6.7, 22, 6.7, T - 0.2, T, TEAK, -11); k.show('box', 15, T - 0.1, 6.74, 14.1, 0.26, 0.08, GOLD, -2); k.show('box', 15, T - 0.1, -6.74, 14.1, 0.26, 0.08, GOLD, -2);
+        for (const [x0, z0, x1, z1] of [[8, -4.1, 8.12, -0.8], [8, 1.2, 8.12, 6.7], [21.88, -6.7, 22, -1.4], [21.88, 1, 22, 4.1], [8, 6.58, 13, 6.7], [15.4, 6.58, 22, 6.7], [8, -6.7, 14.6, -6.58], [17, -6.7, 22, -6.58]]) { k.box(x0, z0, x1, z1, T, T + 0.85, HULL, -2); k.show('soft', (x0 + x1) / 2, T + 0.88, (z0 + z1) / 2, x1 - x0 + 0.1, 0.08, z1 - z0 + 0.1, GOLD, -2); }
+        k.room(12.4, -4, 19, 4, 2.7, HULL, -2, { n: [k.WINDOW(1.8, 2.2), k.DOOR(5)], s: [k.DOOR(1.8), k.WINDOW(4.6, 2.2)], w: [[1.7, 2.4, 0.9, 2.1], k.DOOR(4.4), [6.6, 1.8, 0.9, 2.1]], e: [k.DOOR(2), [5.4, 3, 0.9, 2.1]] }, { y: T, roof: HULL, t: 0.2, ground: [[0.5, 0.12, 0.16], -7] });
+        if (s > 0) { k.box(15.6, 0.4, 16.8, 3, T, T + 1, [0.24, 0.28, 0.34], -4); for (let i = 0; i < 3; i++) k.show('box', 16, T + 1.12, 0.9 + i * 0.8, 0.08, 0.4, 0.6, [0.3, 0.9, 0.7], 0.7); } else { k.box(15, 0.6, 17.4, 3, T, T + 0.55, [0.5, 0.12, 0.2], -7); k.show('soft', 17.1, T + 0.62, 1.8, 0.5, 0.18, 1.8, k.WHITE, -7); }
+        // A mast with a radar on it
+        k.box(15, -0.7, 16.8, 0.7, T + 2.95, T + 4, HULL, -2); k.rod([15.9, T + 4, 0], [15.4, T + 8, 0], 0.12, k.WHITE); k.show('sphere', 15.9, T + 4.5, 0.2, 0.7, 0.7, 0.7, k.WHITE, -4); k.show('box', 15.6, T + 6.4, 0, 0.16, 0.2, 2.6, k.WHITE, -4); k.show('sphere', 15.4, T + 8.1, 0, 0.12, 0.12, 0.12, [1, 0.2, 0.15], 1);
+        // Two ways up: from the middle, and from the end
+        k.stairs(1.95, -5.15, 1, 1.8, 11, { y: M, c: HULL, e: -2 }); k.stairs(28.05, 5.15, 3, 1.8, 11, { y: M, c: HULL, e: -2 });
+        // The middle: sun loungers, a bar out in the open, and glass to run along from one balcony to the other
+        k.glide(-4.8, 7, 4.8, 7, T - 0.5, T + 2, HULL, GOLD, M); k.box(4.4, 1.4, 5.3, 4.6, M, M + 1.1, [0.3, 0.2, 0.14], -11); k.show('box', 4.85, M + 1.13, 3, 1.1, 0.07, 3.4, [0.9, 0.9, 0.92], -2); for (const z of [2, 3, 4]) k.show('cyl', 4.8, M + 1.32, z, 0.055, 0.34, 0.055, hsl(z * 0.21, 0.7, 0.45), -2);
+        for (const x of [1.4, 3.6]) { k.box(x - 0.45, 8, x + 0.45, 9.6, M, M + 0.38, k.WHITE, -7); k.show('box', x, M + 0.62, 9.4, 0.9, 0.08, 0.8, [0.2, 0.55, 0.65], -7, 0, -0.7); } k.show('cyl', 2.5, M + 1.3, 9, 0.04, 2.6, 0.04, k.WHITE, -4); k.show('cone', 2.5, M + 2.7, 9, 1.5, 0.5, 1.5, [0.85, 0.3, 0.2], -7);
+        // Life rafts and boxes along the sides, and cover out on the deck at the end
+        for (const [x, z] of [[9.6, 9.1], [16.6, -9.1], [24.4, 9]]) { k.box(x - 0.9, z - 0.5, x + 0.9, z + 0.5, M, M + 0.9, k.WHITE, -4); for (const q of [-0.5, 0.5]) k.show('box', x + q, M + 0.45, z, 0.1, 0.94, 1.06, [0.95, 0.45, 0.1], -4); }
+        crate(12.6, -8.9, 0.6, 1.1); crate(29.4, 6.6, 0.7, 1.15); crate(30.8, 6.1, 0.55, 0.8); crate(27.4, -8.2, 0.7, 1.15); k.box(24.6, 0, 25.6, 3, M, M + 1.1, CREAM, -7); k.show('soft', 25.1, M + 1.1, 1.5, 1.1, 0.12, 3.1, TEAK, -11);
+      });
+      // Right in the middle, a hot tub
+      k.tank(0, 0, 2, 0.8, k.WHITE, M, false); k.show('cyl', 0, M + 0.81, 0, 1.75, 0.08, 1.75, [0.3, 0.8, 0.9], 0.15); k.show('torus', 0, M + 0.82, 0, 1.9, 1.2, 1.9, TEAK, -11);
+      // The bow comes to a point: solid slices to stand on, with smooth sides over them
+      const bow = [[30, 10], [32, 9.8], [34, 9.35], [36, 8.6], [38, 7.5], [40, 6.05], [42, 4.3], [44, 2.35], [46, 0.35]];
+      for (let i = 1; i < bow.length; i++) {
+        const [x0, a] = bow[i - 1], [x1, b] = bow[i], w = (a + b) / 2, l = hypot(x1 - x0, b - a), turn = Math.atan2(a - b, x1 - x0); k.box(x0, -b, x1, b, 0, M, TEAK, -11);
+        for (const s of [-1, 1]) { k.hard(x0, s * b, x1, s * (a + 0.1), 0, M + 0.95); for (const [y, h, t, c] of [[(M + 0.95) / 2, M + 0.95, 0.4, HULL], [2.75, 0.36, 0.5, NAVY], [2.48, 0.07, 0.5, GOLD], [M + 0.98, 0.08, 0.52, TEAK]]) k.show('box', (x0 + x1) / 2, y, s * w, l + 0.12, h, t, c, -2, s * turn); k.show('box', (x0 + x1) / 2 - Math.sin(turn) * 0.75, M - 0.04, s * (w - Math.cos(turn) * 0.75), l, 0.05, 1.5, TEAK, -11, s * turn); }
+      }
+      // A helipad with somebody's helicopter on it
+      const HX = 36, RED = [0.7, 0.12, 0.12]; k.show('cyl', HX, M + 0.02, 0, 4.6, 0.06, 4.6, GREY, -15); k.show('torus', HX, M + 0.05, 0, 4.2, 0.4, 4.2, k.WHITE);
+      k.show('sphere', HX - 0.4, M + 1.5, 0, 1.7, 1.05, 1, RED, -2); k.show('sphere', HX - 1.2, M + 1.6, 0, 1.15, 0.85, 0.88, [0.07, 0.1, 0.14], -2); k.show('box', HX + 2.9, M + 1.85, 0, 4, 0.34, 0.3, RED, -2); k.show('box', HX + 4.8, M + 2.4, 0, 0.6, 1.3, 0.1, RED, -2); k.show('cyl', HX - 0.2, M + 2.7, 0, 0.1, 0.6, 0.1, k.IRON, -4); for (const a of [0.5, 0.5 + Math.PI / 2]) k.show('box', HX - 0.2, M + 3, 0, 8.4, 0.05, 0.28, k.DARK, -4, a);
+      for (const s of [-1, 1]) { k.rod([HX - 1.9, M + 0.2, s * 0.95], [HX + 1.3, M + 0.2, s * 0.95], 0.06, k.IRON); for (const x of [-1.1, 0.5]) k.rod([HX + x, M + 0.2, s * 0.95], [HX + x, M + 0.9, s * 0.6], 0.05, k.IRON); } k.hard(HX - 2, -0.95, HX + 1.2, 0.95, M, M + 2.45); k.hard(HX + 1.2, -0.2, HX + 5, 0.2, M + 1.65, M + 2.05);
+      // The stern: a speedboat on its cradle, and steps down to a platform at the water
+      k.box(-39.6, -D, -30, D, 0, M, TEAK, -11); for (const s of [-1, 1]) { k.wall(-39.6, s * D, -30, s * D, M + 0.95, HULL, -2, [], { t: 0.4 }); k.box(-39.8, s > 0 ? 3 : -D, -39.4, s > 0 ? D : -3, 0, M + 0.95, HULL, -2); k.show('box', -34.8, 2.75, s * (D + 0.21), 9.6, 0.36, 0.06, NAVY, -2); k.show('box', -34.8, 2.48, s * (D + 0.21), 9.6, 0.07, 0.06, GOLD, -2); k.show('box', -39.83, 2.75, s * 6.5, 0.06, 0.36, 7, NAVY, -2); }
+      k.box(-44.6, -8, -39.6, 8, 0, 1.96, TEAK, -11); k.show('box', -42.1, 1.7, 0, 5.1, 0.3, 16.1, HULL, -2); k.stairs(-41.8, 0, 1, 5.6, 4, { y: 1.96, c: TEAK, e: -11 }); for (const z of [-6, 6]) { k.box(-43.2, z - 0.45, -41, z + 0.45, 1.96, 2.7, z > 0 ? [0.95, 0.75, 0.1] : [0.1, 0.55, 0.75], -2); k.show('soft', -42.4, 2.8, z, 1.2, 0.24, 0.5, k.DARK, -4); k.show('box', -41.4, 2.95, z, 0.1, 0.1, 0.9, k.DARK, -4); }
+      k.box(-37.6, -1.05, -33.6, 1.05, M, M + 1.25, NAVY, -2); k.show('wedge', -32.7, M + 0.75, 0, 2.1, 1, 1.9, NAVY, -2, -Math.PI / 2); k.show('box', -35.6, M + 1.28, 0, 4.1, 0.08, 2.2, k.WHITE, -2); k.show('box', -35, M + 1.6, 0, 0.08, 0.6, 1.7, [0.1, 0.16, 0.22], -2, 0, 0, 0.5); k.box(-38.2, -0.5, -37.6, 0.5, M + 0.3, M + 1.5, k.DARK, -4);
     }
   }
 });

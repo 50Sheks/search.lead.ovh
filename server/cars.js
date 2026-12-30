@@ -9,9 +9,9 @@ class Cars {
   constructor(m) { this.m = m; this.felled = new Set(); this.list = m.world.W.garage.map((home, n) => ({ n, home, gone: true, backAt: 0 })); for (const c of this.list) this.put(c); }
   get out() { return this.list.filter(c => !c.gone); }
   put(c) {                                               // a new one, on its own parking space
-    const { home, n } = c, id = rollCar(Math.random, this.out), { paint } = painted({ id, paint: PAINTS[Math.floor(Math.random() * PAINTS.length)] }), hp = MODELS[id].hp * GARAGE.tough;
+    const { home, n } = c, given = home.id, id = given || rollCar(Math.random, this.out), { paint } = given ? home : painted({ id, paint: PAINTS[Math.floor(Math.random() * PAINTS.length)] }); home.id = null; const hp = MODELS[id].hp * (this.m.tough || GARAGE.tough);        // home.id: what's parked there to begin with
     for (const k in c) if (k !== 'n' && k !== 'home') delete c[k];
-    Object.assign(c, { id, paint, x: home.x, z: home.z, y: this.m.world.terrain(home.x, home.z), yaw: home.yaw, pitch: 0, roll: 0, flip: 0, lock: 0, flags: 0, hp, most: hp, by: null, fuse: 0, v: 0, vx: 0, vz: 0, px: home.x, pz: home.z, leftAt: 0, hitBy: null, gone: false }); this.m.tell(this.news(c));
+    Object.assign(c, { id, paint, x: home.x, z: home.z, y: (home.y ?? this.m.world.terrain(home.x, home.z)) + (home.drop || 0), yaw: home.yaw, pitch: 0, roll: 0, flip: 0, lock: 0, flags: 0, hp, most: hp, by: null, fuse: 0, v: 0, vx: 0, vz: 0, px: home.x, pz: home.z, leftAt: 0, hitBy: null, gone: false }); home.drop = 0; this.m.tell(this.news(c));
   }
   news(c) { return { t: 'car', n: c.n, gone: c.gone || undefined, ...(c.gone ? {} : { id: c.id, paint: c.paint, home: [c.home.x, c.home.z], by: c.by?.id || 0 }) }; }
 

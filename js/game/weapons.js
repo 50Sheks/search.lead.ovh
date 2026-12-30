@@ -132,6 +132,7 @@ function shoot() {
   const rising = S.cls === 'Sniper' && gun.want && gun.scope > 0.45 && !scoped(), quick = quickLeft() > 0 || rising, hip = gun.scope < 0.15;     // a hair early still counts
   A.ammo--; gun.bolt = S.rate; if (S.bolt) gun.mustRelease = true; stats.shots++; if (!S.spray) cycle(S, A);
   if (W.mp) { fireAt(S, A, quick, hip); return; }          // the server says who it hit
+  if (guest) { net.shots.push([GUN_IDS.indexOf(A.id), aimYaw(), aimPitch(), gun.scope]); if (!S.shell && !S.wonder) hitFriends(S, A.id, o, S.spray ? S.range : 300); }
   if (S.spray) { spray(S, o); return; }
   if (S.wonder) { flash = 1; wonder(S, o); return; }
   flash = 1; shake = Math.max(shake, S.kick * 4); sound.gun(S.snd);
@@ -214,6 +215,7 @@ function spray(S, o) {
 }
 // A crackling line of light from a to b
 function zap(a, b, color, wide = 1.6, life = 0) {        // give it a life and it hangs in the air flickering, with side branches
+  if (guest) showZap(a, b, color, wide, life);
   const l = hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = clamp(Math.ceil(l / 2), 2, 9); let from = a;
   for (let i = 1; i <= n; i++) { const k = i / n, w = i < n ? 0.5 : 0, to = a.map((v, j) => lerp(v, b[j], k) + rand(-w, w)); trails.push({ a: from, b: to, t: 0, color, wide, core: true, life }); if (life && i < n && Math.random() < 0.55) { const mid = to.map((v, j) => v + (b[j] - a[j]) / n * 0.7 + rand(-1.3, 1.3)), tip = mid.map(v => v + rand(-0.9, 0.9)); trails.push({ a: to, b: mid, t: 0, color, wide: wide * 0.55, core: true, life }, { a: mid, b: tip, t: 0, color, wide: wide * 0.35, core: true, life }); } from = to; }
 }
@@ -261,7 +263,7 @@ function stepFields(dt) {
     if (q.kind === 'hole') {
       if (Math.random() < 0.5) { const a = rand(0, TAU), l = rand(4, 9); bits.push({ x: q.x + Math.cos(a) * l, y: q.y + rand(-1, 2), z: q.z + Math.sin(a) * l, vx: -Math.cos(a) * l * 2.2, vy: 2.5, vz: -Math.sin(a) * l * 2.2, r: 0.1, t: 0, life: 0.45, color: [0.7, 0.35, 1], glow: 1 }); }
       if (Math.floor(q.t * 5) !== Math.floor((q.t - dt) * 5)) tone('sine', 70, 45, 0.25, q.C ? 0.2 : 0.4);
-      for (const f of [...foes]) {
+      for (const f of q.ghost ? [] : [...foes]) {          // ghost: it's a friend's, and only for show
         const T = TYPES[f.type], h = heart(f), x = q.x - h[0], y = q.y - h[1], z = q.z - h[2], l = hypot(x, z) || 0.1;
         const far = q.far || 17; if (T.roam || l > far || f.turned > 0) continue;
         const v = Math.min(l, (T.boss ? 3 : 7 + (far - l) * 0.9) * dt); f.x += (x / l * v) - (T.boss ? 0 : z / l * v * 0.8); f.z += (z / l * v) + (T.boss ? 0 : x / l * v * 0.8);
@@ -269,17 +271,17 @@ function stepFields(dt) {
         f.held = 0.12; f.aim = f.fuse = f.slide = f.dive = 0; f.locked = false; f.yaw += dt * 9; f.phase += dt * 20; f.flap = 2.2;
         f.y = Math.max(terrain(f.x, f.z), f.y + clamp(y + Math.sin(clock * 5 + f.phase0) * 0.8, -4, 4) * dt * (l < 7 ? 2.5 : 0));
       }
-      if (q.dot && (q.tick = (q.tick || 0) - dt) <= 0) { q.tick = 0.25; for (const f of [...foes]) if (hypot(f.x - q.x, f.z - q.z) < q.far * 0.7) strike(f, q.dot, FORCE.star, q.x, q.z); }
-      if (q.t > q.life && q.fling) for (const f of foes) { const a = f.x - q.x, b = f.z - q.z, l = hypot(a, b) || 1; if (l > q.S.reach + 3 || TYPES[f.type].roam || f.turned > 0) continue; const w = l > 0.6 ? Math.atan2(b, a) : rand(0, TAU); f.held = 0; f.sx = Math.cos(w); f.sz = Math.sin(w); if (TYPES[f.type].body === 'owl' || TYPES[f.type].boss) f.shove = q.fling; else Object.assign(f, { air: Math.max(0.1, f.y - terrain(f.x, f.z)), rise: 6.5, dx: f.sx, dz: f.sz, hopV: q.fling }); }        // up, out and away
+      if (q.dot && !q.ghost && (q.tick = (q.tick || 0) - dt) <= 0) { q.tick = 0.25; for (const f of [...foes]) if (hypot(f.x - q.x, f.z - q.z) < q.far * 0.7) strike(f, q.dot, FORCE.star, q.x, q.z); }
+      if (q.t > q.life && q.fling && !q.ghost) for (const f of foes) { const a = f.x - q.x, b = f.z - q.z, l = hypot(a, b) || 1; if (l > q.S.reach + 3 || TYPES[f.type].roam || f.turned > 0) continue; const w = l > 0.6 ? Math.atan2(b, a) : rand(0, TAU); f.held = 0; f.sx = Math.cos(w); f.sz = Math.sin(w); if (TYPES[f.type].body === 'owl' || TYPES[f.type].boss) f.shove = q.fling; else Object.assign(f, { air: Math.max(0.1, f.y - terrain(f.x, f.z)), rise: 6.5, dx: f.sx, dz: f.sz, hopV: q.fling }); }        // up, out and away
       if (q.t > q.life) { if (q.C) { burst(q.x, q.y, q.z, q.C, q.dot ? 6.5 : 3.5, q.dot ? 0.65 : 0.45); shock(q.x, q.z, q.dot ? 9 : 6, q.C, 18); tone('sine', 150, 32, 0.8, 0.45); } blast(q.x, q.y, q.z, q.S); puff(q.x, q.y, q.z, q.C ? 24 : 60, q.C ? 9 : 14, [0.7, 0.35, 1], 1, q.C ? 0.11 : 0.16); shake = q.C ? Math.max(shake, clamp(0.35 - hypot(me.x - q.x, me.z - q.z) / 80, 0, 0.3)) : 1; }
     } else if (q.kind === 'beam') {
       const o = eyePos(), d = facing(aimYaw(), aimPitch()), l = Math.min(120, rayWorld(o, d)), x = o[0] + d[0] * l - q.x, z = o[2] + d[2] * l - q.z, n = hypot(x, z), v = Math.min(n, 26 * dt);
-      if (n > 0.01) { q.x += x / n * v; q.z += z / n * v; }
+      if (n > 0.01 && !q.ghost) { q.x += x / n * v; q.z += z / n * v; }
       if (q.t < 0) continue;
       const y = terrain(q.x, q.z); puff(q.x + rand(-2, 2), y + 0.2, q.z + rand(-2, 2), 2, 9, [1, rand(0.4, 0.8), 0.2], 1, 0.12); shake = Math.max(shake, clamp(0.5 - hypot(me.x - q.x, me.z - q.z) / 60, 0, 0.35));
       if ((q.tick -= dt) > 0) continue;
       q.tick = 0.1; tone('sawtooth', 95, 80, 0.13, 0.22); hiss(1600, 700, 0.12, 0.25);
-      for (const f of [...foes]) {
+      for (const f of q.ghost ? [] : [...foes]) {
         const T = TYPES[f.type], a = f.x - q.x, b = f.z - q.z, k = hypot(a, b) || 1;
         if (k > q.S.reach + T.girth * f.scale || (T.roam && f.air < -1.2)) continue;
         f.burn = 2; via = q.S; const dead = damage(f, q.S.dmg, 'blast', [a / k, 0, b / k]); via = null; hitMark(dead); if (dead) award(T.worth + 40, 'Seen from space');
@@ -296,6 +298,7 @@ function blast(x, y, z, S) {
   sound.crash(1); sound.flump(1); tone('sine', 90, 30, 0.6, 0.8);
   const d = hypot(me.x - x, me.y + 0.8 - y, me.z - z); shake = Math.max(shake, clamp(1.3 - d / 30, 0, 1));
   if (d < S.reach * 0.75 && !S.safe) hurtMe(Math.round((snow ? 12 : S.hurt || 45) * (1 - d / S.reach)), x, z);
+  if (S.ghost) { via = was; return; } if (guest) blastFriends(x, y, z, S);
   for (const q of spells) if (q.kind === 'ice') for (const c of q.list) if (hypot(c.x - x, c.y + 0.8 - y, c.z - z) < S.reach) crack(c, S.dmg);
   if (!snow && !S.gentle) for (const c of [...cars]) { const l = hypot(c.x - x, c.y + 0.5 - y, c.z - z) - 1; if (l < S.reach && !(c === car && me.driving)) hurtCar(c, Math.min(S.dmg, 420) * (1 - Math.max(0, l) / S.reach * 0.7), x, z, rand(0.25, 0.7)); }
   let kills = 0;
@@ -334,7 +337,7 @@ function stepShells(dt) {
         if (Math.abs(b.vy) > 1.5) tone('square', 260, 180, 0.04, 0.08);
       }
     }
-    if (bang) { b.gone = true; if (b.kind === 'hole') fields.push({ kind: 'hole', S: b.S, x: px, y: Math.max(terrain(px, pz) + 2, py), z: pz, t: 0, life: 3.4 }); else { blast(b.x, b.y, b.z, b.S); if (b.kind === 'goose') puff(b.x, b.y, b.z, 24, 4, [1, 1, 1], 0.2, 0.12); } }
+    if (bang) { b.gone = true; if (b.kind === 'hole') fields.push({ kind: 'hole', S: b.S, x: px, y: Math.max(terrain(px, pz) + 2, py), z: pz, t: 0, life: 3.4, ghost: b.ghost, told: b.ghost }); else { blast(b.x, b.y, b.z, b.S); if (b.kind === 'goose') puff(b.x, b.y, b.z, 24, 4, [1, 1, 1], 0.2, 0.12); } }
   }
   shells = shells.filter(b => !b.gone);
 }
@@ -401,7 +404,7 @@ function hitMark(kill, head) {
 function throwSaber() {
   if (W.mp) { if (!mpAlive() || saber.state === 'back') return; ask({ t: 'throw', yaw: aimYaw(), pitch: aimPitch() }); }
   if (saber.state === 'out') { comeBack(); return; }
-  if (saber.state !== 'held') return;
+  if (saber.state !== 'held') return; if (guest) ask({ t: 'throw', id: me.arms.Thrown.id, yaw: aimYaw(), pitch: aimPitch() });
   const d = facing(aimYaw(), aimPitch()), o = eyePos(), v = config.saberSpeed * THROWN[me.arms.Thrown.id].speed;
   Object.assign(saber, { state: 'out', t: 0, x: o[0] + d[0] * 0.8, y: o[1] - 0.25 + d[1] * 0.8, z: o[2] + d[2] * 0.8,
     vx: d[0] * v, vy: d[1] * v, vz: d[2] * v });
@@ -441,6 +444,7 @@ function stepSaber(dt) {
       if (dead && saber.state === 'back') medal('back');
       if (dead) award(TYPES[f.type].worth + 75, saber.state === 'back' ? `${S.verb} on the return` : S.verb, 'green');
     }
+    if (guest && W.coop.friendly) for (const p of net.others.values()) if (p.x !== undefined && !(p.flags & 16) && !saber.cut.has(p) && hypot(p.x - saber.x, p.y + 1 - saber.y, p.z - saber.z) < S.reach + 0.5) { saber.cut.add(p); hitMark(false); tellFriend(p.id, STORE[me.arms.Thrown.id].dmg); }
     for (const b of balls) {
       if (!b.gone && hypot(b.x - saber.x, b.y - saber.y, b.z - saber.z) < 1.3) { b.gone = true; puff(b.x, b.y, b.z, 16, 4); pop(`Snowball sliced +${earn(25)}`, 'green'); sound.slice(); }
     }

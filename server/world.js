@@ -20,8 +20,9 @@ function use(set, more) {
 // Something a car can't go through
 const walled = (x, y, z) => around(x, z).some(s => !s.loose && y < s.h && !(y < s.lo) && (s.box ? Math.abs(x - s.x) < s.hx && Math.abs(z - s.z) < s.hz : hypot(x - s.x, z - s.z) < s.r)) || y < terrain(x, z);`;
 // All inside one function, as names shared across a whole context are slow to look up
-const code = new vm.Script('(function () {' + FILES.map(f => fs.readFileSync(path.join(ROOT, f + '.js'), 'utf8').replace("'use strict';", '')).join('\n')
-  + '\n;var me = null, clock = 0;' + bake + 'var tools = { ARENAS, SIZES, MODES, TEAMS, LIMITS, PAY, RULES, STORE, AMMO_PRICE, freeGuns, priceOf, refillOf, LADDER, FIND, GARAGE, TIERS, STOREY, MODELS, PAINTS, PROPS, rollCar, painted, limitOf, modesFor, timeOf, props, use, walled, pumpsAt, GUN_IDS, ARMS, THROWN, LEAD, EACH, TAIL, LOADED, TAU, scatter, looseness, warm, lethal, bodyOf, runOf, struck, flyBlade, flyShell, facing, config, readyArenas, load(id, bare) { W = makeWorld(ARENAS[id].seed, null, { id, ...ARENAS[id] }); build(); scenery.length = 0; if (!bare) bake(ARENAS[id].edge); return W; }, raise(H) { bake(ARENAS[W.mp.id].edge, H); }, terrain, floorAt, blocked, around, rayWorld }; window.tools = tools; })();', { filename: 'maps' });
+const read = files => files.map(f => fs.readFileSync(path.join(ROOT, f + '.js'), 'utf8').replace("'use strict';", '')).join('\n');
+const code = new vm.Script('(function () {' + read(FILES) + '\n'
+  + ';var me = null, clock = 0;' + bake + 'var tools = { ARENAS, SIZES, MODES, TEAMS, LIMITS, PAY, RULES, STORE, AMMO_PRICE, freeGuns, priceOf, refillOf, LADDER, FIND, GARAGE, TIERS, STOREY, MODELS, PAINTS, PROPS, rollCar, painted, limitOf, modesFor, timeOf, props, use, walled, pumpsAt, GUN_IDS, ARMS, THROWN, LEAD, EACH, TAIL, LOADED, TAU, scatter, looseness, warm, lethal, bodyOf, runOf, struck, flyBlade, flyShell, facing, config, readyArenas, load(id, bare) { W = makeWorld(ARENAS[id].seed, null, { id, ...ARENAS[id] }); build(); scenery.length = 0; if (!bare) bake(ARENAS[id].edge); return W; }, raise(H) { bake(ARENAS[W.mp.id].edge, H); }, terrain, floorAt, blocked, around, rayWorld }; window.tools = tools; })();', { filename: 'maps' });
 function fresh() {
   const room = { window: {}, matchMedia: () => ({ matches: false }), console };
   vm.createContext(room); code.runInContext(room); return room.window.tools;
@@ -50,4 +51,4 @@ function canMove(world, p, x, y, z, now) {
   if (near || y < p.y - 0.02) p.airAt = now; else if (now - p.airAt > 5000) return false;
   p.room = room - far; p.movedAt = now; return true;
 }
-module.exports = { rules, worldOf, worlds, raise, canMove };
+module.exports = { rules, worldOf, worlds, raise, canMove, FILES, read, bake };

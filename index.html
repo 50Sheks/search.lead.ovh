@@ -83,7 +83,7 @@
   #door button:hover:not(:disabled) { background: #174a97; } #door button.plain:hover { background: #eef3fb; }
   #door ul { max-height: 30vh; overflow: auto; margin: 0 0 18px; padding: 0; list-style: none; border: 1px solid #dadce0; border-radius: 8px; }
   #door li { display: flex; justify-content: space-between; align-items: center; padding: 9px 14px; font-size: 15px; } #door li + li { border-top: 1px solid #eceef0; } #door li small { color: #5f6368; }
-  #door .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; } #door .pair label:first-child { grid-column: 1 / -1; }
+  #door .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; } #door .pair label:first-child, #d-modebox, #d-mapbox, #d-seedbox { grid-column: 1 / -1; } #d-pic { grid-column: 1 / -1; display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; margin-bottom: 14px; border-radius: 8px; background: #e8eaed; }
   #d-said { min-height: 20px; margin: 4px 0 0 !important; color: #b3261e !important; }
   #door .pair p { grid-column: 1 / -1; margin: -6px 0 14px; } #door .tick { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; } #door .tick input { width: 18px; height: 18px; margin: 0; accent-color: #1f5fbf; }
   #door { max-height: calc(100vh - 24px); overflow: auto; }
@@ -126,13 +126,16 @@
       <p id="d-count"></p>
       <ul id="d-who"></ul>
       <div class="pair">
-        <label>Game mode <select id="d-mode"></select></label>
+        <label>Playing <select id="d-size"><option value="small">Against each other, small map</option><option value="large">Against each other, large map</option><option value="coop">Together against the enemies</option></select></label>
+        <label id="d-seedbox">Search for a map <input id="d-seed" maxlength="60" spellcheck="false" placeholder="Anything. Empty for a surprise"></label>
+        <label id="d-modebox">Game mode <select id="d-mode"></select></label>
         <p id="d-about"></p>
-        <label>Map <select id="d-map"></select></label>
-        <label>Map size <select id="d-size"><option value="small">Small</option><option value="large">Large</option></select></label>
+        <label id="d-mapbox">Map <select id="d-map"></select></label>
+        <img id="d-pic" alt="" width="480" height="270">
         <label>Most players <input id="d-most" type="number" min="2" max="12"></label>
         <label id="d-limitbox">Points to win <input id="d-limit" type="number" min="500" max="20000" step="500"></label>
-        <label class="tick"><input id="d-bots" type="checkbox"> Fill empty places with bots</label>
+        <label class="tick" id="d-botsbox"><input id="d-bots" type="checkbox"> Fill empty places with bots</label>
+        <label class="tick" id="d-friendlybox"><input id="d-friendly" type="checkbox"> Friendly fire</label>
       </div>
       <p id="d-wait"></p>
       <div class="row"><button class="plain" type="button" id="d-side"></button><button class="plain" type="button" id="d-leave">Leave lobby</button><button class="plain" type="button" id="d-hide">Close</button><button class="plain" type="button" id="d-end">End match</button><button type="button" id="d-start"></button></div>
@@ -180,6 +183,7 @@
 <script src="js/draw/hud.js"></script>
 <script src="js/net/fight.js"></script>
 <script src="js/net/large.js"></script>
+<script src="js/net/coop.js"></script>
 <script src="js/net/connect.js"></script>
 <script src="js/game/flow.js"></script>
 </body>

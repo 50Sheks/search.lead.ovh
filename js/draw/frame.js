@@ -90,6 +90,7 @@ function render() {
       ? trs(f.x, f.y + 0.36 * f.scale, f.z, f.yaw, Math.PI / 2, 0, f.scale) : trs(f.x, f.y, f.z, f.yaw, 0, lean, f.scale);
     const at = f.slide > 0 ? mul(M, trs(0, -0.6, 0)) : M; posed(f, seems, at, L, () => drawPenguin(at, f, L));
   }
+  if (guest) { drawOthers(moving, simple, inView, VP, eye); drawBlades(moving, glow); }
   if (fighting() && net.fallen) { drawOthers(moving, simple, inView, VP, eye); drawObjectives(moving, glow, VP); }
   drawProps(moving, inView); drawCars(moving, glow, simple, inView);
   for (const c of chests) { const d = hypot(c.x - me.x, c.z - me.z); if (d < 130 && inView(c.x, c.y + 7, c.z, 8)) drawChest(c, d > 28 ? simple : moving, glow, d); }

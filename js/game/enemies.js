@@ -1,6 +1,12 @@
 /* How enemies and giants arrive, hunt, attack and get hurt */
 'use strict';
 
+/* ---------- Playing together ---------- */
+// In co-op the server runs everything in this file, and what's in `foes` in a browser are copies of them (see js/net/coop.js)
+let guest = false;                                       // true in those browsers: how enemies behave, and what they do to each other, is up to the server
+let people = 1, chase = null;                            // on the server: how many are playing, and what picks out who each enemy is after
+const more = each => 1 + (people - 1) * each;            // each: how much every extra person adds
+
 /* ---------- Penguins ---------- */
 // Somewhere fair to arrive: a nearby igloo, or straight up out of the snow
 function arrival() {
@@ -15,7 +21,7 @@ function arrival() {
 }
 // Animals arrive in herds, which wander about together until one of them spots you
 const herdAt = o => ({ x: o.x, z: o.z, gx: o.x, gz: o.z, rest: rand(0, 2), t: -1, moved: -9, hunt: -9, tired: -9, aimAt: 0 });
-const hunt = { wait: 0, calm: 0, lonely: false, peace: -9 };
+let hunt = { wait: 0, calm: 0, lonely: false, peace: -9 };
 const sightOf = T => config.sight * (T.boss ? 42 : { fox: 55, seal: 50, lob: 32 }[T.kind] || (T.body === 'owl' ? 36 : 26));
 function lockOn(f, T = TYPES[f.type]) {
   if (f.on || T.roam || f.turned > 0 || me.on.camo > 0 || W.lab) return;
@@ -116,7 +122,8 @@ function spawn(type, home = arrival(), herd = herdAt(home)) {
 
 function nextWave() { polish();
   if (wave.n && !stats.hit && stats.kills > stats.pageKills + 9) medal('flawless'); stats.hit = false; stats.pageKills = stats.kills;
-  const q = W.round(++wave.n), n = q.list.length;
+  const q = W.round(++wave.n); for (let i = 0, had = q.list.length, want = Math.round(had * more(0.6)); had + i < want; i++) if (!TYPES[q.list[i % had]].boss) q.list.push(q.list[i % had]);
+  const n = q.list.length;
   wave.queue = q.list; wave.next = 0; wave.gap = q.gap;
   if (wave.n > 1) { me.cigs += 2; me.drinks++; pop('Two smokes and a drink, on the house'); }
   banner(`Page ${wave.n}`, `About ${n} results (${q.seconds} seconds)${q.note ? '. ' + q.note : ''}`);
@@ -166,7 +173,7 @@ function bite(amount, f) {
   me.bitAt = clock; hurtMe(amount, f.x, f.z); return true;
 }
 function hurtMe(amount, fx, fz) {
-  if (mode !== 'playing' || W.mp) return;                // in multiplayer the server says when you're hurt
+  if ((mode !== 'playing' && !(guest && mode === 'paused')) || W.mp) return;       // in multiplayer the server says when you're hurt
   if (clock < me.safe) return;                           // your own nuke doesn't get you
   if (me.driving) { hurtCar(car, amount, fx, fz); return; }       // the car takes it for you
   amount *= 1 - 0.4 * me.drunk;                          // can't feel a thing
@@ -238,7 +245,7 @@ function throwSnowball(f, spread) {
 
 // Start whichever special move suits the distance; false if none does
 function makeMove(f, T, d, dx, dz) {
-  const close = T.boss ? 0 : 1, near = { throw: [4 * close, 34], slide: [1.5 + 2.5 * close, T.body === 'bear' ? 30 : 19], hop: [3 * close, 15], summon: [0, 60] }, can = T.moves.filter(m => d > near[m][0] && d < near[m][1] && (m !== 'throw' || T.boss || balls.length + foes.reduce((n, g) => n + (g.wind > 0), 0) < 7) && (m !== 'summon' || (foes.length < W.most && clock > f.callAt)));
+  const close = T.boss ? 0 : 1, near = { throw: [4 * close, 34], slide: [1.5 + 2.5 * close, T.body === 'bear' ? 30 : 19], hop: [3 * close, 15], summon: [0, 60] }, can = T.moves.filter(m => d > near[m][0] && d < near[m][1] && (m !== 'throw' || T.boss || balls.length + foes.reduce((n, g) => n + (g.wind > 0), 0) < 7) && (m !== 'summon' || (foes.length < W.most * more(0.3) && clock > f.callAt)));
   if (!can.length) return false;
   const m = pick(can);
   if (m === 'throw') {
@@ -264,6 +271,7 @@ function explode(f) {
   sound.crash(1); sound.flump(1); shake = Math.max(shake, 0.5);
   const d = hypot(me.x - f.x, me.y + 0.8 - y, me.z - f.z);
   if (d < reach) { splatScreen(); hurtMe(Math.round(T.dmg * 2.4 * (1 - d / reach * 0.6)), f.x, f.z); }
+  if (guest) return;
   for (const c of cars) { const l = hypot(c.x - f.x, c.z - f.z) - 1; if (l < reach && Math.abs(c.y - f.y) < 3 && !(c === car && me.driving)) hurtCar(c, T.dmg * 2.4 * (1 - Math.max(0, l) / reach * 0.6), f.x, f.z); }
   for (const g of [...foes]) {
     const dx = g.x - f.x, dz = g.z - f.z, l = hypot(dx, dz) || 1;
@@ -458,7 +466,7 @@ function stepFoes(real) {
   let aiming = foes.reduce((n, f) => n + (f.aim > 0), 0);
   for (const f of foes) { const T = TYPES[f.type]; f.wide = T.body === 'owl' ? 0 : T.girth * f.scale * 1.15; }        // the room each takes up on the ground
   for (const f of [...foes]) {
-    if (f.hp <= 0) continue;
+    if (f.hp <= 0) continue; if (chase) chase(f);
     let dt = real; if (f.slow > 0) { f.slow -= real; dt *= TYPES[f.type].roam ? Math.max(0.7, f.slowBy) : f.slowBy; }       // chilled: everything it does takes longer
     const T = TYPES[f.type], dx = me.x - f.x, dz = me.z - f.z, d = hypot(dx, dz) || 0.01, near = (me.driving ? 1.7 : 1) + T.nose * f.scale;
     if (f.burn > 0) {
@@ -587,35 +595,41 @@ function damage(f, amount, how, dir) {
   const dead = wound(f, amount, how, dir); if (CAST[kind]) CAST[kind](f, big);
   via = S; return dead;
 }
-function wound(f, amount, how, dir) {
-  if (f.frozen > 0) amount *= 2;
+const voiceOf = f => TYPES[f.type].roam && TYPES[f.type].body !== 'robot' ? 'bear' : TYPES[f.type].body;
+// Gone, leaving a body behind
+function felled(f, how, dir) {
+  foes.splice(foes.indexOf(f), 1); const giant = TYPES[f.type].roam, voice = voiceOf(f);
+  const y = f.y, look = { type: f.type, scale: f.scale, yaw: f.yaw, slide: f.slide > 0 };
+  const fling = how === 'saber' ? 2.5 : how === 'bat' ? 17 : how === 'horn' || how === 'nuke' ? 24 : how === 'car' ? 4 + (car ? hypot(car.vx, car.vz) : 10) * 0.6 : 7;
+  const body = part => ({ ...look, part, x: f.x, y, z: f.z, vx: dir[0] * fling + rand(-1, 1), vy: part === 'low' ? 1 : rand(4, 6.5), vz: dir[2] * fling + rand(-1, 1),
+    pitch: 0, spin: part === 'low' ? rand(-1, 1) : rand(5, 9) * (Math.random() < 0.5 ? -1 : 1), t: 0 });
+  if (giant) topple(f); else if (how === 'saber') corpses.push(body('top'), body('low')); else corpses.push(body('all'));
+  puff(f.x, y + 0.8 * f.scale, f.z, 26 * f.scale, 5);
+  if (voice === 'bear') sound.growl(1); else if (voice === 'fox' || voice === 'wolf' || voice === 'hare') sound.yip(); else if (voice === 'owl' && TYPES[f.type].skin !== 'drone') sound.hoot(); else if (voice === 'snowman') sound.flump(1); else if (voice === 'crab') sound.crash(0.4); else cry(TYPES[f.type], 1);
+}
+// dealt: that's what it comes to, with everything below allowed for already
+function wound(f, amount, how, dir, dealt) {
+  if (f.frozen > 0 && !dealt) amount *= 2;
   const plate = TYPES[f.type].armour;                    // crabs shrug off bullets that hit them face on
-  if (plate && how === 'shot' && !(f.frozen > 0) && dir[0] * Math.sin(f.yaw) + dir[2] * Math.cos(f.yaw) < -0.35) { amount *= plate; if (clock - (f.pingAt ?? -9) > 0.1) { f.pingAt = clock; sound.clank(); puff(f.x + Math.sin(f.yaw) * 0.8, f.y + 0.6 * f.scale, f.z + Math.cos(f.yaw) * 0.8, 4, 4, [1, 0.8, 0.3], 1, 0.05); } }
-  const giant = TYPES[f.type].roam, voice = giant && TYPES[f.type].body !== 'robot' ? 'bear' : TYPES[f.type].body;
+  if (plate && !dealt && how === 'shot' && !(f.frozen > 0) && dir[0] * Math.sin(f.yaw) + dir[2] * Math.cos(f.yaw) < -0.35) { amount *= plate; if (clock - (f.pingAt ?? -9) > 0.1) { f.pingAt = clock; sound.clank(); puff(f.x + Math.sin(f.yaw) * 0.8, f.y + 0.6 * f.scale, f.z + Math.cos(f.yaw) * 0.8, 4, 4, [1, 0.8, 0.3], 1, 0.05); } }
+  const giant = TYPES[f.type].roam, voice = voiceOf(f); if (guest) tellHit(f, amount, how, dir);
   f.hp -= amount; f.hurt = giant ? 0.3 : 1;
   if (giant) { if (!(me.on.camo > 0)) f.awake = true; }
   else { f.grudge = clock + 3; lockOn(f); for (const g of foes) if (g.herd === f.herd && !g.on && hypot(g.x - f.x, g.z - f.z) < 12) { g.grudge = clock + 3; lockOn(g); } }
   puff(f.x, f.y + 0.8 * f.scale, f.z, 8, 3.5, TYPES[f.type].coat);
   if (f.hp > 0 && giant) { if (clock - (f.yelpAt ?? -9) > 0.25) { f.yelpAt = clock; if (voice === 'robot') sound.clank(); else sound.growl(0.4); } return false; }
   if (f.hp > 0) { if (voice === 'bear') sound.growl(0.5); else cry(TYPES[f.type], 0.6); return false; }
-  foes.splice(foes.indexOf(f), 1);
-  const y = f.y, look = { type: f.type, scale: f.scale, yaw: f.yaw, slide: f.slide > 0 };
-  const fling = how === 'saber' ? 2.5 : how === 'bat' ? 17 : how === 'horn' || how === 'nuke' ? 24 : how === 'car' ? 4 + hypot(car.vx, car.vz) * 0.6 : 7;
-  const body = part => ({ ...look, part, x: f.x, y, z: f.z, vx: dir[0] * fling + rand(-1, 1), vy: part === 'low' ? 1 : rand(4, 6.5), vz: dir[2] * fling + rand(-1, 1),
-    pitch: 0, spin: part === 'low' ? rand(-1, 1) : rand(5, 9) * (Math.random() < 0.5 ? -1 : 1), t: 0 });
-  if (giant) topple(f); else if (how === 'saber') corpses.push(body('top'), body('low')); else corpses.push(body('all'));
-  puff(f.x, y + 0.8 * f.scale, f.z, 26 * f.scale, 5);
-  if (voice === 'bear') sound.growl(1); else if (voice === 'fox' || voice === 'wolf' || voice === 'hare') sound.yip(); else if (voice === 'owl' && TYPES[f.type].skin !== 'drone') sound.hoot(); else if (voice === 'snowman') sound.flump(1); else if (voice === 'crab') sound.crash(0.4); else cry(TYPES[f.type], 1);
+  felled(f, how, dir);
   stats.kills++; if (mode === 'playing' && how !== 'nuke') decorate(f, how); if (f.ice && f.frozen > 0) frost(f.x, f.y, f.z, 5, false);
   if (corpses.length > 45) corpses.splice(corpses.findIndex(c => !c.wreck), 1);
   if (mode === 'playing') {                              // every kill keeps you going a little longer
     me.hp = Math.min(100, me.hp + 2);
     for (const c of CLASSES) { const A = me.arms[c], G = A && ARMS[A.id]; if (G && G.spare && c !== 'Wonder' && c === gun.cls) A.spare = Math.min(G.spare, A.spare + Math.ceil(G.mag * 0.1)); }
   }
-  for (let i = 0; i < (TYPES[f.type].splits || 0); i++) spawn('snowkid', { x: f.x, z: f.z });
+  for (let i = 0; i < (!guest && TYPES[f.type].splits || 0); i++) spawn('snowkid', { x: f.x, z: f.z });
   if (TYPES[f.type].boss || Math.random() < 0.04) dropChest(f.x + 0.8, f.z, !!TYPES[f.type].boss);
   stats.combo = clock - stats.comboAt < 4 ? Math.min(config.combo, stats.combo + 1) : 1; stats.comboAt = clock;
-  if (TYPES[f.type].boom) explode(f);
+  if (TYPES[f.type].boom && !guest) explode(f);
   if (TYPES[f.type].boss) banner(`${TYPES[f.type].name} removed`, 'This result is no longer available');
   return true;
 }
@@ -636,9 +650,9 @@ function stepWave(dt) {
   }
   direct(dt);
   // Don't make anyone mop up an empty map: once it thins out, the next page loads on top of what's left
-  if (!wave.queue.length && small <= Math.round((16 + Math.min(8, wave.n)) * config.pressure)) { if ((wave.soon = (wave.soon || 0) + dt) > 4) { wave.soon = 0; nextWave(); } } else wave.soon = 0;
+  if (!wave.queue.length && small <= Math.round((16 + Math.min(8, wave.n)) * config.pressure * more(0.4))) { if ((wave.soon = (wave.soon || 0) + dt) > 4) { wave.soon = 0; nextWave(); } } else wave.soon = 0;
   wave.next -= dt;
-  if (wave.queue.length && wave.next <= 0 && clock > hunt.peace && small < Math.min(W.most, 36 + wave.n * 6)) {
+  if (wave.queue.length && wave.next <= 0 && clock > hunt.peace && small < Math.min(W.most, 36 + wave.n * 6) * more(0.3)) {
     const home = arrival(), herd = herdAt(home);         // a clump at a time, all out of the same hole
     for (let i = Math.min(wave.queue.length, 3 + Math.floor(rand(0, 5))); i > 0; i--) {
       const scarce = q => TYPES[q].few || FEW[q], id = wave.queue.shift(), most = scarce(id);

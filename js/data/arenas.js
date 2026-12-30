@@ -23,8 +23,8 @@ const ARENAS = {
     flags: [[-45, 0], [0, -8.6], [45, -0]], hills: [[0, 9.6], [-23, -7.2], [23, 7.2], [0, -9.6]], sites: [[23.4, 7.4], [12.4, -13]] },
   coldfront: { name: 'Cold Front', size: 'small', biome: 'arctic', flat: true, sky: 'Midday', seed: 'cold front', arena: 54, ready: true,
     flags: [[-43, 1], [0, 2.6, 0.56], [43, -1]], hills: [[0, 2.6, 0.56], [-19.4, 7.6], [19.4, -7.6], [0, -15.6]], sites: [[19.6, 11.6], [12.4, -13]] },
-  party: { name: 'Party Boat', size: 'small', biome: 'tropics', flat: true, bare: true, sky: 'Paradise', seed: 'party boat', arena: 52, deep: 1.2, hull: [31.7, 6.7], ready: true, sea: true,
-    flags: [[-21.4, 2.6, 3.08], [0, 2.4, 3.08], [21.4, -2.6, 3.08]], hills: [[0, 2.4, 3.08], [-4, 3.6, 0], [22, 0, 0], [-27, 0, 3.08]], sites: [[21.4, 3.6, 3.08], [21.6, 0, 0]] },
+  party: { name: 'Party Boat', size: 'small', biome: 'tropics', flat: true, bare: true, sky: 'Paradise', seed: 'party boat', arena: 52, deep: 1.2, hull: [29.5, 9.9], ready: true, sea: true,
+    flags: [[-31.4, 3, 3.08], [0, 3.2, 3.08], [31.4, -3, 3.08]], hills: [[0, 3.2, 3.08], [-19.8, -1.6, 3.08], [19.8, 1.6, 3.08], [0, 0, 0]], sites: [[19.8, 1.6, 3.08], [17, -5.6, 0]] },
   halfpipe: { name: 'Half Pipe', size: 'small', biome: 'tropics', flat: true, bare: true, sky: 'Tropic dusk', seed: 'half pipe', arena: 56, ready: true,
     flags: [[-38.6, 3.4], [3, 0.2], [38.6, -3.4]], hills: [[3, 0.2], [-29, 25], [29, -25], [-29, -25], [29, 25]], sites: [[29, 25], [29, -25]] },
   /* The large ones are round, and go right up to the glass. bases: where each team starts. flags are for Conquest, A to E */

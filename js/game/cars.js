@@ -29,7 +29,7 @@ function pushFromCar(o, r) {
 // Vehicles take damage, smoke, catch fire, and then go up with everything near them
 let wrecks = [];
 function hurtCar(c, amount, fx = c.x, fz = c.z, fuse = 2.2) {
-  if (c.fuse > 0 || amount <= 0) return; if (W.mp) { if (c.n === net?.seat) net.dent += amount; return; }        // the server decides what that did
+  if (c.fuse > 0 || amount <= 0) return; if (W.mp || guest) { if (c.n === net?.seat) net.dent += amount; else if (guest) c.dent = (c.dent || 0) + amount; return; }        // the server decides what that did
   const mine = c === car && me.driving;
   c.hp -= amount; c.hurtAt = clock;
   const d = hypot(fx - c.x, fz - c.z) || 1; puff(c.x + (fx - c.x) / d, c.y + 0.6, c.z + (fz - c.z) / d, 6, 4, [1, 0.62, 0.2], 1, 0.035);
@@ -40,7 +40,7 @@ function hurtCar(c, amount, fx = c.x, fz = c.z, fuse = 2.2) {
 }
 const CAR_BOMB = { reach: 12, dmg: 1500, hurt: 60, label: 'Car bomb', big: true };
 function boom(c) {
-  if (W.mp) { c.fuse = 0.2; return; }
+  if (W.mp || guest) { c.fuse = 0.2; return; }
   const mine = c === car && me.driving, y = c.y + 0.7;
   cars.splice(cars.indexOf(c), 1);
   if (mine) { me.driving = false; Object.assign(me, { x: c.x, y: c.y + 1.2, z: c.z, vx: c.vx * 0.4, vy: 12, vz: c.vz * 0.4, ground: false, off: 1 }); me.eyeY = me.y; }
@@ -110,6 +110,7 @@ function stepCars(dt) {
 }
 
 function useCar() {
+  if (guest) { if (me.driving ? car.ground || car.fuse : nearCar()) ask({ t: 'car', n: me.driving ? -1 : car.n }); return; }        // the server says who's in what
   if (me.driving) {
     if (!car.ground && !car.fuse) return;                // not while upside down, unless it's that or the fireball
     me.driving = false; sound.door();
@@ -169,7 +170,7 @@ function ram(on) {
   }
 }
 function knock(p, v, dx, dz, on) {
-  const K = PROPS[p.kind], first = !p.hit; if (first && W.mp && car.n === net?.seat) ask({ t: 'fell', i: props.indexOf(p) }); const col = scenery[p.from], s = Math.sin(car.yaw), c = Math.cos(car.yaw), side = (p.x - car.x) * c - (p.z - car.z) * s;
+  const K = PROPS[p.kind], first = !p.hit; if (first && (W.mp || guest) && car.n === net?.seat) ask({ t: 'fell', i: props.indexOf(p) }); const col = scenery[p.from], s = Math.sin(car.yaw), c = Math.cos(car.yaw), side = (p.x - car.x) * c - (p.z - car.z) * s;
   const out = (Math.abs(side) < 0.15 ? (p.from % 2 ? 0.5 : -0.5) : clamp(side, -1.2, 1.2)) * (p.kind === 'tree' || p.kind === 'post' ? 0.75 : 0.3), l0 = hypot(dx + c * out, dz - s * out);       // it goes off to whichever side you clipped it
   [dx, dz] = [(dx + c * out) / l0, (dz - s * out) / l0]; p.hitAt = clock;
   if (!p.live) {
