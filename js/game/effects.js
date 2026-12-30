@@ -106,7 +106,7 @@ function stepTurned(f, T, dt) {
   if ((f.turned -= dt) <= 0) { f.turned = 0; f.cool = 1.5; puff(...heart(f), 20, 4, [1, 0.4, 0.3], 1, 0.07); return; }
   if (clock > f.preyAt || !f.prey || f.prey.hp <= 0 || f.prey.turned > 0) { f.preyAt = clock + 0.5; f.prey = nearest(f.x, f.z, 30, g => g !== f && Math.abs(g.y - f.y) < 14); }
   const P = f.prey, bird = T.body === 'owl', goal = P || { x: me.x, y: me.y, z: me.z }, dx = goal.x - f.x, dz = goal.z - f.z, d = hypot(dx, dz) || 0.01, up = Math.abs(goal.y - f.y), touch = P ? 0.7 + T.nose * f.scale + TYPES[P.type].girth * P.scale : 8, stop = P && f.torch ? Math.max(touch, 4.5) : touch;
-  const way = bird ? null : W.city && !padAt(f.x, f.z) ? streets(f, goal.x, goal.z) : wayTo(f, goal), want = way ? Math.atan2(way[0], way[1]) : Math.atan2(dx, dz); f.lx = f.x; f.lz = f.z; f.inward = !!way;
+  const way = bird ? null : W.city && !padAt(f.x, f.z) && !byPark(f, goal) ? streets(f, goal.x, goal.z) : wayTo(f, goal), want = way ? Math.atan2(way[0], way[1]) : Math.atan2(dx, dz); f.lx = f.x; f.lz = f.z; f.inward = !!way;
   f.yaw += Math.atan2(Math.sin(want - f.yaw), Math.cos(want - f.yaw)) * Math.min(1, dt * 8);
   if (d > stop || way) { const v = Math.max(4.2, f.speed * 1.2) * dt, a = way ? way[0] : dx / d, b = way ? way[1] : dz / d, side = f.dodge > 0 ? f.side : 0, go = side ? 0.35 : 1; f.x += (a * go - b * side) * v; f.z += (b * go + a * side) * v; }
   if (P && f.torch && d < 9 && up < 4) {                 // where did it get that

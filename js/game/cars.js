@@ -1,7 +1,7 @@
 /* Driving, damage and knocking things over */
 'use strict';
 
-const makeCar = o => { const y = terrain(o.x, o.z); return { kit: kitAt(o.id, o.x, o.z), x0: Math.abs(o.x * 3.7 + o.z), ...o, y, hp: MODELS[o.id].hp * config.carHealth, fuse: 0, vx: 0, vy: 0, vz: 0, pitch: 0, roll: 0, lean: 0, steer: 0, wheel: 0, flip: 0, flipTo: 0, pop: 0, spun: 0, boost: 0, nos: 1, nosAt: -9, juice: 0, dry: false, gear: 0, revs: 0.22, bangs: 0, bangAt: 0, flameAt: -9,
+const makeCar = o => { const y = o.deck ? o.deck.y - o.down : terrain(o.x, o.z); return { kit: kitAt(o.id, o.x, o.z), x0: Math.abs(o.x * 3.7 + o.z), ...o, y, hp: MODELS[o.id].hp * config.carHealth, fuse: 0, vx: 0, vy: 0, vz: 0, pitch: 0, roll: 0, lean: 0, steer: 0, wheel: 0, flip: 0, flipTo: 0, pop: 0, spun: 0, boost: 0, nos: 1, nosAt: -9, juice: 0, dry: false, gear: 0, revs: 0.22, bangs: 0, bangAt: 0, flameAt: -9,
   ground: true, trickAt: -9, hitAt: -9, gas: 0, brake: false, sliding: 0, drift: 0, lock: 0, yawV: 0, push: 0, trail: 0, marks: {}, load: 1, sag: 0, dive: 0, diveV: 0, leanV: 0, camY: y, tar: onRoad(o.x, o.z) ? 1 : 0 }; };
 // Tarmac under this spot? The whole city's paved, bar the grass in its parks
 const onRoad = (x, z) => W.city ? !W.parks.some(p => Math.abs(x - p.x) < p.r && Math.abs(z - p.z) < p.r) : W.roads.gap(x, z) < ROAD + 0.4;
@@ -263,7 +263,7 @@ function stepCar(dt) {
   let s = Math.sin(car.yaw), c = Math.cos(car.yaw), fwd = car.vx * s + car.vz * c;
   car.brake = hand || (gas < 0 && fwd > 1);
   const M = MODELS[car.id];
-  car.tar += ((onRoad(car.x, car.z) || rampAt(car.x, car.z) ? 1 : 0) - car.tar) * Math.min(1, dt * 7);
+  car.tar += ((onRoad(car.x, car.z) || rampAt(car.x, car.z) || parkAt(car.x, car.z) ? 1 : 0) - car.tar) * Math.min(1, dt * 7);
   const v0 = hypot(car.vx, car.vz), launch = hand && gas > 0 && car.ground && Math.abs(fwd) < 4 && Math.abs(turn) < 0.5;       // C and W together at a standstill: sit there and build boost
   const gear = gearAt(v0), up = gear > car.gear && gas > 0; car.gear = gear;
   car.revs = launch ? Math.min(1, car.revs + dt * 1.6) : car.ground ? revsAt(v0, gear) : gas ? 0.95 : 0.4;
@@ -284,7 +284,10 @@ function stepCar(dt) {
     car.bangs--; car.bangAt = clock + rand(0.045, 0.17); car.flameAt = clock; car.flameBig = rand(0.55, 1.1); if (heard) sound.bang(car.flameBig * (M.kit === 'muscle' ? 1 : 0.75));
     for (const [x, y, z] of exhausts(M)) puff(car.x + c * x + s * (z - 0.12), car.y + y - M.low, car.z - s * x + c * (z - 0.12), exhausts(M).length > 2 ? 2 : 4, 2.2, [1, rand(0.3, 0.6), 0.08], 1, 0.07);
   }
-  const tar = lerp(car.tar, 1, M.dirt);                   // how much like tarmac it feels: rally cars hardly notice the difference
+  { const deep = car.ground ? wetAt(car.x, car.z) : 0; car.ice = (car.ice || 0) + ((car.ground && iceAt(car.x, car.z) ? 1 : 0) - (car.ice || 0)) * Math.min(1, dt * 6);
+    if (deep > 0.1) { const slow = Math.exp(-Math.min(1, deep) * 1.6 * dt); car.vx *= slow; car.vz *= slow; if (v0 > 4 && Math.random() < dt * 50) puff(car.x + rand(-1, 1), car.y + deep, car.z + rand(-1, 1), 4, 4.5, [0.75, 0.9, 0.95], 0, 0.1); }        // through the shallows
+    if (on && pumpsAt(car.x, car.z) && v0 < 5 && car.hp > 0 && !car.fuse) { const most = MODELS[car.id].hp * config.carHealth, hurt = car.hp < most || car.nos < 1; if (hurt) { car.hp = Math.min(most, car.hp + most * 0.3 * dt); car.nos = Math.min(1, car.nos + dt * 0.5); car.dry = false; if (car.hp >= most && car.nos >= 1) { pop('Fixed and full', 'gold'); sound.shift(); } } } }       // pull in for repairs
+  const slick = lerp(1, 0.45, car.ice), tar = lerp(car.tar, 1, M.dirt);                   // how much like tarmac it feels: rally cars hardly notice the difference
   const push = M.turbo ? lerp(0.74, 1 + M.turbo[1], car.boost) : M.blower ? 1 + M.blower[0] * car.boost : 1, top = config.topSpeed * M.top * (1 + 0.06 * car.boost) * lerp(1, 1.05, tar) * (1 + 0.24 * juice);
   const shove = config.engine * M.power * push * (1 + 0.85 * juice) * lerp(lerp(0.94, 1.12, car.tar), 1.1, M.dirt) * (M.diesel ? lerp(1.7, 1, clamp(fwd / 14, 0, 1)) : 1) * (launch ? 0.04 : 1);       // the diesel is all torque and no top end
   if (M.diesel && on && gas > 0 && Math.random() < dt * (car.boost < 0.9 ? 90 : 20)) puff(car.x - s * 2.1, car.y + 0.35, car.z - c * 2.1, 1, 1.6, [0.13, 0.13, 0.14], 0, 0.1);
@@ -294,7 +297,7 @@ function stepCar(dt) {
     const grade = [terrain(car.x + 0.5, car.z) - terrain(car.x - 0.5, car.z), terrain(car.x, car.z + 0.5) - terrain(car.x, car.z - 0.5)];
     const pull = gas > 0 ? shove * (fwd < 0 ? 1.6 : Math.max(0, 1 - (fwd / top) ** 2)) : gas < 0 ? (fwd > 0.5 ? -26 * lerp(0.82, 1.2, tar) / Math.sqrt(M.mass) : fwd > -9 ? -9 : 0) : 0;
     car.push += (pull - car.push) * Math.min(1, dt * (pull * car.push < 0 || !pull ? 14 : 6));        // the drivetrain takes a moment to load up
-    const drive = car.push * (gas > 0 ? (1 - (M.drive === '4WD' ? 0.12 : 0.3) * car.drift) * lerp({ '4WD': 1.12, FWD: 0.84, RWD: 0.9 }[M.drive], 1, clamp(fwd / 14, 0, 1)) : 1);                                        // and spinning tyres push less
+    const drive = car.push * lerp(1, 0.62, car.ice) * (gas > 0 ? (1 - (M.drive === '4WD' ? 0.12 : 0.3) * car.drift) * lerp({ '4WD': 1.12, FWD: 0.84, RWD: 0.9 }[M.drive], 1, clamp(fwd / 14, 0, 1)) : 1);                                        // and spinning tyres push less
     const L = clamp(car.load, 0.05, 1.25);                               // tyres only work as hard as they're pressed down: light over a crest, heavy in a dip
     car.vx += (s * drive * Math.min(1, L) - grade[0] * 13) * dt; car.vz += (c * drive * Math.min(1, L) - grade[1] * 13) * dt;
     // Turning. With grip, the tyres pull the car back in line. Hold a turn on the throttle at speed, or pull the
@@ -310,7 +313,7 @@ function stepCar(dt) {
     /* What's under the tyres: 1 on tarmac, 0 on the loose. Tarmac bites: more drive and shorter stops, the tail has to be
        provoked, a slide pulls round tighter and scrubs off speed, how far it hangs follows the power, and lifting off
        brings it back in line. On the loose it lets go early, runs wide, and keeps on going. */
-    const kit = M.angle, bite = M.bite, k = car.drift, sticks = loose < 0.3 && !hand;
+    const kit = M.angle, bite = M.bite * lerp(1, 0.6, car.ice), k = car.drift, sticks = loose < 0.3 && !hand;
     let yawRate = steer * 2.5 * kit * M.turn * clamp(fwd / 7, -1, 1) * (hand ? 1.45 : 1) / (1 + Math.max(0, Math.abs(fwd) - 14) * 0.035);
     if (sticks) { const most = lerp(29, 40, tar) * bite / Math.max(8, speed); yawRate = clamp(yawRate, -most, most); }        // as hard as sticky tyres will pull, and no harder
     else if (!hand) { const most = lerp(20, 30, tar) * bite * (front && gas > 0 ? 0.72 : 1) / Math.max(7, speed); yawRate = clamp(yawRate, -most, most); }        // turn in too fast and the nose washes wide
@@ -329,7 +332,7 @@ function stepCar(dt) {
     s = Math.sin(car.yaw); c = Math.cos(car.yaw);
     fwd = car.vx * s + car.vz * c;
     let side = car.vx * c - car.vz * s; const side0 = side;
-    side *= Math.exp(-(hand ? 1.1 : M.grip * lerp(0.62, 1.35, tar) * (front && gas > 0 ? 1.7 : gas > 0 ? 0.6 : 0.75)) * (1 - k) ** 2 * L * dt);
+    side *= Math.exp(-(hand ? 1.1 * slick : slick * M.grip * lerp(0.62, 1.35, tar) * (front && gas > 0 ? 1.7 : gas > 0 ? 0.6 : 0.75)) * (1 - k) ** 2 * L * dt);
     if (sticks && fwd > 3) fwd = Math.sqrt(fwd * fwd + (side0 * side0 - side * side) * 0.75);       // grip turns the car, it doesn't slow it
     fwd *= Math.exp(-(hand ? lerp(0.9, 0.35, k) : gas ? 0.05 : on ? 0.5 : 2.5) * dt);
     if (!gas && Math.abs(fwd) < 0.3) { fwd *= Math.exp(-12 * dt); side *= Math.exp(-12 * dt); }
@@ -345,7 +348,7 @@ function stepCar(dt) {
   const boards = rampAt(car.x, car.z), riding = boards && car.y > terrain(car.x, car.z) - 0.6 ? boards : null;
   for (const end of [1.25, -1.25]) {
     const q = { x: car.x + s * end, z: car.z + c * end, on: riding }, x = q.x, z = q.z;
-    if (!unstick(q, 0.95, car.y, W.arena + 3, 1.2)) continue;
+    if (!unstick(q, 0.95, Math.max(car.y, floorAt(x, z, car.y + 0.3)), W.arena + 3, 1.2)) continue;
     const nx = q.x - x, nz = q.z - z, l = hypot(nx, nz);
     if (l < 1e-6) continue;
     car.x += nx; car.z += nz;
@@ -381,7 +384,7 @@ function stepCar(dt) {
     if (car.y <= floor) { const v = car.vy; car.y = floor; car.ground = true; touchDown(v); if (on && config.drift > 0 && hypot(car.vx, car.vz) > 9) { const a = Math.abs(Math.atan2(car.vx * c - car.vz * s, car.vx * s + car.vz * c)); if (a > 0.12 && a < 1.5) car.drift = 1; } }       // land crooked and it slides on from there
   }
 
-  const ease = 1 - Math.exp(-(car.ground ? 12 : 1.2) * dt), under = rampAt(car.x, car.z), at = (a, x) => { if (raised) return 0; const X = car.x + s * a + c * x, Z = car.z + c * a - s * x; if (!under) return terrain(X, Z); const [u, v] = onRamp(under, X, Z); return u < -7 ? ground(X, Z) : deck(under, u, v); };        // half over the lip, it still sits on the boards
+  const ease = 1 - Math.exp(-(car.ground ? 12 : 1.2) * dt), under = rampAt(car.x, car.z), at = (a, x) => { const X = car.x + s * a + c * x, Z = car.z + c * a - s * x; if (raised) { const y = floorAt(X, Z, car.y + 0.3); return Math.abs(y - floor) < 0.9 ? y : floor; } if (!under) return terrain(X, Z); const [u, v] = onRamp(under, X, Z); return u < -7 ? ground(X, Z) : deck(under, u, v); };        // half over the lip, it still sits on the boards
   car.sag = clamp(car.y - floor, -BUMP, 0.1 * M.soft); car.lean += car.leanV * dt; if (!car.ground) car.leanV -= (car.lean * 40 + car.leanV * 5) * dt;
   car.diveV += (((car.ground ? -clamp(car.push * 0.0028 * M.soft * Math.min(1, car.load), -0.065 * M.soft, 0.045 * M.soft) : 0) - car.dive) * 85 / M.soft - car.diveV * 8 / Math.sqrt(M.soft)) * dt; car.dive += car.diveV * dt;        // squats under power, dips its nose on the brakes
   const pitch = car.ground ? -Math.atan2(at(1.35, 0) - at(-1.35, 0), 2.7) : clamp(-car.vy * 0.02, -0.25, 0.3);

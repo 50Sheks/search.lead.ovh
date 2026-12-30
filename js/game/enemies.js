@@ -511,7 +511,7 @@ function stepFoes(real) {
       wander(f.herd, dt);
       const a = f.phase0 * 7, o = W.lab ? 0 : 1.5 + (f.phase0 * 3) % 5, tx = f.herd.x + Math.cos(a) * o - f.x, tz = f.herd.z + Math.sin(a) * o - f.z, l = hypot(tx, tz) || 0.01;
       if (l > 1.2) f.strolling = true; else if (l < 0.4) f.strolling = false;
-      const out = f.strolling && f.herd.x !== undefined && padAt(f.x, f.z) && wayTo(f, { x: f.herd.x, y: terrain(f.herd.x, f.herd.z), z: f.herd.z }); f.inward = !!out;
+      const out = f.strolling && f.herd.x !== undefined && (padAt(f.x, f.z) || denAt(f.x, f.z) || parkAt(f.x, f.z)) && wayTo(f, { x: f.herd.x, y: terrain(f.herd.x, f.herd.z), z: f.herd.z }); f.inward = !!out;
       if (out) { vx = out[0] * 3; vz = out[1] * 3; f.yaw = Math.atan2(vx, vz); if (f.dodge > 0) { vx += -out[1] * f.side * 3; vz += out[0] * f.side * 3; } }       // wandered indoors: find the way out again
       else if (f.strolling) {
         const k = clock < f.herd.hunt ? Math.min(f.speed * (l > 6 ? 1.5 : 0.95), l > 3 ? 9 : 4.5) : Math.min(f.speed * 0.6, l > 12 ? 3.6 : 2.2), side = f.dodge > 0 ? f.side : 0, go = f.dodge > 0 ? 0.3 : 1, w = Math.atan2(tx, tz);
@@ -520,7 +520,7 @@ function stepFoes(real) {
       } else if (W.lab) { const w = (f.herd.yaw ?? f.yaw) + Math.sin(clock * 0.7 + f.phase0 * 5) * 0.4 - f.yaw; f.yaw += Math.atan2(Math.sin(w), Math.cos(w)) * Math.min(1, dt * 3); }
       else f.yaw += Math.sin(clock * 0.7 + f.phase0 * 5) * 0.5 * dt;       // having a look round
     } else {
-      const block = W.city && !(f.aim > 0) && !padAt(f.x, f.z) ? streets(f, me.x, me.z) : null, way = block || (T.kind === 'fox' || T.kind === 'seal' || T.roam || T.girth * f.scale > 1.7 ? null : wayTo(f)), wanted = way ? Math.atan2(way[0], way[1]) : Math.atan2(dx, dz), level = Math.abs(me.y - f.y) < 2.6 * Math.max(1, f.scale); f.inward = !!way && !block;
+      const block = W.city && !(f.aim > 0) && !padAt(f.x, f.z) && !byPark(f, me) ? streets(f, me.x, me.z) : null, way = block || (T.kind === 'fox' || T.kind === 'seal' || T.roam || T.girth * f.scale > 1.7 ? null : wayTo(f)), wanted = way ? Math.atan2(way[0], way[1]) : Math.atan2(dx, dz), level = Math.abs(me.y - f.y) < 2.6 * Math.max(1, f.scale); f.inward = !!way && !block;
       f.yaw += Math.atan2(Math.sin(wanted - f.yaw), Math.cos(wanted - f.yaw)) * Math.min(1, dt * 6);
       let go = 1, side = 0;
       if (T.kind === 'lob') { go = d > 20 ? 1 : d < 10 ? -0.7 : 0; side = d <= 20 ? Math.sin(clock * 0.6 + f.phase) * 0.8 : 0; }
@@ -566,7 +566,7 @@ function stepFoes(real) {
     if (!me.driving && g < room && f.air <= 0 && me.y - f.y < 1.2 * f.scale) { const k = Math.min(room - g, 6 * dt); f.x += gx / g * k; f.z += gz / g * k; }     // keeps its face out of yours
     const atCar = pushFromCar(f, T.girth * f.scale);
     const wide = T.girth * f.scale, tight = !T.roam && wide <= 1.7 && (padAt(f.x, f.z) || f.inward);       // breathe in: doors and stairs are narrow
-    const r0 = tight ? Math.min(0.42, wide) : wide, long = T.nose * f.scale * 0.85, bumped = long > r0 && headClear(f, long, f.y);
+    const r0 = tight ? Math.min(0.42, wide) : wide, long = T.nose * f.scale * 0.85, bumped = long > r0 && headClear(f, long, f.inward && (f.stairs || parkAt(f.x, f.z)) ? f.y + long * 0.85 : f.y);        // on stairs, the head's over the steps ahead
     if (unstick(f, r0, f.y) || bumped || (atCar && !me.driving)) {
       if (f.slide > 0) { f.slide = 0; f.cool = T.rest; puff(f.x, f.y + 0.4, f.z, 16, 4); sound.flump(0.5); }
       else if (f.dodge <= 0) { if (clock - (f.dodgedAt ?? -9) > 3 || (tight && Math.random() < 0.3)) f.side = Math.random() < 0.5 ? -1 : 1; f.dodgedAt = clock; f.dodge = tight ? rand(0.25, 0.6) : rand(0.6, 1.2); }      // keeps going the same way round something big

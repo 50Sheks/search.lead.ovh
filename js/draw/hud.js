@@ -119,6 +119,10 @@ function drawHud() {
   }
   g.stroke(); g.fillStyle = 'rgb(214 226 245 / .3)';
   for (const p of W.pads) { const dx = p.x - me.x, dz = p.z - me.z; if (hypot(dx, dz) > 74) continue; g.save(); g.translate(110 + (dx * c - dz * s) * 1.25, 110 + (dx * s + dz * c) * 1.25); g.rotate(me.yaw); g.fillRect(-p.ex * 1.25, -p.ez * 1.25, p.ex * 2.5, p.ez * 2.5); g.restore(); }
+  const turnS = s; for (const s of W.sites) {                             // landmarks: water and ice in blue, the rest as blocks
+    const dx = s.x - me.x, dz = s.z - me.z; if (hypot(dx, dz) > 82 || !(s.R || s.a)) continue; g.save(); g.beginPath(); g.arc(110, 110, 104, 0, TAU); g.clip(); g.translate(110 + (dx * c - dz * turnS) * 1.25, 110 + (dx * turnS + dz * c) * 1.25); g.rotate(me.yaw);
+    if (s.R) { g.fillStyle = s.frozen ? 'rgb(190 232 250 / .5)' : 'rgb(60 170 200 / .55)'; g.beginPath(); g.arc(0, 0, s.R * 1.25, 0, TAU); g.fill(); } else { g.fillStyle = 'rgb(255 214 150 / .34)'; g.fillRect(-s.ex * 1.25, -s.ez * 1.25, s.ex * 2.5, s.ez * 2.5); } g.restore();
+  }
   g.fillStyle = '#ffc861';
   const mark = (o, color, r) => { const dx = o.x - me.x, dz = o.z - me.z; if (hypot(dx, dz) > 78) return; g.fillStyle = color; g.save(); g.translate(110 + (dx * c - dz * s) * 1.25, 110 + (dx * s + dz * c) * 1.25); g.rotate(Math.PI / 4); g.fillRect(-r, -r, r * 2, r * 2); g.restore(); };
   for (const o of chests) if (o.state === 'shut') mark(o, o.golden ? '#ffc21f' : '#d3a878', o.golden ? 5.5 : 4);

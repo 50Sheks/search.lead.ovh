@@ -4,7 +4,7 @@
 const CHUNK = 40;
 function groundPiece(cx, cz, lod) {
   const land = (x, z) => { const y = ground(x, z), k = rampAt(x, z); return k ? Math.min(y, deck(k, ...onRamp(k, x, z)) - 0.2) : y; };       // kept under the boards
-  const { n, buf } = R.lod[lod], e = 0.4, out = new Float32Array((n + 3) ** 2 * 6);
+  fineLand = !lod; const { n, buf } = R.lod[lod], e = 0.4, out = new Float32Array((n + 3) ** 2 * 6);
   const w = n + 3;
   for (let a = 0; a <= n; a++) for (let b = 0; b <= n; b++) {
     const o = ((a + 1) * w + b + 1) * 6, x = cx + a / n * CHUNK, z = cz + b / n * CHUNK;
@@ -14,7 +14,7 @@ function groundPiece(cx, cz, lod) {
   for (let i = 0; i < w; i++) for (let j = 0; j < w; j += i && i < w - 1 ? w - 1 : 1) {        // the rim is the edge again, hanging down to hide seams
     const o = (i * w + j) * 6, from = (clamp(i, 1, n + 1) * w + clamp(j, 1, n + 1)) * 6; out.copyWithin(o, from, from + 6); out[o + 1] -= 2.5;
   }
-  const vao = gl.createVertexArray(), vbo = gl.createBuffer();
+  fineLand = true; const vao = gl.createVertexArray(), vbo = gl.createBuffer();
   gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, out, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf);
   for (const k of [0, 1]) { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 3, gl.FLOAT, false, 24, k * 12); }
   gl.bindVertexArray(null);
@@ -61,7 +61,7 @@ const LAWN = { forest: [26, 0.5, 0.95], tropics: [20, 0.5, 1.05], desert: [3, 0.
 function lawnTile(i, j) {
   const [many, low, tall] = LAWN[W.biome], g = rngOf(`${W.key}|lawn|${i},${j}`), out = [], G = W.city ? W.B.top : W.biome === 'desert' ? [0.74, 0.6, 0.34] : W.leaf.map((v, k) => lerp(v, W.ground[k], W.biome === 'forest' ? 0.55 : 0.35)), A = W.city ? W.B.top : W.alt;
   for (let n = 0; n < many; n++) {
-    const x = (i + g(0, 1)) * TILE, z = (j + g(0, 1)) * TILE, bare = Math.sin(x * 0.21 + 1) * Math.sin(z * 0.17) + Math.sin(x * 0.07 - z * 0.09), a = g(0, 6), w = g(0.8, 1.35), h = g(low, tall), t = g(0, 0.5), k = g(0.85, 1.3); if (bare < -0.35 || hypot(x, z) > W.arena - 2 || onRoad(x, z) || rampAt(x, z) || padAt(x, z)) continue;
+    const x = (i + g(0, 1)) * TILE, z = (j + g(0, 1)) * TILE, bare = Math.sin(x * 0.21 + 1) * Math.sin(z * 0.17) + Math.sin(x * 0.07 - z * 0.09), a = g(0, 6), w = g(0.8, 1.35), h = g(low, tall), t = g(0, 0.5), k = g(0.85, 1.3); if (bare < -0.35 || hypot(x, z) > W.arena - 2 || onRoad(x, z) || rampAt(x, z) || padAt(x, z) || bareAt(x, z)) continue;
     const y = terrain(x, z); if (y < W.wet + 0.12 || Math.abs(terrain(x + 0.6, z) - y) + Math.abs(terrain(x, z + 0.6) - y) > 0.5) continue;
     const m = trs(x, y - 0.03, z, a, 0, 0, w, h, w); m[3] = 40; out.push(...m, lerp(G[0], A[0], t) * k, lerp(G[1], A[1], t) * k, lerp(G[2], A[2], t) * k, -13);
   }

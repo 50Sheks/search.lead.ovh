@@ -38,7 +38,7 @@ function build() {
   const add = (mesh, m, r, g, b, e = 0) => scenery.push([mesh, m, r, g, b, e]);
   W.roads.high = null; for (const p of W.pads) p.y = null; for (const k of W.ramps) k.set = false;
   for (const p of W.pads) p.y = Math.max(terrain(p.x, p.z), W.wet + 0.6);
-  levelRoads(); seatRamps();
+  seatSites(); levelRoads(); seatRamps();
   const tall = {
     pines(x, z, s) {
       const y = terrain(x, z) - 0.2, thin = rnd(0.78, 1.08), n = 5, snowy = W.biome === 'arctic', k = rnd(0.85, 1.12);
@@ -165,6 +165,7 @@ function build() {
     }
   });
   for (const p of W.pads) block(p, add);
+  buildSites(add, tall, crate);
   // The search box itself, as a monument
   const by = terrain(0, W.sign), sz = W.sign;
   add('box', trs(0, by + 1.7, sz, 0, 0, 0, 20, 2.6, 1.6), 0.96, 0.98, 1, 0.92);
@@ -566,7 +567,7 @@ function build() {
     };
     const MIX = { arctic: ['bush', 'bush', 'bush', 'tuft', 'tuft', 'rocks', 'rocks', 'log', 'stump'], desert: ['sage', 'sage', 'sage', 'agave', 'agave', 'barrel', 'pear', 'pear', 'rocks', 'rocks', 'bones', 'tuft'], forest: ['bush', 'bush', 'bush', 'fern', 'fern', 'fern', 'flowers', 'flowers', 'log', 'stump', 'mushrooms', 'rocks'], tropics: ['bush', 'bush', 'fern', 'fern', 'banana', 'banana', 'flowers', 'flowers', 'rocks', 'log'], city: ['bush', 'flowers', 'flowers', 'hedge', 'bush'] }[W.biome];
     const lawn = { arctic: 0.25, desert: 0.5, forest: 1.3, tropics: 1.1 }[W.biome];
-    const at = (x, z, r0) => hypot(x, z) < A + 6 && terrain(x, z) > W.wet + 0.15 && !(Math.abs(x) < 8 && z < W.start.z + 1 && z > W.sign - 2) && W.roads.gap(x, z) > ROAD + 0.7 + r0 && !W.pads.some(p => hypot(p.x - x, p.z - z) < hypot(p.a, p.b) + 2) && !around(x, z).some(o => hypot(Math.max(0, Math.abs(o.x - x) - (o.hx || o.r)), Math.max(0, Math.abs(o.z - z) - (o.hz || o.r))) < r0 * 0.6) && !W.ramps.some(k => hypot(k.x - x, k.z - z) < 9 * k.m);
+    const at = (x, z, r0) => hypot(x, z) < A + 6 && !bareAt(x, z) && terrain(x, z) > W.wet + 0.15 && !(Math.abs(x) < 8 && z < W.start.z + 1 && z > W.sign - 2) && W.roads.gap(x, z) > ROAD + 0.7 + r0 && !W.pads.some(p => hypot(p.x - x, p.z - z) < hypot(p.a, p.b) + 2) && !around(x, z).some(o => hypot(Math.max(0, Math.abs(o.x - x) - (o.hx || o.r)), Math.max(0, Math.abs(o.z - z) - (o.hz || o.r))) < r0 * 0.6) && !W.ramps.some(k => hypot(k.x - x, k.z - z) < 9 * k.m);
     const sow = (kind, x, z, s) => {
       const big = { bush: 0.9, banana: 0.8, log: 1.2, hedge: 1.2, sage: 0.6, rocks: 0.6 }[kind] || 0.4; if (!at(x, z, big * s)) return false;
       const n0 = scenery.length; make[kind](x, terrain(x, z) - 0.04, z, s); if (kind !== 'tuft' && kind !== 'flowers') prop('light', n0, { x, z, r: big * s * 0.6, h: terrain(x, z) + s }); return true;
@@ -690,6 +691,7 @@ function block(p, add) {
 const storeyOf = (p, y) => clamp(Math.floor((y - p.y + 0.35) / STOREY), 0, p.storeys);
 function wayTo(f, to3 = me) {
   const P = padAt(to3.x, to3.z), Q = padAt(f.x, f.z), p = Q || P;
+  if (W.sites.length && !Q) { const way = wayDen(f, to3) || wayPark(f, to3) || wayStairs(f, to3); if (way) return way; }
   if (!p) return null;
   const back = (4 - p.turn) % 4, [x, z] = quarter(back, f.x - p.x, f.z - p.z), [mx, mz] = quarter(back, to3.x - p.x, to3.z - p.z), { a, b } = p, sx = -a + 0.3 + STAIR / 2, edge = -a + 0.3 + STAIR;
   let g;
@@ -720,7 +722,7 @@ function unstick(o, r, feet, limit = W.arena, tall = 1.7, giant = false) {      
   let touched = false;
   for (const s of around(o.x, o.z)) {
     if (giant && !s.box) continue;
-    if ((feet > s.h - 0.35 && !s.tall) || feet + tall <= s.lo) continue;
+    if ((feet > s.h - 0.39 && !s.tall) || feet + tall <= s.lo) continue;
     const dx = o.x - s.x, dz = o.z - s.z;
     if (s.box) {
       const px = s.hx + r - Math.abs(dx), pz = s.hz + r - Math.abs(dz);

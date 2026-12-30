@@ -121,7 +121,7 @@ function walk(dt) {
   const l = hypot(f, r) || 1, stagger = f || r ? me.drunk * Math.sin(clock * 1.4) * 0.55 : 0, s = Math.sin(me.yaw + stagger), c = Math.cos(me.yaw + stagger);
   const fast = keys.has('ShiftLeft') || keys.has('ShiftRight');
   const speed = (gun.want && !gun.mustRelease ? config.walk * 0.65 : fast ? config.sprint : config.walk) * (gun.trigger && spec().slow || 1) * (me.on.speed > 0 ? 1.3 : 1);
-  const tx = (-s * f + c * r) / l * speed, tz = (-c * f - s * r) / l * speed, grip = 1 - Math.exp(-(!me.ground ? f || r ? 3.4 : 0.6 : f || r ? 8 : 5) * dt);     // builds up, glides out
+  const tx = (-s * f + c * r) / l * speed, tz = (-c * f - s * r) / l * speed, grip = 1 - Math.exp(-(!me.ground ? f || r ? 3.4 : 0.6 : iceAt(me.x, me.z) && me.y < terrain(me.x, me.z) + 0.2 ? f || r ? 2.6 : 0.8 : f || r ? 8 : 5) * dt);     // builds up, glides out
   const pace = hypot(me.vx, me.vz);
   if (clock - me.slideWant < 0.25 && me.ground && !me.slide && pace > 7 && clock - me.slideAt > 0.2) {      // pressed in the air, it goes off as you land
     const k = hypot(tx, tz) > 1 ? [tx, tz] : [me.vx, me.vz], n = hypot(...k);
@@ -175,7 +175,7 @@ function walk(dt) {
   const v = hypot(me.vx, me.vz);
   if (me.ground && v > 1 && !me.slide) {
     const before = Math.floor(me.step); me.step += v * dt * 0.42;
-    if (Math.floor(me.step) !== before) hiss(1900, 900, 0.07, 0.07, 'bandpass');
+    if (Math.floor(me.step) !== before) { const deep = wetAt(me.x, me.z); if (deep > 0.05 && me.y < terrain(me.x, me.z) + deep) { hiss(900, 300, 0.16, 0.12, 'bandpass'); puff(me.x, me.y + deep, me.z, 7, 2.4, [0.75, 0.9, 0.95], 0, 0.07); } else hiss(1900, 900, 0.07, 0.07, 'bandpass'); }
   }
 }
 function stepMe(dt) {
