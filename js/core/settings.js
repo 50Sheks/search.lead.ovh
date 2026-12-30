@@ -19,10 +19,14 @@ const config = {
   weight: 20.3,              // m/s^2: gravity, as it acts on you. The same on every map, and strong, so jumps are quick and not floaty
   heal: { wait: 4.5, rate: 40 },      // seconds without being hurt before your health comes back, and how fast it does
   healMatch: { wait: 3, rate: 20 },   // the same in multiplayer matches
+  booze: 50,                 // health from a drink, there and then. It gets the rest coming back straight away as well
+  // A ciggie: how long it lasts, and how many times quicker your feet and hands are and how much harder your guns hit
+  rush: { time: 12, feet: 1.14, hands: 1.4, hurt: 1.25 },
   heft: 1,                   // how heavy guns and aiming feel (a multiple): 0 makes the view follow the mouse instantly
   boost: { kick: 3.2, rise: 6.6, pull: 58, time: 0.3, least: 0.09 },      // boost jump: the first shove, how fast it lifts you and how hard it pulls (m/s, m/s^2), and how long it burns: held, and just tapped
   wallTime: 1.7, wallSpeed: 14.5, wallKick: 7.5,   // running along walls: how long, how fast, and how hard you leap off
   reach: 2.35,                     // the highest ledge you can pull yourself up on to, from your feet
+  duck: 0.55, creep: 0.5,            // how much lower you are crouching, in metres, and how much of a walk you can manage
   slideSpeed: 18, slideTime: 0.7,    // the slide starts this fast and eases back to a sprint
   saberSpeed: 30, saberTime: 0.65,
   topSpeed: 45, engine: 15.5, carJump: 8.5, flipTime: 0.52,   // cars; m/s, m/s^2, m/s, seconds per flip (each model scales the first two)

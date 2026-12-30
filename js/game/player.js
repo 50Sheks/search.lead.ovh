@@ -17,9 +17,10 @@ function glide(dt) {
   const c = Math.cos(me.yaw), s = Math.sin(me.yaw), side = me.vx * c - me.vz * s, v = hypot(me.vx, me.vz), out = 1 - gun.scope * 0.85;
   const bank = me.driving ? 0 : (clamp(me.spin * 0.02 - side * 0.0035, -0.1, 0.1) + (me.slide > 0 ? 0.075 : 0)) * soft * out;
   me.lean += ((me.wall ? me.wall.nz * s - me.wall.nx * c : 0) * 0.23 * soft * out - me.lean) * (1 - Math.exp(-9 * dt));      // away from the wall you're running on
-  me.low += ((me.slide > 0 && !me.driving ? 0.85 : 0) - me.low) * (1 - Math.exp(-(me.slide > 0 ? 16 : 10) * dt)); if (me.driving) me.slide = 0;
+  if (me.driving) me.duck = false;
+  me.low += ((me.slide > 0 && !me.driving ? 0.85 : me.duck ? config.duck : 0) - me.low) * (1 - Math.exp(-(me.slide > 0 ? 16 : 10) * dt)); if (me.driving) me.slide = 0;
   me.bank += (bank - me.bank) * (1 - Math.exp(-6.5 * dt));
-  me.wide += ((me.driving ? car.juice * 15 * soft : clamp((v - 6) / 9, 0, 1.8) * 6 * soft * (1 - gun.scope)) - me.wide) * (1 - Math.exp(-4.5 * dt));
+  me.wide += ((me.driving ? car.juice * 15 * soft : (clamp((v - 6) / 9, 0, 1.8) * 6 + (me.cig > 0 ? 5 : 0)) * soft * (1 - gun.scope)) - me.wide) * (1 - Math.exp(-4.5 * dt));
   me.eyeY = me.driving ? me.y : clamp(me.eyeY + (me.y - me.eyeY) * (1 - Math.exp(-(me.ground ? 16 : 40) * dt)), me.y - 0.35, me.y + 0.35);      // floats over the bumps
   me.dipV += (-me.dip * 170 - me.dipV * 17) * dt; me.dip = calm ? 0 : clamp(me.dip + me.dipV * dt, -0.4, 0.15);
   // The gun trails behind where you look, and swings a little past when you stop
@@ -134,6 +135,9 @@ function climbOn(dt) {
   if (p < 1) return;
   me.climb = null; me.vx = c.dx * c.v; me.vz = c.dz * c.v; me.y = c.h; me.vy = 0; me.ground = true; me.off = 0; me.dipV -= 0.9; puff(me.x, me.y + 0.05, me.z, 6, 2);
 }
+// C: on the move it's a slide. Standing still you crouch, until you press it again, jump or break into a sprint
+const heading = () => ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'].some(k => keys.has(k));
+function duckOrSlide() { if (me.duck) me.duck = false; else if (me.ground && !me.slide && !heading()) { me.duck = true; sound.step(underfoot(), 0.12, 0.85); } else me.slideWant = clock; }
 function walk(dt) {
   if (me.climb) { if (hook && hook.on) me.climb = null; else { climbOn(dt); return; } }
   const f = (keys.has('KeyW') || keys.has('ArrowUp')) - (keys.has('KeyS') || keys.has('ArrowDown'));
@@ -141,8 +145,9 @@ function walk(dt) {
   const l = hypot(f, r) || 1, stagger = f || r ? me.drunk * Math.sin(clock * 1.4) * 0.55 : 0, s = Math.sin(me.yaw + stagger), c = Math.cos(me.yaw + stagger);
   // Sprinting is only forwards, gets going within a stride, and stops the moment you want to shoot
   const fast = (keys.has('ShiftLeft') || keys.has('ShiftRight')) && f > 0 && !(gun.want && !gun.mustRelease) && !gun.trigger && clock - (gun.asked ?? -9) > 0.45 && clock - me.shotAt > 0.15;
+  if (me.duck && (fast || !me.ground && me.off > 0.25 || me.slide > 0 || me.wall || hook && hook.on || keys.has('Space'))) me.duck = false;
   me.fast = fast; me.run = clamp(me.run + (fast ? dt / config.sprintUp : -dt * 5), 0, 1);
-  const speed = (gun.want && !gun.mustRelease ? config.walk * spec().grip.slow : lerp(config.walk, config.sprint, me.run * (2 - me.run)) * spec().grip.move) * (gun.trigger && spec().slow || 1) * (me.on.speed > 0 ? 1.3 : 1) * (me.slow > 0 ? 0.45 : 1) * (f < 0 ? config.back : r && !f ? config.sidle : 1);
+  const speed = (gun.want && !gun.mustRelease ? config.walk * spec().grip.slow : lerp(config.walk, config.sprint, me.run * (2 - me.run)) * spec().grip.move) * (me.cig > 0 ? config.rush.feet : 1) * (gun.trigger && spec().slow || 1) * (me.on.speed > 0 ? 1.3 : 1) * (me.slow > 0 ? 0.45 : 1) * (f < 0 ? config.back : r && !f ? config.sidle : 1) * (me.duck ? config.creep : 1);
   const tx = (-s * f + c * r) / l * speed, tz = (-c * f - s * r) / l * speed, grip = 1 - Math.exp(-(!me.ground ? f || r ? 3.4 : 0.6 : iceAt(me.x, me.z) && me.y < terrain(me.x, me.z) + 0.2 ? f || r ? 2.6 : 0.8 : f || r ? lerp(6.5, 5.5, me.run) : 5.5) * dt);     // builds up, glides out
   const pace = hypot(me.vx, me.vz);
   if (clock - me.slideWant < 0.25 && me.ground && !me.slide && pace > 5.5 && clock - me.slideAt > 0.2) {      // pressed in the air, it goes off as you land
@@ -159,7 +164,7 @@ function walk(dt) {
   else if (me.wall) {
     const w = me.wall, late = w.t / config.wallTime; w.v += (Math.max(w.v, config.wallSpeed) - w.v) * Math.min(1, dt * 4);
     me.vx = w.ux * w.v - w.nx * (w.lost ? 0 : (w.gap - 0.12) * 9); me.vz = w.uz * w.v - w.nz * (w.lost ? 0 : (w.gap - 0.12) * 9); me.vy -= config.weight * lerp(0.1, 0.32, late) * dt;
-    const before = Math.floor(me.step); me.step += w.v * dt * 0.36; if (Math.floor(me.step) !== before) { sound.step('hard', 0.5, 1.12); puff(me.x - w.nx * 0.4, me.y + 0.1, me.z - w.nz * 0.4, 3, 2); }
+    const before = Math.floor(me.step); me.step += w.v * dt * 0.36; if (Math.floor(me.step) !== before) { sound.run('hard', 0.42); puff(me.x - w.nx * 0.4, me.y + 0.1, me.z - w.nz * 0.4, 3, 2); }
   }
   else if (me.slide > 0) {
     me.slide = Math.max(0, me.slide - dt); if (!me.slide) me.slideAt = clock;
@@ -204,9 +209,10 @@ function walk(dt) {
   const v = hypot(me.vx, me.vz);
   if (me.ground && v > 1 && !me.slide) {
     const before = Math.floor(me.step); me.step += v * dt * lerp(0.42, 0.34, me.run);
-    if (Math.floor(me.step) !== before) { if (me.run > 0.5 && !calm) me.dipV -= 0.55 * me.run; const deep = wetAt(me.x, me.z); if (deep > 0.05 && me.y < terrain(me.x, me.z) + deep) puff(me.x, me.y + deep, me.z, 7, 2.4, [0.75, 0.9, 0.95], 0, 0.07); sound.step(underfoot(), lerp(0.2, 0.4, me.run)); }
+    if (Math.floor(me.step) !== before) { if (me.run > 0.5 && !calm) me.dipV -= 0.55 * me.run; const deep = wetAt(me.x, me.z); if (deep > 0.05 && me.y < terrain(me.x, me.z) + deep) puff(me.x, me.y + deep, me.z, 7, 2.4, [0.75, 0.9, 0.95], 0, 0.07); if (me.run > 0.4) sound.run(underfoot(), lerp(0.24, 0.42, me.run)); else sound.step(underfoot(), me.duck ? 0.09 : lerp(0.2, 0.34, me.run)); }
   }
 }
+const rushed = () => me.cig > 0 ? config.rush.hands : 1;       // how quick your hands are
 const lowered = () => me.tote > 0.12;
 function stepMe(dt) {
   stepVices(dt); glide(dt); stepHook(dt); sound.thrust(me.burn > 0, hook && hook.on ? clamp(hypot(me.vx, me.vy, me.vz) / HOOK.speed, 0.3, 1.2) : 0);
@@ -218,16 +224,17 @@ function stepMe(dt) {
       me.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * k; me.pitch += (-0.13 - me.pitch) * k;
     }
   } else walk(dt);
-  if (clock - me.hurtAt > config.heal.wait && !me.cig && !W.mp) me.hp = Math.min(100, me.hp + config.heal.rate * dt);
+  if (me.hp >= 100) me.mend = false;
+  if ((me.mend || clock - me.hurtAt > config.heal.wait) && !W.mp) me.hp = Math.min(100, me.hp + config.heal.rate * dt);
 
   // Scope: up takes as long as the gun's grip says, and every shot drops it so you must scope again
   const up = !me.driving && !me.climb && gun.want && !gun.mustRelease && gun.reload <= 0 && gun.draw <= 0 && !gun.wheel && (gun.bolt <= 0 || !spec().bolt), was = scoped();
   // Sprinting, the gun comes down across you. It has to come back up before you can fire or aim. Leaving the ground brings it up
   const down = !me.driving && !me.climb && !me.wall && !me.slide && me.fast && (me.ground || me.off < 0.12) && me.run > 0.25 && gun.reload <= 0 && gun.bolt <= 0 && !gun.wheel; if (me.driving || me.climb) me.run = 0;
   me.tote = clamp(me.tote + (down ? dt / 0.28 : -dt / spec().grip.out), 0, 1);
-  gun.scope = clamp(gun.scope + (up && me.tote < 0.5 ? dt : -dt * 1.4) / spec().grip.aim, 0, 1);
+  gun.scope = clamp(gun.scope + (up && me.tote < 0.5 ? dt * rushed() : -dt * 1.4) / spec().grip.aim, 0, 1);
   if (scoped() && !was) { gun.upAt = clock; sound.scope(); }
-  const held = scoped() ? clock - gun.upAt : 0, sway = calm || me.cig > 0 ? 0 : clamp(held - 0.6, 0, 2.5) * 0.0026;     // lingering costs you
+  const held = scoped() ? clock - gun.upAt : 0, sway = calm || me.cig > 0 ? 0 : clamp(held - 0.6, 0, 2.5) * (me.duck ? 0.0012 : 0.0026);     // lingering costs you
   me.swayX = Math.sin(clock * 1.3) * sway; me.swayY = Math.sin(clock * 2.1) * sway * 0.7;
   const wobble = calm ? 0 : me.drunk * me.drunk * lerp(0.07, 0.014, gun.scope) * (me.cig > 0 ? 0.5 : 1);
   me.swayX += Math.sin(clock * 0.9) * wobble + Math.sin(clock * 1.7 + 1) * wobble * 0.5; me.swayY += Math.sin(clock * 1.2 + 2) * wobble * 0.6;
@@ -235,8 +242,8 @@ function stepMe(dt) {
   gun.bolt = Math.max(0, gun.bolt - dt);
   gun.draw = Math.max(0, gun.draw - dt); gun.show = up || gun.bolt > 0 ? 0 : Math.max(0, (gun.show || 0) - dt);
   const A = slot(), S = spec();
-  if (gun.reload > 0 && (gun.reload -= dt) <= 0) { gun.reload = 0; for (const q of gun.todo) q.f(); gun.todo = []; const n = Math.min(S.mag - A.ammo, A.spare); A.ammo += n; A.spare -= n; }
-  if (gun.todo.length) { const due = gun.todo.filter(q => (q.t -= dt) <= 0); if (due.length) { gun.todo = gun.todo.filter(q => q.t > 0); for (const q of due) q.f(); } }
+  if (gun.reload > 0 && (gun.reload -= dt * rushed()) <= 0) { gun.reload = 0; for (const q of gun.todo) q.f(); gun.todo = []; const n = Math.min(S.mag - A.ammo, A.spare); A.ammo += n; A.spare -= n; }
+  if (gun.todo.length) { const due = gun.todo.filter(q => (q.t -= dt * (gun.reload > 0 ? rushed() : 1)) <= 0); if (due.length) { gun.todo = gun.todo.filter(q => q.t > 0); for (const q of due) q.f(); } }
   if (gun.again && gun.bolt <= 0) { gun.again = false; reload(); }
   const pull = gun.trigger && !me.driving && !gun.wheel && gun.reload <= 0 && gun.draw <= 0;
   gun.spin = clamp(gun.spin + (pull ? dt : -dt * 1.5), 0, S.spinUp || 1); gun.turn = (gun.turn || 0) + gun.spin * dt * 40;
@@ -246,35 +253,34 @@ function stepMe(dt) {
 }
 
 /* ---------- Ciggies and booze ---------- */
-// A cigarette steadies the scope and doubles the quickscope window, but stops you healing and nibbles your health.
-// A drink heals and numbs, but you sway, the car stops listening, and crashes hurt and cost points.
+// A cigarette's a rush: faster on your feet, quicker to aim and reload, dead steady, and every shot hits harder. You cough when it's done.
+// A drink heals half of you at once, starts the rest coming back and numbs you, but you sway, the car stops listening, and crashes hurt and cost points.
 const DRUNK = ['', 'Tipsy', 'Drunk', 'Hammered'], drunkLevel = () => me.drunk < 0.08 ? 0 : me.drunk < 0.4 ? 1 : me.drunk < 0.75 ? 2 : 3;
 const tipsy = () => me.driving ? 1 + drunkLevel() : 1;                  // points multiplier behind the wheel
 const underInfluence = () => tipsy() > 1 ? `Drink driving x${tipsy()}: ` : '';
 function smoke() {
   if (me.cig > 0) return;
   if (!me.cigs) { pop(`Out of ${W.ciggies}`); return; }
-  if (W.mp) ask({ t: 'smoke' });
-  me.cigs--; me.cig = 14; me.cough = rand(4, 7); sound.light(); pop(`${W.ciggies}: steady hands`, 'gold');
+  if (W.mp) ask({ t: 'smoke' }); else if (guest) ask({ t: 'act', k: 'smoke' });
+  me.cigs--; me.cig = config.rush.time; sound.light(); pop(`${W.ciggies}: nicotine rush`, 'gold');
 }
 function drink() {
   if (me.sip > 0) return;
   if (!me.drinks) { pop(`Out of ${W.booze}`); return; }
-  if (W.mp) ask({ t: 'drink' });
+  if (W.mp) ask({ t: 'drink' }); else if (guest) ask({ t: 'act', k: 'drink' });
   me.drinks--; me.sip = 1; sound.gulp();
 }
 function stepVices(dt) {
   if (me.sip > 0 && (me.sip -= dt) <= 0) {
     me.sip = 0;
     if (me.drunk > 0.85) {                               // one too many
-      me.drunk = 0.45; me.hp = Math.max(5, me.hp - 15); me.hurtAt = clock; shake = 0.7; sound.burp(); pop('One too many');
+      me.drunk = 0.45; me.hp = Math.max(5, me.hp - 15); me.hurtAt = clock; me.mend = false; shake = 0.7; sound.burp(); pop('One too many');
       const d = facing(me.yaw, 0); puff(me.x + d[0] * 0.9, me.y + 1.2, me.z + d[2] * 0.9, 45, 3, [0.55, 0.72, 0.2], 0, 0.09);
-    } else { me.drunk = Math.min(1, me.drunk + 0.3); me.hp = Math.min(100, me.hp + 25); pop(`${W.booze} +25 health`, 'gold'); if (drunkLevel() > 1) sound.burp(); }
+    } else { me.drunk = Math.min(1, me.drunk + 0.3); me.hp = Math.min(100, me.hp + config.booze); me.mend = true; pop(`${W.booze} +${config.booze} health`, 'gold'); if (drunkLevel() > 1) sound.burp(); }
   }
   me.drunk = Math.max(0, me.drunk - dt / 90);
   if (me.cig > 0) {
-    me.cig = Math.max(0, me.cig - dt); me.hp = Math.max(Math.min(me.hp, 20), me.hp - 1.2 * dt);
-    if ((me.cough -= dt) < 0) { me.cough = rand(5, 9); sound.cough(); if (!calm) me.push += 0.02; }
+    me.cig = Math.max(0, me.cig - dt); if (!me.cig) sound.cough();
   }
   if (me.on.regen > 0) me.hp = Math.min(100, me.hp + 10 * dt);
   for (const k in me.on) if (me.on[k] > 0 && (me.on[k] -= dt) <= 0) { me.on[k] = 0; pop(`${POWERS[k].name} over`); }

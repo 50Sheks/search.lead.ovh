@@ -57,10 +57,10 @@ function heard(p, b) {
   if (kind === 1 && b.length === 16 || kind === 4 && b.length === 18) {
     if (b[1] !== p.epoch || !p.alive || (kind === 4) !== !!p.car) return; const t = now(), dt = Math.max(0.01, (t - p.at) / 1000), x = p.x, y = p.y, z = p.z; p.at = t;
     if (kind === 4) { cars.drive(p, b); if (!p.car) return; p.yaw = p.car.yaw + Math.PI; p.pitch = 0; p.flags = 1; }
-    else { p.x = b.readInt16LE(2) / 64; p.y = b.readInt16LE(4) / 64; p.z = b.readInt16LE(6) / 64; const l = Math.hypot(p.x, p.z), most = map.arena + 3; if (l > most) { p.x *= most / l; p.z *= most / l; } p.yaw = b.readUInt16LE(8) / 65535 * TAU; p.pitch = b.readInt8(10) / 127 * 1.5; p.flags = b[11] & 7; p.gun = b[12] < GUN_IDS.length ? b[12] : 0; }
+    else { p.x = b.readInt16LE(2) / 64; p.y = b.readInt16LE(4) / 64; p.z = b.readInt16LE(6) / 64; const l = Math.hypot(p.x, p.z), most = map.arena + 3; if (l > most) { p.x *= most / l; p.z *= most / l; } p.yaw = b.readUInt16LE(8) / 65535 * TAU; p.pitch = b.readInt8(10) / 127 * 1.5; p.flags = b[11] & 231; p.gun = b[12] < GUN_IDS.length ? b[12] : 0; }
     const o = kind === 4 ? 15 : 13, k = 1 - Math.exp(-dt * 12), m = p.me; p.hp = Math.min(100, b[o]); p.state = b[o + 1]; p.look = b[o + 2];
     if (dt < 1 && Math.hypot(p.x - x, p.z - z) < 6) { m.vx += ((p.x - x) / dt - m.vx) * k; m.vz += ((p.z - z) / dt - m.vz) * k; } else m.vx = m.vz = 0;
-    Object.assign(m, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, hp: p.hp }); m.on.camo = p.state & 1; m.ground = !!(p.flags & 1);
+    Object.assign(m, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, hp: p.hp }); m.on.camo = p.state & 1; m.ground = !!(p.flags & 1); m.low = p.flags & 2 ? 0.85 : p.flags & 32 ? 0.55 : 0;
   } else if (kind === 5 && b.length >= 4) {              // hits, things done to enemies, shots for show, and hits on friends
     p.ack = b.readUInt16LE(1); let o = 3;
     while (o < b.length) {
@@ -81,6 +81,7 @@ function hear(p, o) {
   else if (o.t === 'fell') { if (p.car) cars.fell(p, o.i); }
   else if (o.t === 'dent' && p.alive) { const c = o.c === undefined ? p.car : cars.list[o.c], n = num(o.n); if (c && !c.gone && n > 0) cars.hit(c, Math.min(n, 2000), p); }
   else if (o.t === 'throw' && p.alive) { for (const q of players.values()) if (q !== p && q.in) say(q, { t: 'blade', by: p.id, id: ['saber', 'katana', 'bat', 'axe'].includes(o.id) ? o.id : 'saber', yaw: num(o.yaw), pitch: Math.max(-1.6, Math.min(1.6, num(o.pitch))) }); }
+  else if (o.t === 'act' && p.alive && ['smoke', 'drink'].includes(o.k)) { for (const q of players.values()) if (q !== p && q.in) say(q, { t: 'act', id: p.id, k: o.k }); }
   // Something for the others to see: a rocket, a black hole, a bolt of lightning. It's only a picture of it, and only numbers and known names get through
   else if (o.t === 'show' && p.alive && Object.hasOwn(SHOWN, o.k)) {
     const q = { t: 'show', k: o.k, by: p.id }; for (const k of SHOWN[o.k]) q[k] = Math.max(-1000, Math.min(1000, num(o[k])));

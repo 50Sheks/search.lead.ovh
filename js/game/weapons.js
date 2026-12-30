@@ -151,7 +151,7 @@ function shoot() {
     const d = stray(loose), { wall, hits } = lineUp(o, d), stop = S.pierce ? hits.length : 1;
     for (const { f, t, head, vest } of hits.slice(0, stop)) {
       const q = took.get(f) || { dmg: 0, head: false, d };
-      q.dmg += S.dmg * (fan ? fan.dmg : 1) * (head ? S.head || 1.3 : 1) * clamp(1.6 - t / S.range * 0.6, 0.25, 1); q.head ||= head; if (vest) { q.dmg = SET_OFF; q.vest = true; } took.set(f, q);
+      q.dmg += S.dmg * (fan ? fan.dmg : 1) * (head ? S.head || 1.3 : 1) * faded(S, t, 0.25); q.head ||= head; if (vest) { q.dmg = SET_OFF; q.vest = true; } took.set(f, q);
     }
     const far = hits.length && !S.pierce ? hits[0].t : wall;
     shootCars(o, d, far, S.dmg);
@@ -190,7 +190,7 @@ function snipe(S, o, quick, hip) {
 // Flames, stasis and lasers: held down, many small ticks
 function spray(S, o) {
   const d = facing(aimYaw(), aimPitch()), m = muzzleAt(o, d);
-  if (clock - gun.hiss > 0.11) { gun.hiss = clock; if (S.spray === 'flame') hiss(900, 300, 0.2, 0.4); else if (S.spray === 'stasis') hiss(6500, 4200, 0.18, 0.2, 'bandpass'); else tone('sawtooth', 210, 190, 0.14, 0.1); }
+  if (S.spray === 'flame') sound.flame('mine', 0.85); else if (clock - gun.hiss > 0.11) { gun.hiss = clock; if (S.spray === 'stasis') hiss(6500, 4200, 0.18, 0.2, 'bandpass'); else tone('sawtooth', 210, 190, 0.14, 0.1); }
   if (S.spray === 'laser') {
     const { wall, hits } = lineUp(o, d, 1.15), hit = hits[0], far = Math.min(hit ? hit.t : wall, S.range), end = o.map((v, k) => v + d[k] * far);
     trails.push({ a: m, b: end, t: 0.24, color: [0.85, 0.35, 1], wide: 2.4 });
@@ -297,8 +297,7 @@ function stall(f, time) { if (f.turned > 0) return; f.clog = 0; f.stalled = time
 function blast(x, y, z, S) {
   const foam = S.shell === 'foam', was = via; via = S.fx ? S : null;
   puff(x, y, z, foam ? 80 : 45, 10, foam ? [0.95, 0.97, 1] : W.dust, 0, foam ? 0.2 : 0.14); if (!foam) puff(x, y, z, 45, 9, [1, 0.55, 0.15], 1, 0.16);
-  sound.crash(1); sound.flump(1); tone('sine', 90, 30, 0.6, 0.8);
-  const d = hypot(me.x - x, me.y + 0.8 - y, me.z - z); shake = Math.max(shake, clamp(1.3 - d / 30, 0, 1));
+  const d = hypot(me.x - x, me.y + 0.8 - y, me.z - z); if (foam) { sound.crash(1); sound.flump(1); tone('sine', 90, 30, 0.6, 0.8); } else sound.boom(clamp(1.05 - d / 75, 0.12, 1)); shake = Math.max(shake, clamp(1.3 - d / 30, 0, 1));
   if (d < S.reach * 0.75 && !S.safe) hurtMe(Math.round((foam ? 12 : S.hurt || 45) * (1 - d / S.reach)), x, z);
   if (S.ghost) { via = was; return; } if (guest) blastFriends(x, y, z, S);
   for (const q of spells) if (q.kind === 'spikes') for (const c of q.list) if (hypot(c.x - x, c.y + 0.8 - y, c.z - z) < S.reach) crack(c, S.dmg);

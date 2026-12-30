@@ -93,7 +93,7 @@ function drawWords() {
   setText($.wave, W.mp ? W.mp.name : W.lab ? 'Test map' : wave.n ? `Page ${wave.n}, ${guest ? net.left : foes.filter(f => !TYPES[f.type].roam && !(f.turned > 0)).length + wave.queue.length} left` : '');
   setText($.hp, Math.ceil(me.hp));
   setText($.stash, `${W.ciggies} ${me.cigs} (V), ${W.booze} ${me.drinks} (B)`);
-  setText($.vice, [...Object.keys(me.on).filter(k => me.on[k] > 0).map(k => `${POWERS[k].name} ${Math.ceil(me.on[k])}s`), me.cig > 0 ? 'Steady hands' : '', drunkLevel() ? me.driving ? `Drink driving: points x${tipsy()}` : DRUNK[drunkLevel()] : ''].filter(Boolean).join(', '));
+  setText($.vice, [...Object.keys(me.on).filter(k => me.on[k] > 0).map(k => `${POWERS[k].name} ${Math.ceil(me.on[k])}s`), me.cig > 0 ? `Nicotine rush ${Math.ceil(me.cig)}s` : '', drunkLevel() ? me.driving ? `Drink driving: points x${tipsy()}` : DRUNK[drunkLevel()] : ''].filter(Boolean).join(', '));
   $.hpbar.style.transform = `scaleX(${me.hp / 100})`; $.hpbar.style.background = me.hp < 35 ? '#ff6b5e' : '#f2f7ff';
   const S = spec(), A = slot(), ticks = S.mag <= 14 ? S.mag : 0;
   if ($.rounds.children.length !== ticks) $.rounds.innerHTML = '<i></i>'.repeat(ticks);

@@ -30,10 +30,11 @@ const HEARD = {
   ammo(o) { const A = Object.values(me.arms).find(A => A.id === o.id); if (A) Object.assign(A, { ammo: o.ammo, spare: o.spare }); },
   hurt(o) { me.hurtAt = clock; shake = Math.max(shake, 0.12 + Math.min(0.35, o.dmg / 120)); if (clock - (net.oof ?? -9) > 0.12) { net.oof = clock; sound.hurt(); } net.from = { x: o.x, z: o.z, t: clock }; },
   hit(o) { hitMark(o.dead, o.head); const p = net.others.get(o.id); if (p) puff(p.x, p.y + (o.head ? 1.65 : 1.2), p.z, o.dead ? 14 : 5, 3, [0.6, 0.04, 0.04], 0, 0.045); },
+  act(o) { heardAct(o); },
   slow(o) { me.slow = Math.max(me.slow || 0, o.s); if (o.s > 1.5) pop('Stuck fast'); },
   kill(o) {
     const p = net.others.get(o.who), gone = { bomb: 'bomb', car: 'car', bang: 'exploding car', sea: 'the sea', fall: 'a long fall' }[o.gun] || ITEM(o.gun)?.name || STREAKS[o.gun]?.name || '';
-    if (p && p.x !== undefined) { net.fallen.push({ ...p, past: null, fell: clock, way: Math.random() < 0.5 ? -1 : 1 }); net.others.delete(o.who); }
+    if (p && p.x !== undefined) { net.fallen.push({ ...p, past: null, fell: clock, blown: ['rocket', 'grenade', 'bomb', 'bang', 'trawler', 'ac130'].includes(o.gun), way: Math.random() < 0.5 ? -1 : 1 }); net.others.delete(o.who); }
     if (o.who === net.id) { Object.assign(net, { alive: false, diedAt: clock, killer: o.by, killedBy: gone, rounds: MODES[net.mode].rounds, seat: -1 }); me.driving = false; keys.clear(); gun.want = gun.trigger = gun.wheel = false; gun.scope = 0; gun.reload = 0; gun.todo = []; saber.state = 'held'; me.hp = 0; me.vx = me.vz = 0; me.slide = 0; shake = 0.5; }
     if (o.by === net.id && o.who !== net.id) {
       pop(`${nameOf(o.who)} +${o.pay}`, o.head ? 'gold' : ''); stats.kills++; if (o.multi > 1) medal('m' + Math.min(9, o.multi), 'multi'); if (o.trick === 'quick') medal('quick'); else if (o.trick === 'hip') medal('noscope'); if (o.gun === 'car') medal('road'); else if (THROWN[o.gun]) medal('back'); else if (o.far > 45 && !STREAKS[o.gun]) medal('long');
@@ -43,7 +44,7 @@ const HEARD = {
   },
   shell(o) { if (o.by === net.id) return; shells.push({ kind: ARMS[o.id].shell, S: ARMS[o.id], key: o.key, x: o.x, y: o.y, z: o.z, vx: o.vx, vy: o.vy, vz: o.vz, t: 0 }); heardGun(ARMS[o.id], o); },
   boom(o) { shells = shells.filter(b => b.key !== o.key); const S = o.id === 'bomb' ? ARMS.rocket : ARMS[o.id]; blast(o.x, o.y, o.z, S); if (o.id === 'bomb') { shake = 1; burst(o.x, o.y + 1, o.z, [1, 0.5, 0.15], 9, 0.8); } },
-  blade(o) { if (o.by === net.id) return; const p = net.others.get(o.by); if (!p) return; const d = facing(o.yaw, o.pitch), v = config.saberSpeed * THROWN[o.id].speed; net.blades = net.blades.filter(b => b.by !== o.by); net.blades.push({ by: o.by, id: o.id, x: p.x + d[0] * 0.8, y: p.y + 1.4, z: p.z + d[2] * 0.8, vx: d[0] * v, vy: d[1] * v, vz: d[2] * v, t: 0, back: false }); },
+  blade(o) { if (o.by === net.id) return; const p = net.others.get(o.by); if (!p) return; heardAct({ id: o.by, k: 'throw' }); const d = facing(o.yaw, o.pitch), v = config.saberSpeed * THROWN[o.id].speed; net.blades = net.blades.filter(b => b.by !== o.by); net.blades.push({ by: o.by, id: o.id, x: p.x + d[0] * 0.8, y: p.y + 1.4, z: p.z + d[2] * 0.8, vx: d[0] * v, vy: d[1] * v, vz: d[2] * v, t: 0, back: false }); },
   score(o) {
     if (o.starts > 0) net.starts = clock + o.starts / 1000;
     if (o.o?.starts > 0) { if (clock > net.starts) banner(`Round ${o.o.round}`, o.o.att === net.team ? 'Plant the bomb at A or B' : 'Defend A and B'); net.starts = clock + o.o.starts / 1000; }        // the first round is announced while the map loads
@@ -65,7 +66,7 @@ const winning = () => net.voting && (net.voting.solo ? net.voting.won === net.id
 /* ---------- Firing ---------- */
 const out29 = new DataView(new ArrayBuffer(29)), seenAt = () => performance.now() - (net.lag ?? 0) - BEHIND;
 // Everyone else's body between you and the wall, so a bullet's trail stops at them
-function stopsAt(o, d, wall) { for (const p of net.others.values()) if (p.x !== undefined && !(p.flags & 16) && !mate(p.id)) { const h = struck(o, d, bodyOf(p.x, p.y, p.z, p.yaw, p.slid || 0, runOf(p.vx || 0, p.vz || 0, p.yaw))); if (h && h.t < wall) wall = h.t; } return W.mp.big ? carAhead(o, d, wall) : wall; }
+function stopsAt(o, d, wall) { for (const p of net.others.values()) if (p.x !== undefined && !(p.flags & 16) && !mate(p.id)) { const h = struck(o, d, bodyOf(p.x, p.y, p.z, p.yaw, p.slid || 0, runOf(p.vx || 0, p.vz || 0, p.yaw), p.duck || 0)); if (h && h.t < wall) wall = h.t; } return W.mp.big ? carAhead(o, d, wall) : wall; }
 // The moment that was on screen when you fired, which is what the shot's judged by. Spread is worked out from it too, at both ends
 const shotClock = () => Math.max(0, Math.round(net.shown ?? seenAt())) >>> 0;
 const heatNow = (S, id) => heatOf(gun.heat[id], S, W.mp ? shotClock() / 1000 : clock);
@@ -86,10 +87,10 @@ function fireAt(S, A, quick, hip) {
 function heardGun(S, at) { const far = hypot(at.x - me.x, at.z - me.z); if (S.snd && far < 140) sound.farGun(S.snd, far, panTo(at, far)); }
 const panTo = (at, far) => far > 0.5 ? ((at.x - me.x) * Math.cos(me.yaw) - (at.z - me.z) * Math.sin(me.yaw)) / far : 0;        // -1 on your left, 1 on your right
 function theyFired(id, i, yaw, pitch, aim) {
-  const p = net.others.get(id), S = ARMS[GUN_IDS[i]]; if (!p || p.x === undefined || !S) return; if (S.shell || S.wonder) return;
+  const p = net.others.get(id), S = ARMS[GUN_IDS[i]]; if (!p || p.x === undefined || !S) return; p.shotAt = clock; if (S.shell || S.wonder) return;
   const o = [p.x, p.y + 1.45, p.z], f = facing(yaw, pitch), m = [o[0] + f[0] * 0.8 + Math.cos(yaw) * 0.12, o[1] - 0.08 + f[1] * 0.8, o[2] + f[2] * 0.8 - Math.sin(yaw) * 0.12];
   if (S.spray) {
-    if (clock - (p.hiss ?? -9) > 0.12) { p.hiss = clock; const v = clamp(1 - hypot(p.x - me.x, p.z - me.z) / 40, 0, 1) ** 2; if (v > 0.02) S.spray === 'laser' ? tone('sawtooth', 210, 190, 0.14, 0.08 * v) : hiss(S.spray === 'flame' ? 900 : 6500, S.spray === 'flame' ? 300 : 4200, 0.2, 0.35 * v); }
+    if (S.spray === 'flame') { const far = hypot(p.x - me.x, p.z - me.z); sound.flame('theirs', 0.75 / (1 + (far / 9) ** 1.6), panTo(p, far)); } else if (clock - (p.hiss ?? -9) > 0.12) { p.hiss = clock; const v = clamp(1 - hypot(p.x - me.x, p.z - me.z) / 40, 0, 1) ** 2; if (v > 0.02) S.spray === 'laser' ? tone('sawtooth', 210, 190, 0.14, 0.08 * v) : hiss(6500, 4200, 0.2, 0.35 * v); }
     if (S.spray === 'laser') { const l = Math.min(STORE.laser.range, rayWorld(o, f, 80)); trails.push({ a: m, b: o.map((v, k) => v + f[k] * l), t: 0.24, color: [0.85, 0.35, 1], wide: 2.4 }); return; }
     const stasis = S.spray === 'stasis'; for (let j = 0; j < 4 && bits.length < 500; j++) { const v = S.range * rand(1.4, 2); bits.push({ x: m[0], y: m[1], z: m[2], vx: (f[0] + rand(-0.1, 0.1)) * v, vy: (f[1] + rand(-0.1, 0.1)) * v + 1.5, vz: (f[2] + rand(-0.1, 0.1)) * v, r: stasis ? 0.045 : rand(0.05, 0.16), t: 0, life: rand(0.3, 0.5), color: stasis ? [0.65, 0.9, 1] : [1, rand(0.3, 0.75), 0.08], glow: stasis ? 0.6 : 1 }); } return;
   }

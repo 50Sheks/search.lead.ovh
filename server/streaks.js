@@ -3,7 +3,7 @@
    p.bank: what somebody has earned, kept when they die. p.used: what they've called in during this life, as each one only works once a life */
 'use strict';
 const { rules } = require('./world');
-const { STREAKS, STORE, ARMS, GUN_IDS, FIND, hasStreaks, gullAt, planeAt, facing, struck } = rules;
+const { STREAKS, RULES, STORE, ARMS, GUN_IDS, FIND, hasStreaks, gullAt, planeAt, facing, struck } = rules;
 const KEEP = 14, r2 = v => +v.toFixed(2);
 
 class Streaks {
@@ -43,10 +43,11 @@ class Streaks {
       s.hp = S.hp; s.lookAt = 0; s.flock = Array.from({ length: S.n }, (_, n) => ({ n, x: p.x, y: p.y + 2.2, z: p.z, vx: Math.sin(n * 1.26) * 4, vy: 3, vz: Math.cos(n * 1.26) * 4, hp: S.hp, rest: 0.4, past: [] }));
     } else { s.hp = S.hp; if (!m.big && id === 'ac130') { s.x = s.z = 0; s.y = m.world.terrain(0, 0); } }
     if (id === 'ac130') { p.up = s; p.flags = 1; p.loading = null; p.held = false; s.next = S.guns.map(() => 0); }
-    s.k = ++this.n; this.list.push(s); p.bank.splice(p.bank.indexOf(id), 1); p.used.add(id); p.safe = 0; m.tell(this.news(s)); this.owns(p); return true;
+    s.k = ++this.n; this.list.push(s); p.bank.splice(p.bank.indexOf(id), 1); p.used.add(id); p.safe = p.up ? Infinity : 0; m.tell(this.news(s)); this.owns(p); return true;
   }
   under(x, z, from) { return from - this.m.world.rayWorld([x, from, z], [0, -1, 0], 300); }        // the first thing down from there
-  end(s, why) { const i = this.list.indexOf(s); if (i < 0) return; this.list.splice(i, 1); if (s.by.up === s) { s.by.up = null; s.by.movedAt = s.by.airAt = this.m.now(); } this.m.tell({ t: 'skyend', k: s.k, why }); }
+  // Nothing hurts whoever's in the AC-130, or for a moment after
+  end(s, why) { const i = this.list.indexOf(s); if (i < 0) return; this.list.splice(i, 1); if (s.by.up === s) { s.by.up = null; s.by.movedAt = s.by.airAt = this.m.now(); s.by.safe = this.m.now() + RULES.safe * 1000; } this.m.tell({ t: 'skyend', k: s.k, why }); }
   clear() { this.falls = []; for (const s of [...this.list]) this.end(s); }
   dead(p) { if (p.up) this.end(p.up, 'dead'); }
   late(p) { for (const s of this.list) p.socket?.tell(this.news(s)); this.owns(p); }        // for somebody who's just arrived

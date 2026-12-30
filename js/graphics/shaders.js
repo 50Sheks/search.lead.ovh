@@ -149,8 +149,6 @@ void main() {
       line = max(line, 1. - smoothstep(.07, .07 + px, abs(q.x - H + .55))) * fade * join;
       tar = mix(tar, vec3(.82, .82, .78), line * (.6 + .35 * noise(vW.xz * 3.)));
       base = mix(base, tar, on); gloss *= 1. - on;
-      float kerb = smoothstep(.5, .6, abs(q.w)) * join * smoothstep(H - .12, H - .12 + px, q.x) * (1. - smoothstep(H + .75, H + .75 + px, q.x));       // red and white round the bends
-      base = mix(base, mix(vec3(.82, .82, .8), vec3(.72, .08, .06), smoothstep(-.2, .2, q.z)) * (.85 + .25 * grit), kerb);
     }
   }
 #endif

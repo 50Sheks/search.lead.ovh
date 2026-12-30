@@ -113,7 +113,7 @@ function stepTurned(f, T, dt) {
     const m = [f.x + Math.sin(f.yaw) * 0.9 * f.scale, f.y + T.mid * f.scale * 1.1 + 0.1, f.z + Math.cos(f.yaw) * 0.9 * f.scale], v = P.y + 0.6 - m[1];
     if (bits.length < 520) for (let i = 0; i < 4; i++) { const a = f.yaw + rand(-0.2, 0.2), k = rand(15, 21); bits.push({ x: m[0], y: m[1], z: m[2], vx: Math.sin(a) * k, vy: v * 2 + rand(0, 2), vz: Math.cos(a) * k, r: rand(0.1, 0.3), t: 0, life: rand(0.3, 0.5), color: [1, rand(0.3, 0.75), 0.08], glow: 1 }); }
     if ((f.torchAt = (f.torchAt || 0) - dt) <= 0) {
-      f.torchAt = 0.25; hiss(900, 300, 0.2, clamp(5 / hypot(me.x - f.x, me.z - f.z), 0, 0.25));
+      f.torchAt = 0.25; sound.flame('torch', clamp(4 / hypot(me.x - f.x, me.z - f.z), 0, 0.5));
       for (const g of [...foes]) { const a = g.x - f.x, b = g.z - f.z, l = hypot(a, b) || 1; if (g === f || g.turned > 0 || l > 9 || (a * Math.sin(f.yaw) + b * Math.cos(f.yaw)) / l < 0.88 || Math.abs(g.y - f.y) > 4) continue; g.burn = Math.max(g.burn || 0, 2); strike(g, 14, FORCE.mutiny, f.x, f.z); }
     }
   } else if (P && d < touch + 0.4 && up < 2.4 && f.peck <= 0 && !(f.atk > 0)) { f.atk = 0.001; f.struck = false; f.peck = 0.8; cry(T, 0.3); }

@@ -33,7 +33,7 @@ const GARAGE = { tough: 3, blast: 5, back: 30, left: 60, fuse: 2.2, reach: 7, dm
 const STORE = {
   sidearm: { price: 0, dmg: 22.5, head: 2 }, burst: { price: 250, dmg: 12.6, head: 1.5 }, revolver: { price: 450, dmg: 55, head: 2 },
   smg: { price: 500, dmg: 14.5, head: 1.5 }, garand: { price: 750, dmg: 36, head: 2.2 }, rifle: { price: 800, dmg: 20.5, head: 1.7 }, minigun: { price: 1800, dmg: 9.5, head: 1.3 },
-  pump: { price: 500, dmg: 12.2, head: 1.2 }, double: { price: 650, dmg: 9.2, head: 1.2 }, sweeper: { price: 1100, dmg: 7.2, head: 1.2 },
+  pump: { price: 500, dmg: 12.2, head: 1.2 }, double: { price: 650, dmg: 20, head: 1.2 }, sweeper: { price: 1100, dmg: 7.2, head: 1.2 },
   bolt: { price: 700, dmg: 100, head: 2, legs: 0.7 }, marksman: { price: 750, dmg: 48, head: 2.2 }, rail: { price: 1600, dmg: 130, head: 2 },
   grenade: { price: 1000, dmg: 95, splash: 4.5 }, foam: { price: 1200, dmg: 60, splash: 5, slow: 2.5 }, rocket: { price: 1500, dmg: 140, splash: 4.5 },
   flame: { price: 900, dmg: 5.5, range: 10 }, stasis: { price: 900, dmg: 4, range: 18, slow: 1 }, laser: { price: 1300, dmg: 5.5, head: 1.5, range: 60 },
@@ -48,7 +48,7 @@ const STREAKS = {
   trawler: { name: 'Trawler strike', kills: 5, secs: 4, wait: 2, shells: 3, gap: 0.35, off: 3, range: 90, dmg: 150, splash: 6, reach: 6, does: 'Three shells where you point' },
   geese: { name: 'Goose flock', kills: 9, secs: 10, n: 5, hp: 30, dmg: 30, pace: 9.5, rest: 1.2, see: 45, does: 'Five geese go after the enemy' },
   ac130: { name: 'AC-130', kills: 13, secs: 25, hp: 900, speed: 190, low: -0.3, does: 'You man the guns', guns: [
-    { name: '105 mm', rate: 5, dmg: 200, splash: 8, off: 0, lens: 40 }, { name: '40 mm', rate: 0.65, dmg: 85, splash: 3.6, off: 0.006, lens: 30 }, { name: '25 mm', rate: 0.13, dmg: 24, splash: 1.7, off: 0.012, lens: 20 }] }
+    { name: '105 mm', rate: 5, dmg: 320, splash: 10, off: 0, lens: 40 }, { name: '40 mm', rate: 0.65, dmg: 150, splash: 4.8, off: 0.006, lens: 30 }, { name: '25 mm', rate: 0.13, dmg: 45, splash: 2.4, off: 0.012, lens: 20 }] }
 };
 const hasStreaks = mode => !MODES[mode].fixed;           // not in Gun Game, where every kill already changes your gun
 // Where the gull and the AC-130 are at a time, in milliseconds. Both ends work it out, so nobody has to be told
@@ -77,12 +77,14 @@ function warm(H, id, S, t) { const h = heatOf(H, S, t); H.heat = HEAT[id] ? Math
 // From the hip, in degrees: a first shot, and after holding the trigger down. Aiming is what makes a gun accurate
 const HIP = { smg: [1.7, 3.8], rifle: [2.6, 5], garand: [2.8, 4.2], minigun: [2.4, 4.2], sidearm: [1.8, 3.4], revolver: [2.2, 4], burst: [1.8, 4.2] };
 for (const id in HIP) ARMS[id].wild = HIP[id].map(d => d * Math.PI / 180);
+// How much of a gun's damage is left t metres away. drop: [all of it up to here, the least from here on, how much that is]. Other guns lose it slowly
+const faded = (S, t, least) => S.drop ? lerp(1, S.drop[2], clamp((t - S.drop[0]) / (S.drop[1] - S.drop[0]), 0, 1)) : S.range ? clamp(1.6 - t / S.range * 0.6, least, 1) : 1;
 const looseness = (S, aim, heat = 0) => S.wild ? lerp(lerp(S.wild[0], S.wild[1], heat), S.spread * (0.18 + heat * (S.spinUp ? 0.3 : 0.5)), aim) : S.cls === 'Sniper' ? aim >= 0.9 ? 0 : 0.055 * (1 - aim) + 0.01 : S.spray ? 0 : (S.spread || 0.004) * (S.pellets ? lerp(1, 0.75, aim) + heat * 0.2 : lerp(0.7, 0.18, aim) + heat * (S.spinUp ? 0.3 : 0.5));
 // Where someone can be hit: [x, y, z, radius, which part], head first. slid: how far into a slide they are, 0 to 1
 // run: how fast they're running forwards, -1 to 1. It tips them over a little and stretches their legs out, just as it's drawn
 const runOf = (vx, vz, yaw) => clamp(-(vx * Math.sin(yaw) + vz * Math.cos(yaw)) / 11, -1, 1);
-function bodyOf(x, y, z, yaw, slid, run = 0) {
-  const s = Math.sin(yaw), c = Math.cos(yaw), tip = run * (1 - slid) * 0.1, step = Math.abs(run) * (1 - slid) * 0.3, at = (up, back, r, part) => [x + s * (back - up * tip), y + up, z + c * (back - up * tip), r, part];
+function bodyOf(x, y, z, yaw, slid, run = 0, duck = 0) {        // slid, duck: how far into a slide or a crouch, 0 to 1
+  const s = Math.sin(yaw), c = Math.cos(yaw), tip = run * (1 - slid) * 0.1, step = Math.abs(run) * (1 - slid) * 0.3, low = 1 - 0.34 * duck, at = (high, back, r, part, up = high * low) => [x + s * (back - up * tip), y + up, z + c * (back - up * tip), r, part];
   return [at(lerp(1.67, 0.9, slid), slid * 0.75, 0.2, 'head'), at(lerp(1.32, 0.55, slid), slid * 0.45, 0.33, 'body'), at(lerp(1, 0.38, slid), slid * 0.12, 0.3, 'body'), at(lerp(0.7, 0.3, slid), slid * -0.12, 0.26, 'legs'), at(lerp(0.42, 0.24, slid), slid * -0.4 - step, 0.24, 'legs'), at(lerp(0.42, 0.22, slid), slid * -0.4 + step, 0.24, 'legs'), at(0.17, slid * -0.75 - step * 1.3, 0.21, 'legs'), at(0.17, slid * -0.75 + step * 1.3, 0.21, 'legs')];
 }
 // How far along a line it first touches one of those, and which. null: it misses. wide: how forgiving to be

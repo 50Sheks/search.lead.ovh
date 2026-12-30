@@ -8,6 +8,7 @@ let people = 1, chase = null;                            // on the server: how m
 const more = each => 1 + (people - 1) * each;            // each: how much every extra person adds
 
 /* ---------- Enemies ---------- */
+const chest = () => 1.1 - (me.driving ? 0 : (me.low || 0) * 0.65);      // how far up you to aim, crouching and all
 // Somewhere fair to arrive: a nearby den, or straight up out of the ground
 function arrival() {
   const doors = dens.filter(o => { const d = hypot(o.x - me.x, o.z - me.z); return d > 38 && d < 95; });
@@ -178,7 +179,7 @@ function hurtMe(amount, fx, fz) {
   if (me.driving) { hurtCar(car, amount, fx, fz); return; }       // the car takes it for you
   amount *= 1 - 0.4 * me.drunk;                          // can't feel a thing
   stats.clean = 0; stats.hit = true;
-  me.hp -= amount; me.hurtAt = clock; shake = Math.max(shake, 0.35);
+  me.hp -= amount; me.hurtAt = clock; me.mend = false; shake = Math.max(shake, 0.35);
   const d = hypot(me.x - fx, me.z - fz) || 1;
   me.vx += (me.x - fx) / d * amount * 0.35; me.vz += (me.z - fz) / d * amount * 0.35;
   sound.hurt();
@@ -239,7 +240,7 @@ function throwBall(f, spread) {
   const t = hypot(tx - x, tz - z) / speed;
   tx += me.vx * t * 0.6 + rand(-spread, spread); tz += me.vz * t * 0.6 + rand(-spread, spread);
   const time = Math.max(0.2, hypot(tx - x, tz - z) / speed);
-  balls.push({ x, y, z, vx: (tx - x) / time, vz: (tz - z) / time, vy: (me.y + 1.1 - y) / time + 4.5 * time, r: T.ball, dmg: Math.round(T.dmg * (T.boss ? 0.6 : 0.9)), t: 0, color: T.toss });
+  balls.push({ x, y, z, vx: (tx - x) / time, vz: (tz - z) / time, vy: (me.y + chest() - y) / time + 4.5 * time, r: T.ball, dmg: Math.round(T.dmg * (T.boss ? 0.6 : 0.9)), t: 0, color: T.toss });
   cry(T, 0.4);
 }
 
@@ -249,7 +250,7 @@ function makeMove(f, T, d, dx, dz) {
   if (!can.length) return false;
   const m = pick(can);
   if (m === 'throw') {
-    const o = [f.x, f.y + 1.3 * f.scale, f.z], h = me.y + 1.3 - o[1], l = hypot(dx, h, dz);
+    const o = [f.x, f.y + 1.3 * f.scale, f.z], h = me.y + chest() + 0.2 - o[1], l = hypot(dx, h, dz);
     if (rayWorld(o, [dx / l, h / l, dz / l], l) < l - 0.6) { f.cool = 0.4; return false; }
     f.wind = 0.55;
   } else if (m === 'slide') { f.slide = 1.7; f.dx = dx / d; f.dz = dz / d; f.yaw = Math.atan2(dx, dz); if (T.body === 'bear') sound.growl(0.9); else cry(T, 0.6); }
@@ -291,7 +292,7 @@ function stepOwl(f, T, dt, d) {
   const x0 = f.x, z0 = f.z, y0 = f.y;
   if (f.dive > 0) {
     f.dive -= dt;
-    const x = me.x - f.x, y = me.y + 1.1 - f.y, z = me.z - f.z, l = hypot(x, y, z) || 0.01, v = 14 * dt;
+    const x = me.x - f.x, y = me.y + chest() - f.y, z = me.z - f.z, l = hypot(x, y, z) || 0.01, v = 14 * dt;
     f.x += x / l * v; f.y += y / l * v; f.z += z / l * v;
     if (l < (me.driving ? 1.9 : 1.1) + 0.25 * f.scale) { hurtMe(T.dmg, f.x, f.z); puff(f.x, f.y, f.z, 10, 3); f.dive = 0; f.grab = 1.4; }
     else if (blocked(f.x, f.y, f.z) || blocked(f.x + x / l * 0.7 * f.scale, f.y, f.z + z / l * 0.7 * f.scale)) { f.x = x0; f.y = y0; f.z = z0; f.dive = 0; }
@@ -449,11 +450,11 @@ const muzzle = f => [f.x + Math.sin(f.yaw) * 1.1 * f.scale, f.y + 0.93 * f.scale
 function foxAim(f, T, dt) {
   const lead = 1 / 8;                                    // makes up for how far the laser trails behind you, so it locks right on you
   f.aim -= dt;
-  if (f.aim > LOCK) { const k = 1 - Math.exp(-8 * dt); f.ax += (me.x + me.vx * lead - f.ax) * k; f.ay += (me.y + 1.1 - f.ay) * k; f.az += (me.z + me.vz * lead - f.az) * k; }
+  if (f.aim > LOCK) { const k = 1 - Math.exp(-8 * dt); f.ax += (me.x + me.vx * lead - f.ax) * k; f.ay += (me.y + chest() - f.ay) * k; f.az += (me.z + me.vz * lead - f.az) * k; }
   else if (!f.locked) { f.locked = true; sound.lock(); }
   if (f.aim > 0) return;
   const o = muzzle(f), v = [f.ax - o[0], f.ay - o[1], f.az - o[2]], l = hypot(...v), d = v.map(q => q / l), wall = rayWorld(o, d, 220);
-  const c = [me.x - o[0], me.y + (me.driving ? 0.6 : 1) - o[1], me.z - o[2]], t = c[0] * d[0] + c[1] * d[1] + c[2] * d[2], miss = hypot(c[0] - d[0] * t, (c[1] - d[1] * t) * (me.driving ? 1 : 0.6), c[2] - d[2] * t);
+  const c = [me.x - o[0], me.y + (me.driving ? 0.6 : chest() - 0.1) - o[1], me.z - o[2]], t = c[0] * d[0] + c[1] * d[1] + c[2] * d[2], miss = hypot(c[0] - d[0] * t, (c[1] - d[1] * t) * (me.driving ? 1 : 0.6), c[2] - d[2] * t);
   const hit = t > 0 && t < wall + 0.5 && miss < (me.driving ? 1.4 : 0.6), end = hit ? t : wall;
   trails.push({ a: o, b: o.map((q, i) => q + d[i] * end), t: 0, red: true });
   sound.crack(clamp(60 / l, 0.35, 1));
@@ -544,7 +545,7 @@ function stepFoes(real) {
         go = d > 48 ? 1 : d < 16 ? -1 : 0; side = Math.sin(clock * 0.8 + f.phase0) * (go ? 0.4 : 1); if (inTown(f.x, f.z) && f.hid && d > 12) { go = 1; side *= 0.4; }
         if (f.aim > 0) { go = 0; side *= f.locked ? 0 : 0.35; foxAim(f, T, dt); }
         else if (f.cool <= 0 && d < 130) {               // a few lasers on you at once, more as the rounds go on
-          const o = muzzle(f), v = [me.x - o[0], me.y + 1.1 - o[1], me.z - o[2]], l = hypot(...v);
+          const o = muzzle(f), v = [me.x - o[0], me.y + chest() - o[1], me.z - o[2]], l = hypot(...v);
           if (l < 1.1 / W.haze && aiming < Math.min(5, 2 + (wave.n >> 1)) && rayWorld(o, v.map(q => q / l), l) >= l - 1) { aiming++; f.aim = LOCK + 0.9; f.ax = me.x + rand(-6, 6); f.ay = me.y + rand(0, 3); f.az = me.z + rand(-6, 6); sound.aim(); }
           else { f.cool = 0.3; f.dodge = 0.5; f.side = Math.random() < 0.5 ? -1 : 1; }
         }
@@ -588,6 +589,7 @@ function stepFoes(real) {
 
 function damage(f, amount, how, dir) {
   if (f.hp <= 0 || (f.turned > 0 && how !== 'nuke')) return false;
+  if (me?.cig > 0 && (how === 'shot' || how === 'blast')) amount *= config.rush.hurt;
   const S = via, big = S && S.tier > 4, kind = proc(S, f); via = null;       // whatever the effect does mustn't set off another
   if (kind) announce(kind, f, big);
   if (kind === 'mutiny') { turnCoat(f, big); via = S; return false; }

@@ -14,14 +14,12 @@ function initAudio() {
     const osc = type => { const o = ac.createOscillator(); if (type) o.type = type; o.start(); return o; }, vol = (v = 0) => { const g = ac.createGain(); g.gain.value = v; return g; }, filter = (type, hz, q = 0.7) => { const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = hz; f.Q.value = q; return f; }, chain = (...list) => list.reduce((a, c) => { a.connect(c); return c; });
     const o = osc('sawtooth'), o2 = osc('sawtooth'), f = filter('lowpass', 420, 1); hum = vol(); o.frequency.value = 92; o2.frequency.value = 94.5; o2.connect(f); chain(o, f, hum, out);
     const air = ac.createBufferSource(); air.buffer = noise; air.loop = true; air.start();
-    // The engine: thumps, with a rasp of noise riding on each, through the silencer and a pipe that booms
-    const e = osc(), rasp = vol(), dirt = ac.createWaveShaper(), under = vol(), ef = filter('lowpass', 400, 0.6), pipe = filter('peaking', 95, 0.9), g = vol(); pipe.gain.value = 5;
-    dirt.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 2.4)); chain(e, dirt, filter('lowpass', 900, 0.5), under, ef, pipe, g, out); e.connect(rasp.gain); chain(air, filter('bandpass', 750, 0.5), rasp, under);
-    // The turbo: air rushing in, and a breathy whistle in it. The blower: gears and lobes, going round with the engine
-    const rush = filter('bandpass', 800, 0.9), rushOn = vol(), pipes = filter('bandpass', 2400, 16), whistle = vol(), b = osc(), whine = vol(); chain(air, rush, rushOn, out); chain(air, pipes, whistle, out);
-    b.setPeriodicWave(ac.createPeriodicWave(new Float32Array(9), new Float32Array([0, 0.55, 1, 0.3, 0.5, 0.12, 0.2, 0.05, 0.12]))); chain(b, filter('lowpass', 2300, 0.5), whine, out);
+    // The engine: its loops, through the silencer and a pipe that booms
+    const under = vol(0.62), real = vol(0.26), ef = filter('lowpass', 400, 0.6), pipe = filter('peaking', 90, 0.8), g = vol(); pipe.gain.value = 3.5; under.connect(ef); real.connect(ef); chain(ef, pipe, g, out);
+    // The turbo: air rushing in, and more of a breath than a whistle on top of it
+    const rush = filter('bandpass', 800, 0.8), rushOn = vol(), pipes = filter('bandpass', 2400, 2.6), whistle = vol(), whine = vol(); chain(air, rush, rushOn, out); chain(air, pipes, whistle, out); whine.connect(out);
     const nf = filter('bandpass', 1000, 1), jet = vol(); skid = vol(); skid.tone = nf.frequency; skid.keen = nf.Q; chain(air, nf, skid, out); chain(air, filter('bandpass', 3000, 0.6), jet, out);        // tyres, and the hiss of the bottle
-    engine = { e, under, ef, g, rush, rushOn, pipes, whistle, b, whine, jet, kind: null, loops: null, squeal: null }; rig = { roar: vol(), spit: vol(), reel: null, on: false }; chain(air, filter('lowpass', 620, 1.1), rig.roar, out); chain(air, filter('bandpass', 3200, 0.5), rig.spit, out); stockUp(); fetchSounds();
+    engine = { under, real, ef, g, rush, rushOn, pipes, whistle, whine, jet, kind: null, loops: null, tapes: null, blower: null, squeal: null }; rig = { roar: vol(), spit: vol(), reel: null, on: false, held: {} }; chain(air, filter('lowpass', 620, 1.1), rig.roar, out); chain(air, filter('bandpass', 3200, 0.5), rig.spit, out); stockUp(); fetchSounds();
   } catch { ac = null; }
 }
 // Plays something already made. at: how fast, and so how high. dull: cuts off everything above that many Hz. pan: -1 left to 1 right
@@ -31,10 +29,24 @@ function play(buffer, gain, at = 1, dull = 0, pan = 0) {
   if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; end.connect(p); end = p; }
   end.connect(g); g.connect(out); s.start(); return { s, g };
 }
-function hushAll() { if (!ac) return; for (const g of [hum, skid, engine.g, engine.jet, engine.rushOn, engine.whistle, engine.whine, rig.roar, rig.spit, rig.reel?.g, engine.squeal?.g]) if (g) { g.gain.cancelScheduledValues(0); g.gain.value = 0; } }
+function hushAll() { if (!ac) return; for (const g of [hum, skid, engine.g, engine.jet, engine.rushOn, engine.whistle, engine.whine, rig.roar, rig.spit, rig.reel?.g, engine.squeal?.g, ...Object.values(rig.held).map(h => h.g)]) if (g) { g.gain.cancelScheduledValues(0); g.gain.value = 0; } }
 // Something recorded, going round and round until it's stopped. Silent to begin with
 function loopOn(name, into) { const c = clips.get(name), s = ac.createBufferSource(), g = ac.createGain(); s.buffer = c.b; s.loop = true; s.loopStart = c.from; s.loopEnd = c.from + c.long; g.gain.value = 0; s.connect(g); g.connect(into); s.start(0, c.from + Math.random() * c.long); return { s, g, f: c.f }; }
-function tuneEngine(E) { if (engine.loops) for (const { s, g } of engine.loops) { g.gain.setTargetAtTime(0, ac.currentTime, 0.03); s.stop(ac.currentTime + 0.2); } engine.loops = E && E.loops.map(n => loopOn(n, engine.ef)); }
+// The same for something made here
+function goRound(buffer, into) { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buffer; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(into); s.start(0, Math.random() * buffer.duration); return { s, g }; }
+function hushEngine() { for (const list of ['loops', 'tapes']) { for (const { s, g } of engine[list] || []) { g.gain.setTargetAtTime(0, ac.currentTime, 0.03); s.stop(ac.currentTime + 0.2); } engine[list] = null; } }
+function tuneEngine(kind) {                              // loops: worked out; tapes: recorded
+  const E = ENGINES[kind]; let all = true; if (!engine.loops) { for (let i = 0; i < SPEEDS; i++) if (!ready('engine', kind + ' ' + i)) all = false; if (all) engine.loops = Array.from({ length: SPEEDS }, (_, i) => ({ ...goRound(takes('engine', kind + ' ' + i, 1), engine.under), f: turning(E, i) })); }
+  if (!engine.tapes && E.loops.every(n => clips.has(n))) engine.tapes = E.loops.map(n => loopOn(n, engine.real));
+}
+/* Sounds that go on for as long as somebody keeps them up: call hold every frame, or near enough, and it fades out when you stop.
+   who: whose it is, so that yours and theirs don't fight over one. */
+function hold(who, kind, gain, pan = 0, at = 1) {
+  if (!ac || gain < 0.01 && !rig.held[who]) return; let h = rig.held[who]; const t = ac.currentTime;
+  if (!h) { if (!ready(kind, '')) return; const p = ac.createStereoPanner ? ac.createStereoPanner() : null; if (p) p.connect(out); h = rig.held[who] = { ...goRound(takes(kind, '', 1), p || out), p, last: 0 }; if (kind === 'flame') play(takes('ignite', '', 1), 0.9 * gain, rand(0.93, 1.07), 0, pan); }
+  if (kind === 'flame' && t - h.at < 0.02 && gain < h.want) return; h.at = t; h.want = gain; h.g.gain.setTargetAtTime(gain, t, 0.035); h.s.playbackRate.setTargetAtTime(at, t, 0.05); if (h.p) h.p.pan.setTargetAtTime(clamp(pan, -0.85, 0.85), t, 0.05);
+}
+function letUp() { const t = ac.currentTime; for (const who in rig.held) { const h = rig.held[who]; if (t - h.at > 0.32) { h.g.gain.setTargetAtTime(0, t, 0.09); h.s.stop(t + 0.7); delete rig.held[who]; } } }
 let ownShot = null, others = 0;                          // the last shot of yours, and how many of other people's are still ringing
 function hiss(freq, to, time, gain, type = 'lowpass', delay = 0) {
   if (!ac) return;
@@ -62,7 +74,16 @@ const sound = {
     play(rec || takes('gun', snd, 2), v * (rec ? 1.15 : 1), (rec ? snd[7] : 1) * rand(0.96, 1.04), clamp(16000 / (1 + far / 9), 700, 16000), pan * Math.min(0.8, far / 8)).s.onended = () => others--;
   },
   step(on, gain = 1, at = 1) { if (ac) play(takes('step', on, 4), 1.4 * gain * GROUND[on].loud, at * rand(0.95, 1.06)); },
-  land(on, hard) { sound.step(on, 0.25 + 0.6 * hard, 0.8); if (hard > 0.4) { hiss(420, 90, 0.16, 0.5 * hard); tone('sine', 90, 42, 0.13, 0.5 * hard); } },
+  // Boots at a run. One foot's always a shade heavier than the other
+  run(on, gain = 1, pan = 0) { if (ac) { sound.foot = !sound.foot; play(takes('run', on, 5), 1.55 * gain * (sound.foot ? 1 : 0.88) * GROUND[on].loud, (sound.foot ? 0.97 : 1.03) * rand(0.96, 1.05), 0, pan || (sound.foot ? 0.07 : -0.07)); } },
+  flame(who, gain, pan = 0) { hold('flame' + who, 'flame', gain, pan); },
+  // Whichever rocket's nearest. It rises as it comes at you and drops as it goes
+  rockets(list) {
+    if (!ac) return; let b = null, near = 90; for (const q of list) if (q.kind === 'rocket' && !q.spent && !q.gone) { const d = hypot(q.x - me.x, q.y - me.y, q.z - me.z); if (d < near) { near = d; b = q; } }
+    if (b) { const away = ((b.x - me.x) * b.vx + (b.y - me.y) * b.vy + (b.z - me.z) * b.vz) / (near || 1); hold('rocket', 'rocket', 0.85 / (1 + (near / 11) ** 1.4) * Math.min(1, near / 3), ((b.x - me.x) * Math.cos(me.yaw) - (b.z - me.z) * Math.sin(me.yaw)) / (near || 1), clamp(1 - away / 190, 0.7, 1.35)); }
+    letUp();
+  },
+  land(on, hard) { sound.run(on, 0.3 + 0.6 * hard); if (hard > 0.4) { hiss(420, 90, 0.16, 0.5 * hard); tone('sine', 90, 42, 0.13, 0.5 * hard); } },
   medal(n) { const f = [784, 880, 988, 1175][n]; tone('triangle', f, f, 0.32, 0.17); tone('sine', f * 2.01, f * 2, 0.45, 0.1, 0.02); tone('triangle', f * 1.5, f * 1.5, 0.4, 0.13, 0.08); if (n > 2) tone('triangle', f * 2, f * 2, 0.5, 0.12, 0.16); hiss(6000, 4000, 0.04, 0.12, 'bandpass'); },
   // Something else's reload, fainter the further off it is
   distant(d, k) { const g = clamp(6 / d, 0, 0.5); if (g > 0.12) { hiss(k ? 2700 : 1500, k ? 1300 : 2600, 0.06, g, 'bandpass'); tone('square', k ? 220 : 160, 110, 0.03, g * 0.2); } },
@@ -117,10 +138,9 @@ const sound = {
   stick() { tone('square', 900, 500, 0.05, 0.16); hiss(2600, 500, 0.12, 0.35, 'bandpass'); hiss(700, 1900, 0.5, 0.16, 'bandpass', 0.04); },
   boom(g) { if (ac) play(takes('boom', '', 2), 1.5 * g, rand(0.92, 1.06), g < 0.5 ? 500 + 6000 * g : 0); },
   nitrous() { hiss(900, 6500, 0.22, 0.55, 'bandpass'); tone('sine', 70, 38, 0.3, 0.35); },
-  // Boost let go. how: 0 through a valve, all at once; 1 backing up through the turbo, chuffing as it slows; 2 a quick one, changing gear
-  dump(g, how) {
-    if (!ac) return; const b = clipOf(['blowoff', 'flutter', 'chuff'][how]); if (b) { play(b, 1.5 * g, rand(0.94, 1.07)); return; }
-    const n = [0, 9, 3][how]; hiss(2600, 700, 0.2, 0.55 * g, 'bandpass'); hiss(900, 300, 0.16, 0.4 * g); for (let i = 0, t = 0.03; i < n; i++, t += 0.042 + i * 0.007) { hiss(1500 - i * 80, 620, 0.05, 0.75 * g * (1 - i / n * 0.7), 'bandpass', t); hiss(480, 240, 0.045, 0.35 * g * (1 - i / n * 0.7), 'lowpass', t); }
+  // Boost let go: see ventBoost. big: how big the turbo is
+  dump(g, how, big = 1) {
+    if (!ac) return; big = [0.6, 0.85, 1.1, 1.35].reduce((a, q) => Math.abs(q - big) < Math.abs(a - big) ? q : a); const rec = how === 0 && clipOf('blowoff'); play(takes('dump', how + ' ' + big, 3), [1.1, 1.25, 1][how] * g, rand(0.94, 1.06)); if (rec) play(rec, 0.8 * g, rand(0.92, 1.02));
   },
   bang(g) { if (!ac) return; const at = rand(0.85, 1.12), rec = clipOf('gun_pistol'); play(takes('gun', BIGGUNS.exhaust.snd, 2), 0.8 * g, at); if (rec) play(rec, 0.55 * g, at * 0.72, 5000); },
   rattle(g) { for (let i = 0; i < 9; i++) hiss(6200, 5200, 0.025, 0.22 * g, 'bandpass', i * 0.036); },

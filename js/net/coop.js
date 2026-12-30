@@ -79,6 +79,7 @@ const COOP = {
   where(o) { if (o.n) wave.n = o.n; },
   felled(o) { for (const i of o.list) fellNow(props[i]); },
   ouch(o) { if (net.alive) hurtMe(o.n, o.x, o.z); },
+  act(o) { heardAct(o); },
   down(o) { const p = net.others.get(o.id); if (o.id === net.id) return; if (p && p.x !== undefined) { net.fallen.push({ ...p, past: null, fell: clock, way: Math.random() < 0.5 ? -1 : 1 }); net.others.delete(o.id); } pop(`${nameOf(o.id)} is down`); },
   team(o) { net.table = o.table; },
   bang(o) { const c = carOf(o.n); HEARD.bang(o); if (!c || !net.alive) return; const d = hypot(me.x - c.x, me.y - c.y, me.z - c.z); if (d < CAR_BOMB.reach * 0.75) hurtMe(Math.round(CAR_BOMB.hurt * (1 - d / CAR_BOMB.reach)), c.x, c.z); },
@@ -175,8 +176,8 @@ function goDown() {
 // Friends in the way of a shot, if that counts. Everything hits them as hard as it hits people in the other modes, not enemies
 function hitFriends(S, id, o, reach = 300) {
   if (!W.coop.friendly) return; const d = facing(aimYaw(), aimPitch()), wall = Math.min(reach, rayWorld(o, d, reach)), foe = S.pierce ? null : lineUp(o, d).hits[0], P = STORE[id]; let best = null;
-  for (const p of net.others.values()) { if (p.x === undefined || p.flags & 16) continue; const h = struck(o, d, bodyOf(p.x, p.y, p.z, p.yaw, p.slid || 0, 0), S.spray ? 1.8 : 1); if (h && h.t < wall && !(foe && foe.t < h.t) && (!best || h.t < best.t)) best = { ...h, p }; }
-  if (best) { hitMark(false, best.part === 'head'); tellFriend(best.p.id, (P ? P.dmg * (best.part === 'head' ? P.head || 1 : 1) : 30) * (S.pellets ? S.pellets * 0.6 : 1)); }
+  for (const p of net.others.values()) { if (p.x === undefined || p.flags & 16) continue; const h = struck(o, d, bodyOf(p.x, p.y, p.z, p.yaw, p.slid || 0, 0, p.duck || 0), S.spray ? 1.8 : 1); if (h && h.t < wall && !(foe && foe.t < h.t) && (!best || h.t < best.t)) best = { ...h, p }; }
+  if (best) { hitMark(false, best.part === 'head'); tellFriend(best.p.id, (P ? P.dmg * (best.part === 'head' ? P.head || 1 : 1) : 30) * (S.pellets ? S.pellets * 0.6 * faded(S, best.t, 0.35) : 1)); }
 }
 function blastFriends(x, y, z, S) { if (!W.coop.friendly) return; for (const p of net.others.values()) { if (p.x === undefined || p.flags & 16) continue; const l = hypot(p.x - x, p.y + 0.8 - y, p.z - z); if (l < S.reach) tellFriend(p.id, (S.hurt || 45) * 1.4 * (1 - l / S.reach)); } }
 function drawBlades(L, glow) { for (const b of net.blades) drawThrown(mul(trs(b.x, b.y, b.z, 0, 0.3, 0.2), mul(trs(0, 0, 0, b.spin || 0, 0, 0, 1.9), trs(0, 0, -0.45, 0, Math.PI / 2, 0))), b.id, L, glow); }

@@ -275,8 +275,8 @@ function stepCar(dt) {
     // Exhaust gas spins it up: nothing much at first, then it runs away. Lifting off dumps the lot, and changing up costs a little
     const want = gas > 0 ? clamp(0.3 + car.revs * 1.15, 0, 1) : 0;
     car.boost = car.boost < want ? Math.min(want, car.boost + dt * (0.3 + 1.7 * car.boost) / M.turbo[0] * (1 + 2 * juice)) : Math.max(want, car.boost - dt * (gas > 0 ? 0.5 : 4.5));
-    if (gas <= 0 && !car.dumped && was > 0.45) { car.dumped = true; if (heard) sound.dump(was, M.kit === 'super' ? 0 : 1); }
-    if (gas > 0) { car.dumped = false; if (up && was > 0.6) { car.boost *= 0.78; if (heard) sound.dump(0.6 * was, M.kit === 'super' ? 0 : 2); } }
+    if (gas <= 0 && !car.dumped && was > 0.45) { car.dumped = true; if (heard) sound.dump(was, M.kit === 'super' ? 0 : 1, M.turbo[0]); }
+    if (gas > 0) { car.dumped = false; if (up && was > 0.6) { car.boost *= 0.78; if (heard) sound.dump(0.6 * was, M.kit === 'super' ? 0 : 2, M.turbo[0]); } }
   } else if (M.blower) car.boost += ((gas > 0 ? 0.35 + 0.65 * car.revs : 0) - car.boost) * Math.min(1, dt * 14);       // geared to the crank: there as soon as you ask
   // Unburnt fuel going off in the exhaust: a volley when you lift after a good run, one on a hard change up
   if (gas <= 0 && car.loaded > 0.55) bang(M.kit === 'muscle' ? 6 : Math.round(2 + 4 * (M.turbo ? car.peak : 0.6)), 0.05);
@@ -429,19 +429,17 @@ function stepCar(dt) {
 function carSound(car = soundCar()) {
   if (!engine || !car) return;
   const t = ac.currentTime, on = loudness(car), M = MODELS[car.id], E = ENGINES[M.motor], revs = clamp((car.revs - 0.22) / 0.78, 0, 1.08), B = car.boost, gas = car.gas > 0, to = (p, v, slow = 0.05) => p.setTargetAtTime(v, t, slow);
-  if (engine.kind !== M.motor) { engine.kind = M.motor; engine.e.setPeriodicWave(waveOf(E)); tuneEngine(null); }
-  if (!engine.loops && on && E.loops.every(n => clips.has(n))) tuneEngine(E);
-  const f = lerp(E.idle, E.top, revs) * (gas && !car.ground ? 1.05 : 1) * (1 + 0.006 * Math.sin(clock * 31) + 0.012 * (1 - revs) * Math.sin(clock * 5.3)); to(engine.e.frequency, f);
-  to(engine.ef.frequency, gas ? E.bright * (0.55 + 0.45 * revs) : E.dull * (0.8 + 0.5 * revs), 0.07); to(engine.g.gain, on * (gas ? 0.62 + 0.3 * revs : 0.36 + 0.12 * revs), 0.06);
-  if (engine.loops) {
-    const L = engine.loops, k = Math.log(f); to(engine.under.gain, 0.3 * E.under, 0.1);
-    for (let i = 0; i < L.length; i++) {                 // the two recordings either side of these revs, in proportion
-      const at = q => Math.log(L[q].f), v = k <= at(i) ? i ? clamp((k - at(i - 1)) / (at(i) - at(i - 1)), 0, 1) : 1 : i < L.length - 1 ? clamp((at(i + 1) - k) / (at(i + 1) - at(i)), 0, 1) : 1; to(L[i].g.gain, Math.sin(v * Math.PI / 2), 0.04); to(L[i].s.playbackRate, f / L[i].f, 0.04);
-    }
-  } else to(engine.under.gain, 0.42, 0.1);
-  // The turbo rushes and whistles as it spins up. The blower's geared to the crank, so it sings along with the revs
-  const T = M.turbo ? clamp(B, 0, 1) : 0, big = M.turbo ? clamp(M.turbo[0], 0.5, 1.4) : 1, spin = T * T * (gas ? 1 : 0.4); to(engine.rush.frequency, 500 + 1500 * T, 0.08); to(engine.rushOn.gain, on * 0.34 * spin * big, 0.08); to(engine.pipes.frequency, 1500 + 2300 * T / big, 0.08); to(engine.whistle.gain, on * 0.5 * spin, 0.08);
-  to(engine.b.frequency, 95 + 400 * revs); to(engine.whine.gain, M.blower ? on * (0.015 + 0.15 * B * (0.4 + 0.6 * revs)) : 0);
+  if (engine.kind !== M.motor) { engine.kind = M.motor; hushEngine(); }
+  if (on && !(engine.loops && engine.tapes)) tuneEngine(M.motor); if (M.turbo && on) for (const how of M.kit === 'super' ? [0] : [1, 2]) ready('dump', how + ' ' + [0.6, 0.85, 1.1, 1.35].reduce((a, q) => Math.abs(q - M.turbo[0]) < Math.abs(a - M.turbo[0]) ? q : a));
+  engine.hunt = (engine.hunt || 0) * 0.93 + rand(-0.0035, 0.0035);        // it never holds a speed dead steady
+  const f = lerp(E.idle, E.top, revs) * (gas && !car.ground ? 1.05 : 1) * (1 + engine.hunt * (1.6 - revs));
+  to(engine.ef.frequency, gas ? E.bright * (0.55 + 0.45 * revs) : E.dull * (0.8 + 0.5 * revs), 0.07); to(engine.g.gain, on * (gas ? 0.62 + 0.3 * revs : 0.5 + 0.02 * revs), 0.06);
+  const k = Math.log(f), mix = L => {                    // the two either side of these revs. Each has its own stretch, with a short change-over between
+    for (let i = 0; i < L.length; i++) { const at = q => Math.log(L[q].f), cross = (a, b) => clamp(((k - at(a)) / (at(b) - at(a)) - 0.5) * 2 + 0.5, 0, 1), v = k <= at(i) ? i ? cross(i - 1, i) : 1 : i < L.length - 1 ? 1 - cross(i, i + 1) : 1, far = L === engine.tapes ? Math.exp(-(((k - at(i)) / 0.3) ** 2)) : 1; to(L[i].g.gain, Math.sin(v * Math.PI / 2) * far, 0.04); to(L[i].s.playbackRate, f / L[i].f, 0.04); }
+  }; if (engine.loops) mix(engine.loops); if (engine.tapes) mix(engine.tapes);
+  // The turbo rushes as it spins up. The blower's geared to the crank, so it comes up with the revs
+  const T = M.turbo ? clamp(B, 0, 1) : 0, big = M.turbo ? clamp(M.turbo[0], 0.5, 1.4) : 1, spin = T * T * (gas ? 1 : 0.4); to(engine.rush.frequency, 500 + 1500 * T, 0.08); to(engine.rushOn.gain, on * 0.4 * spin * big, 0.08); to(engine.pipes.frequency, 2600 + 2900 * T / big, 0.08); to(engine.whistle.gain, on * 0.1 * spin, 0.08);
+  if (M.blower && on && !engine.blower && ready('blower', '')) engine.blower = goRound(takes('blower', '', 1), engine.whine); if (engine.blower) { to(engine.blower.g.gain, M.blower ? 1 : 0); to(engine.blower.s.playbackRate, 0.55 + 1.15 * revs); } to(engine.whine.gain, M.blower ? on * (0.03 + 0.34 * B * (0.35 + 0.65 * revs)) : 0);
   to(engine.jet.gain, on * 0.2 * car.juice, 0.04);
   // Tyres howl on tarmac and tear at the dirt
   const loose = car.ground ? on * clamp((car.sliding - 2) * 0.07, 0, 0.42) : 0, howl = engine.squeal ? loose * car.tar : 0; if (!engine.squeal && clips.has('tyres')) engine.squeal = loopOn('tyres', out);

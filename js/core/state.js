@@ -9,7 +9,7 @@ const keys = new Set();
 
 function reset() {
   if (props.some(p => p.hit)) { build(); packScenery(); stock(W.start.x, W.start.z); }        // stand everything back up
-  me = { x: W.start.x, y: W.mp && W.start.y || terrain(W.start.x, W.start.z), z: W.start.z, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, hp: 100, hurtAt: -9, ground: true, step: 0, kick: 0, push: 0, kickX: 0, pushX: 0, jolt: 0, twist: 0, shotAt: -9, swayX: 0, swayY: 0, driving: false, lookAt: -9, turnX: 0, turnY: 0, spin: 0, run: 0, tote: 0, bank: 0, wide: 0, eyeY: terrain(W.start.x, W.start.z), dip: 0, dipV: 0, slide: 0, slideAt: -9, slideWant: -9, jumpWant: -9, hops: 1, wall: null, wallAt: -9, wallOff: null, climb: null, lean: 0, sdx: 0, sdz: 0, low: 0, lagX: 0, lagY: 0,
+  me = { x: W.start.x, y: W.mp && W.start.y || terrain(W.start.x, W.start.z), z: W.start.z, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, hp: 100, hurtAt: -9, ground: true, step: 0, kick: 0, push: 0, kickX: 0, pushX: 0, jolt: 0, twist: 0, shotAt: -9, swayX: 0, swayY: 0, driving: false, duck: false, lookAt: -9, turnX: 0, turnY: 0, spin: 0, run: 0, tote: 0, bank: 0, wide: 0, eyeY: terrain(W.start.x, W.start.z), dip: 0, dipV: 0, slide: 0, slideAt: -9, slideWant: -9, jumpWant: -9, hops: 1, wall: null, wallAt: -9, wallOff: null, climb: null, lean: 0, sdx: 0, sdz: 0, low: 0, lagX: 0, lagY: 0,
     hooks: HOOK.charges, on: {}, cash: 0, safe: -9, fxAt: -9, cigs: 5, drinks: 2, cig: 0, cough: 0, drunk: 0, sip: 0 };
   wrecks = []; flares = []; hook = null;
   loot = []; nearChest = null;

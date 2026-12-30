@@ -81,7 +81,7 @@ function frame(now) {
   if (mode !== 'paused' || W.mp || guest) { const slow = gun.wheel && !guest ? 0.2 : 1; step(dt / 2 * slow, false); step(dt / 2 * slow); }
   if (hum) hum.gain.setTargetAtTime(mode === 'playing' && me.arms.Thrown.id === 'saber' ? (saber.state === 'held' ? 0 : 0.035 + 0.3 / (1 + hypot(saber.x - me.x, saber.z - me.z) * 0.25)) : 0, ac.currentTime, 0.05);
   if (fighting() || guest) { sendMe(); if (guest) sendCoop(); placeOthers(dt); }
-  carSound(); if (mode === 'playing') busyAt = now;
+  carSound(); sound.rockets(shells); if (mode === 'playing') busyAt = now;
   // Left on a menu, there's no need to redraw it all sixty times a second and keep the graphics card busy
   if (now - busyAt < 8000 || now - drawnAt > (W.mp || guest ? 95 : 240)) { drawnAt = now; render(); drawHud(); }
 }
@@ -297,7 +297,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Tab') openWheel(true);
   if (e.code.startsWith('Digit') && !me.driving) { const c = places()[e.code.slice(5) - 1]; if (c) switchTo(c); }
   if (e.code === 'KeyE') { if (nearLoot && !me.driving) takeLoot(nearLoot); else if (nearMachine && !me.driving) useMachine(nearMachine); else if (nearWall && !me.driving) buyWall(nearWall); else if (nearChest && !me.driving) openChest(nearChest); else useCar(); }
-  if (e.code === 'KeyC' && !me.driving) me.slideWant = clock;
+  if (e.code === 'KeyC' && !me.driving && !e.repeat) duckOrSlide();
   if (e.code === 'KeyV') smoke();                        // C is the handbrake in a car
   if (e.code === 'KeyB') drink();
   if (e.code === 'Space' && me.driving) kickflip();

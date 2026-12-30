@@ -434,7 +434,7 @@ function drawHands(cam, H, G) {
   const tote = me.tote * me.tote * (3 - 2 * me.tote) * (1 - ease), beat = Math.sin(me.step * Math.PI), short = S.cls === 'Pistol', swing = tote * Math.min(1, v / 9), one = short ? 0.55 : 1;
   const p = gun.reload > 0 ? 1 - gun.reload / gun.reloadFor : gun.show > 0 ? 1 - gun.show / SHOW : 0, busy = me.climb ? Math.sin(Math.min(1, me.climb.t / me.climb.time) * Math.PI) ** 0.7 : 0, dip = gun.draw / (gun.drawFor || 0.28) + busy * 0.45, loose = 1 - ease;
   if (me.cig > 0 && !scoped()) {                          // hanging out of the corner of your mouth
-    const len = 0.03 + 0.05 * me.cig / 14, C = mul(cam, trs(-0.035, -0.112 + by * 0.4, -0.17, 0.22, 0.12, 0)), at = (m, z, rad, l, c, e) => H.cyl.add(mul(C, m(trs(0, 0, z, 0, Math.PI / 2, 0, rad, l, rad))), ...c, e), same = m => m;
+    const len = 0.03 + 0.05 * me.cig / config.rush.time, C = mul(cam, trs(-0.035, -0.112 + by * 0.4, -0.17, 0.22, 0.12, 0)), at = (m, z, rad, l, c, e) => H.cyl.add(mul(C, m(trs(0, 0, z, 0, Math.PI / 2, 0, rad, l, rad))), ...c, e), same = m => m;
     at(same, 0, 0.0052, 0.03, [0.93, 0.6, 0.3], 0.1); at(same, -0.015 - len / 2, 0.005, len, [0.97, 0.97, 0.95], 0.15);
     const drag = 0.6 + 0.4 * Math.sin(clock * 1.6); at(same, -0.018 - len, 0.0053, 0.008, [1, 0.35 + drag * 0.2, 0.1], 1);
     G.sphere.add(mul(C, trs(0, 0, -0.02 - len, 0, 0, 0, 0.012)), 1, 0.4, 0.1, 0.5 * drag);
@@ -475,11 +475,11 @@ function drawHands(cam, H, G) {
 }
 
 /* Red dot sights: how far back each sits, what it stands on, the shape floating in it, its colour, and how much bigger it is than usual. Everything that hits the moment
-   you fire has one, apart from the M1 Garand, and the snipers, which have scopes */
+   you fire has one, apart from the M1 Garand and the double barrel, and the snipers, which have scopes */
 const RED = [1, 0.14, 0.08], GREEN = [0.2, 1, 0.3], AMBER = [1, 0.55, 0.08], CYAN = [0.25, 0.85, 1];
 const RETICLES = {
   sidearm: [0.05, 0.036, 'dot', RED], revolver: [0.05, 0.042, 'chevron', RED], burst: [0.05, 0.04, 'corners', RED], smg: [0.01, 0.047, 'ticks', RED], rifle: [0, 0.05, 'cross', GREEN],
-  minigun: [0, 0.075, 'wide', CYAN], pump: [0.02, 0.048, 'ring', AMBER, 1.25], double: [0.03, 0.034, 'pair', AMBER, 1.4], sweeper: [0, 0.072, 'notched', AMBER, 1.4], laser: [-0.03, 0.05, 'diamond', CYAN]
+  minigun: [0, 0.075, 'wide', CYAN], pump: [0.02, 0.048, 'ring', AMBER, 1.25], sweeper: [0, 0.072, 'notched', AMBER, 1.4], laser: [-0.03, 0.05, 'diamond', CYAN]
 };
 /* What you see in the sight. Its size is where the shots can really go, so it opens up as the gun gets hot. narrow: how much bigger
    the world looks than your hands do */
@@ -497,7 +497,6 @@ function drawReticle(cam, G, narrow) {
     case 'cross': dot(u * 1.3); spokes(R, u * 13); break;
     case 'wide': dot(u * 1.8); ring(R); spokes(R + u * 3, u * 7); break;
     case 'ring': dot(u * 1.8); ring(R); break;
-    case 'pair': dot(u * 1.8); ring(R); ring(R * 0.5); break;
     case 'notched': dot(u * 1.8); for (let i = 0; i < 4; i++) ring(R, i * Math.PI / 2 + 0.22, (i + 1) * Math.PI / 2 - 0.22); break;
     case 'diamond': dot(u * 1.5); for (const x of [-1, 1]) for (const y of [-1, 1]) bar(x * u * 5, y * u * 5, u * 14, u * 1.7, x * y * -Math.PI / 4); break;
   }

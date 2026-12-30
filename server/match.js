@@ -8,6 +8,7 @@ const TICK = 50, REWIND = 450, KEEP = 14;                // milliseconds: betwee
 const finite = (v, or) => typeof v === 'number' && Number.isFinite(v) ? v : or;
 const HANDS = 0.28;                                      // seconds to bring a gun up
 
+const ducked = p => (p.flags & 34) === 32 ? 1 : 0;       // crouching, and not in the middle of a slide
 class Match {
   constructor(lobby) {
     this.lobby = lobby; this.map = lobby.map; this.mode = lobby.mode; this.M = MODES[this.mode]; this.limit = this.M.fixed ? this.M.limit : lobby.limit; this.world = worldOf(this.map); this.arena = ARENAS[this.map]; this.big = !!this.arena.big; navOf(this.map); this.world.use(null);
@@ -58,7 +59,7 @@ class Match {
   spawn(p) {
     const s = this.spot(p), now = this.now();
     Object.assign(p, { alive: true, car: null, hp: 100, x: s.x, z: s.z, y: this.floorOf(s), yaw: s.yaw, pitch: 0, flags: 1, room: 4, movedAt: now, airAt: now, epoch: (p.epoch + 1) & 255, bornAt: now, safe: now + RULES.safe * 1000, hurtAt: 0, nextShot: 0, drawn: now, loading: null, aimAt: 0,
-      cigs: 5, drinks: 2, cig: 0, sip: 0, drunk: 0, slowed: 0, seed: Math.floor(Math.random() * 2 ** 32), n: 0, held: false, home: s, strayed: false });
+      cigs: 5, drinks: 2, cig: 0, sip: 0, mend: false, drunk: 0, slowed: 0, seed: Math.floor(Math.random() * 2 ** 32), n: 0, held: false, home: s, strayed: false });
     if (!this.M.shop) { this.arm(p, LADDER[Math.min(p.level, LADDER.length - 1)], true); p.thrown = 'saber'; }
     else if (!p.arms) { p.arms = {}; this.arm(p, 'sidearm'); p.thrown = 'saber'; }
     else for (const A of Object.values(p.arms)) if (this.keeps) { const S = ARMS[A.id]; A.boost = 0; A.ammo = S.mag; A.spare = S.spare ?? S.mag * 8; }        // free guns come back full. In rounds, whoever lived through the last one has what they had left
@@ -86,7 +87,7 @@ class Match {
     if (p.car && !['smoke', 'drink'].includes(o.t)) return;
     if (o.t === 'reload') this.reload(p); else if (o.t === 'throw') this.throw(p, finite(o.yaw, p.yaw), finite(o.pitch, 0));
     else if (o.t === 'hold') { p.held = o.on === true && !this.streaks.open(p); }
-    else if (o.t === 'smoke' && p.cigs > 0 && !(p.cig > 0)) { p.cigs--; p.cig = 14; } else if (o.t === 'drink' && p.drinks > 0 && !(p.sip > 0)) { p.drinks--; p.sip = 1; }
+    else if (o.t === 'smoke' && p.cigs > 0 && !(p.cig > 0)) { p.cigs--; p.cig = config.rush.time; this.tell({ t: 'act', id: p.id, k: 'smoke' }); } else if (o.t === 'drink' && p.drinks > 0 && !(p.sip > 0)) { p.drinks--; p.sip = 1; this.tell({ t: 'act', id: p.id, k: 'drink' }); }
   }
   get keeps() { return !!this.M.shop && rules.freeGuns(this.mode); }
   canShop(p) { const now = this.now(); return this.M.shop && !this.over && p.in && p.alive && (now < (this.o.starts || 0) || !this.M.rounds && !p.strayed && now < p.bornAt + RULES.shopTime * 1000 + 300); }
@@ -104,7 +105,7 @@ class Match {
     if (b[0] === 4) { if (p.car && b.length === 15 && b[1] === p.epoch) this.cars.drive(p, b); return; } if (p.car) return;
     const shot = b[0] === 3 && b.length === 29; if (!shot && (b[0] !== 1 || b.length !== 13)) return; if (b[1] !== p.epoch) return;
     if (!this.move(p, b.readInt16LE(2) / 64, b.readInt16LE(4) / 64, b.readInt16LE(6) / 64)) return;
-    p.yaw = b.readUInt16LE(8) / 65535 * TAU; p.pitch = b.readInt8(10) / 127 * 1.5; const f = b[11] & 7, now = this.now(); if (f & 4 && !(p.flags & 4)) p.aimAt = now; p.flags = f; this.hold(p, b[12]);
+    p.yaw = b.readUInt16LE(8) / 65535 * TAU; p.pitch = b.readInt8(10) / 127 * 1.5; const f = b[11] & 231, now = this.now(); if (f & 4 && !(p.flags & 4)) p.aimAt = now; p.flags = f; this.hold(p, b[12]);
     if (shot) this.fire(p, { at: b.readUInt32LE(13), yaw: b.readFloatLE(17), pitch: b.readFloatLE(21), eye: b[25] / 100, aim: b[26] / 255, trick: b[27], n: b[28] });
   }
   move(p, x, y, z) {
@@ -123,7 +124,7 @@ class Match {
   inHand(p) { return this.own(p, GUN_IDS[p.gun]); }
   // Whatever has been loaded by now. A little early is let off, as messages don't arrive evenly
   settle(p, A, S) {
-    const L = p.loading; if (!L) return; const t = (this.now() - L.at) / 1000 + 0.2, add = n => { n = Math.min(n, A.spare); A.ammo += n; A.spare -= n; };
+    const L = p.loading; if (!L) return; const t = (this.now() - L.at) / 1000 * ((L.quick ||= p.cig > 0) ? config.rush.hands : 1) + 0.2, add = n => { n = Math.min(n, A.spare); A.ammo += n; A.spare -= n; };
     if (L.one) { const due = Math.max(0, Math.min(L.n, Math.floor((t - LEAD) / EACH))); if (due > L.got) { add(due - L.got); L.got = due; } if (t >= LEAD + L.n * EACH + TAIL) p.loading = null; }
     else if (t >= S.reload * config.reloadPace * LOADED) { add(L.n); p.loading = null; }
   }
@@ -135,7 +136,7 @@ class Match {
     const fan = fanned(S, q.aim) && S.fan, gap = (fan ? fan.rate : S.rate) * 980, spare = gap < 150 ? 250 : 80; if (p.nextShot > now + 60) return false; p.nextShot = Math.max(p.nextShot, now - spare) + gap;
     if (!Number.isFinite(q.yaw) || !Number.isFinite(q.pitch) || Math.abs(q.yaw) > 1e5 || Math.abs(q.pitch) > 1.6) return false;
     const step = (q.n - p.n) & 255; if (!step || step > 60) return false; p.n = q.n;        // each shot's scatter can only be used once
-    A.ammo--; p.safe = 0; p.firedAt = now; const aim = p.flags & 4 ? Math.min(q.aim, ((now - p.aimAt) / 1000 + 0.12) / S.grip.aim) : 0, o = [p.x, p.y + Math.max(0.3, Math.min(2.3, q.eye)), p.z];
+    A.ammo--; p.safe = 0; p.firedAt = now; const aim = p.flags & 4 ? Math.min(q.aim, ((now - p.aimAt) / 1000 + 0.12) / S.grip.aim * (p.cig > 0 ? config.rush.hands : 1)) : 0, o = [p.x, p.y + Math.max(0.3, Math.min(2.3, q.eye)), p.z];
     this.shots.push([p.id, p.gun, q.n, q.yaw, q.pitch, aim]);
     if (S.shell) { this.launch(p, A.id, S, o, scatter(p.seed, q.n, 0, q.yaw, q.pitch, 0.004), q.n, A.boost); return true; }
     const t = Math.max(now - REWIND, Math.min(now, q.at + this.lobby.born)), them = this.live.filter(v => !v.car && this.foes(p, v)).map(v => [v, this.bodyAt(v, t)]), loose = looseness(S, aim, warm(A, A.id, S, Math.min(q.at, now - this.lobby.born + 250) / 1000)), took = new Map(), dmg = F.dmg * (fan ? fan.dmg : 1) * (A.boost || 1);
@@ -143,7 +144,7 @@ class Match {
       const d = scatter(p.seed, q.n, i, q.yaw, q.pitch, loose, !!S.pellets), reach = S.spray ? F.range : 300, hits = []; let wall = this.world.rayWorld(o, d, reach); const metal = this.cars?.struck(o, d, wall); if (metal && !S.pierce) wall = metal.t;
       for (const [v, body] of them) { const h = struck(o, d, body, S.spray && S.spray !== 'laser' ? 1 + Math.min(1.2, Math.hypot(v.x - p.x, v.z - p.z) * 0.12) : 1); if (h && h.t < Math.min(wall, reach)) hits.push([v, h]); }
       hits.sort((a, b) => a[1].t - b[1].t); const sky = this.streaks.list.length && this.streaks.struck(p, o, d, t, Math.min(wall, reach, hits.length ? hits[0][1].t : 1e9)); if (sky) { this.streaks.hit(sky, dmg, p); continue; } if (!S.pierce) hits.length = Math.min(1, hits.length); if (metal && (S.pierce || !hits.length)) this.cars.hit(metal.c, dmg, p);
-      for (const [v, h] of hits) { const r = took.get(v) || { dmg: 0, head: false }, fade = S.range && !S.spray ? Math.max(0.35, Math.min(1, 1.6 - h.t / S.range * 0.6)) : 1; r.dmg += dmg * fade * (h.part === 'head' ? F.head || 1 : h.part === 'legs' ? F.legs || 0.9 : 1); r.head ||= h.part === 'head'; took.set(v, r); }
+      for (const [v, h] of hits) { const r = took.get(v) || { dmg: 0, head: false }, fade = S.spray ? 1 : rules.faded(S, h.t, 0.35); r.dmg += dmg * fade * (h.part === 'head' ? F.head || 1 : h.part === 'legs' ? F.legs || 0.9 : 1); r.head ||= h.part === 'head'; took.set(v, r); }
     }
     for (const [v, r] of took) { if (F.slow) this.slow(v, F.slow); this.hurt(v, r.dmg, p, { gun: A.id, head: r.head, trick: S.cls === 'Sniper' ? q.trick & 1 && aim > 0 ? 'quick' : aim < 0.15 ? 'hip' : '' : '' }); }
     return true;
@@ -151,8 +152,8 @@ class Match {
   slow(v, s) { const until = this.now() + s * 1000; if (until > v.slowed + 200) v.socket?.tell({ t: 'slow', s }); v.slowed = Math.max(v.slowed, until); }
   // Where someone was, as the person shooting saw them: between two of the updates that were sent out
   bodyAt(v, t) {
-    const h = this.snaps; let i = h.length - 1; while (i > 0 && h[i].t > t) i--; const a = h[i]?.at.get(v.id), b = h[i + 1]?.at.get(v.id) || a; if (!a || a.epoch !== v.epoch) return bodyOf(v.x, v.y, v.z, v.yaw, v.flags & 2 ? 1 : 0);
-    const k = b === a ? 0 : Math.max(0, Math.min(1, (t - h[i].t) / (h[i + 1].t - h[i].t))), w = (m, n) => m + (n - m) * k, c = b === a ? h[i - 1]?.at.get(v.id) : a, d = b === a ? a : b, s = (b === a ? h[i].t - h[i - 1]?.t : h[i + 1].t - h[i].t) / 1000, run = c && c.epoch === d.epoch && s > 0 ? runOf((d.x - c.x) / s, (d.z - c.z) / s, a.yaw) : 0; return bodyOf(w(a.x, b.x), w(a.y, b.y), w(a.z, b.z), a.yaw, w(a.slid, b.slid), run);
+    const h = this.snaps; let i = h.length - 1; while (i > 0 && h[i].t > t) i--; const a = h[i]?.at.get(v.id), b = h[i + 1]?.at.get(v.id) || a; if (!a || a.epoch !== v.epoch) return bodyOf(v.x, v.y, v.z, v.yaw, v.flags & 2 ? 1 : 0, 0, ducked(v));
+    const k = b === a ? 0 : Math.max(0, Math.min(1, (t - h[i].t) / (h[i + 1].t - h[i].t))), w = (m, n) => m + (n - m) * k, c = b === a ? h[i - 1]?.at.get(v.id) : a, d = b === a ? a : b, s = (b === a ? h[i].t - h[i - 1]?.t : h[i + 1].t - h[i].t) / 1000, run = c && c.epoch === d.epoch && s > 0 ? runOf((d.x - c.x) / s, (d.z - c.z) / s, a.yaw) : 0; return bodyOf(w(a.x, b.x), w(a.y, b.y), w(a.z, b.z), a.yaw, w(a.slid, b.slid), run, w(a.duck, b.duck));
   }
   clear(a, b) { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 0.01; return this.world.rayWorld(a, d.map(k => k / l), l) >= l - 0.15; }
 
@@ -181,8 +182,8 @@ class Match {
   /* ---------- Getting hurt ---------- */
   hurt(v, dmg, by, how) {
     if (v.car) { this.cars.hit(v.car, dmg, by); return; }        // the car takes it instead
-    const now = this.now(); if (!v.alive || this.over || now < v.safe || !(dmg > 0)) return; dmg *= 1 - 0.4 * v.drunk;
-    dmg = Math.min(dmg, v.hp); v.hp -= dmg; v.hurtAt = now; if (by !== v) { v.hurtBy.set(by, (v.hurtBy.get(by) || 0) + dmg); v.seen = by; }
+    const now = this.now(); if (!v.alive || this.over || now < v.safe || !(dmg > 0)) return; dmg *= 1 - 0.4 * v.drunk; if (by !== v && by.cig > 0 && ARMS[how.gun]) dmg *= config.rush.hurt;
+    dmg = Math.min(dmg, v.hp); v.hp -= dmg; v.hurtAt = now; v.mend = false; if (now - (v.jerkAt || 0) > 250) { v.jerkAt = now; this.tell({ t: 'act', id: v.id, k: 'hurt' }); } if (by !== v) { v.hurtBy.set(by, (v.hurtBy.get(by) || 0) + dmg); v.seen = by; }
     const [x, z] = how.from || [by.x, by.z], dead = v.hp <= 0.01; v.socket?.tell({ t: 'hurt', dmg: Math.round(dmg), x: +x.toFixed(1), z: +z.toFixed(1) });
     if (by !== v) by.socket?.tell({ t: 'hit', id: v.id, head: how.head, dead, dmg: Math.round(dmg) }); if (dead) this.kill(v, by, how);
   }
@@ -209,16 +210,16 @@ class Match {
     for (const p of this.all) {
       if (!p.in || !p.ready) continue;
       if (!p.alive) { if (now >= p.backAt && (!this.O.canSpawn || this.O.canSpawn(this, p))) this.spawn(p); continue; }
-      if (p.sip > 0 && (p.sip -= dt) <= 0) { if (p.drunk > 0.85) { p.drunk = 0.45; p.hp = Math.max(5, p.hp - 15); p.hurtAt = now; } else { p.drunk = Math.min(1, p.drunk + 0.3); p.hp = Math.min(100, p.hp + 25); } }
-      if (rules.lethal(this.arena, p.x, p.y, p.z)) { const by = p.seen && p.seen !== p && p.seen.in && now - p.hurtAt < 5000 ? p.seen : p; this.kill(p, by, { gun: this.arena.hull ? 'sea' : 'fall' }); if (this.over) break; continue; }        // whoever hit you last gets the credit
-      p.drunk = Math.max(0, p.drunk - dt / 90); if (p.cig > 0) { p.cig -= dt; p.hp = Math.max(Math.min(p.hp, 20), p.hp - 1.2 * dt); } else if (now - p.hurtAt > config.healMatch.wait * 1000) p.hp = Math.min(100, p.hp + config.healMatch.rate * dt);
+      if (p.sip > 0 && (p.sip -= dt) <= 0) { if (p.drunk > 0.85) { p.drunk = 0.45; p.hp = Math.max(5, p.hp - 15); p.hurtAt = now; p.mend = false; } else { p.drunk = Math.min(1, p.drunk + 0.3); p.hp = Math.min(100, p.hp + config.booze); p.mend = true; } }
+      if (!p.up && rules.lethal(this.arena, p.x, p.y, p.z)) { const by = p.seen && p.seen !== p && p.seen.in && now - p.hurtAt < 5000 ? p.seen : p; this.kill(p, by, { gun: this.arena.hull ? 'sea' : 'fall' }); if (this.over) break; continue; }        // whoever hit you last gets the credit
+      p.drunk = Math.max(0, p.drunk - dt / 90); if (p.cig > 0) p.cig -= dt; if (p.mend || now - p.hurtAt > config.healMatch.wait * 1000) p.hp = Math.min(100, p.hp + config.healMatch.rate * dt);
       if (p.loading) { const A = this.inHand(p); if (A && now - p.loading.at > 4000) this.settle(p, A, ARMS[A.id]); }
       if (p.bot) think(this, p, dt, now);
     }
     if (this.big) { this.cars.tick(dt, now); this.goods.tick(now); if (this.over) { this.send(now); return; } }
     this.streaks.tick(dt, now); if (this.over) { this.send(now); return; }
     const { blocked, terrain } = this.world;
-    for (const s of this.shells) for (let i = 0; i < 5 && !s.gone; i++) if (flyShell(s, ARMS[s.id], dt / 5, blocked, terrain) || this.cars?.out.some(c => (s.t > 0.25 || c.by !== s.by) && Math.hypot(c.x - s.x, c.y + 0.6 - s.y, c.z - s.z) < 1.5) || this.live.some(v => (v !== s.by || s.t > 0.4) && (v === s.by || this.foes(s.by, v)) && bodyOf(v.x, v.y, v.z, v.yaw, v.flags & 2 ? 1 : 0).some(b => Math.hypot(b[0] - s.x, b[1] - s.y, b[2] - s.z) < b[3] + 0.3))) this.boom(s);
+    for (const s of this.shells) for (let i = 0; i < 5 && !s.gone; i++) if (flyShell(s, ARMS[s.id], dt / 5, blocked, terrain) || this.cars?.out.some(c => (s.t > 0.25 || c.by !== s.by) && Math.hypot(c.x - s.x, c.y + 0.6 - s.y, c.z - s.z) < 1.5) || this.live.some(v => (v !== s.by || s.t > 0.4) && (v === s.by || this.foes(s.by, v)) && bodyOf(v.x, v.y, v.z, v.yaw, v.flags & 2 ? 1 : 0, 0, ducked(v)).some(b => Math.hypot(b[0] - s.x, b[1] - s.y, b[2] - s.z) < b[3] + 0.3))) this.boom(s);
     this.shells = this.shells.filter(s => !s.gone);
     for (const b of this.blades) for (let i = 0; i < 4 && !b.gone; i++) {
       if (flyBlade(b, dt / 4, b.by, blocked)) { b.gone = true; break; }
@@ -235,7 +236,7 @@ class Match {
   }
   send(now) {
     const list = this.live, t = now - this.lobby.born, shots = this.shots.splice(0).slice(-250), b = Buffer.alloc(8 + list.length * 12 + shots.length * 8 + (this.cars ? 1 + this.cars.out.length * SIZE : 0)), S = 6 + list.length * 12; b[0] = 2; b.writeUInt32LE(t >>> 0, 1); b[5] = list.length;
-    this.snaps.push({ t: now, at: new Map(list.map(p => [p.id, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, slid: p.flags & 2 ? 1 : 0, epoch: p.epoch }])) }); if (this.snaps.length > KEEP) this.snaps.shift();
+    this.snaps.push({ t: now, at: new Map(list.map(p => [p.id, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, slid: p.flags & 2 ? 1 : 0, duck: ducked(p), epoch: p.epoch }])) }); if (this.snaps.length > KEEP) this.snaps.shift();
     const turn = v => Math.round(((v % TAU + TAU) % TAU) / TAU * 65535), tilt = (v, k) => Math.round(Math.max(-1, Math.min(1, v / 1.6)) * k);
     list.forEach((p, i) => { const o = 6 + i * 12; b[o] = p.id; b.writeInt16LE(Math.round(p.x * 64), o + 1); b.writeInt16LE(Math.round(p.y * 64), o + 3); b.writeInt16LE(Math.round(p.z * 64), o + 5); b.writeUInt16LE(turn(p.yaw), o + 7); b.writeInt8(Math.round(Math.max(-1, Math.min(1, p.pitch / 1.5)) * 127), o + 9); b[o + 10] = p.flags | (now < p.safe ? 8 : 0) | (p.car ? 16 : 0); b[o + 11] = p.gun; });
     b[S] = shots.length; shots.forEach(([id, gun, n, yaw, pitch, aim], i) => { const o = S + 1 + i * 8; b[o] = id; b[o + 1] = gun; b[o + 2] = n; b.writeUInt16LE(turn(yaw), o + 3); b.writeInt16LE(tilt(pitch, 32767), o + 5); b[o + 7] = Math.round(aim * 255); }); this.cars?.write(b, S + 1 + shots.length * 8);
