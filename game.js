@@ -486,6 +486,12 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
     golf: { name: 'Golf Mk4 1.9 TDI', top: 0.8, power: 0.86, turn: 1.14, grip: 5.4, axles: [1.26, -1.25], len: 2.04, base: 0.86, spokes: 6, diesel: true, note: [25, 40, 2, 620],
       shell: [[-2, 0.78, 0.36, 0.88, 0.88], [-1.96, 0.84, 0.3, 0.96, 0.96], [-1.6, 0.865, 0.26, 0.97, 0.96], [-1.25, 0.875, 0.24, 0.96, 0.95], [-0.5, 0.86, 0.22, 0.93, 0.92], [0.4, 0.855, 0.22, 0.92, 0.92], [0.9, 0.86, 0.22, 0.94, 0.95], [1.26, 0.875, 0.24, 0.92, 0.94], [1.7, 0.855, 0.24, 0.85, 0.86], [1.98, 0.81, 0.26, 0.76, 0.76], [2.1, 0.72, 0.3, 0.62, 0.62]],
       cabin: [[0.98, 0.74, 0.69, 0.94], [0.6, 0.78, 0.65, 1.17], [0.25, 0.8, 0.63, 1.4], [0.05, 0.8, 0.625, 1.455], [-0.5, 0.8, 0.62, 1.475], [-1.05, 0.8, 0.61, 1.46], [-1.45, 0.79, 0.6, 1.41], [-1.65, 0.785, 0.6, 1.32], [-1.93, 0.77, 0.62, 0.97]], roof: [0.22, -1.58], sides: [-1.12, -1.93], doors: 4 },
+    mk4r32: { name: 'Golf Mk4 R32', paint: ['Deep Blue Pearl', 0.008, 0.035, 0.27], rim: [0.8, 0.83, 0.88], top: 1, power: 1.02, turn: 1.14, grip: 5.8, axles: [1.26, -1.25], len: 2.06, base: 0.86, spokes: 10, note: [44, 118, 1.5, 1050],
+      shell: [[-2.02, 0.79, 0.34, 0.88, 0.88], [-1.98, 0.85, 0.27, 0.96, 0.96], [-1.6, 0.875, 0.24, 0.97, 0.96], [-1.25, 0.885, 0.23, 0.96, 0.95], [-0.5, 0.865, 0.21, 0.93, 0.92], [0.4, 0.86, 0.21, 0.92, 0.92], [0.9, 0.865, 0.21, 0.94, 0.95], [1.26, 0.885, 0.23, 0.93, 0.95], [1.7, 0.865, 0.22, 0.89, 0.905], [2, 0.83, 0.22, 0.83, 0.835], [2.13, 0.76, 0.25, 0.74, 0.74]],
+      cabin: [[0.98, 0.74, 0.69, 0.94], [0.6, 0.78, 0.65, 1.17], [0.25, 0.8, 0.63, 1.4], [0.05, 0.8, 0.625, 1.455], [-0.5, 0.8, 0.62, 1.475], [-1.05, 0.8, 0.61, 1.46], [-1.45, 0.79, 0.6, 1.41], [-1.65, 0.785, 0.6, 1.32], [-1.93, 0.77, 0.62, 0.97]], roof: [0.22, -1.58], sides: [-1.12, -1.93] },
+    rs6: { name: 'ABT Audi RS6 C8', kit: 'tuner', hatch: true, black: true, heft: 1.45, quarter: [-1.28, -1.84], paint: ['blacked-out', 0.012, 0.012, 0.015], top: 1.17, power: 1.3, turn: 1.04, grip: 6.4, axles: [1.5, -1.44], len: 2.5, base: 0.9, spokes: 10, rim: [0.03, 0.03, 0.036], note: [30, 88, 0.5, 900],
+      shell: [[-2.47, 0.84, 0.38, 0.92, 0.92], [-2.41, 0.92, 0.3, 1.0, 1.0], [-2.05, 0.94, 0.25, 1.015, 1.0], [-1.44, 0.965, 0.23, 1.0, 0.99], [-0.6, 0.91, 0.2, 0.955, 0.94], [0.4, 0.905, 0.2, 0.93, 0.94], [1.05, 0.93, 0.2, 0.96, 0.97], [1.5, 0.965, 0.22, 0.95, 0.965], [2.02, 0.94, 0.22, 0.905, 0.92], [2.36, 0.89, 0.23, 0.86, 0.865], [2.5, 0.83, 0.26, 0.78, 0.78]],
+      cabin: [[1.08, 0.78, 0.73, 0.96], [0.64, 0.82, 0.68, 1.18], [0.22, 0.84, 0.65, 1.385], [-0.02, 0.84, 0.645, 1.425], [-0.55, 0.84, 0.64, 1.44], [-1.2, 0.835, 0.63, 1.42], [-1.75, 0.825, 0.615, 1.375], [-1.98, 0.815, 0.61, 1.27], [-2.3, 0.79, 0.62, 1.01]], roof: [0.2, -1.9], sides: [-1.14, -2.3], doors: 4 },
     // Tuners
     silvia: { name: 'Nissan Silvia S15', kit: 'tuner', top: 0.98, power: 1.02, turn: 1.2, grip: 3.1, axles: [1.27, -1.27], len: 2.2, base: 0.82, spokes: 6, rim: [0.88, 0.89, 0.92], neon: [0.55, 0.1, 1], note: [50, 120, 1.5, 1200],
       shell: [[-2.2, 0.74, 0.42, 0.84, 0.85], [-2.12, 0.82, 0.34, 0.94, 0.94], [-1.8, 0.865, 0.28, 0.97, 0.96], [-1.27, 0.88, 0.24, 0.96, 0.94], [-0.6, 0.855, 0.21, 0.91, 0.9], [0.3, 0.85, 0.21, 0.89, 0.9], [0.9, 0.86, 0.21, 0.9, 0.9], [1.27, 0.875, 0.23, 0.88, 0.87], [1.75, 0.85, 0.22, 0.79, 0.78], [2.05, 0.76, 0.23, 0.68, 0.68], [2.2, 0.6, 0.28, 0.58, 0.58]],
@@ -512,7 +518,7 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
     cossie: { name: 'Ford Escort RS Cosworth', kit: 'rally', hatch: true, paint: ['white', 0.88, 0.89, 0.9], livery: { no: '9', bands: [[0.42, 0.24, 0.02, 0.1, 0.45], [0.58, 0.06, 0.85, 0.35, 0.03]], top: [[-0.2, 0.2, 0.02, 0.1, 0.45], [0.2, 0.2, 0.85, 0.35, 0.03]] }, top: 1, power: 1.08, turn: 1.14, grip: 5, axles: [1.28, -1.27], len: 2.12, base: 0.86, spokes: 5, rim: [0.7, 0.72, 0.76], neon: [0.7, 0.1, 1], note: [42, 115, 2, 1050],
       shell: [[-2.1, 0.79, 0.38, 0.88, 0.88], [-2.04, 0.86, 0.31, 0.96, 0.96], [-1.7, 0.89, 0.27, 0.98, 0.97], [-1.27, 0.905, 0.24, 0.98, 0.96], [-0.6, 0.87, 0.22, 0.93, 0.92], [0.3, 0.865, 0.22, 0.91, 0.91], [0.9, 0.88, 0.22, 0.93, 0.94], [1.28, 0.9, 0.24, 0.91, 0.91], [1.7, 0.875, 0.23, 0.84, 0.84], [2.02, 0.82, 0.22, 0.74, 0.74], [2.15, 0.72, 0.25, 0.62, 0.62]],
       cabin: [[0.98, 0.75, 0.69, 0.93], [0.6, 0.79, 0.65, 1.16], [0.24, 0.8, 0.625, 1.37], [0.02, 0.8, 0.62, 1.42], [-0.45, 0.8, 0.615, 1.435], [-0.95, 0.79, 0.605, 1.4], [-1.35, 0.775, 0.59, 1.28], [-1.65, 0.76, 0.58, 1.13], [-1.95, 0.74, 0.565, 0.98]], roof: [0.22, -1.3], sides: [-1.05, -1.95] },
-    rs3: { name: 'Audi RS3', kit: 'tuner', hatch: true, paint: ['blacked-out', 0.012, 0.012, 0.015], top: 1.08, power: 1.16, turn: 1.12, grip: 6, axles: [1.32, -1.3], len: 2.14, base: 0.88, spokes: 10, rim: [0.035, 0.035, 0.042], note: [38, 112, 2.5, 1150],
+    rs3: { name: 'Audi RS3', kit: 'tuner', hatch: true, black: true, paint: ['blacked-out', 0.012, 0.012, 0.015], top: 1.08, power: 1.16, turn: 1.12, grip: 6, axles: [1.32, -1.3], len: 2.14, base: 0.88, spokes: 10, rim: [0.035, 0.035, 0.042], note: [38, 112, 2.5, 1150],
       shell: [[-2.12, 0.79, 0.38, 0.9, 0.9], [-2.06, 0.86, 0.31, 0.98, 0.98], [-1.7, 0.89, 0.26, 0.99, 0.98], [-1.3, 0.91, 0.24, 0.98, 0.97], [-0.6, 0.87, 0.21, 0.94, 0.93], [0.3, 0.865, 0.21, 0.92, 0.93], [0.9, 0.885, 0.21, 0.95, 0.96], [1.32, 0.915, 0.23, 0.94, 0.95], [1.75, 0.89, 0.23, 0.88, 0.89], [2.05, 0.84, 0.24, 0.81, 0.81], [2.17, 0.75, 0.27, 0.71, 0.71]],
       cabin: [[1.02, 0.75, 0.7, 0.95], [0.6, 0.79, 0.66, 1.18], [0.22, 0.81, 0.635, 1.4], [0, 0.81, 0.63, 1.445], [-0.5, 0.81, 0.625, 1.46], [-1.05, 0.8, 0.615, 1.435], [-1.45, 0.79, 0.605, 1.38], [-1.7, 0.78, 0.6, 1.26], [-1.98, 0.76, 0.61, 0.99]], roof: [0.2, -1.6], sides: [-1.16, -1.98], doors: 4 },
     chaser: { name: 'Toyota Chaser Tourer V', kit: 'tuner', paint: ['white', 0.88, 0.89, 0.9], top: 1, power: 1.06, turn: 1.14, grip: 3.2, axles: [1.4, -1.34], len: 2.38, base: 0.87, spokes: 6, rim: [0.3, 0.31, 0.34], note: [48, 114, 1.5, 1080],
@@ -592,7 +598,7 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
   // the wait and the harder the kick. Superchargers run off the engine's own belt, so they push from the first touch.
   const TURBO = {
     supra: [1.35, 0.42, 26], rx7: [0.95, 0.34, 18], skyline: [1, 0.34, 20], golf: [0.5, 0.25, 22], silvia: [0.9, 0.34, 19], ae86: [0.6, 0.32, 12], impreza: [0.75, 0.32, 21], nsx: [1.05, 0.34, 15],
-    civic: [0.7, 0.32, 14], glanza: [0.55, 0.32, 13], delta: [0.85, 0.34, 20], cossie: [1.3, 0.4, 22], rs3: [0.75, 0.36, 22],
+    civic: [0.7, 0.32, 14], glanza: [0.55, 0.32, 13], delta: [0.85, 0.34, 20], cossie: [1.3, 0.4, 22], rs3: [0.75, 0.36, 22], rs6: [0.6, 0.34, 23],
     huracan: [1.1, 0.36, 17], f40: [1.6, 0.46, 24], rwb: [1.25, 0.4, 18], gtr: [0.8, 0.32, 23], p1: [0.4, 0.26, 20],
     chaser: [1, 0.36, 19], r32: [1.05, 0.36, 20], s2000: [0.65, 0.32, 14], e30: [0.8, 0.34, 16], jesko: [0.75, 0.36, 25], countach: [1.2, 0.38, 16], mcf1: [0.9, 0.3, 12],
     quattro: [1.3, 0.44, 24], t16: [1.1, 0.4, 22], evo: [0.8, 0.34, 21], gnx: [1.15, 0.42, 16]
@@ -616,12 +622,12 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
   };
   // Which wheels are driven. Rear unless it says otherwise. Rear: the throttle swings the tail out. Front: the throttle pulls it
   // straight, so a slide takes the handbrake or a sharp lift. Four: gets away best, and pulls itself out of slides
-  const DRIVE = { golf: 'FWD', civic: 'FWD', glanza: 'FWD', rs3: '4WD', gtr: '4WD', huracan: '4WD', impreza: '4WD', delta: '4WD', cossie: '4WD', evo: '4WD', quattro: '4WD', t16: '4WD' };
+  const DRIVE = { golf: 'FWD', civic: 'FWD', glanza: 'FWD', mk4r32: '4WD', rs3: '4WD', rs6: '4WD', gtr: '4WD', huracan: '4WD', impreza: '4WD', delta: '4WD', cossie: '4WD', evo: '4WD', quattro: '4WD', t16: '4WD' };
   // Horsepower as each one left the factory. That alone decides how rare it is
   const BHP = {
     ae86: 128, glanza: 133, golf: 148, civic: 182, delta: 212, cossie: 224, silvia: 247, rx7: 276, skyline: 276, impreza: 276, nsx: 276, mustang: 290, supra: 320, rwb: 355, charger: 375, camaro: 375, rs3: 394,
     cuda: 425, vette: 430, chevelle: 450, f40: 471, gtr: 565, huracan: 602, p1: 903,
-    mk2: 115, stratos: 187, e30: 192, t16: 197, transam: 200, s2000: 237, chaser: 276, r32: 276, evo: 276, gnx: 276, countach: 449, quattro: 470, mcf1: 618, jesko: 1600
+    mk4r32: 237, rs6: 690, mk2: 115, stratos: 187, e30: 192, t16: 197, transam: 200, s2000: 237, chaser: 276, r32: 276, evo: 276, gnx: 276, countach: 449, quattro: 470, mcf1: 618, jesko: 1600
   };
   // from = horsepower it starts at, odds = chance in 100 of a parked car being one, drop = the same for a delivery
   const CAR_TIERS = [{ from: 0, odds: 38, drop: 20 }, { from: 200, odds: 32, drop: 31 }, { from: 280, odds: 18, drop: 26 }, { from: 400, odds: 9, drop: 16 }, { from: 550, odds: 3, drop: 7 }].map((t, i) => ({ ...t, name: TIERS[i].name, color: TIERS[i].color }));
@@ -630,7 +636,7 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
     M.drive = DRIVE[id] || 'RWD'; M.wide = !!M.kit && M.kit !== 'muscle'; M.body = M.kit; if (id === 'rwb') M.body = 'super';
     M.camber = config.camber[M.cls].map(v => v * Math.PI / 180); M.lock = C.lock * Math.PI / 180; M.angle = C.kit ? config.angleKit : 1; M.low = C.low; M.soft = C.soft; M.bite = C.bite; M.dirt = C.dirt;
     M.bhp = BHP[id]; M.tier = CAR_TIERS.findLastIndex(t => M.bhp >= t.from);
-    M.mass = C.mass * (M.hatch || M.top < 0.9 ? 0.86 : 1); M.hp = M.diesel ? 320 : C.armour; M.top *= C.top; M.power *= C.power; M.turn *= C.turn; M.grip = C.grip(M.grip);
+    M.mass = C.mass * (M.heft || (M.hatch || M.top < 0.9 ? 0.86 : 1)); M.hp = M.diesel ? 320 : C.armour; M.top *= C.top; M.power *= C.power; M.turn *= C.turn; M.grip = C.grip(M.grip);
     M.loose = C.loose * (M.drive === '4WD' ? 0.85 : 1); M.hang = C.hang * (M.drive === '4WD' ? 0.9 : 1); M.scrub = C.scrub; M.stay = C.stay;       // four-wheel drive takes a bit more persuading
   }
   // Roll a car: first how rare, then which. In a tier the more powerful ones turn up less, and so do ones you already have. roll() gives 0 to 1
@@ -652,15 +658,15 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
       return out;
     };
   };
-  for (const [id, M] of Object.entries(MODELS)) { M.id = id; M.modern = ['supra', 'rx7', 'skyline', 'golf', 'vette'].includes(id); M.at = flowing(M.shell); M.roofAt = flowing(M.cabin); }
+  for (const [id, M] of Object.entries(MODELS)) { M.id = id; M.modern = ['supra', 'rx7', 'skyline', 'golf', 'mk4r32', 'vette'].includes(id); M.at = flowing(M.shell); M.roofAt = flowing(M.cabin); }
 
   const painted = o => ({ ...o, paint: MODELS[o.id].paint || o.paint });       // some models only come in the one colour
   /* Body kits, looks only. 0 is the car as it comes. Tuners and supercars each have three more; a few models sit some or all of them out.
      Which one a car wears goes by where it's parked, so the same search always has the same cars in it. */
-  const KITS = { tuner: ['Street', 'Drift', 'Time attack', 'Wide body'], super: ['Factory', 'Carbon', 'Track pack', 'Wide body'] }, NOKIT = { chaser: [0], rwb: [0, 1, 2] };
+  const KITS = { tuner: ['Street', 'Drift', 'Time attack', 'Wide body'], super: ['Factory', 'Carbon', 'Track pack', 'Wide body'] }, NOKIT = { chaser: [0], mk4r32: [0], rs6: [0], rwb: [0, 1, 2] };
   const kitsFor = id => NOKIT[id] || (KITS[MODELS[id].cls] ? [0, 1, 2, 3] : [0]);
   const kitAt = (id, x, z) => { const list = kitsFor(id), h = Math.abs(Math.sin(x * 12.9898 + z * 78.233 + id.length * 3.1) * 43758.5453) % 1; return list[Math.floor(h * list.length)]; };
-  const kitName = c => c.id === 'chaser' ? 'OEM+' : (KITS[MODELS[c.id].cls] || [])[c.kit || 0] || '';
+  const kitName = c => ({ chaser: 'OEM+', mk4r32: 'Factory', rs6: 'ABT' })[c.id] || (KITS[MODELS[c.id].cls] || [])[c.kit || 0] || '';
   const KIT_RIMS = [[0.62, 0.42, 0.16], [0.16, 0.16, 0.18], [0.9, 0.91, 0.94], [0.5, 0.52, 0.56], [0.85, 0.6, 0.16]];
 
   let W = null, TYPES = {};
@@ -1890,14 +1896,14 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
   layout(location=0) in vec3 p; layout(location=1) in vec3 n;
   layout(location=2) in vec4 m0; layout(location=3) in vec4 m1; layout(location=4) in vec4 m2; layout(location=5) in vec4 m3;
   layout(location=6) in vec4 c;
-  uniform mat4 VP, LP; uniform vec3 eye; out vec3 vN, vW, vL; out vec4 vC, vS; flat out vec3 vK;
+  uniform mat4 VP; uniform vec3 eye; out vec3 vN, vL; out vec4 vP; flat out vec4 vC; flat out vec3 vK;        // vP: where it is, and how far it has faded in
   void main() {
     vK = vec3(length(m0.xyz), length(m1.xyz), length(m2.xyz)); vL = p * vK;       // where on the part this is, in metres
     // m0.w: how far off this part can be seen, or 0 for no limit. Coming into range, big things fade up out of the haze and small ones grow from nothing
     float in1 = m0.w > 0. ? clamp((m0.w - distance(m3.xz, eye.xz)) / (m0.w * .14), 0., 1.) : 1.; bool big = m0.w > 200.;
     vec4 w = vec4((m0.xyz * p.x + m1.xyz * p.y + m2.xyz * p.z) * (big ? step(.001, in1) : in1) + m3.xyz, 1.);
     vN = m0.xyz * (n.x / dot(m0.xyz, m0.xyz)) + m1.xyz * (n.y / dot(m1, m1)) + m2.xyz * (n.z / dot(m2, m2));
-    vW = w.xyz; vC = c; vS = vec4((LP * w).xyz, big ? in1 : 1.); gl_Position = VP * w;
+    vP = vec4(w.xyz, big ? in1 : 1.); vC = c; gl_Position = VP * w;
   }`;
   const SHADOW_VS = `#version 300 es
   layout(location=0) in vec3 p; layout(location=2) in vec4 m0; layout(location=3) in vec4 m1; layout(location=4) in vec4 m2; layout(location=5) in vec4 m3;
@@ -1906,7 +1912,8 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
   // Built four ways: LAND for the ground (with CITY for streets, without for country roads), GLOW for light, and neither for everything else. Each carries only what it needs
   const FS = `#version 300 es
   precision highp float; precision highp sampler2DShadow;
-  in vec3 vN, vW, vL; in vec4 vC, vS; flat in vec3 vK; out vec4 o;
+  in vec3 vN, vL; in vec4 vP; flat in vec4 vC; flat in vec3 vK; out vec4 o; uniform mat4 LP;
+  #define vW vP.xyz
   ${AIR}
   uniform vec3 eye, low, high; uniform float now, mist; uniform vec4 lp[2]; uniform vec3 lc[2]; uniform sampler2DShadow sm; uniform mediump sampler2D grains; uniform float grain, wet; uniform vec3 rock, alt, bounce; uniform vec4 city; uniform sampler2D roads; uniform vec2 road; uniform samplerCube around; uniform float mirror;
   float hash(vec2 p) { p = fract(p * vec2(.1031, .1137)); p += dot(p, p.yx + 33.3); return fract((p.x + p.y) * p.x * 7.3); }
@@ -1941,7 +1948,7 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
   #ifdef GLOW
     float k = abs(dot(n, v)); o = vec4(vC.rgb * vC.a * k * k * 1.15, 1.);
   #else
-    float seen = clear(dist) * vS.w; vec3 air = airAt(-v); if (seen < .03) { o = vec4((mix(air, vC.rgb * low, seen)), 1.); return; }       // as good as gone: don't waste any more work on it
+    float seen = clear(dist) * vP.w; vec3 air = airAt(-v); if (seen < .03) { o = vec4((mix(air, vC.rgb * low, seen)), 1.); return; }       // as good as gone: don't waste any more work on it
     vec3 base = vC.rgb;
     int mat = vC.a < 0. ? int(.5 - vC.a) : 0; bool facade = mat == 3, glass = mat == 1, shiny = mat == 2 || glass; if (glass && dot(n, v) < 0.) n = -n;
   #ifdef LAND
@@ -2023,7 +2030,7 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
    #endif
   #endif
     float e = max(vC.a, 0.), sh = 1.;
-    vec3 s = vS.xyz * .5 + .5;
+    vec3 s = (LP * vec4(vW, 1.)).xyz * .5 + .5;
     if ((dot(n, sun) > 0. || gloss > 0.) && all(greaterThan(s.xy, vec2(.01))) && all(lessThan(s.xy, vec2(.99)))) {
       sh = 0.; float z = s.z - .0012;
       vec2 a = vec2(.00045, -.00045);        // written out, as loops are slow to build
@@ -2126,12 +2133,16 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
   // Finishing. The picture is drawn into a buffer that can hold light brighter than white; these turn that into what you see
   const FULL_VS = `#version 300 es
   out vec2 u; void main() { vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); u = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
+  // How far off everything is, at half size: much quicker to look things up in than the full picture
+  const FAR_FS = `#version 300 es
+  precision highp float; out vec4 o; uniform highp sampler2D z; uniform vec2 k;       // near, far
+  void main() { float d = texelFetch(z, ivec2(gl_FragCoord.xy) * 2, 0).r * 2. - 1.; o = vec4(2. * k.x * k.y / (k.y + k.x - d * (k.y - k.x)), 0., 0., 1.); }`;
   // Soft shade where things meet: looks a little way round each dot for anything standing in front of it
   const NOOK_FS = `#version 300 es
-  precision highp float; in vec2 u; out vec4 o; uniform highp sampler2D z; uniform vec4 k; uniform vec2 px;      // k: lens across and up, near, far
+  precision highp float; in vec2 u; out vec4 o; uniform highp sampler2D z, wide; uniform vec4 k; uniform vec2 px;      // k: lens across and up, near, far
   float deep(vec2 p) { float d = textureLod(z, p, 0.).r * 2. - 1.; return 2. * k.z * k.w / (k.w + k.z - d * (k.w - k.z)); }
   vec3 at(vec2 p) { float d = deep(p); return vec3((p * 2. - 1.) * k.xy * d, -d); }
-  float one(vec3 c, vec3 n, vec2 q, float r) { vec3 v = at(u + q) - c; float d = dot(v, v); return max(dot(v, n) - .012 * -c.z * .12 - .01, 0.) / (d + .02) * max(0., 1. - d / (r * r)); }
+  float one(vec3 c, vec3 n, vec2 q, float r) { vec2 p = u + q; float w = textureLod(wide, p, 0.).r; vec3 v = vec3((p * 2. - 1.) * k.xy * w, -w) - c; float d = dot(v, v); return max(dot(v, n) - .012 * -c.z * .12 - .01, 0.) / (d + .02) * max(0., 1. - d / (r * r)); }
   void main() {
     vec3 c = at(u); float far = -c.z; if (far > 50. || far < .123) { o = vec4(1., far, 0., 1.); return; }
     vec3 l = c - at(u - vec2(px.x, 0.)), m = at(u + vec2(px.x, 0.)) - c, b = c - at(u - vec2(0., px.y)), t = at(u + vec2(0., px.y)) - c;
@@ -2141,14 +2152,25 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
     float v = one(c, n, e * s * .25, r) + one(c, n, -e * s * .55, r) + one(c, n, f * s * .4, r) + one(c, n, -f * s * .8, r) + one(c, n, g * s * .95, r) + one(c, n, -g * s * .35, r) + one(c, n, h * s * .65, r) + one(c, n, -h * s * .15, r);
     o = vec4(mix(pow(max(0., 1. - v * .24), 1.5), 1., max(smoothstep(28., 50., far), .8 * smoothstep(3., 1., far))), far, 0., 1.);
   }`;
-  // Smoothed out, but not across edges, and laid over the picture
-  const SHADE_FS = `#version 300 es
-  precision highp float; in vec2 u; out vec4 o; uniform sampler2D a; uniform vec2 px;
+  // Smoothed out, but not across edges. The pattern above repeats every four dots, so an average of 4 x 4 clears it away
+  const EVEN_FS = `#version 300 es
+  precision highp float; out vec4 o; uniform sampler2D a;
   void main() {
-    vec4 c = textureLod(a, u, 0.); vec2 t = vec2(c.r, 1.) * .05;
-  #define T(A, B) { vec2 q = textureLod(a, u + vec2(A, B) * px, 0.).rg; float w = max(0., 1. - abs(q.y - c.g) / (.04 * c.g + .05)); t += vec2(q.x, 1.) * w; }
-    T(-1.5, -1.5) T(-.5, -1.5) T(.5, -1.5) T(1.5, -1.5) T(-1.5, -.5) T(-.5, -.5) T(.5, -.5) T(1.5, -.5) T(-1.5, .5) T(-.5, .5) T(.5, .5) T(1.5, .5) T(-1.5, 1.5) T(-.5, 1.5) T(.5, 1.5) T(1.5, 1.5)
-    o = vec4(vec3(mix(.25, 1., t.x / t.y)), 1.);
+    ivec2 i = ivec2(gl_FragCoord.xy), end = textureSize(a, 0) - 1; vec2 c = texelFetch(a, i, 0).rg; if (c.g > 50.) { o = vec4(1., c.g, 0., 1.); return; }
+    vec2 t = vec2(c.r, 1.) * .05; float k = 1. / (.04 * c.g + .05);
+  #define T(A, B) { vec2 q = texelFetch(a, clamp(i + ivec2(A, B), ivec2(0), end), 0).rg; t += vec2(q.x, 1.) * max(0., 1. - abs(q.y - c.g) * k); }
+    T(-1, -1) T(0, -1) T(1, -1) T(2, -1) T(-1, 0) T(0, 0) T(1, 0) T(2, 0) T(-1, 1) T(0, 1) T(1, 1) T(2, 1) T(-1, 2) T(0, 2) T(1, 2) T(2, 2)
+    o = vec4(t.x / t.y, c.g, 0., 1.);
+  }`;
+  // Laid over the picture. It's half the size, so each dot takes from the four nearest that are as far away as it is
+  const SHADE_FS = `#version 300 es
+  precision highp float; in vec2 u; out vec4 o; uniform sampler2D a; uniform highp sampler2D z; uniform vec2 k;       // k: near, far
+  void main() {
+    float d = texelFetch(z, ivec2(gl_FragCoord.xy), 0).r * 2. - 1.; d = 2. * k.x * k.y / (k.y + k.x - d * (k.y - k.x)); if (d > 50.) discard;
+    ivec2 end = textureSize(a, 0) - 1; vec2 p = u * vec2(end + 1) - .5, f = fract(p); ivec2 i = ivec2(floor(p)); vec2 t = vec2(0.); float e = 1. / (.02 * d + .03);
+  #define T(A, B, W) { vec2 q = texelFetch(a, clamp(i + ivec2(A, B), ivec2(0), end), 0).rg; t += vec2(q.x, 1.) * (W) * max(.002, 1. - abs(q.y - d) * e); }
+    T(0, 0, (1. - f.x) * (1. - f.y)) T(1, 0, f.x * (1. - f.y)) T(0, 1, (1. - f.x) * f.y) T(1, 1, f.x * f.y)
+    float v = t.x / t.y; if (v > .995) discard; o = vec4(vec3(mix(.25, 1., v)), 1.);
   }`;
   // Glare: the bright parts, halved in size over and over, then spread back up again
   const GLARE_FS = `#version 300 es
@@ -2161,10 +2183,10 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
   }`;
   // Shafts of light: from each dot, how much open sky lies between it and the sun
   const RAYS_FS = `#version 300 es
-  precision highp float; in vec2 u; out vec4 o; uniform highp sampler2D z; uniform vec3 sun;        // where it is on screen, and how wide the screen is for its height
+  precision highp float; in vec2 u; out vec4 o; uniform highp sampler2D far; uniform vec3 sun;        // where it is on screen, and how wide the screen is for its height
   void main() {
     vec2 d = (sun.xy - u) / 30., p = u; float t = 0., w = 1.;
-    for (int i = 0; i < 30; i++) { p += d; vec2 q = (p - sun.xy) * vec2(sun.z, 1.); t += step(.99999, textureLod(z, clamp(p, .001, .999), 0.).r) * max(0., 1. - length(q) * 1.6) * w; w *= .985; }
+    for (int i = 0; i < 30; i++) { p += d; vec2 q = (p - sun.xy) * vec2(sun.z, 1.); t += step(1400., textureLod(far, clamp(p, .001, .999), 0.).r) * max(0., 1. - length(q) * 1.6) * w; w *= .985; }
     vec2 q = (u - sun.xy) * vec2(sun.z, 1.); t = t / 24. * max(0., 1. - length(q) * .75); o = vec4(t * t * 1.6, 0., 0., 1.);
   }`;
   const LAST_FS = `#version 300 es
@@ -2216,7 +2238,7 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
       const out = [], S = (i, j) => { const a = i / U * TAU, b = j / V * Math.PI; return [Math.cos(a) * Math.sin(b), Math.cos(b), Math.sin(a) * Math.sin(b)]; };
       for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const q = [S(i, j), S(i, j + 1), S(i + 1, j + 1), S(i + 1, j)]; quad(out, ...q, ...q); }
       return out;
-    }, sphere = ball(28, 18);
+    }, sphere = ball(24, 16);
     const box = [];
     for (let ax = 0; ax < 3; ax++) for (const s of [-0.5, 0.5]) {
       const v = (a, b) => { const p = [0, 0, 0]; p[ax] = s; p[(ax + 1) % 3] = a; p[(ax + 2) % 3] = b; return p; }, n = [0, 0, 0];
@@ -2276,23 +2298,24 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
       return out;
     };
     // Gun parts: rounded cross-sections, all one skin. Each fits a box one across
-    const sweep = rows => loft(rows.map(([z, top, low, w, n = 3]) => ({ z, pts: Array.from({ length: 13 }, (_, i) => { const a = (i / 12 - 0.5) * Math.PI, c = i % 12 ? Math.cos(a) : 0, s = Math.sin(a), e = 2 / n; return [w * c ** e, (top + low) / 2 + (top - low) / 2 * Math.sign(s) * Math.abs(s) ** e]; }) })));
+    const sweep = (rows, sides = 10) => loft(rows.map(([z, top, low, w, n = 3]) => ({ z, pts: Array.from({ length: sides + 1 }, (_, i) => { const a = (i / sides - 0.5) * Math.PI, c = i % sides ? Math.cos(a) : 0, s = Math.sin(a), e = 2 / n; return [w * c ** e, (top + low) / 2 + (top - low) / 2 * Math.sign(s) * Math.abs(s) ** e]; }) })));
     const upright = list => { for (let i = 0; i < list.length; i += 3) { const y = list[i + 1]; list[i + 1] = -list[i + 2]; list[i + 2] = y; } return list; };       // swept downwards, not backwards
     const ware = {}; for (const k in WARE) { const { rows, down } = WARE[k], { at: [, y, z], size: [w, h, l] } = wareBox(k), m = sweep(rows.map(q => [(q[0] - z) / l, (q[1] - y) / h, (q[2] - y) / h, q[3] / w, q[4]])); ware[k] = down ? upright(m) : m; }
     const ends = n => [[-0.5, 0.42, -0.42, 0.42, n], [-0.492, 0.468, -0.468, 0.468, n], [-0.47, 0.5, -0.5, 0.5, n], [0.47, 0.5, -0.5, 0.5, n], [0.492, 0.468, -0.468, 0.468, n], [0.5, 0.42, -0.42, 0.42, n]];
     ware.pill = sweep(ends(5)); ware.oval = sweep(ends(2.4)); ware.nose = sweep([[-0.5, 0.5, -0.5, 0.5, 5], [-0.2, 0.46, -0.5, 0.49, 4.5], [0.1, 0.34, -0.49, 0.46, 4], [0.36, 0.14, -0.46, 0.4, 3.6], [0.47, 0.0, -0.42, 0.34, 3.4], [0.5, -0.08, -0.38, 0.28, 3.2]]);
+    const few = n => [[-0.5, 0.43, -0.43, 0.43, n], [-0.475, 0.5, -0.5, 0.5, n], [0.475, 0.5, -0.5, 0.5, n], [0.5, 0.43, -0.43, 0.43, n]], small = { finePill: sweep(few(5), 6), fineOval: sweep(few(2.4), 6) };        // the same for ribs, slots and catches
     ware.curve = upright(sweep(Array.from({ length: 10 }, (_, i) => { const t = i / 9, c = -0.75 * t * t; return [t - 0.5, 0.5 + c, -0.5 + c, 0.5, 5]; })));
-    { const out = ware.guard = [], P = (i, j) => { const a = i / 32 * TAU, b = j / 8 * TAU, f = v => Math.sign(v) * Math.abs(v) ** 0.62, y = f(Math.sin(a)), z = f(Math.cos(a)), l = hypot(y, z), q = 0.46 + 0.04 * Math.cos(b); return [[0.5 * Math.sin(b), y * q, z * q], [Math.sin(b), Math.cos(b) * y / l, Math.cos(b) * z / l]]; }; for (let i = 0; i < 32; i++) for (let j = 0; j < 8; j++) { const q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]; quad(out, ...q.map(v => v[0]), ...q.map(v => v[1])); } }
+    { const out = ware.guard = [], P = (i, j) => { const a = i / 24 * TAU, b = j / 6 * TAU, f = v => Math.sign(v) * Math.abs(v) ** 0.62, y = f(Math.sin(a)), z = f(Math.cos(a)), l = hypot(y, z), q = 0.46 + 0.04 * Math.cos(b); return [[0.5 * Math.sin(b), y * q, z * q], [Math.sin(b), Math.cos(b) * y / l, Math.cos(b) * z / l]]; }; for (let i = 0; i < 24; i++) for (let j = 0; j < 6; j++) { const q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]; quad(out, ...q.map(v => v[0]), ...q.map(v => v[1])); } }
     /* The bodies you see up close. A fine grid is stretched over each car: rows across it, columns along it. Each cell goes to
        the paint, the glass or the dark trim, so wheel arches are real holes and pillars run up into the roof. */
-    const coachwork = (M, outline) => {                      // outline: only work out its curves, which is quick
+    const coachwork = function* (M, outline) {               // outline: only work out its curves, which is quick. It pauses often, so it can be spread over several frames
       const paint = [], glass = [], dark = [], put = { paint, glass, dark };
-      const skin = (rows, pick) => {                       // rows: from tail to nose, each running from the bottom, round the +x side and back
+      const skin = function* (rows, pick) {                       // rows: from tail to nose, each running from the bottom, round the +x side and back
         const n = rows[0].length, F = [], unit = v => { const l = hypot(...v); return l > 1e-9 ? v.map(k => k / l) : null; };
-        for (let i = 0; i < rows.length - 1; i++) { F.push([]); for (let j = 0; j < n; j++) { const a = rows[i][j], b = rows[i + 1][j], c = rows[i + 1][(j + 1) % n], d = rows[i][(j + 1) % n], p = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], q = [d[0] - b[0], d[1] - b[1], d[2] - b[2]]; F[i].push(unit([q[1] * p[2] - q[2] * p[1], q[2] * p[0] - q[0] * p[2], q[0] * p[1] - q[1] * p[0]])); } }
+        for (let i = 0; i < rows.length - 1; i++) { yield; F.push([]); for (let j = 0; j < n; j++) { const a = rows[i][j], b = rows[i + 1][j], c = rows[i + 1][(j + 1) % n], d = rows[i][(j + 1) % n], p = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], q = [d[0] - b[0], d[1] - b[1], d[2] - b[2]]; F[i].push(unit([q[1] * p[2] - q[2] * p[1], q[2] * p[0] - q[0] * p[2], q[0] * p[1] - q[1] * p[0]])); } }
         const N = (i, j, f) => { const s = [0, 0, 0]; for (const a of [i - 1, i]) for (const b of [(j + n - 1) % n, j % n]) { const g = F[a] && F[a][b]; if (g && g[0] * f[0] + g[1] * f[1] + g[2] * f[2] > 0.72) for (let k = 0; k < 3; k++) s[k] += g[k]; } return unit(s) || f; };       // rounded, but edges stay edges
         for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < n; j++) {
-          const f = F[i][j], to = f && pick(i, Math.min(j, n - 1 - j)); if (!to) continue;
+          if (!j) yield; const f = F[i][j], to = f && pick(i, Math.min(j, n - 1 - j)); if (!to) continue;
           quad(put[to], rows[i][j], rows[i + 1][j], rows[i + 1][(j + 1) % n], rows[i][(j + 1) % n], N(i, j, f), N(i + 1, j, f), N(i + 1, j + 1, f), N(i, j + 1, f));
         }
         for (const [i, d] of [[0, -1], [rows.length - 1, 1]]) if (pick(-1, 0)) { const y = rows[i].reduce((t, q) => t + q[1], 0) / n; for (let j = 0; j < n; j++) put[pick(-1, 0)].push(0, y, rows[i][0][2], 0, 0, d, ...rows[i][j], 0, 0, d, ...rows[i][(j + 1) % n], 0, 0, d); }
@@ -2300,7 +2323,7 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
       const round = (half, z) => [...half, ...half.slice(1, -1).reverse().map(([x, y]) => [-x, y])].map(([x, y]) => [x, y, z]), spread = (list, gap) => list.sort((a, b) => a - b).filter((z, i, l) => !i || z - l[i - 1] > gap);
       // --- the body. Arches: R0 across, centred a wheel's height up, with a lip flared out round them
       const R0 = 0.392, CY = 0.5, FLARE = M.cls === 'super' ? 0.045 : M.wide ? 0.07 : 0.032, ends = [M.shell[0][0], M.shell[M.shell.length - 1][0]];
-      const SIDE = [[0, 0.95], [0.08, 0.974], [0.2, 0.988], [0.38, 0.996], [0.5, 1.001], [0.6, 1.005], [0.625, 0.991], [0.8, 0.978], [0.9, 0.955], [0.96, 0.925]], round1 = flowing(SIDE), LEVELS = [0, 0.04, 0.08, 0.14, 0.2, 0.29, 0.38, 0.47, 0.55, 0.6, 0.625, 0.67, 0.73, 0.8, 0.85, 0.9, 0.935, 0.96], TOPS = [0.9, 0.875, 0.845, 0.81, 0.77, 0.73, 0.69, 0.64, 0.58, 0.52, 0.465, 0.45, 0.34, 0.23, 0.12, 0];
+      const SIDE = [[0, 0.95], [0.08, 0.974], [0.2, 0.988], [0.38, 0.996], [0.5, 1.001], [0.6, 1.005], [0.625, 0.991], [0.8, 0.978], [0.9, 0.955], [0.96, 0.925]], round1 = flowing(SIDE), LEVELS = [0, 0.04, 0.08, 0.16, 0.28, 0.42, 0.55, 0.6, 0.625, 0.7, 0.8, 0.88, 0.935, 0.96], TOPS = [0.9, 0.875, 0.835, 0.78, 0.72, 0.65, 0.58, 0.52, 0.465, 0.45, 0.3, 0.15, 0];
       const form = z => {
         let [w, lo, wing, mid] = M.at(z); for (const a of M.axles) { const k = clamp(1 - Math.abs(z - a) / 0.62, 0, 1); wing += Math.max(0, 0.93 - M.at(a)[2]) * k * k * (3 - 2 * k); }        // low noses bulge up over the wheels
         const e = 1 - Math.min(z - ends[0], ends[1] - z) / 0.08; if (e > 0) { const s = 0.07 * (1 - Math.sqrt(Math.max(0, 1 - e * e))); w -= s; wing -= s * 0.6; mid -= s * 0.6; lo += s * 0.4; }
@@ -2317,28 +2340,28 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
         const f = q.flare(q.wing); for (const k of TOPS) half.push([q.w * k + f * clamp((k - 0.7) * 4, 0, 1), q.over(k) - (k > 0.87 ? 0.004 : 0)]);
         return round(half, z);
       };
-      const plan = []; for (let z = ends[0]; z < ends[1]; z += 0.065) plan.push([z, 0]);
+      const plan = []; for (let z = ends[0]; z < ends[1]; z += 0.1) plan.push([z, 0]);
       for (const e of [0, 0.003, 0.01, 0.022, 0.038, 0.058, 0.08]) plan.push([ends[0] + e, 0], [ends[1] - e, 0]);
       let rowsAt = plan.map(q => q[0]).filter(z => M.axles.every(a => Math.abs(z - a) > R0 + 0.03)); for (const a of M.axles) for (const d of [0.04, 0.075, 0.115, 0.16]) for (const s of [-1, 1]) rowsAt.push(a + s * (R0 + d));
-      const stops = spread(rowsAt, 0.004).map(z => [z, 0]); for (const a of M.axles) { stops.push([a - R0 - 0.0008, 0], [a + R0 + 0.0008, 0]); for (let i = 0; i <= 26; i++) stops.push([a - Math.cos(i / 26 * Math.PI) * R0, 1]); }
+      const stops = spread(rowsAt, 0.004).map(z => [z, 0]); for (const a of M.axles) { stops.push([a - R0 - 0.0008, 0], [a + R0 + 0.0008, 0]); for (let i = 0; i <= 18; i++) stops.push([a - Math.cos(i / 18 * Math.PI) * R0, 1]); }
       stops.sort((a, b) => a[0] - b[0]);
       // The body's open under the cabin, so you can see in: a tub with a floor and sides, for the seats to sit in
       const inside = [M.cabin[0][0] - 0.16, M.cabin[M.cabin.length - 1][0] + 0.12], hole = z => { const k = (M.roofAt(z)[0] - 0.035) / form(z).w; return TOPS.find(q => q <= k) ?? 0; }, first = 3 + LEVELS.length, open = z => z < inside[0] && z > inside[1];
-      skin(stops.map(q => bodyRow(...q)), (i, j) => i >= 0 && j >= first && open((stops[i][0] + stops[i + 1][0]) / 2) && TOPS[j - first] <= Math.min(hole(stops[i][0]), hole(stops[i + 1][0])) ? null : i >= 0 && (j < 5 || stops[i][1] !== stops[i + 1][1]) ? 'dark' : 'paint');
+      yield* skin(stops.map(q => bodyRow(...q)), (i, j) => i >= 0 && j >= first && open((stops[i][0] + stops[i + 1][0]) / 2) && TOPS[j - first] <= Math.min(hole(stops[i][0]), hole(stops[i + 1][0])) ? null : i >= 0 && (j < 5 || stops[i][1] !== stops[i + 1][1]) ? 'dark' : 'paint');
       { const Z = stops.map(q => q[0]).filter((z, i, l) => (z > inside[1] - 0.07 && z < inside[0] + 0.07) && (!i || z - l[i - 1] > 0.002)), F = 0.34, X = 0.53, edge = z => { const q = form(z), k = hole(z); return [q.w * k, q.over(k) - 0.004]; };
         for (let i = 1; i < Z.length; i++) { const a = Z[i - 1], b = Z[i], [p, h] = edge(a), [q, g] = edge(b), U = [0, 1, 0]; quad(dark, [-X, F, a], [X, F, a], [X, F, b], [-X, F, b], U, U, U, U); for (const s of [-1, 1]) { const N = [-s * 0.9, 0.44, 0]; quad(dark, [s * X, F, a], [s * X, F, b], [s * q, g, b], [s * p, h, a], N, N, N, N); } }
         for (const [z, d] of [[Z[0], 1], [Z[Z.length - 1], -1]]) { const [p, h] = edge(z), N = [0, 0.3, d]; quad(dark, [-X, F, z], [X, F, z], [p, h, z], [-p, h, z], N, N, N, N); } }
       // --- the cabin
-      const zs = M.cabin.map(q => q[0]), front = zs[0], back = zs[zs.length - 1], [r0, r1] = M.roof, S = M.sides, four = M.doors === 4, post = four ? -0.22 : !S || S[0] < -0.9 ? -0.66 : null, light = (M.hatch || M.diesel) && !['golf', 'delta'].includes(M.id) ? [S[0] - 0.13, S[0] - 0.45] : null, UP = [0, 0.05, 0.18, 0.31, 0.44, 0.57, 0.7, 0.83, 0.93, 1], J = UP.length;
+      const zs = M.cabin.map(q => q[0]), front = zs[0], back = zs[zs.length - 1], [r0, r1] = M.roof, S = M.sides, four = M.doors === 4, post = four ? -0.22 : !S || S[0] < -0.9 ? -0.66 : null, light = (M.hatch || M.diesel) && !['golf', 'mk4r32', 'delta'].includes(M.id) ? M.quarter || [S[0] - 0.13, S[0] - 0.45] : null, UP = [0, 0.05, 0.18, 0.31, 0.44, 0.57, 0.7, 0.83, 0.93, 1], J = UP.length;
       const cabinRow = (z, g) => {
         const [a, b, h] = M.roofAt(z), y0 = M.base - 0.02, y1 = h - 0.06, m = (a + b) / 2 + 0.022, half = [[0, y0]];
         for (const u of UP) half.push([(1 - u) * (1 - 2 * u) * a + 4 * u * (1 - u) * m + u * (2 * u - 1) * b + g, lerp(y0, y1, u)]);
         half.push([b - 0.008 + g * 0.8, h - 0.034 + g * 0.6], [b - 0.03 + g * 0.6, h - 0.015 + g * 0.8]); for (const k of [0.95, 0.88, 0.78, 0.65, 0.5, 0.33, 0.16, 0]) half.push([(b - 0.008) * k, h + 0.022 * (1 - k * k) + g]);
         return round(half, z);
       };
-      const cuts = [r0, r1, ...(S || []), ...(M.band || []), ...(light || []), ...(post ? [post + 0.045, post - 0.045] : []), front, back], cz = spread([...cuts, ...Array.from({ length: 90 }, (_, i) => back + (i + 0.5) * 0.055).filter(z => z < front && cuts.every(c => Math.abs(c - z) > 0.02))], 0.004), within = (z, q) => q && z < Math.max(...q) && z > Math.min(...q);
-      skin(cz.map(z => cabinRow(z, 0)), (i, j) => i < 0 ? 'dark' : j ? 'glass' : null);
-      skin(cz.map(z => cabinRow(z, 0.012)), (i, j) => {
+      const cuts = [r0, r1, ...(S || []), ...(M.band || []), ...(light || []), ...(post ? [post + 0.045, post - 0.045] : []), front, back], cz = spread([...cuts, ...Array.from({ length: 56 }, (_, i) => back + (i + 0.5) * 0.09).filter(z => z < front && cuts.every(c => Math.abs(c - z) > 0.02))], 0.004), within = (z, q) => q && z < Math.max(...q) && z > Math.min(...q);
+      yield* skin(cz.map(z => cabinRow(z, 0)), (i, j) => i < 0 ? 'dark' : j ? 'glass' : null);
+      yield* skin(cz.map(z => cabinRow(z, 0.012)), (i, j) => {
         if (i < 0) return 'dark'; const z = (cz[i] + cz[i + 1]) / 2;
         if (!j) return null; if (j === 1) return within(z, S) || within(z, M.band) ? 'paint' : 'dark';       // rubber along the bottom of the glass
         if (j >= J && j <= J + 2) return 'paint';                // pillars and gutters, one line from the bonnet to the boot
@@ -2360,7 +2383,7 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
       acrossAt(bonnet[1], 0.77); if (back - ends[0] > 0.3) acrossAt(ends[0] + 0.1, 0.75); acrossAt(front + 0.05, 0.68, 0.07);        // and the vent under the wipers
       return put;
     };
-    bodywork = coachwork; for (const k in MODELS) coachwork(MODELS[k], true);
+    bodywork = coachwork; for (const k in MODELS) coachwork(MODELS[k], true).next();
     // Car bodies, nose towards +z, in metres. These are the simple ones for a distance; the detailed ones are made for the cars on the map
     const cars = {};
     for (const [id, m] of Object.entries(MODELS)) {
@@ -2379,30 +2402,39 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
     }
     /* Wheels. Outside faces +y, sizes in metres: a turned lip and barrel, a hub, and spokes swept in towards the middle.
        wide(t), t from hub to lip: half the width of a spoke there. Pairs lean apart by `split` */
-    const wheel = (n, wideAt, { split = 0, thick = 0.034, dish = 0.036, pow = 1.6 } = {}) => {
-      const out = lathe([[0.27, -0.2], [0.276, -0.02], [0.279, -0.005], [0.2755, 0], [0.268, -0.001], [0.262, -0.008], [0.257, -0.022], [0.246, -0.032], [0.241, -0.05], [0.238, -0.2]], 48);
-      out.push(...lathe([[0.058, -0.1], [0.058, -0.012 - dish - 0.004], [0.053, -0.012 - dish + 0.002], [0.026, -0.012 - dish + 0.002], [0.024, -0.012 - dish - 0.006], [0, -0.012 - dish - 0.006]], 24));
+    const wheel = (n, wideAt, { split = 0, thick = 0.034, dish = 0.036, pow = 1.6 } = {}, plain = false) => {        // plain: for a few cars' lengths away
+      const SEG = plain ? 18 : 36, ROWS = plain ? 4 : 7;
+      const out = lathe(plain ? [[0.276, -0.02], [0.2755, 0], [0.262, -0.008], [0.246, -0.032], [0.238, -0.2]] : [[0.27, -0.2], [0.276, -0.02], [0.279, -0.005], [0.2755, 0], [0.268, -0.001], [0.262, -0.008], [0.257, -0.022], [0.246, -0.032], [0.241, -0.05], [0.238, -0.2]], SEG);
+      out.push(...lathe([[0.058, -0.1], [0.058, -0.012 - dish - 0.004], [0.053, -0.012 - dish + 0.002], [0.026, -0.012 - dish + 0.002], [0.024, -0.012 - dish - 0.006], [0, -0.012 - dish - 0.006]].slice(plain ? 1 : 0), plain ? 8 : 16));
       for (let i = 0; i < n; i++) for (const q of split ? [-1, 1] : [0]) {
-        const a = i / n * TAU, rows = Array.from({ length: 10 }, (_, k) => { const t = k / 9, r = lerp(0.04, 0.256, t), b = a + q * split * t, w = wideAt(t), y = -0.012 - dish * (1 - t ** pow), c = Math.min(0.007, w * 0.45), S = [-Math.sin(b), Math.cos(b)], R = [Math.cos(b), Math.sin(b)]; return [[-w, -thick], [-w, -c], [-w + c, 0], [w - c, 0], [w, -c], [w, -thick]].map(([u, v]) => [R[0] * r + S[0] * u, y + v, R[1] * r + S[1] * u]); });
+        const a = i / n * TAU, rows = Array.from({ length: ROWS }, (_, k) => { const t = k / (ROWS - 1), r = lerp(0.04, 0.256, t), b = a + q * split * t, w = wideAt(t), y = -0.012 - dish * (1 - t ** pow), c = Math.min(0.007, w * 0.45), S = [-Math.sin(b), Math.cos(b)], R = [Math.cos(b), Math.sin(b)]; return [[-w, -thick], [-w, -c], [-w + c, 0], [w - c, 0], [w, -c], [w, -thick]].map(([u, v]) => [R[0] * r + S[0] * u, y + v, R[1] * r + S[1] * u]); });
         for (let k = 1; k < rows.length; k++) for (let j = 1; j < 6; j++) { const A = rows[k - 1][j - 1], B = rows[k][j - 1], C = rows[k][j], D = rows[k - 1][j], p = C.map((v, m) => v - A[m]), o = D.map((v, m) => v - B[m]); let N = [p[1] * o[2] - p[2] * o[1], p[2] * o[0] - p[0] * o[2], p[0] * o[1] - p[1] * o[0]]; const l = hypot(...N) || 1, side = j === 3 ? N[1] : (N[0] * -Math.sin(a) + N[2] * Math.cos(a)) * (j < 3 ? -1 : 1); N = N.map(v => v / l * (side < 0 ? -1 : 1)); quad(out, A, B, C, D, N, N, N, N); }
       }
       return out;
     };
-    const TREAD = [[1, -0.34], [1, -0.21], [0.972, -0.2], [0.972, -0.15], [1, -0.14], [1, -0.03], [0.972, -0.022], [0.972, 0.022], [1, 0.03], [1, 0.14], [0.972, 0.15], [0.972, 0.2], [1, 0.21], [1, 0.34]], tyre = (r, tall) => lathe([[r, 0.4], [r, -0.4], [r + 0.012, -0.46], [lerp(r, 1, 0.3), -0.497], [lerp(r, 1, 0.42), -0.505], [lerp(r, 1, 0.46), -0.499], [lerp(r, 1, 0.75), -0.48], [0.975, -0.43], ...TREAD, [0.975, 0.43], [lerp(r, 1, 0.75), 0.48], [lerp(r, 1, 0.46), 0.499], [lerp(r, 1, 0.42), 0.505], [lerp(r, 1, 0.3), 0.497], [r + 0.012, 0.46], [r, 0.4]], 48);
+    const TREAD = [[1, -0.34], [1, -0.21], [0.972, -0.2], [0.972, -0.15], [1, -0.14], [1, -0.03], [0.972, -0.022], [0.972, 0.022], [1, 0.03], [1, 0.14], [0.972, 0.15], [0.972, 0.2], [1, 0.21], [1, 0.34]], tyre = (r, plain) => plain ? lathe([[r, 0.4], [r, -0.4], [lerp(r, 1, 0.3), -0.497], [lerp(r, 1, 0.75), -0.48], [1, -0.36], [1, 0.36], [lerp(r, 1, 0.75), 0.48], [lerp(r, 1, 0.3), 0.497], [r, 0.4]], 20) : lathe([[r, 0.4], [r, -0.4], [r + 0.012, -0.46], [lerp(r, 1, 0.3), -0.497], [lerp(r, 1, 0.42), -0.505], [lerp(r, 1, 0.46), -0.499], [lerp(r, 1, 0.75), -0.48], [0.975, -0.43], ...TREAD, [0.975, 0.43], [lerp(r, 1, 0.75), 0.48], [lerp(r, 1, 0.46), 0.499], [lerp(r, 1, 0.42), 0.505], [lerp(r, 1, 0.3), 0.497], [r + 0.012, 0.46], [r, 0.4]], 36);
+    const RIMS = {
+      rim5: [5, t => 0.013 + 0.004 * t, { split: 0.2, dish: 0.04 }],
+      rim5w: [5, t => 0.04 - 0.012 * Math.sin(t * Math.PI) + 0.004 * t, { dish: 0.024, pow: 2.4, thick: 0.045 }],
+      rim6: [6, t => 0.021 - 0.004 * Math.sin(t * Math.PI) + 0.01 * t ** 3, { dish: 0.042 }],
+      rim7: [7, t => 0.02 - 0.004 * t, { dish: 0.03 }],
+      rim8: [8, t => 0.017 + 0.008 * t ** 2, { dish: 0.05, pow: 1.2 }],
+      rim10: [10, t => 0.0095 + 0.003 * (1 - t), { dish: 0.046, pow: 1.9 }],
+      rim10w: [10, t => 0.017 + 0.006 * t, { dish: 0.022, pow: 2.4 }],
+    }, rims = {}; for (const k in RIMS) { rims[k] = wheel(...RIMS[k]); rims[k + 'Mid'] = wheel(...RIMS[k], true); }
     const more = {
-      rim5: wheel(5, t => 0.013 + 0.004 * t, { split: 0.2, dish: 0.04 }), rim5w: wheel(5, t => 0.04 - 0.012 * Math.sin(t * Math.PI) + 0.004 * t, { dish: 0.024, pow: 2.4, thick: 0.045 }), rim6: wheel(6, t => 0.021 - 0.004 * Math.sin(t * Math.PI) + 0.01 * t ** 3, { dish: 0.042 }), rim7: wheel(7, t => 0.02 - 0.004 * t, { dish: 0.03 }),
-      rim8: wheel(8, t => 0.017 + 0.008 * t ** 2, { dish: 0.05, pow: 1.2 }), rim10: wheel(10, t => 0.0095 + 0.003 * (1 - t), { dish: 0.046, pow: 1.9 }), rim10w: wheel(10, t => 0.017 + 0.006 * t, { dish: 0.022, pow: 2.4 }), tyreTall: tyre(0.7),
-      soft, wedge, grass, frond, frondFar, fir, daisy, hex: flatSides(6), spike: flatSides(6, 0.25), torus: torus(32, 10, 0.2), leafy: [...lump(7, 5, 0.12).map((v, i) => i % 6 < 3 ? v * 0.84 : v), ...foliage(150, 1, 1)], leafyMid: [...lump(6, 4, 0.12).map((v, i) => i % 6 < 3 ? v * 0.88 : v), ...foliage(48, 1.75, 1.1)], leafyTiny: lump(5, 4, 0.18), grassFar, rock: lump(8, 6, 0.2, true, 0.8),
-      tube: lathe([[0.72, -0.5], [1, -0.5], [1, 0.5], [0.72, 0.5], [0.72, -0.5]], 20), capsule: lathe([[0, -0.5], [0.55, -0.46], [0.9, -0.36], [1, -0.24], [1, 0.24], [0.9, 0.36], [0.55, 0.46], [0, 0.5]], 20),
+      ...rims, tyreMid: tyre(0.815, true), tyreTallMid: tyre(0.7, true), tyreTall: tyre(0.7),
+      soft, wedge, grass, frond, frondFar, fir, daisy, hex: flatSides(6), spike: flatSides(6, 0.25), torus: torus(30, 8, 0.2), leafy: [...lump(7, 5, 0.12).map((v, i) => i % 6 < 3 ? v * 0.84 : v), ...foliage(150, 1, 1)], leafyMid: [...lump(6, 4, 0.12).map((v, i) => i % 6 < 3 ? v * 0.88 : v), ...foliage(48, 1.75, 1.1)], leafyTiny: lump(5, 4, 0.18), grassFar, rock: lump(8, 6, 0.2, true, 0.8),
+      tube: lathe([[0.72, -0.5], [1, -0.5], [1, 0.5], [0.72, 0.5], [0.72, -0.5]], 20), capsule: lathe([[0, -0.5], [0.55, -0.46], [0.9, -0.36], [1, -0.24], [1, 0.24], [0.9, 0.36], [0.55, 0.46], [0, 0.5]], 16),
       fender: (() => { const out = [], P = [[0.392, 0], [0.392, 0.098], [0.4, 0.108], [0.414, 0.106], [0.432, 0.078], [0.468, 0.056], [0.476, -0.02]], n = 24, at = (i, [r, x]) => { const a = lerp(-0.42, Math.PI + 0.42, i / n); return [x, Math.sin(a) * r, Math.cos(a) * r]; };
         for (let i = 0; i < n; i++) for (let j = 0; j < P.length - 1; j++) { const [r0, x0] = P[j], [r1, x1] = P[j + 1], l = hypot(r1 - r0, x1 - x0), nr = -(x1 - x0) / l, nx = (r1 - r0) / l, N = k => { const a = lerp(-0.42, Math.PI + 0.42, k / n); return [nx, Math.sin(a) * nr, Math.cos(a) * nr]; }; quad(out, at(i, P[j]), at(i + 1, P[j]), at(i + 1, P[j + 1]), at(i, P[j + 1]), N(i), N(i + 1), N(i + 1), N(i)); }
         return out; })(),
-      tyre: tyre(0.815), sphereMid: ball(14, 9), leafyFar: lump(7, 5, 0.18), torusFar: torus(10, 4, 0.2), fineRing: torus(18, 6, 0.2), sphereDot: ball(6, 5), fineBall: ball(36, 24), fineCyl: lathe([[0, -0.5], [0.95, -0.5], [1, -0.485], [1, 0.485], [0.95, 0.5], [0, 0.5]], 40)
+      tyre: tyre(0.815), sphereMid: ball(14, 9), leafyFar: lump(7, 5, 0.18), torusFar: torus(10, 4, 0.2), fineRing: torus(18, 6, 0.2), fineFinger: lathe([[0, -0.5], [0.72, -0.43], [1, -0.27], [1, 0.27], [0.72, 0.43], [0, 0.5]], 10), ...small, sphereDot: ball(5, 3), sphereOk: ball(20, 13), cylMid: lathe([[0, -0.5], [1, -0.5], [1, 0.5], [0, 0.5]], 14), torusMid: torus(18, 6, 0.2), fineBall: ball(36, 24), fineCyl: lathe([[0, -0.5], [0.95, -0.5], [1, -0.485], [1, 0.485], [0.95, 0.5], [0, 0.5]], 40)
     };
     return { ...cars, ...more, ...ware, sphere, box, cone: lathe([[0, -0.5], [1, -0.5], [0, 0.5]], 20), cyl: lathe([[0, -0.5], [1, -0.5], [1, 0.5], [0, 0.5]], 32),
       sphereFar: ball(9, 6), coneFar: lathe([[1, -0.5], [0, 0.5]], 7), cylFar: lathe([[1, -0.5], [1, 0.5]], 8) };      // plain stand-ins for distant things
   }
-  const FAR = { soft: 'box', wedge: 'wedge', hex: 'cylFar', spike: 'coneFar', torus: 'torusFar', torusFar: 'torusFar', leafy: 'leafyFar', leafyMid: 'leafyFar', leafyFar: 'leafyTiny', leafyTiny: 'leafyTiny', rock: 'rock', tube: 'cylFar', capsule: 'cylFar', grass: 'grassFar', grassFar: 'grassFar', frond: 'frondFar', frondFar: 'frondFar', fir: 'fir', daisy: 'daisy', sphere: 'sphereFar', cone: 'coneFar', cyl: 'cylFar', box: 'box', sphereMid: 'sphereFar', sphereFar: 'sphereFar', coneFar: 'coneFar', cylFar: 'cylFar' };
+  const FAR = { soft: 'box', wedge: 'wedge', hex: 'cylFar', spike: 'coneFar', torus: 'torusFar', torusFar: 'torusFar', leafy: 'leafyFar', leafyMid: 'leafyFar', leafyFar: 'leafyTiny', leafyTiny: 'leafyTiny', rock: 'rock', tube: 'cylFar', capsule: 'cylFar', grass: 'grassFar', grassFar: 'grassFar', frond: 'frondFar', frondFar: 'frondFar', fir: 'fir', daisy: 'daisy', sphere: 'sphereFar', cone: 'coneFar', cyl: 'cylFar', box: 'box', sphereMid: 'sphereFar', sphereFar: 'sphereFar', coneFar: 'coneFar', cylFar: 'cylFar', sphereOk: 'sphereFar', cylMid: 'cylFar' };
 
   // Smooth gun parts, in metres, as [how far back, top, bottom, half width, squareness]. down: runs from top to bottom instead, with rear and front edges
   const WARE = {
@@ -2414,7 +2446,7 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
   const GUNWARE = [...Object.keys(WARE), 'pill', 'oval', 'nose', 'curve', 'guard'];
   class Batch {                       // many copies of one mesh, drawn in a single call
     constructor({ vbo, ibo, count, closed }, cap) {
-      this.closed = closed; this.count = count; this.n = 0; this.data = new Float32Array(cap * 20); this.cap = cap;
+      this.mesh = { vbo, ibo, count }; this.closed = closed; this.count = count; this.n = 0; this.data = new Float32Array(cap * 20); this.cap = cap;
       this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
       for (const i of [0, 1]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 24, i * 12); }
@@ -2424,18 +2456,20 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
     }
     add(m, r, g, b, e = 0) {
       if (this.slim) {                                     // in your hands it goes by the size of the part: a fingertip needs far fewer corners than a scope
-        const x = m[0] * m[0] + m[1] * m[1] + m[2] * m[2], w = this.round ? Math.max(x, m[4] * m[4] + m[5] * m[5] + m[6] * m[6], m[8] * m[8] + m[9] * m[9] + m[10] * m[10]) : x;
+        const x = m[0] * m[0] + m[1] * m[1] + m[2] * m[2], y = m[4] * m[4] + m[5] * m[5] + m[6] * m[6], z = m[8] * m[8] + m[9] * m[9] + m[10] * m[10], w = this.round ? Math.max(x, y, z) : this.slab ? x + y + z - Math.max(x, y, z) - Math.min(x, y, z) : x;        // slab: goes by its middling side
         for (const [most, other] of this.slim) if (w < most * most) return other.add(m, r, g, b, e);
       }
-      if (this.far) {                                      // things that look small on screen get a simpler mesh
-        const [x, y, z, k] = Batch.eye, dx = m[12] - x, dy = m[13] - y, dz = m[14] - z, size = Math.max(m[0] * m[0] + m[1] * m[1] + m[2] * m[2], m[4] * m[4] + m[5] * m[5] + m[6] * m[6], m[8] * m[8] + m[9] * m[9] + m[10] * m[10]) / ((dx * dx + dy * dy + dz * dz) * k * k + 1e-6);
-        if (size < (this.least || 0.0004)) { if (size > 5e-7) this.far.add(m, r, g, b, e); return; }       // under a dot across: nobody would see it
-        if (this.mid && size < 0.01) return this.mid.add(m, r, g, b, e);
+      if (this.far || this.bit) {                          // things that look small on screen get a simpler mesh
+        const [x, y, z, k] = Batch.eye, dx = m[12] - x, dy = m[13] - y, dz = m[14] - z, wide = Math.max(m[0] * m[0] + m[1] * m[1] + m[2] * m[2], m[8] * m[8] + m[9] * m[9] + m[10] * m[10]), long = Math.max(wide, m[4] * m[4] + m[5] * m[5] + m[6] * m[6]), off = (dx * dx + dy * dy + dz * dz) * k * k + 1e-6, size = long / off;
+        if (this.far && size < (this.least || 0.0004)) { if (size > 5e-7) this.far.add(m, r, g, b, e); return; }       // under a dot across: nobody would see it
+        if (this.steps) { const s = (this.thin ? wide : long) / off; for (const [most, other] of this.steps) if (s < most) return other.add(m, r, g, b, e); }       // fewer sides, as long as that moves its outline by less than a dot or so
+        if (this.bit && long < this.speck) return this.bit.add(m, r, g, b, e);        // bolts and the like, too small to cast a shadow
       }
       if (this.n >= this.cap) return;
       const o = this.n++ * 20, d = this.data;
       for (let i = 0; i < 16; i++) d[o + i] = m[i];
       d[o + 16] = r; d[o + 17] = g; d[o + 18] = b; d[o + 19] = e;
+      if (Batch.tape) Batch.tape.note(this, o);
     }
     upload() { if (!this.n) return; gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data, 0, this.n * 20); }
     // Draw copies from..to only
@@ -2446,14 +2480,50 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
       if (from) aim(from); gl.drawElementsInstanced(gl.TRIANGLES, this.count, gl.UNSIGNED_SHORT, 0, to - from); if (from) aim(0);
     }
     // Casts its shadow with a simpler mesh, in the same places
-    shadeWith({ mesh }) {
+    shadeWith({ mesh }) {                                  // mesh: buffers, or another batch's
       const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.ibo);
       for (const i of [0, 1]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 24, i * 12); }
       gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); for (let i = 0; i < 5; i++) { gl.enableVertexAttribArray(2 + i); gl.vertexAttribPointer(2 + i, 4, gl.FLOAT, false, 80, i * 16); gl.vertexAttribDivisor(2 + i, 1); }
       gl.bindVertexArray(null); this.dim = { vao, count: mesh.count };
     }
-    shade() { if (this.n) { const { vao, count } = this.dim || this; Batch.oneSided(this.closed); gl.bindVertexArray(vao); gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0, this.n); } }
+    // Whether any of a few copies is near enough to land in the shadow map, which only covers the ground around you
+    lands(P) {
+      if (this.n > 6) return true;
+      for (let i = 0, d = this.data; i < this.n; i++) {
+        const o = i * 20, x = d[o + 12], y = d[o + 13], z = d[o + 14], room = 1 + 0.14 * Math.max(1, hypot(d[o], d[o + 1], d[o + 2]), hypot(d[o + 4], d[o + 5], d[o + 6]), hypot(d[o + 8], d[o + 9], d[o + 10]));
+        if (Math.abs(P[0] * x + P[4] * y + P[8] * z + P[12]) < room && Math.abs(P[1] * x + P[5] * y + P[9] * z + P[13]) < room) return true;
+      }
+      return false;
+    }
+    shade(n = this.n) { if (n) { const { vao, count } = this.dim || this; Batch.oneSided(this.closed); gl.bindVertexArray(vao); gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0, n); } }
     draw() { if (this.n) { Batch.oneSided(this.closed); gl.bindVertexArray(this.vao); gl.drawElementsInstanced(gl.TRIANGLES, this.count, gl.UNSIGNED_SHORT, 0, this.n); } }
+  }
+
+  /* What an enemy was made of when it was last posed: which meshes, where and in what colours. Working a pose out takes far longer
+     than drawing it, so enemies further off are only posed 15 to 30 times a second. In between, the last pose is moved along with them */
+  class Pose {
+    constructor() { this.n = 0; this.on = []; this.data = new Float32Array(20 * 64); this.at = -1; }
+    note(batch, o) {
+      const to = this.n * 20; if (to === this.data.length) { const more = new Float32Array(to * 2); more.set(this.data); this.data = more; }
+      for (let i = 0, d = batch.data; i < 20; i++) this.data[to + i] = d[o + i]; this.on[this.n++] = batch;
+    }
+    take(M, draw) { this.n = 0; this.M = M; Batch.tape = this; try { draw(); } finally { Batch.tape = null; } }
+    // The same again, in the same place
+    still() {
+      const D = this.data;
+      for (let k = 0; k < this.n; k++) { const B = this.on[k]; if (B.n >= B.cap) continue; const to = B.data; for (let o = B.n++ * 20, p = k * 20, end = p + 20; p < end;) to[o++] = D[p++]; }
+    }
+    // The same again, but standing at M
+    again(M) {
+      const A = this.M, s = 1 / (A[0] * A[0] + A[1] * A[1] + A[2] * A[2]), D = this.data, m = [];          // m: back from where it was, then on to where it is. A only turns, moves and scales evenly, so its reverse is easy
+      for (let r = 0; r < 3; r++) { for (let c = 0; c < 3; c++) m[c * 4 + r] = (M[r] * A[c] + M[4 + r] * A[4 + c] + M[8 + r] * A[8 + c]) * s; m[12 + r] = M[12 + r] - m[r] * A[12] - m[4 + r] * A[13] - m[8 + r] * A[14]; }
+      const [a, b, c, , d, e, f, , g, h, i, , X, Y, Z] = m;
+      for (let k = 0; k < this.n; k++) {
+        const B = this.on[k]; if (B.n >= B.cap) continue; const to = B.data; let o = B.n++ * 20, p = k * 20;
+        for (let q = 0; q < 4; q++, o += 4, p += 4) { const x = D[p], y = D[p + 1], z = D[p + 2]; to[o] = a * x + d * y + g * z; to[o + 1] = b * x + e * y + h * z; to[o + 2] = c * x + f * y + i * z; to[o + 3] = D[p + 3]; }
+        to[o - 4] += X; to[o - 3] += Y; to[o - 2] += Z; to[o] = D[p]; to[o + 1] = D[p + 1]; to[o + 2] = D[p + 2]; to[o + 3] = D[p + 3];
+      }
+    }
   }
 
   // Closed shapes only need the side that faces you. Leaves and open tubes need both, and so does light
@@ -2584,7 +2654,7 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
     const buffer = data => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data instanceof Float32Array ? data : new Float32Array(data), gl.STATIC_DRAW); return b; };
     const slow = gl.getExtension('KHR_parallel_shader_compile'), shaders = {};
     if (slow) for (const k in FULL) shaders[k] = kind(FULL[k] + ' QUICK');        // first in the queue
-    Object.assign(shaders, { glowing: kind('GLOW'), shadow: program(SHADOW_VS, SHADOW_FS), sky: program(SKY_VS, SKY_FS), flake: program(FLAKE_VS, FLAKE_FS), dome: program(DOME_VS, DOME_FS), sign: program(SIGN_VS, SIGN_FS), nook: program(FULL_VS, NOOK_FS), shade: program(FULL_VS, SHADE_FS), glare: program(FULL_VS, GLARE_FS), last: program(FULL_VS, LAST_FS), rays: program(FULL_VS, RAYS_FS) });
+    Object.assign(shaders, { glowing: kind('GLOW'), shadow: program(SHADOW_VS, SHADOW_FS), sky: program(SKY_VS, SKY_FS), flake: program(FLAKE_VS, FLAKE_FS), dome: program(DOME_VS, DOME_FS), sign: program(SIGN_VS, SIGN_FS), far: program(FULL_VS, FAR_FS), nook: program(FULL_VS, NOOK_FS), even: program(FULL_VS, EVEN_FS), shade: program(FULL_VS, SHADE_FS), glare: program(FULL_VS, GLARE_FS), last: program(FULL_VS, LAST_FS), rays: program(FULL_VS, RAYS_FS) });
     const asked = {}; at('small shaders');
     if (!slow) {        // get the small ones out of the way, then leave the big one building while the shapes are made
       yield* reach(marker()); for (const k in shaders) shaders[k] = built(shaders[k]);
@@ -2616,9 +2686,10 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
       yield;
     }
     at('buffers'); const layer = (cap, only) => Object.fromEntries(Object.keys(shape).filter(k => only ? k in FAR : !/^fine/.test(k) && !(cap === 700 && GUNWARE.includes(k))).map(k => [k, new Batch(vbo[k], GUNWARE.includes(k) ? 250 : /Paint|Glass|Trim/.test(k) ? 48 : /^(tyre|fender|rim)/.test(k) ? 200 : cap)]));
-    const still = { ...layer(12000, true), box: new Batch(vbo.box, 24000) }; yield; const spare = { ...layer(12000, true), box: new Batch(vbo.box, 24000) }; yield; const moving = layer(4000); yield;
+    const still = { ...layer(12000, true), box: new Batch(vbo.box, 24000) }; yield; const spare = { ...layer(12000, true), box: new Batch(vbo.box, 24000) }; yield; const moving = { ...layer(4000), box: new Batch(vbo.box, 9000) }; yield;
     const hands = { ...layer(500), sphere: new Batch(vbo.fineBall, 500), cyl: new Batch(vbo.fineCyl, 500), box: new Batch(vbo.soft, 700) }; yield; const glow = layer(700); yield;
-    hands.sphere.round = true; hands.sphere.slim = [[0.016, hands.sphereMid], [0.05, new Batch(vbo.sphere, 200)]]; hands.sphereFull = hands.sphere.slim[1][1]; hands.torus.slim = [[0.04, hands.ring = new Batch(vbo.fineRing, 300)]]; hands.cyl.slim = [[0.009, hands.cylSlim = new Batch(vbo.cyl, 400)]];
+    hands.finger = new Batch(vbo.fineFinger, 300); hands.sphere.round = hands.pill.slab = hands.oval.slab = true; hands.sphere.slim = [[0.007, hands.sphereFar], [0.03, hands.sphereMid], [0.08, hands.sphereOk]]; hands.capsule.slim = [[0.009, hands.finger]];
+    hands.torus.slim = [[0.011, hands.torusFar], [0.06, hands.ring = new Batch(vbo.fineRing, 300)]]; hands.cyl.slim = [[0.009, hands.cylMid], [0.03, hands.cylSlim = new Batch(vbo.cyl, 400)]]; hands.pill.slim = [[0.034, hands.pillSmall = new Batch(vbo.finePill, 250)]]; hands.oval.slim = [[0.032, hands.ovalSmall = new Batch(vbo.fineOval, 250)]];
     at('shaders'); if (slow) for (const k in shaders) { while (slow && !gl.getProgramParameter(shaders[k].p, slow.COMPLETION_STATUS_KHR)) yield true; shaders[k] = built(shaders[k]); yield; }
     R = { ...shaders, slow, how: sheet.how, full: {}, asked, still, spare, moving, hands, glow, empty: gl.createVertexArray() };
     R.close = Object.fromEntries(MESHES.map(k => [k, new Batch(vbo[k], k === 'box' ? 5000 : 1500)])); yield;       // what's in sight of the scenery nearest you
@@ -2630,7 +2701,14 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
       const buf = gl.createBuffer(); gl.bindVertexArray(null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(list), gl.STATIC_DRAW);
       return { n, buf, count: list.length };
     });
-    for (const k in FAR) if (FAR[k] !== k) R.moving[k].far = R.moving[FAR[k]]; R.moving.sphere.mid = R.moving.sphereMid; for (const k of GUNWARE) R.moving[k].far = R.moving.box; R.moving.sphereFar.far = R.moving.sphereDot; R.moving.sphereFar.least = 0.00005;
+    for (const k in FAR) if (FAR[k] !== k) R.moving[k].far = R.moving[FAR[k]]; for (const k of GUNWARE) R.moving[k].far = R.moving.box; R.moving.sphereFar.far = R.moving.sphereDot; R.moving.sphereFar.least = 0.00005; R.moving.soft.least = 0.001;
+    { // Fewer sides when small, plainer shapes for shadows, and none at all for specks: a dot of shadow is 4.5 cm across
+      const M = R.moving, dim = { soft: 'box', cyl: 'cylMid', sphere: 'sphereMid', sphereOk: 'sphereMid', sphereMid: 'sphereFar', torus: 'torusFar', torusMid: 'torusFar', capsule: 'cylMid', tyre: 'cylMid', tyreTall: 'cylMid', tyreMid: 'cylMid', tyreTallMid: 'cylMid', leafy: 'leafyMid' };
+      M.sphere.steps = [[0.0016, M.sphereMid], [0.0065, M.sphereOk]]; M.cyl.steps = [[0.0016, M.cylMid]]; M.cyl.thin = true; M.torus.steps = [[0.004, M.torusMid]]; M.torusMid.far = M.torusFar;
+      for (const k in M) if (/^rim.*Mid$|^tyre.*Mid$/.test(k)) M[k.slice(0, -3)].steps = [[k[0] === 'r' ? 0.01 : 0.00112, M[k]]];         // from 10 m
+      for (const k in dim) for (const l of [M, still, spare]) if (l[k]) l[k].shadeWith({ mesh: vbo[dim[k]] });
+      for (const k of ['soft', 'box', 'cyl', 'cylMid', 'cylFar', 'hex', 'sphereMid', 'sphereFar', 'torusMid', 'torusFar']) { const b = M[k]; b.speck = /soft|box/.test(k) ? 0.0036 : 0.0009; b.bit = M[k + 'Bit'] = new Batch(vbo[k], 3000); }
+    }
     R.chunks = []; R.simple = Object.fromEntries(Object.entries(FAR).map(([k, v]) => [k, R.moving[v]])); for (const k of GUNWARE) R.simple[k] = R.moving.box;
 
     R.flakeVao = gl.createVertexArray(); gl.bindVertexArray(R.flakeVao); buffer(Array.from({ length: 2600 * 3 }, Math.random));
@@ -2674,8 +2752,8 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
     const f = N.scene = gl.createFramebuffer(); N.fbo.push(f); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
     for (const [at, kind] of [[gl.COLOR_ATTACHMENT0, color], [gl.DEPTH_ATTACHMENT, gl.DEPTH_COMPONENT24]]) { const x = gl.createRenderbuffer(); N.rb.push(x); gl.bindRenderbuffer(gl.RENDERBUFFER, x); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, most, kind, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, at, gl.RENDERBUFFER, x); }
     N.flat = pic(w, h, color, true); N.z = pic(w, h, gl.DEPTH_COMPONENT24, false); N.plain = onto(N.flat, N.z);
-    N.hw = Math.max(1, w >> 1); N.hh = Math.max(1, h >> 1); if (R.deep) { N.nook = pic(N.hw, N.hh, gl.RG16F, true); N.nookOn = onto(N.nook); }
-    N.rays = pic(Math.max(1, w >> 2), Math.max(1, h >> 2), R.deep ? gl.R16F : gl.RGBA8, true); N.raysOn = onto(N.rays); N.glare = []; for (let i = 0, a = w, b = h; i < 6; i++) { a = Math.max(1, a >> 1); b = Math.max(1, b >> 1); const x = pic(a, b, color, true); N.glare.push({ w: a, h: b, x, on: onto(x) }); }
+    N.hw = Math.max(1, w >> 1); N.hh = Math.max(1, h >> 1); if (R.deep) { N.far = pic(N.hw, N.hh, gl.R32F, false); N.farOn = onto(N.far); N.nook = pic(N.hw, N.hh, gl.RG16F, false); N.nookOn = onto(N.nook); N.even = pic(N.hw, N.hh, gl.RG16F, false); N.evenOn = onto(N.even); }
+    N.rays = pic(Math.max(1, w >> 3), Math.max(1, h >> 3), R.deep ? gl.R16F : gl.RGBA8, true); N.raysOn = onto(N.rays); N.glare = []; for (let i = 0, a = w, b = h; i < 6; i++) { a = Math.max(1, a >> 1); b = Math.max(1, b >> 1); const x = pic(a, b, color, true); N.glare.push({ w: a, h: b, x, on: onto(x) }); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); return N;
   }
   const cover = () => { gl.bindVertexArray(R.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); };
@@ -2683,8 +2761,10 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
   function shadeNooks(N, t, aspect) {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, N.scene); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, N.plain); gl.blitFramebuffer(0, 0, N.w, N.h, 0, 0, N.w, N.h, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(false); gl.activeTexture(gl.TEXTURE0);
-    let u = R.nook.u; gl.bindFramebuffer(gl.FRAMEBUFFER, N.nookOn); gl.viewport(0, 0, N.hw, N.hh); gl.useProgram(R.nook.p); gl.bindTexture(gl.TEXTURE_2D, N.z); gl.uniform1i(u.z, 0); gl.uniform4f(u.k, t * aspect, t, 0.12, 1600); gl.uniform2f(u.px, 1 / N.w, 1 / N.h); cover();
-    u = R.shade.u; gl.bindFramebuffer(gl.FRAMEBUFFER, N.scene); gl.viewport(0, 0, N.w, N.h); gl.useProgram(R.shade.p); gl.bindTexture(gl.TEXTURE_2D, N.nook); gl.uniform1i(u.a, 0); gl.uniform2f(u.px, 1 / N.hw, 1 / N.hh);
+    let u = R.far.u; gl.bindFramebuffer(gl.FRAMEBUFFER, N.farOn); gl.viewport(0, 0, N.hw, N.hh); gl.useProgram(R.far.p); gl.bindTexture(gl.TEXTURE_2D, N.z); gl.uniform1i(u.z, 0); gl.uniform2f(u.k, 0.12, 1600); cover();
+    u = R.nook.u; gl.bindFramebuffer(gl.FRAMEBUFFER, N.nookOn); gl.useProgram(R.nook.p); gl.uniform1i(u.z, 0); gl.uniform1i(u.wide, 5); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, N.far); gl.activeTexture(gl.TEXTURE0); gl.uniform4f(u.k, t * aspect, t, 0.12, 1600); gl.uniform2f(u.px, 1 / N.w, 1 / N.h); cover();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, N.evenOn); gl.useProgram(R.even.p); gl.bindTexture(gl.TEXTURE_2D, N.nook); gl.uniform1i(R.even.u.a, 0); cover();
+    u = R.shade.u; gl.bindFramebuffer(gl.FRAMEBUFFER, N.scene); gl.viewport(0, 0, N.w, N.h); gl.useProgram(R.shade.p); gl.bindTexture(gl.TEXTURE_2D, N.z); gl.uniform1i(u.z, 0); gl.uniform1i(u.a, 5); gl.uniform2f(u.k, 0.12, 1600); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, N.even); gl.activeTexture(gl.TEXTURE0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ZERO, gl.SRC_COLOR); cover(); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.bindTexture(gl.TEXTURE_2D, R.depth);
   }
   // Adds the glare, sets the contrast, and puts it on the screen
@@ -2697,20 +2777,31 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
       gl.useProgram(R.glare.p); gl.uniform1i(u.a, 0); pass(N.flat, N.w, N.h, G[0], 1); for (let i = 1; i < G.length; i++) pass(G[i - 1].x, G[i - 1].w, G[i - 1].h, G[i], 0);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = G.length - 1; i > 0; i--) pass(G[i].x, G[i].w, G[i].h, G[i - 1], -1); gl.disable(gl.BLEND);
     }
-    if (sun) { const v = R.rays.u; gl.bindFramebuffer(gl.FRAMEBUFFER, N.raysOn); gl.viewport(0, 0, Math.max(1, N.w >> 2), Math.max(1, N.h >> 2)); gl.useProgram(R.rays.p); gl.uniform1i(v.z, 0); gl.uniform3f(v.sun, sun[0], sun[1], N.w / N.h); gl.bindTexture(gl.TEXTURE_2D, N.z); cover(); }
+    if (sun) { const v = R.rays.u; gl.bindFramebuffer(gl.FRAMEBUFFER, N.raysOn); gl.viewport(0, 0, Math.max(1, N.w >> 3), Math.max(1, N.h >> 3)); gl.useProgram(R.rays.p); gl.uniform1i(v.far, 0); gl.uniform3f(v.sun, sun[0], sun[1], N.w / N.h); gl.bindTexture(gl.TEXTURE_2D, N.far); cover(); }
     const q = R.last.u; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, view.width, view.height); gl.useProgram(R.last.p); gl.uniform3f(q.px, N.w, N.h, sharp < 1 ? 1 : 0); gl.uniform1i(q.a, 0); gl.uniform1i(q.b, 1); gl.uniform1f(q.glare, glare); gl.uniform1i(q.rays, 2); gl.uniform3fv(q.beam, W.sunlight.map(v => sun ? v * sun[2] : 0)); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, N.rays);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G[0].x); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, N.flat); cover();
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
   }
 
-  // Detailed bodies for the cars on this map, nearest first and one a frame. Once you're playing, only as you get near one
-  function fitBodies() {
-    let next = null, least = mode === 'playing' ? 80 : 1e9;
-    for (const c of cars) if (!R.moving[c.id + 'Paint']) { const d = hypot(c.x - me.x, c.z - me.z); if (d < least) { least = d; next = c.id; } }
-    if (!next) return;
-    const body = bodywork(MODELS[next]), send = (kind, data) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); gl.bufferData(kind, data, gl.STATIC_DRAW); return b; };
-    for (const [part, flat] of [['Paint', body.paint], ['Glass', body.glass], ['Trim', body.dark]]) { const { corners, list } = indexed(flat, true); gl.bindVertexArray(null); R.moving[next + part] = new Batch({ vbo: send(gl.ARRAY_BUFFER, corners), ibo: send(gl.ELEMENT_ARRAY_BUFFER, list), count: list.length, closed: false }, 48); }
-    gl.bindVertexArray(null);
+  // Detailed bodies for the cars on this map, nearest first, spread over as many frames as it takes. Until the results are up, and
+  // once you're playing, only for those near you. Says whether there's more to do
+  let fitting = null;
+  function fitBodies(most = mode === 'playing' ? 2 : 12) {
+    const until = performance.now() + most;
+    if (!fitting) {
+      let next = null, least = mode === 'paused' ? 1e9 : 80;
+      for (const c of cars) if (!R.moving[c.id + 'Paint']) { const d = hypot(c.x - me.x, c.z - me.z); if (d < least) { least = d; next = c.id; } }
+      if (!next) return false;
+      fitting = { id: next, work: bodywork(MODELS[next]), done: {} };
+    }
+    const F = fitting, send = (kind, data) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); gl.bufferData(kind, data, gl.STATIC_DRAW); return b; };
+    do {
+      if (!F.left) { const step = F.work.next(); if (step.done) F.left = [['Paint', step.value.paint], ['Glass', step.value.glass], ['Trim', step.value.dark]]; continue; }
+      const [part, flat] = F.left.pop(), { corners, list } = indexed(flat, true); gl.bindVertexArray(null);
+      F.done[F.id + part] = new Batch({ vbo: send(gl.ARRAY_BUFFER, corners), ibo: send(gl.ELEMENT_ARRAY_BUFFER, list), count: list.length, closed: false }, 48); gl.bindVertexArray(null);
+      if (!F.left.length) { F.done[F.id + 'Paint'].shadeWith(R.moving[F.id + 'PaintFar']); Object.assign(R.moving, F.done); fitting = null; return true; }       // all at once, so it's never half a car
+    } while (performance.now() < until);
+    return true;
   }
   // Swap in the detailed shaders as each one is ready
   function up() {
@@ -2837,14 +2928,14 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
     return true;
   }
   function* fill(x, z) {
-    const P = R.pack, G = SLICES * 3 + 2, SMALL = SLICES * 2 + 1, K = MESHES.length, plain = MESHES.map(k => MESHES.indexOf(FAR[k])), counts = new Int32Array(G * K), leafy = MESHES.indexOf('leafy'), tuft = MESHES.indexOf('grass'), bloom = MESHES.indexOf('daisy'), palm = MESHES.indexOf('frond');
+    const P = R.pack, G = SLICES * 3 + 2, SMALL = SLICES * 2 + 1, K = MESHES.length, plain = MESHES.map(k => MESHES.indexOf(FAR[k])), counts = new Int32Array(G * K), leafy = MESHES.indexOf('leafy'), tuft = MESHES.indexOf('grass'), bloom = MESHES.indexOf('daisy'), palm = MESHES.indexOf('frond'), round = MESHES.indexOf('sphere'), less = MESHES.indexOf('sphereMid'), ok = MESHES.indexOf('sphereOk');
     P.slot2.fill(-1);
     for (let i = 0; i < P.n; i++) {
       if (i % 8192 === 8191) yield;
       const dx = P.x[i] - x, dz = P.z[i] - z, d = Math.sqrt(dx * dx + dz * dz), D = d * rough, big = P.big[i], see = P.see[i], kind = P.kind[i], green = kind === tuft || kind === bloom;
       P.group[i] = 255; if (P.gone[i] || d > P.reach[i] + 18) continue;       // loaded a little before it can be seen, so nothing pops up
       const small = d < 75 && (green || see < 0.24), way = small ? d < 24 : d < 45 || big > 12, g = (small ? SMALL : 0) + (way ? 0 : 1 + (d < 75 ? 0 : SLICES) + Math.floor((Math.atan2(dx, dz) / TAU + 1) * SLICES) % SLICES);
-      P.group[i] = g; counts[(P.into2[i] = kind === leafy ? (D < 22 ? leafy : D < 46 && big > D * 0.026 ? leafy + 1 : D < 88 && big > D * 0.024 ? leafy + 2 : leafy + 3) : kind === tuft ? (D < 20 ? tuft : tuft + 1) : d >= 65 || (kind === palm && D > 20) || big < d * 0.028 || see < d * 0.015 ? plain[kind] : kind) * G + g]++;
+      P.group[i] = g; counts[(P.into2[i] = kind === leafy ? (D < 22 ? leafy : D < 46 && big > D * 0.026 ? leafy + 1 : D < 88 && big > D * 0.024 ? leafy + 2 : leafy + 3) : kind === tuft ? (D < 20 ? tuft : tuft + 1) : d >= 65 || (kind === palm && D > 20) || big < d * 0.028 || see < d * 0.015 ? plain[kind] : kind === round && big < D * 0.09 ? (big < D * 0.045 ? less : ok) : kind) * G + g]++;
     }
     const at = new Int32Array(G * K);
     MESHES.forEach((k, j) => {
@@ -5136,8 +5227,9 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
       const G = tilt(p); for (let i = p.from; i < p.to; i++) { const q = scenery[i]; L[q[0]].add(mul(G, p.base[i - p.from]), q[2], q[3], q[4], q[5]); }
     }
   }
-  // Where the exhausts come out: twin tips at the back, or down each side on the muscle cars
-  const exhausts = M => M.kit === 'muscle' ? [[-0.98, -0.95], [0.98, -0.95], [-0.52, -M.len], [0.52, -M.len]] : [[-0.4, -M.len], [0.4, -M.len]];
+  // Where the exhausts come out: x, y, z of the end of each pipe, how wide it is, and which way it's turned out. Every pipe that's drawn
+  // notes its own end in M.tips, so the flames always match the car. The guess is only for a car that hasn't been seen close up yet
+  const exhausts = M => M.tips || [[-0.5, 0.33, -M.len, 0.07, 0], [0.5, 0.33, -M.len, 0.07, 0]];
   function stepCar(dt) {
     const on = me.driving && mode === 'playing', has = (...k) => k.some(c => keys.has(c));
     let gas = on ? has('KeyW', 'ArrowUp') - has('KeyS', 'ArrowDown') : 0; const turn = on ? has('KeyD', 'ArrowRight') - has('KeyA', 'ArrowLeft') : 0;
@@ -5175,7 +5267,7 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
     car.loaded = gas > 0 ? Math.min(1, (car.loaded || 0) + dt * 0.9) : 0; car.peak = gas > 0 ? car.boost : 0;
     if (car.bangs > 0 && clock >= car.bangAt) {
       car.bangs--; car.bangAt = clock + rand(0.045, 0.17); car.flameAt = clock; car.flameBig = rand(0.55, 1.1); if (heard) sound.bang(car.flameBig * (M.kit === 'muscle' ? 1 : 0.75));
-      for (const [x, z] of exhausts(M)) puff(car.x + c * x + s * (z - 0.25), car.y + 0.32, car.z - s * x + c * (z - 0.25), 4, 2.2, [1, rand(0.3, 0.6), 0.08], 1, 0.07);
+      for (const [x, y, z] of exhausts(M)) puff(car.x + c * x + s * (z - 0.12), car.y + y - M.low, car.z - s * x + c * (z - 0.12), exhausts(M).length > 2 ? 2 : 4, 2.2, [1, rand(0.3, 0.6), 0.08], 1, 0.07);
     }
     const tar = lerp(car.tar, 1, M.dirt);                   // how much like tarmac it feels: rally cars hardly notice the difference
     const push = M.turbo ? lerp(0.74, 1 + M.turbo[1], car.boost) : M.blower ? 1 + M.blower[0] * car.boost : 1, top = config.topSpeed * M.top * (1 + 0.06 * car.boost) * lerp(1, 1.05, tar) * (1 + 0.24 * juice);
@@ -5411,328 +5503,356 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
      A model has: o, the point it turns about; add, shapes blended over a distance k; tight, ones that keep more of an edge; cut, ones taken away;
      bump, how far the surface is raised; paint, [colour number, where] for markings (first come, first served); fur, [tufts, length, width, which way it lies];
      long, if it runs front to back; fine, how many cells across; make, for things that aren't clay at all */
-  const ball = (x0, y0, z0, a, b = a, c = a, pitch = 0, roll = 0) => {
-    const cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll), least = Math.min(a, b, c);
-    const f = (X, Y, Z) => {
-      const p = X - x0, y = Y - y0, z = Z - z0, q = y * cp + z * sp, w = (-y * sp + z * cp) / c, u = (p * cr + q * sr) / a, v = (-p * sr + q * cr) / b, k = Math.sqrt(u * u + v * v + w * w), l = Math.sqrt(u * u / (a * a) + v * v / (b * b) + w * w / (c * c));
-      return l > 1e-9 ? k * (k - 1) / l : -least;
+  // All of it is in one function that uses nothing but what it's handed, as its text is also sent to a background thread (see refine)
+  function pottery(hypot, TAU, rngOf, indexed) {
+    const ball = (x0, y0, z0, a, b = a, c = a, pitch = 0, roll = 0) => {
+      const cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll), least = Math.min(a, b, c);
+      const f = (X, Y, Z) => {
+        const p = X - x0, y = Y - y0, z = Z - z0, q = y * cp + z * sp, w = (-y * sp + z * cp) / c, u = (p * cr + q * sr) / a, v = (-p * sr + q * cr) / b, k = Math.sqrt(u * u + v * v + w * w), l = Math.sqrt(u * u / (a * a) + v * v / (b * b) + w * w / (c * c));
+        return l > 1e-9 ? k * (k - 1) / l : -least;
+      };
+      const r = Math.max(a, b, c); f.reach = [[x0, y0, z0, r]]; return f;
     };
-    const r = Math.max(a, b, c); f.reach = [[x0, y0, z0, r]]; return f;
-  };
-  const limb = (x0, y0, z0, x1, y1, z1, r0, r1 = r0) => {
-    const a = x1 - x0, b = y1 - y0, c = z1 - z0, l = a * a + b * b + c * c || 1;
-    const f = (X, Y, Z) => { const x = X - x0, y = Y - y0, z = Z - z0, t = Math.max(0, Math.min(1, (x * a + y * b + z * c) / l)), p = x - a * t, q = y - b * t, w = z - c * t; return Math.sqrt(p * p + q * q + w * w) - r0 - (r1 - r0) * t; };
-    f.reach = [[x0, y0, z0, r0], [x1, y1, z1, r1]]; return f;
-  };
-  const slab = (x0, y0, z0, a, b, c, r = 0.03, taper = 0) => {      // half-sizes, how rounded, and how much narrower it is at the bottom
-    const f = (X, Y, Z) => { const n = 1 + taper * (Y - y0) / b, x = Math.abs(X - x0) - a * n + r, y = Math.abs(Y - y0) - b + r, z = Math.abs(Z - z0) - c * n + r, p = Math.max(x, 0), q = Math.max(y, 0), w = Math.max(z, 0); return Math.sqrt(p * p + q * q + w * w) + Math.min(Math.max(x, y, z), 0) - r; };
-    f.reach = [[x0, y0, z0, Math.hypot(a, b, c) * (1 + Math.abs(taper))]]; return f;
-  };
-  const melt = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
-  const LIE = { back: [0, -0.3, -1], down: [0, -1, -0.12], out: null };
-  // Puts the skin on. Gives back corners for each colour, as position and normal
-  function* carve(M) {
-    const { add, tight = [], cut = [], bump, paint = [], k = 0.08, o = [0, 0, 0] } = M;
-    const field = (X, y, z) => { const x = X < 0 && !M.solo ? -X : X; let d = 1e3; for (const f of add) d = melt(d, f(x, y, z), k); for (const f of tight) d = melt(d, f(x, y, z), k * 0.22); for (const f of cut) d = -melt(-d, f(x, y, z), k * 0.3); return bump ? d - bump(x, y, z) : d; };
-    const lo = [1e3, 1e3, 1e3], hi = [-1e3, -1e3, -1e3];
-    for (const f of [...add, ...tight]) for (const [x, y, z, r] of f.reach) for (const s of M.solo ? [1] : [1, -1]) [x * s, y, z].forEach((v, i) => { lo[i] = Math.min(lo[i], v - r); hi[i] = Math.max(hi[i], v + r); });
-    const s = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / (M.fine || 36), n = lo.map((v, i) => Math.ceil((hi[i] - v) / s / 4 + 0.6) * 4 + 1); for (let i = 0; i < 3; i++) lo[i] -= ((n[i] - 1) * s - (hi[i] - lo[i])) / 2;
-    const [nx, ny, nz] = n, row = nx, layer = nx * ny, D = new Float32Array(layer * nz), far = s * 6.5;
-    for (let c = 0; c < nz; c += 4) {                      // only the squares near the surface are looked at closely
-      for (let b = 0; b < ny; b += 4) for (let a = 0; a < nx; a += 4) {
-        const m = field(lo[0] + (a + 1.5) * s, lo[1] + (b + 1.5) * s, lo[2] + (c + 1.5) * s), near = Math.abs(m) < far;
-        for (let z = c; z < Math.min(nz, c + 4); z++) for (let y = b; y < Math.min(ny, b + 4); y++) for (let x = a; x < Math.min(nx, a + 4); x++) D[z * layer + y * row + x] = near ? field(lo[0] + x * s, lo[1] + y * s, lo[2] + z * s) : m;
-      }
-      yield;
-    }
-    const at = new Int32Array(layer * nz).fill(-1), P = [], e = s * 0.4;
-    for (let z = 0; z < nz - 1; z++) {
-      for (let y = 0; y < ny - 1; y++) for (let x = 0; x < nx - 1; x++) {
-        const i = z * layer + y * row + x; let c = 0, px = 0, py = 0, pz = 0, neg = 0; for (let j = 0; j < 8; j++) if (D[i + (j & 1) + (j >> 1 & 1) * row + (j >> 2) * layer] < 0) neg++; if (!neg || neg === 8) continue;
-        for (let j = 0; j < 8; j++) for (let b = 1; b < 8; b <<= 1) if (!(j & b)) { const h = j | b, u = D[i + (j & 1) + (j >> 1 & 1) * row + (j >> 2) * layer], v = D[i + (h & 1) + (h >> 1 & 1) * row + (h >> 2) * layer]; if (u < 0 !== v < 0) { const t = u / (u - v); px += (j & 1) + (b === 1 ? t : 0); py += (j >> 1 & 1) + (b === 2 ? t : 0); pz += (j >> 2) + (b === 4 ? t : 0); c++; } }
-        let X = lo[0] + (x + px / c) * s, Y = lo[1] + (y + py / c) * s, Z = lo[2] + (z + pz / c) * s, gx, gy, gz, l;
-        for (let r = 0; r < 2; r++) { gx = field(X + e, Y, Z) - field(X - e, Y, Z); gy = field(X, Y + e, Z) - field(X, Y - e, Z); gz = field(X, Y, Z + e) - field(X, Y, Z - e); l = Math.sqrt(gx * gx + gy * gy + gz * gz) || 1; if (!r) { const d = Math.max(-s * 0.6, Math.min(s * 0.6, field(X, Y, Z) * 2 * e / l)) / l; X -= gx * d; Y -= gy * d; Z -= gz * d; } }
-        at[i] = P.length; P.push([X, Y, Z, gx / l, gy / l, gz / l]);
-      }
-      if (z % 4 === 3) yield;
-    }
-    const tris = [];
-    for (let z = 1; z < nz - 1; z++) { if (z % 6 === 5) yield; for (let y = 1; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++) {
-      const i = z * layer + y * row + x, u = D[i] < 0; for (const [d, p, q] of [[1, row, layer], [row, layer, 1], [layer, 1, row]]) { if (D[i + d] < 0 === u) continue; const a = at[i - p - q], b = at[i - q], c = at[i], g = at[i - p]; if (a < 0 || b < 0 || c < 0 || g < 0) continue; if (u) tris.push([P[a], P[b], P[c]], [P[a], P[c], P[g]]); else tris.push([P[a], P[c], P[b]], [P[a], P[g], P[c]]); }
-    } }
-    yield;
-    // Markings: triangles that cross the edge of one are cut along it
-    const parts = [], give = (g, t) => (parts[g] ||= []).push(t), mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t); let left = tris;
-    for (const [g, where] of paint) {
-      const seen = new Map(), val = p => { let v = seen.get(p); if (v === undefined) seen.set(p, v = where(M.solo ? p[0] : Math.abs(p[0]), p[1], p[2]) || 1e-9); return v; }, rest = []; let nth = 0;
-      for (const t of left) {
-        if (++nth % 3000 === 0) yield;
-        const v = t.map(val), inside = v.filter(q => q < 0).length; if (inside === 3) { give(g, t); continue; } if (!inside) { rest.push(t); continue; }
-        const j = v.findIndex(q => q < 0 === (inside === 1)), a = t[j], b = t[(j + 1) % 3], c = t[(j + 2) % 3], ab = mix(a, b, v[j] / (v[j] - v[(j + 1) % 3])), ac = mix(a, c, v[j] / (v[j] - v[(j + 2) % 3])), one = [[a, ab, ac]], two = [[ab, b, c], [ab, c, ac]];
-        for (const q of one) inside === 1 ? give(g, q) : rest.push(q); for (const q of two) inside === 1 ? rest.push(q) : give(g, q);
-      }
-      left = rest; yield;
-    }
-    for (const t of left) give(0, t);
-    // Tufts, scattered over it and combed one way
-    if (M.fur) {
-      const [many, long, wide, way] = M.fur, lie = LIE[way], g0 = rngOf('fur' + many + long), all = parts.flatMap((l, g) => (l || []).map(t => [g, t])); yield; const size = all.map(([, t]) => { const u = t[1].map((v, i) => v - t[0][i]), v = t[2].map((q, i) => q - t[0][i]); return hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]); }), total = size.reduce((a, b) => a + b, 0);
-      for (let i = 0, j = 0, run = size[0]; i < many; i++) {
-        if (i % 400 === 399) yield;
-        const aim = (i + g0(0, 1)) / many * total; while (run < aim && j < all.length - 1) run += size[++j];
-        const [g, t] = all[j], u = g0(0, 1), v = g0(0, 1 - u), p = t[0].map((q, c) => q + (t[1][c] - q) * u + (t[2][c] - q) * v); if (M.only !== undefined && g !== M.only || M.bare && hypot(Math.abs(p[0]) - M.bare[0], p[1] - M.bare[1], p[2] - M.bare[2]) < M.bare[3]) continue; const N = p.slice(3), d = lie ? lie.map((q, c) => q + g0(-0.3, 0.3) - 0) : N.map(q => q + g0(-0.3, 0.3)), up = d[0] * N[0] + d[1] * N[1] + d[2] * N[2];
-        let T = lie ? d.map((q, c) => q - N[c] * up) : d; const tl = hypot(...T) || 1; if (lie && tl < 0.25) continue; T = T.map(q => q / tl); const S = [T[1] * N[2] - T[2] * N[1], T[2] * N[0] - T[0] * N[2], T[0] * N[1] - T[1] * N[0]], L = long * g0(0.6, 1.25), w = wide * g0(0.7, 1.2), rise = lie ? 0.34 : 0, tilt = g0(-0.3, 0.3);
-        const n1 = N.map((q, c) => q + S[c] * tilt - T[c] * 0.18), l = hypot(...n1), F = n1.map(q => q / l), spot = (a, b, c) => [...[0, 1, 2].map(q => p[q] + S[q] * a + T[q] * b + N[q] * c), ...F]; give(g, [spot(-w, 0, -wide * 0.25), spot(w, 0, -wide * 0.25), spot(0, L, L * rise)]);
-      }
-      yield;
-    }
-    const done = []; for (let g = 0; g < parts.length; g++) { const l = parts[g]; if (!l) continue; const out = done[g] = new Float32Array(l.length * 18); let j = 0; for (const t of l) for (const p of t) { out[j++] = p[0] - o[0]; out[j++] = p[1] - o[1]; out[j++] = p[2] - o[2]; out[j++] = p[3]; out[j++] = p[4]; out[j++] = p[5]; } yield; }
-    return done;
-  }
-  // A profile, as [radius, height] going up, spun round
-  function turned(line, N = 28) {
-    const out = [], face = line.slice(1).map(([r, y], i) => { const a = y - line[i][1], b = line[i][0] - r, l = hypot(a, b) || 1; return [a / l, b / l]; });
-    for (let j = 0; j < face.length; j++) for (let i = 0; i < N; i++) { const at = (i, [r, y]) => { const a = i / N * TAU, c = Math.cos(a), s = Math.sin(a); return [c * r, y, s * r, c * face[j][0], face[j][1], s * face[j][0]]; }, a = at(i, line[j]), b = at(i + 1, line[j]), c = at(i + 1, line[j + 1]), d = at(i, line[j + 1]); out.push(...a, ...b, ...c, ...a, ...c, ...d); }
-    return [new Float32Array(out)];
-  }
-  // Wings and tails: rows of overlapping feathers, each [root x, z, how far it reaches out in x and z, width, colour, height]
-  function plumes(list) {
-    const parts = [];
-    for (const [x, z, dx, dz, w, g, y = 0] of list) {
-      const out = parts[g] ||= [], l = hypot(dx, dz), sx = dz / l, sz = -dx / l, N = 7, at = (i, s) => { const t = i / N, a = Math.pow(Math.sin(Math.PI * Math.min(1, 0.16 + t * 0.72)), 0.7) * (t > 0.86 ? Math.sqrt(Math.max(0, 1 - ((t - 0.86) / 0.14) ** 2)) : 1) * w / 2, h = y - 0.05 * l * t * t - Math.abs(s) * 0.12 * w, n = [sx * s * 0.45, 1, sz * s * 0.45], q = hypot(...n); return [x + dx * t + sx * s * a, h, z + dz * t + sz * s * a, ...n.map(v => v / q)]; };
-      for (let i = 0; i < N; i++) for (const s of [-1, 1]) { const a = at(i, 0), b = at(i + 1, 0), c = at(i + 1, s), d = at(i, s); out.push(...a, ...b, ...c, ...a, ...c, ...d); }
-    }
-    return Array.from(parts, l => new Float32Array(l || []));
-  }
-  // Four-legged animals' legs, each in two parts from a hip L above the ground: f front, h hind, u upper, l lower
-  const LEGS = (w, L, { thigh = 1.5, paw = 1.15, toes = 0.42, fur = [170, 0.07, 0.014, 'down'], sock = null } = {}) => {
-    const foot = (y, z) => [ball(0, y + w * 0.5, z + w * 0.25, w * paw, w * 0.52, w * paw * 1.25), ball(w * 0.55, y + w * 0.36, z + w * 1.35, w * toes, w * 0.36, w * 0.55), ball(0, y + w * 0.38, z + w * 1.5, w * toes, w * 0.38, w * 0.55)], paint = sock ? [[2, (x, y) => y + L * sock]] : [];
-    return {
-      fu: { k: w * 0.7, fine: 20, fur, add: [limb(0, 0.02, 0, 0, -L * 0.5, -L * 0.04, w * thigh, w * 0.92)] },
-      fl: { k: w * 0.4, fine: 26, fur: [fur[0] * 0.5, fur[1] * 0.6, fur[2], 'down'], paint, add: [limb(0, 0, 0, 0, -L * 0.5 + w * 0.6, L * 0.04, w * 0.94, w * 0.74), ...foot(-L * 0.5, L * 0.04)] },
-      hu: { k: w * 0.7, fine: 20, fur, add: [limb(0, 0.02, 0, 0, -L * 0.4, L * 0.13, w * thigh * 1.25, w * 0.95)] },
-      hl: { k: w * 0.4, fine: 28, fur: [fur[0] * 0.5, fur[1] * 0.6, fur[2], 'down'], paint, add: [limb(0, 0, 0, 0, -L * 0.28, -L * 0.17, w * 0.95, w * 0.66), limb(0, -L * 0.28, -L * 0.17, 0, -L * 0.6 + w * 0.6, -L * 0.1, w * 0.66, w * 0.7), ...foot(-L * 0.6, -L * 0.1)] }
+    const limb = (x0, y0, z0, x1, y1, z1, r0, r1 = r0) => {
+      const a = x1 - x0, b = y1 - y0, c = z1 - z0, l = a * a + b * b + c * c || 1;
+      const f = (X, Y, Z) => { const x = X - x0, y = Y - y0, z = Z - z0, t = Math.max(0, Math.min(1, (x * a + y * b + z * c) / l)), p = x - a * t, q = y - b * t, w = z - c * t; return Math.sqrt(p * p + q * q + w * w) - r0 - (r1 - r0) * t; };
+      f.reach = [[x0, y0, z0, r0], [x1, y1, z1, r1]]; return f;
     };
-  };
-  const under = y0 => (x, y, z) => y - y0 - Math.sin(z * 31 + x * 17) * 0.012, within = f => (x, y, z) => f(x, y, z) + Math.sin(x * 60 + y * 47 + z * 53) * 0.006;
-  const PRONG = (r, l) => ({ solo: true, k: 0.02, fine: 26, add: [limb(0, -0.02, 0, 0, l * 0.55, 0, r, r * 0.75), limb(0, l * 0.55, 0, 0, l, -l * 0.08, r * 0.72, r * 0.16)], cut: [ball(0, l * 0.42, r * 0.95, r * 0.55, l * 0.42, r * 0.6)], paint: [[1, (x, y, z) => Math.max(Math.abs(x) - r * 0.55, r * 0.05 - z, y - l * 0.82)]] });       // a pointed ear, hollow in front
-  const ROUND_EAR = (r, d = 0.4) => ({ solo: true, k: 0.02, fine: 24, add: [ball(0, r * 0.6, 0, r, r, r * d)], cut: [ball(0, r * 0.62, r * d * 1.1, r * 0.66, r * 0.66, r * d * 0.8)], paint: [[1, (x, y, z) => Math.max(hypot(x, y - r * 0.62) - r * 0.66, -z)]] });
-  const WINGS = (long, wide, fat = 1) => {
-    const inner = [], outer = [], near = 9;
-    for (let i = 0; i < near; i++) inner.push([i / near * long * 1.02, wide * 0.2, 0.05, -wide * 0.85, long * 0.17, 1, 0]);
-    for (let j = 0; j < 2; j++) for (let i = 0; i < near + 1; i++) inner.push([(i - 0.3 + j * 0.5) / near * long, wide * (0.36 + j * 0.1), 0.04, -wide * (0.5 - j * 0.18), long * 0.16, j ? 0 : 2, 0.014 + j * 0.012]);
-    for (let i = 0; i < 9; i++) { const k = i / 8; outer.push([long * (0.02 + k * 0.5), wide * (0.18 + k * 0.05), long * (0.06 + k * k * 0.62), -wide * (0.86 - k * 0.42), long * 0.15 * fat, i > 3 ? 3 : 1, 0.002 * i]); }
-    for (let i = 0; i < 8; i++) { const k = i / 7; outer.push([long * k * 0.52, wide * 0.34, long * (0.05 + k * 0.2), -wide * (0.46 - k * 0.2), long * 0.14, i % 2 ? 0 : 2, 0.018 + i * 0.001]); }
-    return { wing: { make: () => plumes(inner) }, tip: { make: () => plumes(outer) }, bone: { solo: true, fine: 24, k: 0.04, add: [limb(0, 0, 0, long, 0, 0.02, 0.05 * fat, 0.034 * fat)] }, bone2: { solo: true, fine: 20, k: 0.04, add: [limb(0, 0, 0, long * 0.52, 0, 0.02, 0.034 * fat, 0.012)] } };
-  };
-  const TAIL_OF = (long, n, wide, spread) => ({ make: () => plumes(Array.from({ length: n * 2 - 1 }, (_, i) => { const under = i >= n, k = under ? (i - n + 0.5) / (n - 1) * 2 - 1 : i / (n - 1) * 2 - 1; return [k * 0.05, 0, k * spread, -long * (under ? 0.62 : 1 - k * k * 0.12), wide, under ? 0 : i % 2 ? 1 : 3, (under ? 0.02 : 0) + (1 - Math.abs(k)) * 0.012]; })) });
-  const LIMB2 = (a, b, r0, r1, r2, extra = {}) => ({ solo: true, k: 0.03, fine: 26, add: [limb(0, 0, 0, ...a, r0, r1), limb(...a, ...b, r1, r2)], ...extra });
-  const BIRD = (x, tail) => ({ body: { o: [0, 0, 0], long: 1, k: 0.1, fine: 44, bare: [0.093, 0.135, 0.53, 0.1], fur: [620, 0.075, 0.026, 'back'], ...x }, tail, foot: { solo: true, k: 0.012, fine: 26, add: [limb(0, 0, 0, 0, -0.1, 0.02, 0.026, 0.016), ...[-0.5, 0, 0.5].map(a => limb(0, -0.1, 0.02, Math.sin(a) * 0.1, -0.12, 0.02 + Math.cos(a) * 0.1, 0.015, 0.008)), limb(0, -0.1, 0.02, 0, -0.12, -0.05, 0.015, 0.008)] } });
-
-  const CRITTER = (snout, nose, ears, masks = [], lean = 1) => ({
-    body: { o: [0, 0.5, 0], k: 0.11, fine: 38, fur: [620, 0.075, 0.015, 'down'], add: [ball(0, 0.41, 0, 0.225 * lean, 0.3, 0.21), ball(0, 0.68, 0.02, 0.165 * lean, 0.22, 0.155), limb(0, 0.78, 0.02, 0, 0.94, 0.05, 0.125 * lean, 0.12), ball(0.14 * lean, 0.23, 0.05, 0.1, 0.17, 0.155), ball(0.13 * lean, 0.76, 0.04, 0.07, 0.09, 0.08)], paint: [[1, within(ball(0, 0.52, 0.22, 0.15 * lean, 0.36, 0.14))]] },
-    head: { o: [0, 0.88, 0.02], k: 0.075, fine: 42, bare: [0.078, 1.062, 0.205, 0.07], fur: [520, 0.05, 0.011, 'back'], add: [ball(0, 1.03, 0.04, 0.178, 0.162, 0.168), ball(0.075, 0.965, 0.13, 0.1, 0.08, 0.1), limb(0, 1, 0.16, 0, 0.97, snout, nose, nose * 0.55)], tight: [ball(0.07, 1.115, 0.17, 0.05, 0.026, 0.045)], paint: masks },
-    jaw: { o: [0, 0.94, 0.14], k: 0.03, fine: 20, add: [limb(0, 0.925, 0.13, 0, 0.92, snout - 0.06, nose * 0.8, nose * 0.4)] }, ear: ears,
-    arm: LIMB2([0.0, -0.17, 0.02], [0, -0.31, 0.09], 0.066, 0.05, 0.036, { k: 0.035, only: 0, fur: [130, 0.05, 0.012, 'down'], tight: [ball(0, -0.33, 0.12, 0.045, 0.03, 0.05), limb(-0.022, -0.34, 0.15, -0.03, -0.355, 0.19, 0.013, 0.007), limb(0.022, -0.34, 0.15, 0.03, -0.355, 0.19, 0.013, 0.007), limb(0, -0.34, 0.15, 0, -0.36, 0.2, 0.013, 0.007)], paint: [[2, (x, y) => y + 0.3]] }),
-    foot: { solo: true, k: 0.03, fine: 24, add: [ball(0, 0, 0, 0.068, 0.045, 0.14), ball(-0.045, -0.008, 0.125, 0.026, 0.026, 0.045), ball(0, -0.008, 0.14, 0.026, 0.026, 0.045), ball(0.045, -0.008, 0.125, 0.026, 0.026, 0.045)] }
-  });
-  const PLUME = paint => ({ solo: true, o: [0, 0.3, -0.2], k: 0.12, fine: 36, fur: [900, 0.15, 0.02, 'out'], paint, add: [limb(0, 0.26, -0.18, 0, 0.42, -0.38, 0.07, 0.13), limb(0, 0.42, -0.38, 0, 0.88, -0.44, 0.13, 0.17), limb(0, 0.88, -0.44, 0, 1.12, -0.3, 0.17, 0.12), limb(0, 1.12, -0.3, 0, 1.13, -0.17, 0.12, 0.05)] });
-  const MASK = [2, within(ball(0.1, 1.035, 0.19, 0.095, 0.05, 0.1))];
-  const CLAW = (fat, long) => ({ hand: { solo: true, k: 0.05, fine: 32, add: [limb(0, 0, -0.14, 0, 0, 0, 0.07 * fat, 0.1 * fat), ball(0, 0, 0.12, 0.17 * fat, 0.14 * fat, 0.22), limb(0.07 * fat, 0.01, 0.24, 0.1 * fat, 0.01, 0.24 + long * 0.6, 0.085 * fat, 0.055 * fat), limb(0.1 * fat, 0.01, 0.24 + long * 0.6, 0.015, 0, 0.24 + long, 0.052 * fat, 0.014)], tight: [0, 1, 2, 3].map(i => ball(0.045 * fat, 0.01, 0.3 + i * long * 0.17, 0.022, 0.02, 0.022)), bump: (x, y, z) => Math.max(0, Math.sin(x * 55) * Math.sin(y * 55 + 1) * Math.sin(z * 50)) * 0.012 * fat, paint: [[1, (x, y, z) => 0.24 + long * 0.62 - z]] }, nip: { solo: true, k: 0.04, fine: 26, add: [ball(0, 0, 0, 0.055 * fat), limb(0, 0, 0, -0.03 * fat, 0, long * 0.5, 0.06 * fat, 0.045 * fat), limb(-0.03 * fat, 0, long * 0.5, 0.04 * fat, 0, long * 0.9, 0.045 * fat, 0.012)], paint: [[1, (x, y, z) => long * 0.5 - z]] } });
-  const HEXES = [[0, 0], [0, 0.31], [0, -0.33], [0.27, 0.15], [0.27, -0.17], [0.24, 0.45], [0.25, -0.48], [0.49, 0.0], [0.47, 0.32], [0.47, -0.34], [0, 0.58], [0, -0.62]], groove = (x, z) => { let a = 9, b = 9; for (const [p, q] of HEXES) for (const s of p ? [1, -1] : [1]) { const d = hypot(x - p * s, z - q); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return b - a; };
-  const LUMPY = r => (x, y, z) => (Math.sin(x * 9 / r + 1) * Math.sin(y * 8 / r) * Math.sin(z * 9 / r + 2)) * 0.02 + Math.sin(x * 31 + y * 17) * Math.sin(z * 29 - y * 13) * 0.004;
-
-  const CLAY = {
-    bear: {
-      body: { o: [0, 1, 0], long: 1, k: 0.2, fine: 44, fur: [2500, 0.13, 0.017, 'back'], add: [ball(0, 0.96, -0.1, 0.44, 0.42, 0.72), ball(0, 1, -0.6, 0.44, 0.45, 0.46), ball(0, 1.2, 0.42, 0.38, 0.4, 0.42), ball(0, 0.78, -0.12, 0.38, 0.3, 0.6), limb(0, 1.12, 0.6, 0, 1.14, 1.02, 0.34, 0.24), ball(0.27, 0.86, -0.6, 0.19, 0.36, 0.32), ball(0.28, 0.92, 0.46, 0.17, 0.34, 0.24), ball(0, 1.08, -1.06, 0.1)] },
-      head: { o: [0, 1.1, 0.95], long: 1, k: 0.12, fine: 46, bare: [0.1, 1.232, 1.38, 0.085], fur: [1100, 0.07, 0.012, 'back'], add: [ball(0, 1.18, 1.13, 0.25, 0.23, 0.26), ball(0.13, 1.09, 1.14, 0.15, 0.16, 0.17), limb(0, 1.1, 1.3, 0, 1.085, 1.52, 0.135, 0.098)], tight: [ball(0.1, 1.275, 1.31, 0.08, 0.036, 0.06), ball(0.19, 1.39, 1.05, 0.085, 0.092, 0.042), ball(0.05, 1.055, 1.52, 0.055, 0.045, 0.06)], cut: [ball(0.19, 1.395, 1.1, 0.05, 0.056, 0.036)], paint: [[1, within(ball(0, 1.05, 1.52, 0.2, 0.15, 0.2))], [2, ball(0.19, 1.395, 1.09, 0.054, 0.06, 0.04)]] },
-      jaw: { o: [0, 1.03, 1.22], k: 0.05, fine: 24, add: [limb(0, 1, 1.24, 0, 0.985, 1.48, 0.085, 0.06)] }, ...LEGS(0.155, 0.8, { thigh: 1.35, fur: [430, 0.11, 0.016, 'down'] })
-    },
-    fox: {
-      body: { o: [0, 0.66, 0], long: 1, k: 0.1, fine: 44, fur: [900, 0.085, 0.014, 'back'], add: [ball(0, 0.68, 0.24, 0.14, 0.18, 0.2), ball(0, 0.66, -0.05, 0.125, 0.14, 0.32), ball(0, 0.66, -0.3, 0.13, 0.155, 0.18), limb(0, 0.76, 0.3, 0, 0.93, 0.45, 0.125, 0.1), ball(0, 0.75, 0.36, 0.14, 0.17, 0.12), ball(0.09, 0.6, -0.31, 0.065, 0.14, 0.12), ball(0.09, 0.62, 0.27, 0.06, 0.14, 0.09)], paint: [[1, within(ball(0, 0.7, 0.5, 0.12, 0.24, 0.16))], [1, under(0.555)]] },
-      head: { o: [0, 0.86, 0.38], long: 1, k: 0.07, fine: 44, fur: [560, 0.05, 0.011, 'back'], add: [ball(0, 0.97, 0.49, 0.145, 0.128, 0.14), ball(0.1, 0.915, 0.52, 0.1, 0.08, 0.095), limb(0, 0.945, 0.6, 0, 0.915, 0.84, 0.072, 0.031)], paint: [[1, (x, y, z) => y - 0.93 + (z - 0.5) * 0.06 + Math.sin(z * 50) * 0.006]] },
-      jaw: { o: [0, 0.89, 0.62], k: 0.02, fine: 20, add: [limb(0, 0.885, 0.62, 0, 0.88, 0.79, 0.045, 0.02)] }, ear: PRONG(0.066, 0.25), ...LEGS(0.054, 0.5, { fur: [130, 0.055, 0.011, 'down'], sock: 0.12 }),
-      tail: { o: [0, 0.72, -0.42], long: 1, solo: true, k: 0.1, fine: 36, fur: [700, 0.13, 0.018, 'back'], add: [limb(0, 0.71, -0.4, 0, 0.76, -0.68, 0.055, 0.12), limb(0, 0.76, -0.68, 0, 0.88, -0.98, 0.135, 0.1), limb(0, 0.88, -0.98, 0, 0.96, -1.14, 0.1, 0.03)], paint: [[1, (x, y, z) => z + 0.96 + Math.sin(x * 60) * 0.02]] }
-    },
-    wolf: {
-      body: { o: [0, 0.8, 0], long: 1, k: 0.14, fine: 46, fur: [1300, 0.12, 0.017, 'back'], add: [ball(0, 0.83, 0.28, 0.2, 0.26, 0.3), ball(0, 0.81, -0.1, 0.18, 0.2, 0.44), ball(0, 0.82, -0.47, 0.175, 0.2, 0.24), limb(0, 0.92, 0.34, 0, 1.03, 0.56, 0.2, 0.15), ball(0, 0.92, 0.42, 0.2, 0.22, 0.17), ball(0.12, 0.73, -0.45, 0.09, 0.2, 0.16), ball(0.14, 0.76, 0.34, 0.08, 0.2, 0.13)], paint: [[2, (x, y, z) => 0.95 + x * 0.35 - y + Math.sin(z * 34 + x * 21) * 0.018], [1, under(0.68)]] },
-      head: { o: [0, 0.98, 0.45], long: 1, k: 0.08, fine: 46, bare: [0.073, 1.106, 0.77, 0.07], fur: [900, 0.06, 0.011, 'back'], add: [ball(0, 1.07, 0.59, 0.15, 0.142, 0.17), ball(0.115, 1.01, 0.54, 0.11, 0.115, 0.1), limb(0, 1.05, 0.72, 0, 1.015, 0.98, 0.09, 0.054)], tight: [ball(0.072, 1.135, 0.715, 0.055, 0.026, 0.055), ball(0.03, 0.985, 0.96, 0.035, 0.032, 0.045)], paint: [[1, (x, y, z) => y - 1.02 + (z - 0.6) * 0.07 + Math.sin(z * 47) * 0.007], [2, (x, y, z) => 1.13 + Math.max(0, z - 0.7) * -0.25 + x * 0.3 - y]] },
-      jaw: { o: [0, 0.965, 0.68], long: 1, k: 0.03, fine: 24, add: [limb(0, 0.945, 0.66, 0, 0.94, 0.93, 0.062, 0.036)] }, ear: PRONG(0.066, 0.23), ...LEGS(0.074, 0.62, { fur: [190, 0.08, 0.014, 'down'] }),
-      tail: { o: [0, 0.86, -0.64], long: 1, solo: true, k: 0.1, fine: 34, fur: [620, 0.15, 0.018, 'back'], add: [limb(0, 0.85, -0.6, 0, 0.72, -0.92, 0.06, 0.105), limb(0, 0.72, -0.92, 0, 0.52, -1.16, 0.105, 0.03)], paint: [[2, (x, y, z) => 0.64 - y + (z + 1) * -0.4 - 0.06]] }
-    },
-    cat: {
-      body: { o: [0, 0.76, 0], long: 1, k: 0.13, fine: 46, fur: [1000, 0.06, 0.013, 'back'], add: [ball(0, 0.75, -0.05, 0.17, 0.18, 0.5), ball(0, 0.79, 0.38, 0.185, 0.22, 0.24), ball(0, 0.77, -0.47, 0.175, 0.205, 0.23), limb(0, 0.86, 0.42, 0, 0.97, 0.62, 0.155, 0.13), ball(0.125, 0.82, 0.38, 0.075, 0.21, 0.13), ball(0.12, 0.72, -0.47, 0.085, 0.2, 0.18)], paint: [[1, under(0.63)], [2, (x, y, z) => Math.max(0.5 - Math.sin(z * 27 + Math.sin(y * 14) * 0.9), (0.72 - y) * 6)]] },
-      head: { o: [0, 0.88, 0.55], long: 1, k: 0.07, fine: 46, bare: [0.076, 1.045, 0.81, 0.07], fur: [620, 0.042, 0.01, 'back'], add: [ball(0, 1.01, 0.66, 0.165, 0.148, 0.155), ball(0.085, 0.95, 0.74, 0.085, 0.078, 0.085), limb(0, 0.985, 0.78, 0, 0.965, 0.88, 0.07, 0.05)], tight: [ball(0.042, 0.932, 0.882, 0.052, 0.042, 0.05), ball(0.08, 1.085, 0.785, 0.052, 0.024, 0.045)], paint: [[1, within(ball(0, 0.905, 0.88, 0.12, 0.075, 0.12))], [2, (x, y, z) => Math.max(0.3 - Math.sin(x * 62), 1.08 - y, z - 0.76)]] },
-      jaw: { o: [0, 0.9, 0.74], k: 0.03, fine: 20, add: [limb(0, 0.885, 0.75, 0, 0.88, 0.86, 0.055, 0.038)] }, ear: ROUND_EAR(0.07), sharp: PRONG(0.06, 0.17), ...LEGS(0.076, 0.62, { fur: [130, 0.045, 0.011, 'down'] })
-    },
-    hare: {
-      body: { o: [0, 0.45, 0], k: 0.13, fine: 40, fur: [760, 0.075, 0.014, 'down'], add: [ball(0, 0.4, 0, 0.23, 0.31, 0.24), ball(0, 0.63, 0.04, 0.17, 0.2, 0.16), limb(0, 0.72, 0.05, 0, 0.88, 0.1, 0.12, 0.11), ball(0.16, 0.25, -0.01, 0.12, 0.19, 0.2), ball(0, 0.32, -0.29, 0.1)], paint: [[1, within(ball(0, 0.5, 0.22, 0.16, 0.32, 0.14))], [1, (x, y, z) => z + 0.27]] },
-      head: { o: [0, 0.85, 0.08], k: 0.07, fine: 40, bare: [0.098, 1, 0.255, 0.075], fur: [430, 0.045, 0.011, 'back'], add: [ball(0, 0.98, 0.11, 0.17, 0.162, 0.17), ball(0.07, 0.9, 0.21, 0.09, 0.075, 0.08), limb(0, 0.97, 0.2, 0, 0.925, 0.29, 0.085, 0.05)], paint: [[1, within(ball(0, 0.87, 0.27, 0.13, 0.065, 0.12))]] },
-      ear: { solo: true, k: 0.03, fine: 34, add: [ball(0, 0.27, 0, 0.066, 0.28, 0.034), limb(0, -0.03, 0, 0, 0.1, 0, 0.045, 0.05)], cut: [ball(0, 0.28, 0.034, 0.036, 0.22, 0.024)], paint: [[1, (x, y, z) => Math.max(Math.abs(x) - 0.038, 0.002 - z, 0.06 - y)]] },
-      foot: { solo: true, k: 0.05, fine: 30, fur: [90, 0.04, 0.011, 'back'], add: [ball(0, 0, 0.02, 0.075, 0.055, 0.2), ball(0, 0.03, -0.12, 0.07, 0.08, 0.08), ball(-0.04, -0.008, 0.2, 0.034, 0.034, 0.06), ball(0.04, -0.008, 0.2, 0.034, 0.034, 0.06)] },
-      glove: { solo: true, k: 0.045, fine: 32, add: [ball(0, 0, 0.02, 0.125, 0.115, 0.13), limb(0, 0, -0.06, 0, 0, -0.17, 0.085, 0.075), limb(-0.07, 0.06, -0.02, -0.02, 0.09, 0.08, 0.044, 0.04)], paint: [[1, (x, y, z) => z + 0.115]] }
-    },
-    snowman: {
-      base: { o: [0, 0.45, 0], fine: 34, k: 0.1, bump: LUMPY(1), add: [ball(0, 0.45, 0, 0.55), ball(0.25, 0.2, 0.1, 0.35, 0.18, 0.35)] }, chest: { o: [0, 1.12, 0], fine: 32, k: 0.1, bump: LUMPY(0.8), add: [ball(0, 1.12, 0, 0.41, 0.4, 0.4), ball(0.2, 1, 0.12, 0.2)] },
-      head: { o: [0, 1.62, 0], fine: 32, k: 0.06, bump: LUMPY(0.7), add: [ball(0, 1.62, 0, 0.29), ball(0.13, 1.55, 0.14, 0.13, 0.1, 0.12)], tight: [ball(0.1, 1.75, 0.23, 0.08, 0.03, 0.05)], cut: [ball(0.1, 1.695, 0.29, 0.055, 0.05, 0.05)] }
-    },
-    crab: {
-      body: { o: [0, 0.5, 0], k: 0.1, fine: 48, add: [ball(0, 0.5, -0.02, 0.68, 0.25, 0.44), ball(0, 0.6, -0.06, 0.48, 0.2, 0.34), limb(0, 0.52, 0.32, 0.48, 0.53, 0.2, 0.12, 0.1)], tight: [0, 1, 2, 3].map(i => limb(0.42 + i * 0.075, 0.54, 0.24 - i * 0.11, 0.52 + i * 0.08, 0.58, 0.32 - i * 0.14, 0.05, 0.01)).concat([limb(0.12, 0.76, 0.1, 0.12, 0.76, -0.3, 0.05, 0.04), limb(0.33, 0.7, 0.08, 0.36, 0.7, -0.2, 0.05, 0.03)]), bump: (x, y, z) => y > 0.5 ? Math.max(0, Math.sin(x * 32) * Math.sin(z * 30 + 1)) * 0.016 : 0, paint: [[1, (x, y) => y - 0.42], [2, (x, y, z) => 0.62 - Math.sin(x * 32) * Math.sin(z * 30 + 1) - (y > 0.6 ? 0 : 1)]] },
-      ...CLAW(1.12, 0.44), leg: LIMB2([0.3, 0.15, 0], [0.47, -0.34, 0.03], 0.065, 0.05, 0.012, { fine: 32, paint: [[2, (x, y) => y + 0.12]] })
-    },
-    scorpion: {
-      body: { o: [0, 0.38, 0], long: 1, k: 0.05, fine: 48, add: [ball(0, 0.38, 0.22, 0.27, 0.14, 0.26), ball(0, 0.42, 0.3, 0.15, 0.12, 0.17), ...[0, 1, 2, 3, 4, 5].map(i => ball(0, 0.38, -0.03 - i * 0.115, 0.3 - i * 0.03 - (i === 0 ? 0.02 : 0), 0.155 - i * 0.008, 0.085))], tight: [limb(0.06, 0.52, 0.36, 0.09, 0.53, 0.16, 0.03, 0.02)], paint: [[1, (x, y, z) => Math.max(y - 0.33, -1)], [1, (x, y, z) => Math.max(0.55 - Math.sin((z + 0.03) * 54.6 - 1.2), z - 0.06)]] },
-      ...CLAW(0.74, 0.36), leg: LIMB2([0.26, 0.13, 0], [0.45, -0.36, 0.02], 0.042, 0.034, 0.008, { fine: 32, paint: [[1, (x, y) => y + 0.1]] }),
-      bead: { solo: true, k: 0.03, fine: 22, add: [limb(0, -0.45, 0, 0, 0.4, 0, 0.62, 0.86), ball(0, 0.42, 0, 0.98, 0.3, 0.98)], paint: [[1, (x, y) => 0.22 - y]] }, sting: { solo: true, k: 0.05, fine: 30, add: [ball(0, 0, 0, 0.13, 0.12, 0.15), limb(0, 0, 0.08, 0, 0.0, 0.22, 0.07, 0.035), limb(0, 0, 0.22, 0, -0.12, 0.33, 0.035, 0.006)], paint: [[1, (x, y, z) => 0.19 - z]] }
-    },
-    dillo: {
-      body: { o: [0, 0.42, 0], long: 1, k: 0.07, fine: 50, add: [ball(0, 0.43, -0.04, 0.35, 0.32, 0.54), ball(0, 0.45, 0.24, 0.33, 0.29, 0.26), ball(0, 0.45, -0.32, 0.33, 0.29, 0.26), limb(0, 0.42, 0.42, 0, 0.45, 0.58, 0.14, 0.12)], bump: (x, y, z) => y > 0.26 && z < 0.46 ? (Math.abs(z + 0.02) < 0.26 ? Math.max(0, Math.sin(z * 52)) * 0.022 : Math.max(0, Math.sin(Math.atan2(x, y - 0.3) * 13) * Math.sin(z * 62)) * 0.014) : 0, paint: [[1, (x, y, z) => Math.min(y - 0.26, 0.5 - z)], [2, (x, y, z) => Math.max(Math.abs(z + 0.02) - 0.26, 0.1 - Math.sin(z * 52) * -1)]] },
-      head: { o: [0, 0.42, 0.45], long: 1, k: 0.06, fine: 38, add: [ball(0, 0.47, 0.57, 0.135, 0.125, 0.17), limb(0, 0.45, 0.66, 0, 0.385, 0.95, 0.09, 0.032)], tight: [slab(0, 0.565, 0.56, 0.1, 0.025, 0.12, 0.022)], bump: (x, y, z) => y > 0.55 ? Math.max(0, Math.sin(x * 60) * Math.sin(z * 55)) * 0.01 : 0, paint: [[2, (x, y) => 0.552 - y]] },
-      ear: PRONG(0.056, 0.2), roll: { solo: true, fine: 42, k: 0.05, add: [ball(0, 0, 0, 0.44, 0.47, 0.47)], bump: (x, y, z) => Math.max(0, Math.sin(Math.atan2(y, z) * 11)) * 0.022 * (1 - Math.min(1, Math.abs(x) * 1.8)) + Math.max(0, Math.sin(Math.atan2(y, z) * 18) * Math.sin(x * 38)) * 0.012, paint: [[2, (x, y, z) => 0.2 - Math.sin(Math.atan2(y, z) * 11)]] },
-      tail: { o: [0, 0.34, -0.5], long: 1, solo: true, k: 0.04, fine: 40, add: [limb(0, 0.36, -0.5, 0, 0.2, -1.02, 0.1, 0.014)], bump: (x, y, z) => Math.max(0, Math.sin(z * 62)) * 0.012, paint: [[2, (x, y, z) => 0.3 - Math.sin(z * 62)]] }, ...LEGS(0.072, 0.32, { thigh: 1.2, fur: [50, 0.03, 0.01, 'down'] })
-    },
-    gator: {
-      body: { o: [0, 0.36, 0], long: 1, k: 0.11, fine: 54, add: [ball(0, 0.36, 0, 0.38, 0.2, 0.68), ball(0.24, 0.34, 0.4, 0.17, 0.15, 0.17), ball(0.24, 0.34, -0.45, 0.17, 0.15, 0.18), limb(0, 0.36, 0.5, 0, 0.4, 0.82, 0.25, 0.22), limb(0, 0.34, -0.5, 0, 0.32, -0.86, 0.25, 0.2)], tight: [0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => { const z = 0.62 - i * 0.18, h = 0.045 * Math.sin((i + 1) / 9 * Math.PI) + (i > 6 ? -0.02 : 0); return [limb(0.08, 0.5 + h, z, 0.1, 0.62 + h, z - 0.06, 0.055, 0.012), limb(0.23, 0.47 + h, z - 0.08, 0.26, 0.55 + h, z - 0.13, 0.045, 0.01)]; }), paint: [[1, under(0.27)], [2, (x, y, z) => Math.max(0.35 - Math.sin(z * 13 + x * 5), 0.42 - y)]] },
-      head: { o: [0, 0.44, 0.85], long: 1, k: 0.07, fine: 50, add: [ball(0, 0.47, 0.88, 0.235, 0.115, 0.2), limb(0.1, 0.46, 1, 0.075, 0.46, 1.48, 0.1, 0.078), ball(0, 0.46, 1.54, 0.13, 0.075, 0.09)], tight: [ball(0.14, 0.575, 0.86, 0.075, 0.06, 0.1), ball(0.05, 0.535, 1.55, 0.045, 0.035, 0.05), ...[0, 1, 2, 3].map(i => ball(0.05, 0.535, 1.06 + i * 0.1, 0.03, 0.022, 0.035))], cut: [ball(0.05, 0.57, 1.56, 0.016)], paint: [[1, (x, y) => y - 0.41]] },
-      jaw: { o: [0, 0.36, 0.85], long: 1, k: 0.06, fine: 40, add: [limb(0.1, 0.345, 0.86, 0.06, 0.345, 1.5, 0.088, 0.055)], paint: [[1, (x, y) => y - 0.345]] }, ...LEGS(0.088, 0.32, { thigh: 1.25, paw: 1.1, fur: [1, 0.001, 0.001, 'down'] })
-    },
-    turtle: {
-      body: { o: [0, 0.42, 0], k: 0.05, fine: 56, add: [ball(0, 0.36, -0.02, 0.6, 0.46, 0.69)], cut: [slab(0, 0.02, 0, 0.9, 0.27, 0.95)], tight: [ball(0, 0.33, 0, 0.68, 0.06, 0.77)], bump: (x, y, z) => { if (y < 0.37) return Math.sin(Math.atan2(x, z) * 22) * 0.01; const g = groove(x, z + 0.02); return Math.min(1, g / 0.06) * 0.035 + Math.min(1, g / 0.3) * 0.03; }, paint: [[1, (x, y) => y - 0.275], [2, (x, y, z) => Math.min(y - 0.37, groove(x, z + 0.02) - 0.045)]] },
-      head: { o: [0, 0.47, 0.6], long: 1, k: 0.07, fine: 40, add: [limb(0, 0.44, 0.52, 0, 0.53, 0.86, 0.12, 0.115), ball(0, 0.57, 0.96, 0.155, 0.135, 0.18)], tight: [limb(0, 0.55, 1.08, 0, 0.47, 1.19, 0.075, 0.018), ball(0.1, 0.645, 1.03, 0.055, 0.025, 0.06)], cut: [slab(0, 0.485, 1.12, 0.2, 0.006, 0.1, 0.004)], paint: [[1, (x, y, z) => 1.085 - z], [2, (x, y, z) => 0.45 - Math.sin(x * 48) * Math.sin(z * 44) * Math.sin(y * 45 + 1.3)]] },
-      leg: { solo: true, k: 0.07, fine: 34, add: [limb(0, 0, 0, 0.17, -0.08, 0.04, 0.12, 0.11), limb(0.17, -0.08, 0.04, 0.36, -0.19, -0.05, 0.1, 0.045)], tight: [0, 1, 2].map(i => limb(0.34, -0.2, i * 0.05 - 0.06, 0.4, -0.22, i * 0.055 - 0.07, 0.026, 0.006)), paint: [[2, (x, y, z) => 0.4 - Math.sin(x * 52) * Math.sin(z * 46 + 1)]] }
-    },
-    frog: {
-      body: { o: [0, 0.37, 0], k: 0.11, fine: 48, add: [ball(0, 0.36, -0.03, 0.33, 0.25, 0.42, -0.3), ball(0, 0.47, 0.23, 0.29, 0.17, 0.22), ball(0, 0.36, 0.22, 0.24, 0.16, 0.2)], tight: [ball(0.18, 0.645, 0.2, 0.108), limb(0.2, 0.56, 0.05, 0.12, 0.46, -0.36, 0.035, 0.02)], paint: [[3, (x, y, z) => Math.max(Math.abs(y - 0.492 - x * x * 0.35) - 0.012, 0.2 - z)], [1, (x, y, z) => y - 0.47 + (0.4 - z) * 0.32], [2, (x, y, z) => Math.max(0.55 - Math.sin(x * 21 + 0.5) * Math.sin(z * 17), 0.46 - y)]] },
-      wart: { solo: true, fine: 16, add: [ball(0, 0, 0, 0.05, 0.035, 0.05)] },
-      thigh: LIMB2([0.19, 0.04, 0.27], [0.12, -0.17, -0.1], 0.14, 0.1, 0.06, { k: 0.05, fine: 34, paint: [[2, (x, y, z) => Math.max(0.5 - Math.sin(z * 30), 0.02 - y)]] }),
-      foot: { solo: true, k: 0.02, fine: 34, add: [limb(0, 0.03, -0.12, 0, 0.0, 0.04, 0.05, 0.034), ...[-0.55, -0.18, 0.18, 0.55].map(a => limb(0, 0, 0.02, Math.sin(a) * 0.2, -0.012, 0.02 + Math.cos(a) * 0.22, 0.024, 0.014)), ...[-0.55, -0.18, 0.18, 0.55].map(a => ball(Math.sin(a) * 0.21, -0.008, 0.02 + Math.cos(a) * 0.23, 0.03, 0.018, 0.03))] },
-      arm: LIMB2([0.07, -0.15, -0.03], [0.04, -0.3, 0.08], 0.07, 0.052, 0.036, { fine: 30, tight: [-0.6, 0, 0.6].map(a => limb(0.04, -0.31, 0.09, 0.04 + Math.sin(a) * 0.1, -0.325, 0.09 + Math.cos(a) * 0.1, 0.02, 0.022)) })
-    },
-    seal: {
-      body: { o: [0, 0.45, 0], long: 1, k: 0.18, fine: 46, add: [ball(0, 0.5, 0.02, 0.41, 0.42, 0.58, -0.35), limb(0, 0.4, -0.3, 0, 0.2, -1.12, 0.32, 0.1), limb(0, 0.72, 0.2, 0, 0.98, 0.33, 0.29, 0.22)], paint: [[1, within(ball(0, 0.5, 0.36, 0.28, 0.44, 0.42, -0.3))], [2, (x, y, z) => Math.max(0.62 - Math.sin(x * 15 + 1) * Math.sin(z * 14) - Math.sin(y * 21) * 0.2, 0.5 - y, z - 0.1)]] },
-      head: { o: [0, 0.9, 0.2], long: 1, k: 0.1, fine: 40, add: [ball(0, 1.01, 0.36, 0.255, 0.24, 0.27), ball(0.065, 0.925, 0.59, 0.095, 0.08, 0.09), limb(0, 1, 0.5, 0, 0.97, 0.66, 0.12, 0.05)], tight: [ball(0.12, 1.095, 0.57, 0.06, 0.03, 0.05)], paint: [[1, within(ball(0, 0.89, 0.62, 0.2, 0.09, 0.16))]] },
-      fin: { solo: true, k: 0.05, fine: 34, add: [limb(0, 0, 0, 0.18, -0.08, 0.02, 0.09, 0.07), ball(0.32, -0.16, 0.02, 0.22, 0.035, 0.13, 0, -0.35)], bump: (x, y, z) => x > 0.2 ? Math.sin(z * 60) * 0.007 : 0 }
-    },
-    walrus: {
-      body: { o: [0, 0.8, 0], k: 0.14, fine: 44, add: [ball(0, 0.62, 0, 0.51, 0.46, 0.45), ball(0, 1.05, 0, 0.44, 0.5, 0.4), limb(0.2, 1.36, 0, 0.36, 1.26, 0.02, 0.15, 0.13)], tight: [ball(0, 0.33, 0, 0.5, 0.05, 0.445), limb(0, 1.45, 0.06, 0.2, 1.46, 0, 0.1, 0.09)], bump: (x, y, z) => y < 0.75 ? Math.sin(Math.atan2(x, z) * 13) * 0.014 * (0.75 - y) * 2 : 0, paint: [[1, (x, y) => y - 0.345], [1, (x, y, z) => Math.abs(y - 1.48) - 0.03]] },
-      head: { o: [0, 1.45, 0.03], k: 0.1, fine: 42, fur: [140, 0.03, 0.01, 'down'], add: [ball(0, 1.6, 0.02, 0.32, 0.3, 0.31), ball(0, 1.42, 0.02, 0.3, 0.16, 0.28), ball(0.115, 1.5, 0.3, 0.145, 0.115, 0.12), limb(0, 1.6, 0.25, 0, 1.58, 0.36, 0.13, 0.08)], tight: [ball(0.13, 1.745, 0.27, 0.07, 0.03, 0.05)], bump: (x, y, z) => z < 0.1 ? Math.max(0, Math.sin(y * 48)) * 0.012 : 0, paint: [[1, ball(0.115, 1.49, 0.36, 0.15, 0.115, 0.1)]] },
-      tusk: { solo: true, k: 0.03, fine: 30, add: [limb(0, 0, 0, 0, -0.18, 0.05, 0.042, 0.034), limb(0, -0.18, 0.05, 0, -0.36, 0.03, 0.034, 0.008)] },
-      arm: { solo: true, k: 0.07, fine: 34, add: [limb(0, 0.02, 0, 0, -0.26, 0.02, 0.13, 0.1), ball(0, -0.46, 0.06, 0.085, 0.17, 0.13)], tight: [-1, 0, 1].map(i => limb(0, -0.58, 0.06 + i * 0.07, 0, -0.64, 0.07 + i * 0.085, 0.036, 0.02)), paint: [[1, (x, y) => -0.27 - y], [2, (x, y) => -0.32 - y]] }, foot: { solo: true, k: 0.05, fine: 26, add: [ball(0, 0, 0, 0.15, 0.085, 0.25), ...[-1, 0, 1].map(i => limb(i * 0.07, -0.02, 0.18, i * 0.11, -0.03, 0.3, 0.05, 0.035))] }
-    },
-    cactus: {
-      body: { o: [0, 0.4, 0], k: 0.08, fine: 54, fur: [620, 0.055, 0.004, 'out'], add: [limb(0, 0.45, 0, 0, 1.62, 0, 0.27, 0.255), ball(0, 0.95, 0, 0.285, 0.45, 0.285)], bump: (x, y, z) => Math.cos(Math.atan2(z, x) * 12) * 0.024 * Math.min(1, (1.92 - y) * 4), paint: [[1, (x, y, z) => Math.cos(Math.atan2(z, x) * 12) * -1 + 0.72]] },
-      arm: { solo: true, k: 0.06, fine: 42, fur: [200, 0.045, 0.004, 'out'], add: [limb(0, 0, 0, 0.34, 0, 0, 0.11, 0.115), limb(0.36, 0.02, 0, 0.36, 0.44, 0, 0.12, 0.105)], bump: (x, y, z) => x > 0.24 && y > 0.02 ? Math.cos(Math.atan2(z, x - 0.36) * 9) * 0.014 : 0, paint: [[1, (x, y, z) => Math.max(0.72 - Math.cos(Math.atan2(z, x - 0.36) * 9), 0.06 - y)]] },
-      pot: { make: () => turned([[0, -0.2], [0.22, -0.2], [0.235, -0.18], [0.3, 0.14], [0.355, 0.145], [0.37, 0.16], [0.375, 0.25], [0.36, 0.27], [0.335, 0.265], [0.325, 0.22]]) }
-    },
-    'critter.meerkat': { ...CRITTER(0.36, 0.068, ROUND_EAR(0.055), [[2, within(ball(0.095, 1.045, 0.19, 0.06, 0.045, 0.09))], [1, within(ball(0, 0.94, 0.26, 0.13, 0.07, 0.14))]], 0.84), tail: { solo: true, o: [0, 0.28, -0.16], long: 1, k: 0.04, fine: 34, fur: [120, 0.05, 0.012, 'back'], add: [limb(0, 0.28, -0.14, 0, 0.1, -0.42, 0.05, 0.034), limb(0, 0.1, -0.42, 0, 0.05, -0.72, 0.034, 0.016)], paint: [[2, (x, y, z) => z + 0.6]] } },
-    'critter.squirrel': { ...CRITTER(0.3, 0.085, PRONG(0.058, 0.23), [[1, within(ball(0, 0.92, 0.24, 0.15, 0.07, 0.14))]]), tail: PLUME([[1, (x, y, z) => -0.53 - z]]) },
-    'critter.skunk': { ...CRITTER(0.34, 0.075, ROUND_EAR(0.05), [[1, (x, y, z) => Math.max(x - 0.035, 1.02 - y)]]), tail: PLUME([[1, (x, y, z) => Math.max(Math.abs(x) - 0.075, z + 0.3 + (y > 1 ? -0.1 : 0))], [1, (x, y) => 1.14 - y]]) },
-    'critter.rat': { ...CRITTER(0.4, 0.074, { solo: true, k: 0.02, fine: 26, add: [ball(0, 0.09, 0, 0.122, 0.125, 0.026)], cut: [ball(0, 0.095, 0.03, 0.09, 0.092, 0.02)], paint: [[1, (x, y, z) => Math.max(hypot(x, y - 0.095) - 0.09, -z)]] }) },
-    'critter.raccoon': { ...CRITTER(0.36, 0.076, ROUND_EAR(0.068), [MASK, [1, within(ball(0.1, 1.085, 0.17, 0.12, 0.06, 0.11))], [1, within(ball(0, 0.95, 0.3, 0.09, 0.075, 0.12))]]), tail: { solo: true, o: [0, 0.28, -0.18], k: 0.09, fine: 36, fur: [620, 0.12, 0.018, 'out'], add: [limb(0, 0.26, -0.18, 0, 0.42, -0.42, 0.075, 0.12), limb(0, 0.42, -0.42, 0, 0.86, -0.5, 0.125, 0.12), limb(0, 0.86, -0.5, 0, 1.02, -0.44, 0.11, 0.04)], paint: [[2, (x, y, z) => 0.05 - Math.sin((y - z * 0.6) * 33)]] } },
-    owl: { ...BIRD({ add: [ball(0, 0, 0.02, 0.215, 0.215, 0.38), ball(0, 0.12, 0.36, 0.205, 0.195, 0.18), ball(0, -0.05, 0.12, 0.19, 0.19, 0.26)], tight: [limb(0.1, 0.27, 0.36, 0.16, 0.42, 0.32, 0.05, 0.01), limb(0.02, 0.18, 0.53, 0.17, 0.255, 0.47, 0.03, 0.02)], cut: [ball(0.095, 0.12, 0.6, 0.09, 0.09, 0.05)], paint: [[2, (x, y, z) => Math.max(Math.abs(hypot(x - 0.095, y - 0.13) - 0.115) - 0.012, 0.42 - z)], [1, (x, y, z) => Math.max(hypot(x - 0.095, y - 0.13) - 0.11, 0.42 - z)], [1, within(ball(0, -0.14, 0.12, 0.17, 0.15, 0.34))]] }, TAIL_OF(0.42, 7, 0.09, 0.2)), ...WINGS(0.8, 0.44) },
-    'owl.parrot': { ...BIRD({ add: [ball(0, 0, 0, 0.18, 0.19, 0.36), ball(0, 0.1, 0.36, 0.155, 0.165, 0.16), limb(0, 0.02, 0.2, 0, 0.08, 0.34, 0.16, 0.15)], paint: [[1, within(ball(0.1, 0.1, 0.45, 0.075, 0.085, 0.08))]] }, TAIL_OF(0.85, 7, 0.085, 0.13)), ...WINGS(0.74, 0.4), beak: { o: [0, 0.1, 0.46], k: 0.04, fine: 34, add: [limb(0, 0.13, 0.47, 0, 0.08, 0.63, 0.078, 0.045), limb(0, 0.08, 0.63, 0, -0.03, 0.62, 0.045, 0.01)], tight: [limb(0, 0.02, 0.48, 0, 0.0, 0.55, 0.045, 0.025)], paint: [[2, (x, y) => y - 0.045]] } },
-    'owl.pigeon': { ...BIRD({ add: [ball(0, 0, 0, 0.205, 0.205, 0.38), ball(0, 0.0, 0.18, 0.19, 0.19, 0.2), limb(0, 0.05, 0.25, 0, 0.25, 0.38, 0.16, 0.115), ball(0, 0.285, 0.41, 0.125, 0.12, 0.135)], paint: [[2, (x, y, z) => Math.max(Math.abs(y - 0.14 + (z - 0.3) * 0.4) - 0.075, 0.05 - z)], [3, (x, y, z) => Math.max(Math.abs(y - 0.02 + (z - 0.3) * 0.4) - 0.05, 0.12 - z)], [1, (x, y) => y + 0.06]] }, TAIL_OF(0.42, 7, 0.085, 0.13)), ...WINGS(0.7, 0.38) },
-    'owl.vulture': { ...BIRD({ add: [ball(0, 0, 0, 0.215, 0.21, 0.42), limb(0, 0.06, 0.3, 0, 0.05, 0.36, 0.17, 0.12)] }, TAIL_OF(0.5, 7, 0.12, 0.24)), ...WINGS(0.95, 0.5, 1.25), ruff: { o: [0, 0.07, 0.34], k: 0.05, fine: 30, fur: [260, 0.09, 0.02, 'out'], add: [ball(0, 0.07, 0.34, 0.17, 0.14, 0.09)] }, head: { o: [0, 0.08, 0.36], k: 0.05, fine: 38, add: [limb(0, 0.07, 0.36, 0, 0.15, 0.52, 0.068, 0.06), ball(0, 0.19, 0.61, 0.095, 0.085, 0.12)], tight: [ball(0.055, 0.235, 0.66, 0.035, 0.018, 0.04)], bump: (x, y, z) => z < 0.52 ? Math.sin(z * 90) * 0.005 : 0 }, beak: { o: [0, 0.16, 0.7], k: 0.03, fine: 30, add: [limb(0, 0.17, 0.7, 0, 0.16, 0.82, 0.052, 0.036), limb(0, 0.16, 0.82, 0, 0.06, 0.88, 0.036, 0.007)] } },
-    penguin: {
-      body: { o: [0, 0.6, 0], k: 0.13, fine: 44, fur: [520, 0.06, 0.016, 'down'], add: [ball(0, 0.54, 0, 0.375, 0.47, 0.335), ball(0, 0.8, 0.01, 0.295, 0.3, 0.27), limb(0, 0.92, 0, 0, 1.1, 0.01, 0.245, 0.215), limb(0, 0.24, -0.25, 0, 0.1, -0.47, 0.1, 0.03), ball(0.16, 0.2, 0.06, 0.13, 0.13, 0.16)], paint: [[1, within(ball(0, 0.56, 0.3, 0.295, 0.53, 0.26))]] },
-      head: { o: [0, 1.1, 0], k: 0.08, fine: 42, bare: [0.112, 1.278, 0.243, 0.1], fur: [360, 0.035, 0.012, 'back'], add: [ball(0, 1.25, 0.015, 0.262, 0.25, 0.255), ball(0.09, 1.2, 0.12, 0.13, 0.12, 0.12)], tight: [ball(0.115, 1.355, 0.215, 0.085, 0.03, 0.05, 0, 0.35)], paint: [[1, within(ball(0.115, 1.235, 0.21, 0.125, 0.115, 0.15))]] },
-      beak: { o: [0, 1.2, 0.22], k: 0.03, fine: 34, add: [limb(0, 1.225, 0.23, 0, 1.2, 0.42, 0.076, 0.03), limb(0, 1.2, 0.42, 0, 1.165, 0.465, 0.028, 0.008)], tight: [limb(0, 1.165, 0.24, 0, 1.155, 0.4, 0.05, 0.018)], cut: [slab(0, 1.18, 0.4, 0.12, 0.004, 0.16, 0.003)], paint: [[1, (x, y) => y - 1.172]] },
-      wing: { solo: true, k: 0.05, fine: 36, fur: [150, 0.05, 0.014, 'down'], add: [limb(0, 0.01, 0, 0, -0.1, 0, 0.075, 0.07), ball(0, -0.3, 0, 0.05, 0.31, 0.14)], bump: (x, y, z) => z < -0.04 ? Math.sin(y * 70) * 0.006 : 0 },
-      foot: { solo: true, k: 0.035, fine: 34, add: [ball(0, 0, -0.03, 0.09, 0.05, 0.11), ...[-0.42, 0, 0.42].map(a => limb(0, 0, 0, Math.sin(a) * 0.2, -0.016, Math.cos(a) * 0.21, 0.046, 0.026)), ball(0, -0.02, 0.09, 0.1, 0.018, 0.1)] }
-    },
-    bin: { body: { o: [0, 0.52, 0.32], k: 0.03, fine: 46, add: [slab(0, 0.52, 0.32, 0.35, 0.5, 0.38, 0.06, 0.09)], tight: [slab(0, 0.98, 0.32, 0.4, 0.055, 0.43, 0.03)], bump: (x, y, z) => Math.abs(y - 0.45) < 0.36 && (x > 0.25 || z < 0.05) ? Math.max(0, Math.sin((x > 0.25 ? z : x) * 42)) * 0.018 : 0, paint: [[1, (x, y) => 0.935 - y]] }, lid: { o: [0, 0, 0], k: 0.05, fine: 44, add: [slab(0, 0.035, 0.42, 0.4, 0.05, 0.45, 0.045), ball(0, 0.06, 0.42, 0.33, 0.07, 0.36)], tight: [limb(0, 0.05, 0.88, 0.22, 0.05, 0.88, 0.035)], bump: (x, y) => y > 0.05 && x > 0.05 && x < 0.32 ? Math.max(0, Math.sin(x * 48)) * 0.012 : 0 } },
-    meter: { body: { o: [0, 1.3, 0], k: 0.04, fine: 46, add: [slab(0, 1.27, 0, 0.26, 0.23, 0.15, 0.06), limb(0, 1.5, -0.03, 0, 1.5, 0.03, 0.262, 0.262)], cut: [slab(0, 1.9, 0.27, 0.6, 0.9, 0.1, 0.03), slab(0, 1.9, -0.27, 0.6, 0.9, 0.1, 0.03)], tight: [slab(0, 1.05, 0, 0.29, 0.035, 0.18, 0.02), slab(0, 1.58, 0.15, 0.19, 0.1, 0.03, 0.02)], paint: [[1, (x, y) => y - 1.085]] } },
-    snake: { head: { o: [0, 0, 0], long: 1, k: 0.05, fine: 44, add: [ball(0, 0.03, 0, 0.125, 0.075, 0.13), ball(0.075, 0.02, -0.04, 0.07, 0.062, 0.09), limb(0, 0.035, 0.08, 0, 0.02, 0.2, 0.08, 0.055)], tight: [limb(0.055, 0.105, -0.02, 0.07, 0.1, 0.1, 0.026, 0.02), ball(0.03, 0.045, 0.24, 0.012)], paint: [[1, (x, y) => y - 0.0], [2, (x, y, z) => Math.max(0.35 - Math.cos(x * 55), 0.07 - y)]] }, jaw: { o: [0, 0, 0], long: 1, k: 0.04, fine: 30, add: [limb(0, -0.015, -0.02, 0, -0.01, 0.2, 0.075, 0.045)], cut: [slab(0, 0.06, 0.1, 0.2, 0.06, 0.3, 0.01)] } },
-    // The giants
-    mammoth: {
-      body: { o: [0, 2.7, 0], long: 1, k: 0.6, fine: 46, fur: [3400, 0.62, 0.075, 'down'], add: [ball(0, 2.65, -0.5, 1.3, 1.2, 1.9), ball(0, 3.45, 0.5, 0.95, 0.95, 1.05), ball(0, 2.55, -1.6, 1.08, 1.15, 0.95), limb(0, 3.2, 1, 0, 3.3, 1.75, 0.98, 0.78), ball(0.75, 2.2, 1.1, 0.5, 0.75, 0.6), ball(0.72, 2.1, -1.3, 0.52, 0.8, 0.65)], paint: [[1, (x, y) => y - 2.05 - Math.sin(x * 9) * 0.1]] },
-      head: { o: [0, 3.4, 2], k: 0.3, fine: 46, bare: [0.5, 3.62, 2.56, 0.3], fur: [1500, 0.36, 0.045, 'down'], add: [ball(0, 3.4, 2, 0.78, 0.86, 0.74), ball(0, 4.02, 1.9, 0.52, 0.55, 0.5), limb(0, 3.2, 2.45, 0, 2.95, 2.82, 0.44, 0.35), limb(0.36, 2.98, 2.35, 0.48, 2.82, 2.6, 0.26, 0.21)], tight: [ball(0.46, 3.74, 2.6, 0.26, 0.1, 0.18)], paint: [[1, ball(0, 4.2, 1.85, 0.62, 0.42, 0.62)]] },
-      leg: { solo: true, k: 0.18, fine: 34, only: 0, fur: [520, 0.34, 0.045, 'down'], add: [limb(0, 0.1, 0, 0, -0.85, 0.02, 0.55, 0.42), limb(0, -0.85, 0.02, 0, -1.6, 0.03, 0.42, 0.42), ball(0, -1.72, 0.06, 0.48, 0.18, 0.5)], paint: [[2, (x, y) => y + 1.62]] },
-      ear: { solo: true, k: 0.12, fine: 34, fur: [260, 0.2, 0.035, 'down'], add: [ball(0.18, -0.22, -0.05, 0.34, 0.56, 0.1), limb(0, 0.05, 0, 0.12, 0, 0, 0.16, 0.12)] }
-    },
-    yeti: {
-      body: { o: [0, 2.6, 0], k: 0.45, fine: 48, fur: [3200, 0.42, 0.055, 'down'], add: [ball(0, 2.5, 0, 0.95, 1.05, 0.78), ball(0, 3.05, 0, 1.05, 0.75, 0.78), ball(0.42, 3.05, 0.42, 0.45, 0.42, 0.36), ball(0, 2.1, 0.18, 0.8, 0.65, 0.7), ball(0.95, 3.4, 0.05, 0.42, 0.42, 0.42), limb(0, 3.5, 0, 0, 3.95, 0.12, 0.5, 0.42), ball(0.42, 1.6, 0, 0.45, 0.45, 0.45)], paint: [[1, within(ball(0, 2.6, 0.75, 0.55, 0.85, 0.5))]] },
-      head: { o: [0, 3.9, 0.15], k: 0.22, fine: 50, bare: [0.2, 4.1, 0.78, 0.3], fur: [1300, 0.24, 0.035, 'back'], add: [ball(0, 4.15, 0.16, 0.66, 0.64, 0.6), ball(0, 3.92, 0.48, 0.42, 0.34, 0.36), ball(0.3, 3.95, 0.3, 0.28, 0.32, 0.28)], tight: [limb(0, 4.31, 0.74, 0.34, 4.27, 0.6, 0.12, 0.1), ball(0, 4.06, 0.86, 0.13, 0.09, 0.08), ball(0.55, 4.12, 0.1, 0.09, 0.16, 0.12)], cut: [ball(0.2, 4.15, 0.84, 0.12, 0.09, 0.09)], paint: [[1, within(ball(0, 4.0, 0.8, 0.46, 0.36, 0.42))]] },
-      jaw: { o: [0, 3.82, 0.4], k: 0.12, fine: 32, fur: [240, 0.28, 0.03, 'down'], add: [limb(0, 3.7, 0.62, 0.24, 3.72, 0.5, 0.15, 0.14)], paint: [[1, (x, y) => 3.75 - y]] },
-      horn: { solo: true, k: 0.08, fine: 36, add: [limb(0, -0.05, 0, 0.22, 0.25, 0, 0.17, 0.13), limb(0.22, 0.25, 0, 0.24, 0.6, 0.05, 0.13, 0.08), limb(0.24, 0.6, 0.05, 0.1, 0.9, 0.12, 0.08, 0.015)], bump: (x, y) => Math.max(0, Math.sin(y * 42)) * 0.018 },
-      arm: { solo: true, k: 0.2, fine: 32, fur: [640, 0.34, 0.045, 'down'], add: [limb(0, 0, 0, 0, -1.25, 0, 0.42, 0.33), ball(0, -0.45, 0.06, 0.38, 0.45, 0.36)] },
-      fore: { solo: true, k: 0.16, fine: 40, fur: [420, 0.36, 0.045, 'down'], add: [limb(0, 0, 0, 0, -0.75, 0.05, 0.37, 0.34), limb(0, -0.75, 0.05, 0, -1.25, 0.08, 0.34, 0.24)] },
-      hand: { solo: true, k: 0.09, fine: 40, add: [ball(0, -0.08, 0.04, 0.27, 0.28, 0.17), ...[-0.2, -0.07, 0.07, 0.2].flatMap(x => [limb(x, -0.24, 0.05, x * 1.15, -0.5, 0.12, 0.085, 0.075), limb(x * 1.15, -0.5, 0.12, x * 1.1, -0.68, 0.26, 0.075, 0.055)]), limb(-0.22, -0.02, 0.1, -0.3, -0.24, 0.26, 0.085, 0.06)] },
-      leg: { solo: true, k: 0.18, fine: 34, fur: [620, 0.34, 0.045, 'down'], add: [limb(0, 0.1, 0, 0, -0.7, 0.08, 0.5, 0.38), limb(0, -0.7, 0.08, 0, -1.3, 0, 0.38, 0.32)] }, foot: { solo: true, k: 0.1, fine: 34, add: [ball(0, 0, 0, 0.32, 0.2, 0.52), ...[-0.24, -0.08, 0.08, 0.24].map(x => ball(x, -0.03, 0.52 - Math.abs(x) * 0.4, 0.105, 0.105, 0.15))] }
-    },
-    narwhal: {
-      body: { o: [0, 0.95, 0], long: 1, k: 0.5, fine: 80, add: [ball(0, 0.95, 0.5, 1.02, 0.95, 2.1), ball(0, 1.05, 2.25, 0.82, 0.8, 0.88), ball(0, 1.32, 2.55, 0.55, 0.5, 0.6), limb(0, 0.95, -1, 0, 0.98, -2.9, 0.72, 0.2)], tight: [limb(0, 1.86, 0.4, 0, 1.6, -1.2, 0.13, 0.06), limb(0, 0.76, 3.08, 0.5, 0.86, 2.75, 0.1, 0.06)], paint: [[3, (x, y, z) => Math.max(Math.abs(y - 0.84 - x * x * 0.35) - 0.05, 2.35 - z)], [1, (x, y, z) => y - 0.72 - Math.sin(z * 3.1) * 0.05], [2, (x, y, z) => 0.62 - Math.sin(x * 9 + z * 2) * Math.sin(z * 6.5 + y) - Math.sin(x * 21 + z * 17) * 0.25 + Math.max(0, 1.2 - y)]] },
-      fin: { solo: true, k: 0.16, fine: 38, add: [limb(0, 0, 0, 0.35, -0.12, -0.05, 0.22, 0.17), ball(0.62, -0.24, -0.18, 0.42, 0.075, 0.27, 0, -0.3)] },
-      fluke: { solo: true, k: 0.16, fine: 40, add: [limb(0, 0, 0.1, 0.3, 0, -0.1, 0.16, 0.13), limb(0.3, 0, -0.1, 0.95, 0, -0.5, 0.13, 0.03), ball(0.45, 0, -0.3, 0.45, 0.06, 0.26)] },
-      tusk: { solo: true, long: 1, k: 0.02, fine: 110, add: [limb(0, 0, 0, 0, 0, 3, 0.14, 0.012)], bump: (x, y, z) => Math.sin(Math.atan2(y, x) * 2 + z * 17) * 0.016 * (1 - z / 3.3), paint: [[1, (x, y, z) => Math.sin(Math.atan2(y, x) * 2 + z * 17) + 0.55]] }
-    },
-    ram: {
-      body: { o: [0, 2.2, 0], k: 0.3, fine: 52, add: [ball(0, 2.4, 0, 0.98, 0.98, 0.76), ball(0, 2.9, 0, 0.85, 0.5, 0.65), limb(0.6, 3.05, 0, 0.95, 2.95, 0.03, 0.4, 0.34), limb(0, 1.9, 0, 0, 1.1, 0, 0.86, 0.9)], cut: [slab(0, 0.2, 0, 2, 0.62, 2, 0.02)], tight: [limb(0.1, 2.75, 0.68, 0.5, 3.1, 0.45, 0.1, 0.13), limb(0.42, 1.55, 0.74, 0.66, 1.62, 0.6, 0.09, 0.08)], bump: (x, y, z) => (y < 1.9 ? Math.sin(Math.atan2(x, z) * 9) * 0.035 * (1.9 - y) : 0) + Math.max(0, Math.sin(y * 13 + x * 3) - 0.75) * 0.03 },
-      head: { o: [0, 3.72, 0.35], k: 0.14, fine: 48, bare: [0.21, 3.85, 0.76, 0.18], fur: [500, 0.09, 0.018, 'back'], add: [ball(0, 3.78, 0.33, 0.42, 0.44, 0.44), limb(0, 3.7, 0.6, 0, 3.52, 1.02, 0.31, 0.2), ball(0.2, 3.62, 0.5, 0.2, 0.2, 0.22)], tight: [ball(0.2, 3.94, 0.68, 0.17, 0.06, 0.1), ball(0.07, 3.56, 1.16, 0.1, 0.085, 0.09)], cut: [ball(0.085, 3.585, 1.25, 0.03, 0.022, 0.04)], paint: [[1, within(ball(0, 3.48, 1.12, 0.3, 0.17, 0.25))]] },
-      ear: { solo: true, k: 0.05, fine: 28, fur: [90, 0.07, 0.018, 'out'], add: [ball(0.2, -0.03, 0, 0.22, 0.09, 0.05, 0, -0.25), limb(0, 0, 0, 0.1, 0, 0, 0.06, 0.07)] },
-      wool: { solo: true, k: 0.06, fine: 26, fur: [170, 0.5, 0.16, 'out'], bump: (x, y, z) => (Math.sin(x * 9) * Math.sin(y * 8 + 1) + Math.sin(z * 9 + y * 4)) * 0.06, add: [ball(0, 0, 0, 0.86)] },
-      arm: { solo: true, k: 0.16, fine: 34, add: [limb(0, 0, 0, 0, -0.75, 0, 0.36, 0.3), limb(0, -0.75, 0, 0, -1.3, 0.02, 0.3, 0.27)], bump: (x, y) => Math.max(0, Math.sin(y * 19) - 0.3) * 0.03 }, hand: { solo: true, k: 0.05, fine: 34, add: [ball(0, 0.02, 0, 0.19, 0.2, 0.13), limb(-0.16, 0.05, 0.05, -0.2, -0.1, 0.17, 0.055, 0.045)] },
-      leg: { solo: true, k: 0.12, fine: 28, add: [limb(0, 0.05, 0, 0, -0.95, 0, 0.27, 0.22)], bump: (x, y) => Math.max(0, Math.sin(y * 22)) * 0.012 }, shoe: { solo: true, k: 0.07, fine: 32, add: [ball(0, 0, 0, 0.19, 0.12, 0.22), ball(0, -0.03, 0.2, 0.18, 0.1, 0.22)], tight: [slab(0, -0.12, 0.09, 0.19, 0.03, 0.4, 0.03)], paint: [[1, (x, y) => y + 0.09]] }
+    const slab = (x0, y0, z0, a, b, c, r = 0.03, taper = 0) => {      // half-sizes, how rounded, and how much narrower it is at the bottom
+      const f = (X, Y, Z) => { const n = 1 + taper * (Y - y0) / b, x = Math.abs(X - x0) - a * n + r, y = Math.abs(Y - y0) - b + r, z = Math.abs(Z - z0) - c * n + r, p = Math.max(x, 0), q = Math.max(y, 0), w = Math.max(z, 0); return Math.sqrt(p * p + q * q + w * w) + Math.min(Math.max(x, y, z), 0) - r; };
+      f.reach = [[x0, y0, z0, Math.hypot(a, b, c) * (1 + Math.abs(taper))]]; return f;
+    };
+    const melt = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+    const LIE = { back: [0, -0.3, -1], down: [0, -1, -0.12], out: null };
+    // Puts the skin on. Gives back corners for each colour, as position and normal
+    function* carve(M) {
+      const { add, tight = [], cut = [], bump, paint = [], k = 0.08, o = [0, 0, 0] } = M;
+      const field = (X, y, z) => { const x = X < 0 && !M.solo ? -X : X; let d = 1e3; for (const f of add) d = melt(d, f(x, y, z), k); for (const f of tight) d = melt(d, f(x, y, z), k * 0.22); for (const f of cut) d = -melt(-d, f(x, y, z), k * 0.3); return bump ? d - bump(x, y, z) : d; };
+      const lo = [1e3, 1e3, 1e3], hi = [-1e3, -1e3, -1e3];
+      for (const f of [...add, ...tight]) for (const [x, y, z, r] of f.reach) for (const s of M.solo ? [1] : [1, -1]) [x * s, y, z].forEach((v, i) => { lo[i] = Math.min(lo[i], v - r); hi[i] = Math.max(hi[i], v + r); });
+      const s = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / (M.fine || 36), n = lo.map((v, i) => Math.ceil((hi[i] - v) / s / 4 + 0.6) * 4 + 1); for (let i = 0; i < 3; i++) lo[i] -= ((n[i] - 1) * s - (hi[i] - lo[i])) / 2;
+      const [nx, ny, nz] = n, row = nx, layer = nx * ny, D = new Float32Array(layer * nz), far = s * 6.5;
+      for (let c = 0; c < nz; c += 4) {                      // only the squares near the surface are looked at closely
+        for (let b = 0; b < ny; b += 4) for (let a = 0; a < nx; a += 4) {
+          const m = field(lo[0] + (a + 1.5) * s, lo[1] + (b + 1.5) * s, lo[2] + (c + 1.5) * s), near = Math.abs(m) < far;
+          for (let z = c; z < Math.min(nz, c + 4); z++) for (let y = b; y < Math.min(ny, b + 4); y++) for (let x = a; x < Math.min(nx, a + 4); x++) D[z * layer + y * row + x] = near ? field(lo[0] + x * s, lo[1] + y * s, lo[2] + z * s) : m;
+        }
+        yield;
+      }
+      const at = new Int32Array(layer * nz).fill(-1), P = [], e = s * 0.4;
+      for (let z = 0; z < nz - 1; z++) {
+        for (let y = 0; y < ny - 1; y++) for (let x = 0; x < nx - 1; x++) {
+          const i = z * layer + y * row + x; let c = 0, px = 0, py = 0, pz = 0, neg = 0; for (let j = 0; j < 8; j++) if (D[i + (j & 1) + (j >> 1 & 1) * row + (j >> 2) * layer] < 0) neg++; if (!neg || neg === 8) continue;
+          for (let j = 0; j < 8; j++) for (let b = 1; b < 8; b <<= 1) if (!(j & b)) { const h = j | b, u = D[i + (j & 1) + (j >> 1 & 1) * row + (j >> 2) * layer], v = D[i + (h & 1) + (h >> 1 & 1) * row + (h >> 2) * layer]; if (u < 0 !== v < 0) { const t = u / (u - v); px += (j & 1) + (b === 1 ? t : 0); py += (j >> 1 & 1) + (b === 2 ? t : 0); pz += (j >> 2) + (b === 4 ? t : 0); c++; } }
+          let X = lo[0] + (x + px / c) * s, Y = lo[1] + (y + py / c) * s, Z = lo[2] + (z + pz / c) * s, gx, gy, gz, l;
+          for (let r = 0; r < 2; r++) { gx = field(X + e, Y, Z) - field(X - e, Y, Z); gy = field(X, Y + e, Z) - field(X, Y - e, Z); gz = field(X, Y, Z + e) - field(X, Y, Z - e); l = Math.sqrt(gx * gx + gy * gy + gz * gz) || 1; if (!r) { const d = Math.max(-s * 0.6, Math.min(s * 0.6, field(X, Y, Z) * 2 * e / l)) / l; X -= gx * d; Y -= gy * d; Z -= gz * d; } }
+          at[i] = P.length; P.push([X, Y, Z, gx / l, gy / l, gz / l]);
+        }
+        if (z % 4 === 3) yield;
+      }
+      const tris = [];
+      for (let z = 1; z < nz - 1; z++) { if (z % 6 === 5) yield; for (let y = 1; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++) {
+        const i = z * layer + y * row + x, u = D[i] < 0; for (const [d, p, q] of [[1, row, layer], [row, layer, 1], [layer, 1, row]]) { if (D[i + d] < 0 === u) continue; const a = at[i - p - q], b = at[i - q], c = at[i], g = at[i - p]; if (a < 0 || b < 0 || c < 0 || g < 0) continue; if (u) tris.push([P[a], P[b], P[c]], [P[a], P[c], P[g]]); else tris.push([P[a], P[c], P[b]], [P[a], P[g], P[c]]); }
+      } }
+      yield;
+      // Markings: triangles that cross the edge of one are cut along it
+      const parts = [], give = (g, t) => (parts[g] ||= []).push(t), mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t); let left = tris;
+      for (const [g, where] of paint) {
+        const seen = new Map(), val = p => { let v = seen.get(p); if (v === undefined) seen.set(p, v = where(M.solo ? p[0] : Math.abs(p[0]), p[1], p[2]) || 1e-9); return v; }, rest = []; let nth = 0;
+        for (const t of left) {
+          if (++nth % 3000 === 0) yield;
+          const v = t.map(val), inside = v.filter(q => q < 0).length; if (inside === 3) { give(g, t); continue; } if (!inside) { rest.push(t); continue; }
+          const j = v.findIndex(q => q < 0 === (inside === 1)), a = t[j], b = t[(j + 1) % 3], c = t[(j + 2) % 3], ab = mix(a, b, v[j] / (v[j] - v[(j + 1) % 3])), ac = mix(a, c, v[j] / (v[j] - v[(j + 2) % 3])), one = [[a, ab, ac]], two = [[ab, b, c], [ab, c, ac]];
+          for (const q of one) inside === 1 ? give(g, q) : rest.push(q); for (const q of two) inside === 1 ? rest.push(q) : give(g, q);
+        }
+        left = rest; yield;
+      }
+      for (const t of left) give(0, t);
+      // Tufts, scattered over it and combed one way
+      if (M.fur) {
+        const [many, long, wide, way] = M.fur, lie = LIE[way], g0 = rngOf('fur' + many + long), all = parts.flatMap((l, g) => (l || []).map(t => [g, t])); yield; const size = all.map(([, t]) => { const u = t[1].map((v, i) => v - t[0][i]), v = t[2].map((q, i) => q - t[0][i]); return hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]); }), total = size.reduce((a, b) => a + b, 0);
+        for (let i = 0, j = 0, run = size[0]; i < many; i++) {
+          if (i % 400 === 399) yield;
+          const aim = (i + g0(0, 1)) / many * total; while (run < aim && j < all.length - 1) run += size[++j];
+          const [g, t] = all[j], u = g0(0, 1), v = g0(0, 1 - u), p = t[0].map((q, c) => q + (t[1][c] - q) * u + (t[2][c] - q) * v); if (M.only !== undefined && g !== M.only || M.bare && hypot(Math.abs(p[0]) - M.bare[0], p[1] - M.bare[1], p[2] - M.bare[2]) < M.bare[3]) continue; const N = p.slice(3), d = lie ? lie.map((q, c) => q + g0(-0.3, 0.3) - 0) : N.map(q => q + g0(-0.3, 0.3)), up = d[0] * N[0] + d[1] * N[1] + d[2] * N[2];
+          let T = lie ? d.map((q, c) => q - N[c] * up) : d; const tl = hypot(...T) || 1; if (lie && tl < 0.25) continue; T = T.map(q => q / tl); const S = [T[1] * N[2] - T[2] * N[1], T[2] * N[0] - T[0] * N[2], T[0] * N[1] - T[1] * N[0]], L = long * g0(0.6, 1.25), w = wide * g0(0.7, 1.2), rise = lie ? 0.34 : 0, tilt = g0(-0.3, 0.3);
+          const n1 = N.map((q, c) => q + S[c] * tilt - T[c] * 0.18), l = hypot(...n1), F = n1.map(q => q / l), spot = (a, b, c) => [...[0, 1, 2].map(q => p[q] + S[q] * a + T[q] * b + N[q] * c), ...F]; give(g, [spot(-w, 0, -wide * 0.25), spot(w, 0, -wide * 0.25), spot(0, L, L * rise)]);
+        }
+        yield;
+      }
+      const done = []; for (let g = 0; g < parts.length; g++) { const l = parts[g]; if (!l) continue; const out = done[g] = new Float32Array(l.length * 18); let j = 0; for (const t of l) for (const p of t) { out[j++] = p[0] - o[0]; out[j++] = p[1] - o[1]; out[j++] = p[2] - o[2]; out[j++] = p[3]; out[j++] = p[4]; out[j++] = p[5]; } yield; }
+      return done;
     }
-  };
+    // A profile, as [radius, height] going up, spun round
+    function turned(line, N = 28) {
+      const out = [], face = line.slice(1).map(([r, y], i) => { const a = y - line[i][1], b = line[i][0] - r, l = hypot(a, b) || 1; return [a / l, b / l]; });
+      for (let j = 0; j < face.length; j++) for (let i = 0; i < N; i++) { const at = (i, [r, y]) => { const a = i / N * TAU, c = Math.cos(a), s = Math.sin(a); return [c * r, y, s * r, c * face[j][0], face[j][1], s * face[j][0]]; }, a = at(i, line[j]), b = at(i + 1, line[j]), c = at(i + 1, line[j + 1]), d = at(i, line[j + 1]); out.push(...a, ...b, ...c, ...a, ...c, ...d); }
+      return [new Float32Array(out)];
+    }
+    // Wings and tails: rows of overlapping feathers, each [root x, z, how far it reaches out in x and z, width, colour, height]
+    function plumes(list) {
+      const parts = [];
+      for (const [x, z, dx, dz, w, g, y = 0] of list) {
+        const out = parts[g] ||= [], l = hypot(dx, dz), sx = dz / l, sz = -dx / l, N = 7, at = (i, s) => { const t = i / N, a = Math.pow(Math.sin(Math.PI * Math.min(1, 0.16 + t * 0.72)), 0.7) * (t > 0.86 ? Math.sqrt(Math.max(0, 1 - ((t - 0.86) / 0.14) ** 2)) : 1) * w / 2, h = y - 0.05 * l * t * t - Math.abs(s) * 0.12 * w, n = [sx * s * 0.45, 1, sz * s * 0.45], q = hypot(...n); return [x + dx * t + sx * s * a, h, z + dz * t + sz * s * a, ...n.map(v => v / q)]; };
+        for (let i = 0; i < N; i++) for (const s of [-1, 1]) { const a = at(i, 0), b = at(i + 1, 0), c = at(i + 1, s), d = at(i, s); out.push(...a, ...b, ...c, ...a, ...c, ...d); }
+      }
+      return Array.from(parts, l => new Float32Array(l || []));
+    }
+    // Four-legged animals' legs, each in two parts from a hip L above the ground: f front, h hind, u upper, l lower
+    const LEGS = (w, L, { thigh = 1.5, paw = 1.15, toes = 0.42, fur = [170, 0.07, 0.014, 'down'], sock = null } = {}) => {
+      const foot = (y, z) => [ball(0, y + w * 0.5, z + w * 0.25, w * paw, w * 0.52, w * paw * 1.25), ball(w * 0.55, y + w * 0.36, z + w * 1.35, w * toes, w * 0.36, w * 0.55), ball(0, y + w * 0.38, z + w * 1.5, w * toes, w * 0.38, w * 0.55)], paint = sock ? [[2, (x, y) => y + L * sock]] : [];
+      return {
+        fu: { k: w * 0.7, fine: 20, fur, add: [limb(0, 0.02, 0, 0, -L * 0.5, -L * 0.04, w * thigh, w * 0.92)] },
+        fl: { k: w * 0.4, fine: 26, fur: [fur[0] * 0.5, fur[1] * 0.6, fur[2], 'down'], paint, add: [limb(0, 0, 0, 0, -L * 0.5 + w * 0.6, L * 0.04, w * 0.94, w * 0.74), ...foot(-L * 0.5, L * 0.04)] },
+        hu: { k: w * 0.7, fine: 20, fur, add: [limb(0, 0.02, 0, 0, -L * 0.4, L * 0.13, w * thigh * 1.25, w * 0.95)] },
+        hl: { k: w * 0.4, fine: 28, fur: [fur[0] * 0.5, fur[1] * 0.6, fur[2], 'down'], paint, add: [limb(0, 0, 0, 0, -L * 0.28, -L * 0.17, w * 0.95, w * 0.66), limb(0, -L * 0.28, -L * 0.17, 0, -L * 0.6 + w * 0.6, -L * 0.1, w * 0.66, w * 0.7), ...foot(-L * 0.6, -L * 0.1)] }
+      };
+    };
+    const under = y0 => (x, y, z) => y - y0 - Math.sin(z * 31 + x * 17) * 0.012, within = f => (x, y, z) => f(x, y, z) + Math.sin(x * 60 + y * 47 + z * 53) * 0.006;
+    const PRONG = (r, l) => ({ solo: true, k: 0.02, fine: 26, add: [limb(0, -0.02, 0, 0, l * 0.55, 0, r, r * 0.75), limb(0, l * 0.55, 0, 0, l, -l * 0.08, r * 0.72, r * 0.16)], cut: [ball(0, l * 0.42, r * 0.95, r * 0.55, l * 0.42, r * 0.6)], paint: [[1, (x, y, z) => Math.max(Math.abs(x) - r * 0.55, r * 0.05 - z, y - l * 0.82)]] });       // a pointed ear, hollow in front
+    const ROUND_EAR = (r, d = 0.4) => ({ solo: true, k: 0.02, fine: 24, add: [ball(0, r * 0.6, 0, r, r, r * d)], cut: [ball(0, r * 0.62, r * d * 1.1, r * 0.66, r * 0.66, r * d * 0.8)], paint: [[1, (x, y, z) => Math.max(hypot(x, y - r * 0.62) - r * 0.66, -z)]] });
+    const WINGS = (long, wide, fat = 1) => {
+      const inner = [], outer = [], near = 9;
+      for (let i = 0; i < near; i++) inner.push([i / near * long * 1.02, wide * 0.2, 0.05, -wide * 0.85, long * 0.17, 1, 0]);
+      for (let j = 0; j < 2; j++) for (let i = 0; i < near + 1; i++) inner.push([(i - 0.3 + j * 0.5) / near * long, wide * (0.36 + j * 0.1), 0.04, -wide * (0.5 - j * 0.18), long * 0.16, j ? 0 : 2, 0.014 + j * 0.012]);
+      for (let i = 0; i < 9; i++) { const k = i / 8; outer.push([long * (0.02 + k * 0.5), wide * (0.18 + k * 0.05), long * (0.06 + k * k * 0.62), -wide * (0.86 - k * 0.42), long * 0.15 * fat, i > 3 ? 3 : 1, 0.002 * i]); }
+      for (let i = 0; i < 8; i++) { const k = i / 7; outer.push([long * k * 0.52, wide * 0.34, long * (0.05 + k * 0.2), -wide * (0.46 - k * 0.2), long * 0.14, i % 2 ? 0 : 2, 0.018 + i * 0.001]); }
+      return { wing: { make: () => plumes(inner) }, tip: { make: () => plumes(outer) }, bone: { solo: true, fine: 24, k: 0.04, add: [limb(0, 0, 0, long, 0, 0.02, 0.05 * fat, 0.034 * fat)] }, bone2: { solo: true, fine: 20, k: 0.04, add: [limb(0, 0, 0, long * 0.52, 0, 0.02, 0.034 * fat, 0.012)] } };
+    };
+    const TAIL_OF = (long, n, wide, spread) => ({ make: () => plumes(Array.from({ length: n * 2 - 1 }, (_, i) => { const under = i >= n, k = under ? (i - n + 0.5) / (n - 1) * 2 - 1 : i / (n - 1) * 2 - 1; return [k * 0.05, 0, k * spread, -long * (under ? 0.62 : 1 - k * k * 0.12), wide, under ? 0 : i % 2 ? 1 : 3, (under ? 0.02 : 0) + (1 - Math.abs(k)) * 0.012]; })) });
+    const LIMB2 = (a, b, r0, r1, r2, extra = {}) => ({ solo: true, k: 0.03, fine: 26, add: [limb(0, 0, 0, ...a, r0, r1), limb(...a, ...b, r1, r2)], ...extra });
+    const BIRD = (x, tail) => ({ body: { o: [0, 0, 0], long: 1, k: 0.1, fine: 44, bare: [0.093, 0.135, 0.53, 0.1], fur: [620, 0.075, 0.026, 'back'], ...x }, tail, foot: { solo: true, k: 0.012, fine: 26, add: [limb(0, 0, 0, 0, -0.1, 0.02, 0.026, 0.016), ...[-0.5, 0, 0.5].map(a => limb(0, -0.1, 0.02, Math.sin(a) * 0.1, -0.12, 0.02 + Math.cos(a) * 0.1, 0.015, 0.008)), limb(0, -0.1, 0.02, 0, -0.12, -0.05, 0.015, 0.008)] } });
+
+    const CRITTER = (snout, nose, ears, masks = [], lean = 1) => ({
+      body: { o: [0, 0.5, 0], k: 0.11, fine: 38, fur: [620, 0.075, 0.015, 'down'], add: [ball(0, 0.41, 0, 0.225 * lean, 0.3, 0.21), ball(0, 0.68, 0.02, 0.165 * lean, 0.22, 0.155), limb(0, 0.78, 0.02, 0, 0.94, 0.05, 0.125 * lean, 0.12), ball(0.14 * lean, 0.23, 0.05, 0.1, 0.17, 0.155), ball(0.13 * lean, 0.76, 0.04, 0.07, 0.09, 0.08)], paint: [[1, within(ball(0, 0.52, 0.22, 0.15 * lean, 0.36, 0.14))]] },
+      head: { o: [0, 0.88, 0.02], k: 0.075, fine: 42, bare: [0.078, 1.062, 0.205, 0.07], fur: [520, 0.05, 0.011, 'back'], add: [ball(0, 1.03, 0.04, 0.178, 0.162, 0.168), ball(0.075, 0.965, 0.13, 0.1, 0.08, 0.1), limb(0, 1, 0.16, 0, 0.97, snout, nose, nose * 0.55)], tight: [ball(0.07, 1.115, 0.17, 0.05, 0.026, 0.045)], paint: masks },
+      jaw: { o: [0, 0.94, 0.14], k: 0.03, fine: 20, add: [limb(0, 0.925, 0.13, 0, 0.92, snout - 0.06, nose * 0.8, nose * 0.4)] }, ear: ears,
+      arm: LIMB2([0.0, -0.17, 0.02], [0, -0.31, 0.09], 0.066, 0.05, 0.036, { k: 0.035, only: 0, fur: [130, 0.05, 0.012, 'down'], tight: [ball(0, -0.33, 0.12, 0.045, 0.03, 0.05), limb(-0.022, -0.34, 0.15, -0.03, -0.355, 0.19, 0.013, 0.007), limb(0.022, -0.34, 0.15, 0.03, -0.355, 0.19, 0.013, 0.007), limb(0, -0.34, 0.15, 0, -0.36, 0.2, 0.013, 0.007)], paint: [[2, (x, y) => y + 0.3]] }),
+      foot: { solo: true, k: 0.03, fine: 24, add: [ball(0, 0, 0, 0.068, 0.045, 0.14), ball(-0.045, -0.008, 0.125, 0.026, 0.026, 0.045), ball(0, -0.008, 0.14, 0.026, 0.026, 0.045), ball(0.045, -0.008, 0.125, 0.026, 0.026, 0.045)] }
+    });
+    const PLUME = paint => ({ solo: true, o: [0, 0.3, -0.2], k: 0.12, fine: 36, fur: [900, 0.15, 0.02, 'out'], paint, add: [limb(0, 0.26, -0.18, 0, 0.42, -0.38, 0.07, 0.13), limb(0, 0.42, -0.38, 0, 0.88, -0.44, 0.13, 0.17), limb(0, 0.88, -0.44, 0, 1.12, -0.3, 0.17, 0.12), limb(0, 1.12, -0.3, 0, 1.13, -0.17, 0.12, 0.05)] });
+    const MASK = [2, within(ball(0.1, 1.035, 0.19, 0.095, 0.05, 0.1))];
+    const CLAW = (fat, long) => ({ hand: { solo: true, k: 0.05, fine: 32, add: [limb(0, 0, -0.14, 0, 0, 0, 0.07 * fat, 0.1 * fat), ball(0, 0, 0.12, 0.17 * fat, 0.14 * fat, 0.22), limb(0.07 * fat, 0.01, 0.24, 0.1 * fat, 0.01, 0.24 + long * 0.6, 0.085 * fat, 0.055 * fat), limb(0.1 * fat, 0.01, 0.24 + long * 0.6, 0.015, 0, 0.24 + long, 0.052 * fat, 0.014)], tight: [0, 1, 2, 3].map(i => ball(0.045 * fat, 0.01, 0.3 + i * long * 0.17, 0.022, 0.02, 0.022)), bump: (x, y, z) => Math.max(0, Math.sin(x * 55) * Math.sin(y * 55 + 1) * Math.sin(z * 50)) * 0.012 * fat, paint: [[1, (x, y, z) => 0.24 + long * 0.62 - z]] }, nip: { solo: true, k: 0.04, fine: 26, add: [ball(0, 0, 0, 0.055 * fat), limb(0, 0, 0, -0.03 * fat, 0, long * 0.5, 0.06 * fat, 0.045 * fat), limb(-0.03 * fat, 0, long * 0.5, 0.04 * fat, 0, long * 0.9, 0.045 * fat, 0.012)], paint: [[1, (x, y, z) => long * 0.5 - z]] } });
+    const HEXES = [[0, 0], [0, 0.31], [0, -0.33], [0.27, 0.15], [0.27, -0.17], [0.24, 0.45], [0.25, -0.48], [0.49, 0.0], [0.47, 0.32], [0.47, -0.34], [0, 0.58], [0, -0.62]], groove = (x, z) => { let a = 9, b = 9; for (const [p, q] of HEXES) for (const s of p ? [1, -1] : [1]) { const d = hypot(x - p * s, z - q); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return b - a; };
+    const LUMPY = r => (x, y, z) => (Math.sin(x * 9 / r + 1) * Math.sin(y * 8 / r) * Math.sin(z * 9 / r + 2)) * 0.02 + Math.sin(x * 31 + y * 17) * Math.sin(z * 29 - y * 13) * 0.004;
+
+    const CLAY = {
+      bear: {
+        body: { o: [0, 1, 0], long: 1, k: 0.2, fine: 44, fur: [2500, 0.13, 0.017, 'back'], add: [ball(0, 0.96, -0.1, 0.44, 0.42, 0.72), ball(0, 1, -0.6, 0.44, 0.45, 0.46), ball(0, 1.2, 0.42, 0.38, 0.4, 0.42), ball(0, 0.78, -0.12, 0.38, 0.3, 0.6), limb(0, 1.12, 0.6, 0, 1.14, 1.02, 0.34, 0.24), ball(0.27, 0.86, -0.6, 0.19, 0.36, 0.32), ball(0.28, 0.92, 0.46, 0.17, 0.34, 0.24), ball(0, 1.08, -1.06, 0.1)] },
+        head: { o: [0, 1.1, 0.95], long: 1, k: 0.12, fine: 46, bare: [0.1, 1.232, 1.38, 0.085], fur: [1100, 0.07, 0.012, 'back'], add: [ball(0, 1.18, 1.13, 0.25, 0.23, 0.26), ball(0.13, 1.09, 1.14, 0.15, 0.16, 0.17), limb(0, 1.1, 1.3, 0, 1.085, 1.52, 0.135, 0.098)], tight: [ball(0.1, 1.275, 1.31, 0.08, 0.036, 0.06), ball(0.19, 1.39, 1.05, 0.085, 0.092, 0.042), ball(0.05, 1.055, 1.52, 0.055, 0.045, 0.06)], cut: [ball(0.19, 1.395, 1.1, 0.05, 0.056, 0.036)], paint: [[1, within(ball(0, 1.05, 1.52, 0.2, 0.15, 0.2))], [2, ball(0.19, 1.395, 1.09, 0.054, 0.06, 0.04)]] },
+        jaw: { o: [0, 1.03, 1.22], k: 0.05, fine: 24, add: [limb(0, 1, 1.24, 0, 0.985, 1.48, 0.085, 0.06)] }, ...LEGS(0.155, 0.8, { thigh: 1.35, fur: [430, 0.11, 0.016, 'down'] })
+      },
+      fox: {
+        body: { o: [0, 0.66, 0], long: 1, k: 0.1, fine: 44, fur: [900, 0.085, 0.014, 'back'], add: [ball(0, 0.68, 0.24, 0.14, 0.18, 0.2), ball(0, 0.66, -0.05, 0.125, 0.14, 0.32), ball(0, 0.66, -0.3, 0.13, 0.155, 0.18), limb(0, 0.76, 0.3, 0, 0.93, 0.45, 0.125, 0.1), ball(0, 0.75, 0.36, 0.14, 0.17, 0.12), ball(0.09, 0.6, -0.31, 0.065, 0.14, 0.12), ball(0.09, 0.62, 0.27, 0.06, 0.14, 0.09)], paint: [[1, within(ball(0, 0.7, 0.5, 0.12, 0.24, 0.16))], [1, under(0.555)]] },
+        head: { o: [0, 0.86, 0.38], long: 1, k: 0.07, fine: 44, fur: [560, 0.05, 0.011, 'back'], add: [ball(0, 0.97, 0.49, 0.145, 0.128, 0.14), ball(0.1, 0.915, 0.52, 0.1, 0.08, 0.095), limb(0, 0.945, 0.6, 0, 0.915, 0.84, 0.072, 0.031)], paint: [[1, (x, y, z) => y - 0.93 + (z - 0.5) * 0.06 + Math.sin(z * 50) * 0.006]] },
+        jaw: { o: [0, 0.89, 0.62], k: 0.02, fine: 20, add: [limb(0, 0.885, 0.62, 0, 0.88, 0.79, 0.045, 0.02)] }, ear: PRONG(0.066, 0.25), ...LEGS(0.054, 0.5, { fur: [130, 0.055, 0.011, 'down'], sock: 0.12 }),
+        tail: { o: [0, 0.72, -0.42], long: 1, solo: true, k: 0.1, fine: 36, fur: [700, 0.13, 0.018, 'back'], add: [limb(0, 0.71, -0.4, 0, 0.76, -0.68, 0.055, 0.12), limb(0, 0.76, -0.68, 0, 0.88, -0.98, 0.135, 0.1), limb(0, 0.88, -0.98, 0, 0.96, -1.14, 0.1, 0.03)], paint: [[1, (x, y, z) => z + 0.96 + Math.sin(x * 60) * 0.02]] }
+      },
+      wolf: {
+        body: { o: [0, 0.8, 0], long: 1, k: 0.14, fine: 46, fur: [1300, 0.12, 0.017, 'back'], add: [ball(0, 0.83, 0.28, 0.2, 0.26, 0.3), ball(0, 0.81, -0.1, 0.18, 0.2, 0.44), ball(0, 0.82, -0.47, 0.175, 0.2, 0.24), limb(0, 0.92, 0.34, 0, 1.03, 0.56, 0.2, 0.15), ball(0, 0.92, 0.42, 0.2, 0.22, 0.17), ball(0.12, 0.73, -0.45, 0.09, 0.2, 0.16), ball(0.14, 0.76, 0.34, 0.08, 0.2, 0.13)], paint: [[2, (x, y, z) => 0.95 + x * 0.35 - y + Math.sin(z * 34 + x * 21) * 0.018], [1, under(0.68)]] },
+        head: { o: [0, 0.98, 0.45], long: 1, k: 0.08, fine: 46, bare: [0.073, 1.106, 0.77, 0.07], fur: [900, 0.06, 0.011, 'back'], add: [ball(0, 1.07, 0.59, 0.15, 0.142, 0.17), ball(0.115, 1.01, 0.54, 0.11, 0.115, 0.1), limb(0, 1.05, 0.72, 0, 1.015, 0.98, 0.09, 0.054)], tight: [ball(0.072, 1.135, 0.715, 0.055, 0.026, 0.055), ball(0.03, 0.985, 0.96, 0.035, 0.032, 0.045)], paint: [[1, (x, y, z) => y - 1.02 + (z - 0.6) * 0.07 + Math.sin(z * 47) * 0.007], [2, (x, y, z) => 1.13 + Math.max(0, z - 0.7) * -0.25 + x * 0.3 - y]] },
+        jaw: { o: [0, 0.965, 0.68], long: 1, k: 0.03, fine: 24, add: [limb(0, 0.945, 0.66, 0, 0.94, 0.93, 0.062, 0.036)] }, ear: PRONG(0.066, 0.23), ...LEGS(0.074, 0.62, { fur: [190, 0.08, 0.014, 'down'] }),
+        tail: { o: [0, 0.86, -0.64], long: 1, solo: true, k: 0.1, fine: 34, fur: [620, 0.15, 0.018, 'back'], add: [limb(0, 0.85, -0.6, 0, 0.72, -0.92, 0.06, 0.105), limb(0, 0.72, -0.92, 0, 0.52, -1.16, 0.105, 0.03)], paint: [[2, (x, y, z) => 0.64 - y + (z + 1) * -0.4 - 0.06]] }
+      },
+      cat: {
+        body: { o: [0, 0.76, 0], long: 1, k: 0.13, fine: 46, fur: [1000, 0.06, 0.013, 'back'], add: [ball(0, 0.75, -0.05, 0.17, 0.18, 0.5), ball(0, 0.79, 0.38, 0.185, 0.22, 0.24), ball(0, 0.77, -0.47, 0.175, 0.205, 0.23), limb(0, 0.86, 0.42, 0, 0.97, 0.62, 0.155, 0.13), ball(0.125, 0.82, 0.38, 0.075, 0.21, 0.13), ball(0.12, 0.72, -0.47, 0.085, 0.2, 0.18)], paint: [[1, under(0.63)], [2, (x, y, z) => Math.max(0.5 - Math.sin(z * 27 + Math.sin(y * 14) * 0.9), (0.72 - y) * 6)]] },
+        head: { o: [0, 0.88, 0.55], long: 1, k: 0.07, fine: 46, bare: [0.076, 1.045, 0.81, 0.07], fur: [620, 0.042, 0.01, 'back'], add: [ball(0, 1.01, 0.66, 0.165, 0.148, 0.155), ball(0.085, 0.95, 0.74, 0.085, 0.078, 0.085), limb(0, 0.985, 0.78, 0, 0.965, 0.88, 0.07, 0.05)], tight: [ball(0.042, 0.932, 0.882, 0.052, 0.042, 0.05), ball(0.08, 1.085, 0.785, 0.052, 0.024, 0.045)], paint: [[1, within(ball(0, 0.905, 0.88, 0.12, 0.075, 0.12))], [2, (x, y, z) => Math.max(0.3 - Math.sin(x * 62), 1.08 - y, z - 0.76)]] },
+        jaw: { o: [0, 0.9, 0.74], k: 0.03, fine: 20, add: [limb(0, 0.885, 0.75, 0, 0.88, 0.86, 0.055, 0.038)] }, ear: ROUND_EAR(0.07), sharp: PRONG(0.06, 0.17), ...LEGS(0.076, 0.62, { fur: [130, 0.045, 0.011, 'down'] })
+      },
+      hare: {
+        body: { o: [0, 0.45, 0], k: 0.13, fine: 40, fur: [760, 0.075, 0.014, 'down'], add: [ball(0, 0.4, 0, 0.23, 0.31, 0.24), ball(0, 0.63, 0.04, 0.17, 0.2, 0.16), limb(0, 0.72, 0.05, 0, 0.88, 0.1, 0.12, 0.11), ball(0.16, 0.25, -0.01, 0.12, 0.19, 0.2), ball(0, 0.32, -0.29, 0.1)], paint: [[1, within(ball(0, 0.5, 0.22, 0.16, 0.32, 0.14))], [1, (x, y, z) => z + 0.27]] },
+        head: { o: [0, 0.85, 0.08], k: 0.07, fine: 40, bare: [0.098, 1, 0.255, 0.075], fur: [430, 0.045, 0.011, 'back'], add: [ball(0, 0.98, 0.11, 0.17, 0.162, 0.17), ball(0.07, 0.9, 0.21, 0.09, 0.075, 0.08), limb(0, 0.97, 0.2, 0, 0.925, 0.29, 0.085, 0.05)], paint: [[1, within(ball(0, 0.87, 0.27, 0.13, 0.065, 0.12))]] },
+        ear: { solo: true, k: 0.03, fine: 34, add: [ball(0, 0.27, 0, 0.066, 0.28, 0.034), limb(0, -0.03, 0, 0, 0.1, 0, 0.045, 0.05)], cut: [ball(0, 0.28, 0.034, 0.036, 0.22, 0.024)], paint: [[1, (x, y, z) => Math.max(Math.abs(x) - 0.038, 0.002 - z, 0.06 - y)]] },
+        foot: { solo: true, k: 0.05, fine: 30, fur: [90, 0.04, 0.011, 'back'], add: [ball(0, 0, 0.02, 0.075, 0.055, 0.2), ball(0, 0.03, -0.12, 0.07, 0.08, 0.08), ball(-0.04, -0.008, 0.2, 0.034, 0.034, 0.06), ball(0.04, -0.008, 0.2, 0.034, 0.034, 0.06)] },
+        glove: { solo: true, k: 0.045, fine: 32, add: [ball(0, 0, 0.02, 0.125, 0.115, 0.13), limb(0, 0, -0.06, 0, 0, -0.17, 0.085, 0.075), limb(-0.07, 0.06, -0.02, -0.02, 0.09, 0.08, 0.044, 0.04)], paint: [[1, (x, y, z) => z + 0.115]] }
+      },
+      snowman: {
+        base: { o: [0, 0.45, 0], fine: 34, k: 0.1, bump: LUMPY(1), add: [ball(0, 0.45, 0, 0.55), ball(0.25, 0.2, 0.1, 0.35, 0.18, 0.35)] }, chest: { o: [0, 1.12, 0], fine: 32, k: 0.1, bump: LUMPY(0.8), add: [ball(0, 1.12, 0, 0.41, 0.4, 0.4), ball(0.2, 1, 0.12, 0.2)] },
+        head: { o: [0, 1.62, 0], fine: 32, k: 0.06, bump: LUMPY(0.7), add: [ball(0, 1.62, 0, 0.29), ball(0.13, 1.55, 0.14, 0.13, 0.1, 0.12)], tight: [ball(0.1, 1.75, 0.23, 0.08, 0.03, 0.05)], cut: [ball(0.1, 1.695, 0.29, 0.055, 0.05, 0.05)] }
+      },
+      crab: {
+        body: { o: [0, 0.5, 0], k: 0.1, fine: 48, add: [ball(0, 0.5, -0.02, 0.68, 0.25, 0.44), ball(0, 0.6, -0.06, 0.48, 0.2, 0.34), limb(0, 0.52, 0.32, 0.48, 0.53, 0.2, 0.12, 0.1)], tight: [0, 1, 2, 3].map(i => limb(0.42 + i * 0.075, 0.54, 0.24 - i * 0.11, 0.52 + i * 0.08, 0.58, 0.32 - i * 0.14, 0.05, 0.01)).concat([limb(0.12, 0.76, 0.1, 0.12, 0.76, -0.3, 0.05, 0.04), limb(0.33, 0.7, 0.08, 0.36, 0.7, -0.2, 0.05, 0.03)]), bump: (x, y, z) => y > 0.5 ? Math.max(0, Math.sin(x * 32) * Math.sin(z * 30 + 1)) * 0.016 : 0, paint: [[1, (x, y) => y - 0.42], [2, (x, y, z) => 0.62 - Math.sin(x * 32) * Math.sin(z * 30 + 1) - (y > 0.6 ? 0 : 1)]] },
+        ...CLAW(1.12, 0.44), leg: LIMB2([0.3, 0.15, 0], [0.47, -0.34, 0.03], 0.065, 0.05, 0.012, { fine: 32, paint: [[2, (x, y) => y + 0.12]] })
+      },
+      scorpion: {
+        body: { o: [0, 0.38, 0], long: 1, k: 0.05, fine: 48, add: [ball(0, 0.38, 0.22, 0.27, 0.14, 0.26), ball(0, 0.42, 0.3, 0.15, 0.12, 0.17), ...[0, 1, 2, 3, 4, 5].map(i => ball(0, 0.38, -0.03 - i * 0.115, 0.3 - i * 0.03 - (i === 0 ? 0.02 : 0), 0.155 - i * 0.008, 0.085))], tight: [limb(0.06, 0.52, 0.36, 0.09, 0.53, 0.16, 0.03, 0.02)], paint: [[1, (x, y, z) => Math.max(y - 0.33, -1)], [1, (x, y, z) => Math.max(0.55 - Math.sin((z + 0.03) * 54.6 - 1.2), z - 0.06)]] },
+        ...CLAW(0.74, 0.36), leg: LIMB2([0.26, 0.13, 0], [0.45, -0.36, 0.02], 0.042, 0.034, 0.008, { fine: 32, paint: [[1, (x, y) => y + 0.1]] }),
+        bead: { solo: true, k: 0.03, fine: 22, add: [limb(0, -0.45, 0, 0, 0.4, 0, 0.62, 0.86), ball(0, 0.42, 0, 0.98, 0.3, 0.98)], paint: [[1, (x, y) => 0.22 - y]] }, sting: { solo: true, k: 0.05, fine: 30, add: [ball(0, 0, 0, 0.13, 0.12, 0.15), limb(0, 0, 0.08, 0, 0.0, 0.22, 0.07, 0.035), limb(0, 0, 0.22, 0, -0.12, 0.33, 0.035, 0.006)], paint: [[1, (x, y, z) => 0.19 - z]] }
+      },
+      dillo: {
+        body: { o: [0, 0.42, 0], long: 1, k: 0.07, fine: 50, add: [ball(0, 0.43, -0.04, 0.35, 0.32, 0.54), ball(0, 0.45, 0.24, 0.33, 0.29, 0.26), ball(0, 0.45, -0.32, 0.33, 0.29, 0.26), limb(0, 0.42, 0.42, 0, 0.45, 0.58, 0.14, 0.12)], bump: (x, y, z) => y > 0.26 && z < 0.46 ? (Math.abs(z + 0.02) < 0.26 ? Math.max(0, Math.sin(z * 52)) * 0.022 : Math.max(0, Math.sin(Math.atan2(x, y - 0.3) * 13) * Math.sin(z * 62)) * 0.014) : 0, paint: [[1, (x, y, z) => Math.min(y - 0.26, 0.5 - z)], [2, (x, y, z) => Math.max(Math.abs(z + 0.02) - 0.26, 0.1 - Math.sin(z * 52) * -1)]] },
+        head: { o: [0, 0.42, 0.45], long: 1, k: 0.06, fine: 38, add: [ball(0, 0.47, 0.57, 0.135, 0.125, 0.17), limb(0, 0.45, 0.66, 0, 0.385, 0.95, 0.09, 0.032)], tight: [slab(0, 0.565, 0.56, 0.1, 0.025, 0.12, 0.022)], bump: (x, y, z) => y > 0.55 ? Math.max(0, Math.sin(x * 60) * Math.sin(z * 55)) * 0.01 : 0, paint: [[2, (x, y) => 0.552 - y]] },
+        ear: PRONG(0.056, 0.2), roll: { solo: true, fine: 42, k: 0.05, add: [ball(0, 0, 0, 0.44, 0.47, 0.47)], bump: (x, y, z) => Math.max(0, Math.sin(Math.atan2(y, z) * 11)) * 0.022 * (1 - Math.min(1, Math.abs(x) * 1.8)) + Math.max(0, Math.sin(Math.atan2(y, z) * 18) * Math.sin(x * 38)) * 0.012, paint: [[2, (x, y, z) => 0.2 - Math.sin(Math.atan2(y, z) * 11)]] },
+        tail: { o: [0, 0.34, -0.5], long: 1, solo: true, k: 0.04, fine: 40, add: [limb(0, 0.36, -0.5, 0, 0.2, -1.02, 0.1, 0.014)], bump: (x, y, z) => Math.max(0, Math.sin(z * 62)) * 0.012, paint: [[2, (x, y, z) => 0.3 - Math.sin(z * 62)]] }, ...LEGS(0.072, 0.32, { thigh: 1.2, fur: [50, 0.03, 0.01, 'down'] })
+      },
+      gator: {
+        body: { o: [0, 0.36, 0], long: 1, k: 0.11, fine: 54, add: [ball(0, 0.36, 0, 0.38, 0.2, 0.68), ball(0.24, 0.34, 0.4, 0.17, 0.15, 0.17), ball(0.24, 0.34, -0.45, 0.17, 0.15, 0.18), limb(0, 0.36, 0.5, 0, 0.4, 0.82, 0.25, 0.22), limb(0, 0.34, -0.5, 0, 0.32, -0.86, 0.25, 0.2)], tight: [0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => { const z = 0.62 - i * 0.18, h = 0.045 * Math.sin((i + 1) / 9 * Math.PI) + (i > 6 ? -0.02 : 0); return [limb(0.08, 0.5 + h, z, 0.1, 0.62 + h, z - 0.06, 0.055, 0.012), limb(0.23, 0.47 + h, z - 0.08, 0.26, 0.55 + h, z - 0.13, 0.045, 0.01)]; }), paint: [[1, under(0.27)], [2, (x, y, z) => Math.max(0.35 - Math.sin(z * 13 + x * 5), 0.42 - y)]] },
+        head: { o: [0, 0.44, 0.85], long: 1, k: 0.07, fine: 50, add: [ball(0, 0.47, 0.88, 0.235, 0.115, 0.2), limb(0.1, 0.46, 1, 0.075, 0.46, 1.48, 0.1, 0.078), ball(0, 0.46, 1.54, 0.13, 0.075, 0.09)], tight: [ball(0.14, 0.575, 0.86, 0.075, 0.06, 0.1), ball(0.05, 0.535, 1.55, 0.045, 0.035, 0.05), ...[0, 1, 2, 3].map(i => ball(0.05, 0.535, 1.06 + i * 0.1, 0.03, 0.022, 0.035))], cut: [ball(0.05, 0.57, 1.56, 0.016)], paint: [[1, (x, y) => y - 0.41]] },
+        jaw: { o: [0, 0.36, 0.85], long: 1, k: 0.06, fine: 40, add: [limb(0.1, 0.345, 0.86, 0.06, 0.345, 1.5, 0.088, 0.055)], paint: [[1, (x, y) => y - 0.345]] }, ...LEGS(0.088, 0.32, { thigh: 1.25, paw: 1.1, fur: [1, 0.001, 0.001, 'down'] })
+      },
+      turtle: {
+        body: { o: [0, 0.42, 0], k: 0.05, fine: 56, add: [ball(0, 0.36, -0.02, 0.6, 0.46, 0.69)], cut: [slab(0, 0.02, 0, 0.9, 0.27, 0.95)], tight: [ball(0, 0.33, 0, 0.68, 0.06, 0.77)], bump: (x, y, z) => { if (y < 0.37) return Math.sin(Math.atan2(x, z) * 22) * 0.01; const g = groove(x, z + 0.02); return Math.min(1, g / 0.06) * 0.035 + Math.min(1, g / 0.3) * 0.03; }, paint: [[1, (x, y) => y - 0.275], [2, (x, y, z) => Math.min(y - 0.37, groove(x, z + 0.02) - 0.045)]] },
+        head: { o: [0, 0.47, 0.6], long: 1, k: 0.07, fine: 40, add: [limb(0, 0.44, 0.52, 0, 0.53, 0.86, 0.12, 0.115), ball(0, 0.57, 0.96, 0.155, 0.135, 0.18)], tight: [limb(0, 0.55, 1.08, 0, 0.47, 1.19, 0.075, 0.018), ball(0.1, 0.645, 1.03, 0.055, 0.025, 0.06)], cut: [slab(0, 0.485, 1.12, 0.2, 0.006, 0.1, 0.004)], paint: [[1, (x, y, z) => 1.085 - z], [2, (x, y, z) => 0.45 - Math.sin(x * 48) * Math.sin(z * 44) * Math.sin(y * 45 + 1.3)]] },
+        leg: { solo: true, k: 0.07, fine: 34, add: [limb(0, 0, 0, 0.17, -0.08, 0.04, 0.12, 0.11), limb(0.17, -0.08, 0.04, 0.36, -0.19, -0.05, 0.1, 0.045)], tight: [0, 1, 2].map(i => limb(0.34, -0.2, i * 0.05 - 0.06, 0.4, -0.22, i * 0.055 - 0.07, 0.026, 0.006)), paint: [[2, (x, y, z) => 0.4 - Math.sin(x * 52) * Math.sin(z * 46 + 1)]] }
+      },
+      frog: {
+        body: { o: [0, 0.37, 0], k: 0.11, fine: 48, add: [ball(0, 0.36, -0.03, 0.33, 0.25, 0.42, -0.3), ball(0, 0.47, 0.23, 0.29, 0.17, 0.22), ball(0, 0.36, 0.22, 0.24, 0.16, 0.2)], tight: [ball(0.18, 0.645, 0.2, 0.108), limb(0.2, 0.56, 0.05, 0.12, 0.46, -0.36, 0.035, 0.02)], paint: [[3, (x, y, z) => Math.max(Math.abs(y - 0.492 - x * x * 0.35) - 0.012, 0.2 - z)], [1, (x, y, z) => y - 0.47 + (0.4 - z) * 0.32], [2, (x, y, z) => Math.max(0.55 - Math.sin(x * 21 + 0.5) * Math.sin(z * 17), 0.46 - y)]] },
+        wart: { solo: true, fine: 16, add: [ball(0, 0, 0, 0.05, 0.035, 0.05)] },
+        thigh: LIMB2([0.19, 0.04, 0.27], [0.12, -0.17, -0.1], 0.14, 0.1, 0.06, { k: 0.05, fine: 34, paint: [[2, (x, y, z) => Math.max(0.5 - Math.sin(z * 30), 0.02 - y)]] }),
+        foot: { solo: true, k: 0.02, fine: 34, add: [limb(0, 0.03, -0.12, 0, 0.0, 0.04, 0.05, 0.034), ...[-0.55, -0.18, 0.18, 0.55].map(a => limb(0, 0, 0.02, Math.sin(a) * 0.2, -0.012, 0.02 + Math.cos(a) * 0.22, 0.024, 0.014)), ...[-0.55, -0.18, 0.18, 0.55].map(a => ball(Math.sin(a) * 0.21, -0.008, 0.02 + Math.cos(a) * 0.23, 0.03, 0.018, 0.03))] },
+        arm: LIMB2([0.07, -0.15, -0.03], [0.04, -0.3, 0.08], 0.07, 0.052, 0.036, { fine: 30, tight: [-0.6, 0, 0.6].map(a => limb(0.04, -0.31, 0.09, 0.04 + Math.sin(a) * 0.1, -0.325, 0.09 + Math.cos(a) * 0.1, 0.02, 0.022)) })
+      },
+      seal: {
+        body: { o: [0, 0.45, 0], long: 1, k: 0.18, fine: 46, add: [ball(0, 0.5, 0.02, 0.41, 0.42, 0.58, -0.35), limb(0, 0.4, -0.3, 0, 0.2, -1.12, 0.32, 0.1), limb(0, 0.72, 0.2, 0, 0.98, 0.33, 0.29, 0.22)], paint: [[1, within(ball(0, 0.5, 0.36, 0.28, 0.44, 0.42, -0.3))], [2, (x, y, z) => Math.max(0.62 - Math.sin(x * 15 + 1) * Math.sin(z * 14) - Math.sin(y * 21) * 0.2, 0.5 - y, z - 0.1)]] },
+        head: { o: [0, 0.9, 0.2], long: 1, k: 0.1, fine: 40, add: [ball(0, 1.01, 0.36, 0.255, 0.24, 0.27), ball(0.065, 0.925, 0.59, 0.095, 0.08, 0.09), limb(0, 1, 0.5, 0, 0.97, 0.66, 0.12, 0.05)], tight: [ball(0.12, 1.095, 0.57, 0.06, 0.03, 0.05)], paint: [[1, within(ball(0, 0.89, 0.62, 0.2, 0.09, 0.16))]] },
+        fin: { solo: true, k: 0.05, fine: 34, add: [limb(0, 0, 0, 0.18, -0.08, 0.02, 0.09, 0.07), ball(0.32, -0.16, 0.02, 0.22, 0.035, 0.13, 0, -0.35)], bump: (x, y, z) => x > 0.2 ? Math.sin(z * 60) * 0.007 : 0 }
+      },
+      walrus: {
+        body: { o: [0, 0.8, 0], k: 0.14, fine: 44, add: [ball(0, 0.62, 0, 0.51, 0.46, 0.45), ball(0, 1.05, 0, 0.44, 0.5, 0.4), limb(0.2, 1.36, 0, 0.36, 1.26, 0.02, 0.15, 0.13)], tight: [ball(0, 0.33, 0, 0.5, 0.05, 0.445), limb(0, 1.45, 0.06, 0.2, 1.46, 0, 0.1, 0.09)], bump: (x, y, z) => y < 0.75 ? Math.sin(Math.atan2(x, z) * 13) * 0.014 * (0.75 - y) * 2 : 0, paint: [[1, (x, y) => y - 0.345], [1, (x, y, z) => Math.abs(y - 1.48) - 0.03]] },
+        head: { o: [0, 1.45, 0.03], k: 0.1, fine: 42, fur: [140, 0.03, 0.01, 'down'], add: [ball(0, 1.6, 0.02, 0.32, 0.3, 0.31), ball(0, 1.42, 0.02, 0.3, 0.16, 0.28), ball(0.115, 1.5, 0.3, 0.145, 0.115, 0.12), limb(0, 1.6, 0.25, 0, 1.58, 0.36, 0.13, 0.08)], tight: [ball(0.13, 1.745, 0.27, 0.07, 0.03, 0.05)], bump: (x, y, z) => z < 0.1 ? Math.max(0, Math.sin(y * 48)) * 0.012 : 0, paint: [[1, ball(0.115, 1.49, 0.36, 0.15, 0.115, 0.1)]] },
+        tusk: { solo: true, k: 0.03, fine: 30, add: [limb(0, 0, 0, 0, -0.18, 0.05, 0.042, 0.034), limb(0, -0.18, 0.05, 0, -0.36, 0.03, 0.034, 0.008)] },
+        arm: { solo: true, k: 0.07, fine: 34, add: [limb(0, 0.02, 0, 0, -0.26, 0.02, 0.13, 0.1), ball(0, -0.46, 0.06, 0.085, 0.17, 0.13)], tight: [-1, 0, 1].map(i => limb(0, -0.58, 0.06 + i * 0.07, 0, -0.64, 0.07 + i * 0.085, 0.036, 0.02)), paint: [[1, (x, y) => -0.27 - y], [2, (x, y) => -0.32 - y]] }, foot: { solo: true, k: 0.05, fine: 26, add: [ball(0, 0, 0, 0.15, 0.085, 0.25), ...[-1, 0, 1].map(i => limb(i * 0.07, -0.02, 0.18, i * 0.11, -0.03, 0.3, 0.05, 0.035))] }
+      },
+      cactus: {
+        body: { o: [0, 0.4, 0], k: 0.08, fine: 54, fur: [620, 0.055, 0.004, 'out'], add: [limb(0, 0.45, 0, 0, 1.62, 0, 0.27, 0.255), ball(0, 0.95, 0, 0.285, 0.45, 0.285)], bump: (x, y, z) => Math.cos(Math.atan2(z, x) * 12) * 0.024 * Math.min(1, (1.92 - y) * 4), paint: [[1, (x, y, z) => Math.cos(Math.atan2(z, x) * 12) * -1 + 0.72]] },
+        arm: { solo: true, k: 0.06, fine: 42, fur: [200, 0.045, 0.004, 'out'], add: [limb(0, 0, 0, 0.34, 0, 0, 0.11, 0.115), limb(0.36, 0.02, 0, 0.36, 0.44, 0, 0.12, 0.105)], bump: (x, y, z) => x > 0.24 && y > 0.02 ? Math.cos(Math.atan2(z, x - 0.36) * 9) * 0.014 : 0, paint: [[1, (x, y, z) => Math.max(0.72 - Math.cos(Math.atan2(z, x - 0.36) * 9), 0.06 - y)]] },
+        pot: { make: () => turned([[0, -0.2], [0.22, -0.2], [0.235, -0.18], [0.3, 0.14], [0.355, 0.145], [0.37, 0.16], [0.375, 0.25], [0.36, 0.27], [0.335, 0.265], [0.325, 0.22]]) }
+      },
+      'critter.meerkat': { ...CRITTER(0.36, 0.068, ROUND_EAR(0.055), [[2, within(ball(0.095, 1.045, 0.19, 0.06, 0.045, 0.09))], [1, within(ball(0, 0.94, 0.26, 0.13, 0.07, 0.14))]], 0.84), tail: { solo: true, o: [0, 0.28, -0.16], long: 1, k: 0.04, fine: 34, fur: [120, 0.05, 0.012, 'back'], add: [limb(0, 0.28, -0.14, 0, 0.1, -0.42, 0.05, 0.034), limb(0, 0.1, -0.42, 0, 0.05, -0.72, 0.034, 0.016)], paint: [[2, (x, y, z) => z + 0.6]] } },
+      'critter.squirrel': { ...CRITTER(0.3, 0.085, PRONG(0.058, 0.23), [[1, within(ball(0, 0.92, 0.24, 0.15, 0.07, 0.14))]]), tail: PLUME([[1, (x, y, z) => -0.53 - z]]) },
+      'critter.skunk': { ...CRITTER(0.34, 0.075, ROUND_EAR(0.05), [[1, (x, y, z) => Math.max(x - 0.035, 1.02 - y)]]), tail: PLUME([[1, (x, y, z) => Math.max(Math.abs(x) - 0.075, z + 0.3 + (y > 1 ? -0.1 : 0))], [1, (x, y) => 1.14 - y]]) },
+      'critter.rat': { ...CRITTER(0.4, 0.074, { solo: true, k: 0.02, fine: 26, add: [ball(0, 0.09, 0, 0.122, 0.125, 0.026)], cut: [ball(0, 0.095, 0.03, 0.09, 0.092, 0.02)], paint: [[1, (x, y, z) => Math.max(hypot(x, y - 0.095) - 0.09, -z)]] }) },
+      'critter.raccoon': { ...CRITTER(0.36, 0.076, ROUND_EAR(0.068), [MASK, [1, within(ball(0.1, 1.085, 0.17, 0.12, 0.06, 0.11))], [1, within(ball(0, 0.95, 0.3, 0.09, 0.075, 0.12))]]), tail: { solo: true, o: [0, 0.28, -0.18], k: 0.09, fine: 36, fur: [620, 0.12, 0.018, 'out'], add: [limb(0, 0.26, -0.18, 0, 0.42, -0.42, 0.075, 0.12), limb(0, 0.42, -0.42, 0, 0.86, -0.5, 0.125, 0.12), limb(0, 0.86, -0.5, 0, 1.02, -0.44, 0.11, 0.04)], paint: [[2, (x, y, z) => 0.05 - Math.sin((y - z * 0.6) * 33)]] } },
+      owl: { ...BIRD({ add: [ball(0, 0, 0.02, 0.215, 0.215, 0.38), ball(0, 0.12, 0.36, 0.205, 0.195, 0.18), ball(0, -0.05, 0.12, 0.19, 0.19, 0.26)], tight: [limb(0.1, 0.27, 0.36, 0.16, 0.42, 0.32, 0.05, 0.01), limb(0.02, 0.18, 0.53, 0.17, 0.255, 0.47, 0.03, 0.02)], cut: [ball(0.095, 0.12, 0.6, 0.09, 0.09, 0.05)], paint: [[2, (x, y, z) => Math.max(Math.abs(hypot(x - 0.095, y - 0.13) - 0.115) - 0.012, 0.42 - z)], [1, (x, y, z) => Math.max(hypot(x - 0.095, y - 0.13) - 0.11, 0.42 - z)], [1, within(ball(0, -0.14, 0.12, 0.17, 0.15, 0.34))]] }, TAIL_OF(0.42, 7, 0.09, 0.2)), ...WINGS(0.8, 0.44) },
+      'owl.parrot': { ...BIRD({ add: [ball(0, 0, 0, 0.18, 0.19, 0.36), ball(0, 0.1, 0.36, 0.155, 0.165, 0.16), limb(0, 0.02, 0.2, 0, 0.08, 0.34, 0.16, 0.15)], paint: [[1, within(ball(0.1, 0.1, 0.45, 0.075, 0.085, 0.08))]] }, TAIL_OF(0.85, 7, 0.085, 0.13)), ...WINGS(0.74, 0.4), beak: { o: [0, 0.1, 0.46], k: 0.04, fine: 34, add: [limb(0, 0.13, 0.47, 0, 0.08, 0.63, 0.078, 0.045), limb(0, 0.08, 0.63, 0, -0.03, 0.62, 0.045, 0.01)], tight: [limb(0, 0.02, 0.48, 0, 0.0, 0.55, 0.045, 0.025)], paint: [[2, (x, y) => y - 0.045]] } },
+      'owl.pigeon': { ...BIRD({ add: [ball(0, 0, 0, 0.205, 0.205, 0.38), ball(0, 0.0, 0.18, 0.19, 0.19, 0.2), limb(0, 0.05, 0.25, 0, 0.25, 0.38, 0.16, 0.115), ball(0, 0.285, 0.41, 0.125, 0.12, 0.135)], paint: [[2, (x, y, z) => Math.max(Math.abs(y - 0.14 + (z - 0.3) * 0.4) - 0.075, 0.05 - z)], [3, (x, y, z) => Math.max(Math.abs(y - 0.02 + (z - 0.3) * 0.4) - 0.05, 0.12 - z)], [1, (x, y) => y + 0.06]] }, TAIL_OF(0.42, 7, 0.085, 0.13)), ...WINGS(0.7, 0.38) },
+      'owl.vulture': { ...BIRD({ add: [ball(0, 0, 0, 0.215, 0.21, 0.42), limb(0, 0.06, 0.3, 0, 0.05, 0.36, 0.17, 0.12)] }, TAIL_OF(0.5, 7, 0.12, 0.24)), ...WINGS(0.95, 0.5, 1.25), ruff: { o: [0, 0.07, 0.34], k: 0.05, fine: 30, fur: [260, 0.09, 0.02, 'out'], add: [ball(0, 0.07, 0.34, 0.17, 0.14, 0.09)] }, head: { o: [0, 0.08, 0.36], k: 0.05, fine: 38, add: [limb(0, 0.07, 0.36, 0, 0.15, 0.52, 0.068, 0.06), ball(0, 0.19, 0.61, 0.095, 0.085, 0.12)], tight: [ball(0.055, 0.235, 0.66, 0.035, 0.018, 0.04)], bump: (x, y, z) => z < 0.52 ? Math.sin(z * 90) * 0.005 : 0 }, beak: { o: [0, 0.16, 0.7], k: 0.03, fine: 30, add: [limb(0, 0.17, 0.7, 0, 0.16, 0.82, 0.052, 0.036), limb(0, 0.16, 0.82, 0, 0.06, 0.88, 0.036, 0.007)] } },
+      penguin: {
+        body: { o: [0, 0.6, 0], k: 0.13, fine: 44, fur: [520, 0.06, 0.016, 'down'], add: [ball(0, 0.54, 0, 0.375, 0.47, 0.335), ball(0, 0.8, 0.01, 0.295, 0.3, 0.27), limb(0, 0.92, 0, 0, 1.1, 0.01, 0.245, 0.215), limb(0, 0.24, -0.25, 0, 0.1, -0.47, 0.1, 0.03), ball(0.16, 0.2, 0.06, 0.13, 0.13, 0.16)], paint: [[1, within(ball(0, 0.56, 0.3, 0.295, 0.53, 0.26))]] },
+        head: { o: [0, 1.1, 0], k: 0.08, fine: 42, bare: [0.112, 1.278, 0.243, 0.1], fur: [360, 0.035, 0.012, 'back'], add: [ball(0, 1.25, 0.015, 0.262, 0.25, 0.255), ball(0.09, 1.2, 0.12, 0.13, 0.12, 0.12)], tight: [ball(0.115, 1.355, 0.215, 0.085, 0.03, 0.05, 0, 0.35)], paint: [[1, within(ball(0.115, 1.235, 0.21, 0.125, 0.115, 0.15))]] },
+        beak: { o: [0, 1.2, 0.22], k: 0.03, fine: 34, add: [limb(0, 1.225, 0.23, 0, 1.2, 0.42, 0.076, 0.03), limb(0, 1.2, 0.42, 0, 1.165, 0.465, 0.028, 0.008)], tight: [limb(0, 1.165, 0.24, 0, 1.155, 0.4, 0.05, 0.018)], cut: [slab(0, 1.18, 0.4, 0.12, 0.004, 0.16, 0.003)], paint: [[1, (x, y) => y - 1.172]] },
+        wing: { solo: true, k: 0.05, fine: 36, fur: [150, 0.05, 0.014, 'down'], add: [limb(0, 0.01, 0, 0, -0.1, 0, 0.075, 0.07), ball(0, -0.3, 0, 0.05, 0.31, 0.14)], bump: (x, y, z) => z < -0.04 ? Math.sin(y * 70) * 0.006 : 0 },
+        foot: { solo: true, k: 0.035, fine: 34, add: [ball(0, 0, -0.03, 0.09, 0.05, 0.11), ...[-0.42, 0, 0.42].map(a => limb(0, 0, 0, Math.sin(a) * 0.2, -0.016, Math.cos(a) * 0.21, 0.046, 0.026)), ball(0, -0.02, 0.09, 0.1, 0.018, 0.1)] }
+      },
+      bin: { body: { o: [0, 0.52, 0.32], k: 0.03, fine: 46, add: [slab(0, 0.52, 0.32, 0.35, 0.5, 0.38, 0.06, 0.09)], tight: [slab(0, 0.98, 0.32, 0.4, 0.055, 0.43, 0.03)], bump: (x, y, z) => Math.abs(y - 0.45) < 0.36 && (x > 0.25 || z < 0.05) ? Math.max(0, Math.sin((x > 0.25 ? z : x) * 42)) * 0.018 : 0, paint: [[1, (x, y) => 0.935 - y]] }, lid: { o: [0, 0, 0], k: 0.05, fine: 44, add: [slab(0, 0.035, 0.42, 0.4, 0.05, 0.45, 0.045), ball(0, 0.06, 0.42, 0.33, 0.07, 0.36)], tight: [limb(0, 0.05, 0.88, 0.22, 0.05, 0.88, 0.035)], bump: (x, y) => y > 0.05 && x > 0.05 && x < 0.32 ? Math.max(0, Math.sin(x * 48)) * 0.012 : 0 } },
+      meter: { body: { o: [0, 1.3, 0], k: 0.04, fine: 46, add: [slab(0, 1.27, 0, 0.26, 0.23, 0.15, 0.06), limb(0, 1.5, -0.03, 0, 1.5, 0.03, 0.262, 0.262)], cut: [slab(0, 1.9, 0.27, 0.6, 0.9, 0.1, 0.03), slab(0, 1.9, -0.27, 0.6, 0.9, 0.1, 0.03)], tight: [slab(0, 1.05, 0, 0.29, 0.035, 0.18, 0.02), slab(0, 1.58, 0.15, 0.19, 0.1, 0.03, 0.02)], paint: [[1, (x, y) => y - 1.085]] } },
+      snake: { head: { o: [0, 0, 0], long: 1, k: 0.05, fine: 44, add: [ball(0, 0.03, 0, 0.125, 0.075, 0.13), ball(0.075, 0.02, -0.04, 0.07, 0.062, 0.09), limb(0, 0.035, 0.08, 0, 0.02, 0.2, 0.08, 0.055)], tight: [limb(0.055, 0.105, -0.02, 0.07, 0.1, 0.1, 0.026, 0.02), ball(0.03, 0.045, 0.24, 0.012)], paint: [[1, (x, y) => y - 0.0], [2, (x, y, z) => Math.max(0.35 - Math.cos(x * 55), 0.07 - y)]] }, jaw: { o: [0, 0, 0], long: 1, k: 0.04, fine: 30, add: [limb(0, -0.015, -0.02, 0, -0.01, 0.2, 0.075, 0.045)], cut: [slab(0, 0.06, 0.1, 0.2, 0.06, 0.3, 0.01)] } },
+      // The giants
+      mammoth: {
+        body: { o: [0, 2.7, 0], long: 1, k: 0.6, fine: 46, fur: [3400, 0.62, 0.075, 'down'], add: [ball(0, 2.65, -0.5, 1.3, 1.2, 1.9), ball(0, 3.45, 0.5, 0.95, 0.95, 1.05), ball(0, 2.55, -1.6, 1.08, 1.15, 0.95), limb(0, 3.2, 1, 0, 3.3, 1.75, 0.98, 0.78), ball(0.75, 2.2, 1.1, 0.5, 0.75, 0.6), ball(0.72, 2.1, -1.3, 0.52, 0.8, 0.65)], paint: [[1, (x, y) => y - 2.05 - Math.sin(x * 9) * 0.1]] },
+        head: { o: [0, 3.4, 2], k: 0.3, fine: 46, bare: [0.5, 3.62, 2.56, 0.3], fur: [1500, 0.36, 0.045, 'down'], add: [ball(0, 3.4, 2, 0.78, 0.86, 0.74), ball(0, 4.02, 1.9, 0.52, 0.55, 0.5), limb(0, 3.2, 2.45, 0, 2.95, 2.82, 0.44, 0.35), limb(0.36, 2.98, 2.35, 0.48, 2.82, 2.6, 0.26, 0.21)], tight: [ball(0.46, 3.74, 2.6, 0.26, 0.1, 0.18)], paint: [[1, ball(0, 4.2, 1.85, 0.62, 0.42, 0.62)]] },
+        leg: { solo: true, k: 0.18, fine: 34, only: 0, fur: [520, 0.34, 0.045, 'down'], add: [limb(0, 0.1, 0, 0, -0.85, 0.02, 0.55, 0.42), limb(0, -0.85, 0.02, 0, -1.6, 0.03, 0.42, 0.42), ball(0, -1.72, 0.06, 0.48, 0.18, 0.5)], paint: [[2, (x, y) => y + 1.62]] },
+        ear: { solo: true, k: 0.12, fine: 34, fur: [260, 0.2, 0.035, 'down'], add: [ball(0.18, -0.22, -0.05, 0.34, 0.56, 0.1), limb(0, 0.05, 0, 0.12, 0, 0, 0.16, 0.12)] }
+      },
+      yeti: {
+        body: { o: [0, 2.6, 0], k: 0.45, fine: 48, fur: [3200, 0.42, 0.055, 'down'], add: [ball(0, 2.5, 0, 0.95, 1.05, 0.78), ball(0, 3.05, 0, 1.05, 0.75, 0.78), ball(0.42, 3.05, 0.42, 0.45, 0.42, 0.36), ball(0, 2.1, 0.18, 0.8, 0.65, 0.7), ball(0.95, 3.4, 0.05, 0.42, 0.42, 0.42), limb(0, 3.5, 0, 0, 3.95, 0.12, 0.5, 0.42), ball(0.42, 1.6, 0, 0.45, 0.45, 0.45)], paint: [[1, within(ball(0, 2.6, 0.75, 0.55, 0.85, 0.5))]] },
+        head: { o: [0, 3.9, 0.15], k: 0.22, fine: 50, bare: [0.2, 4.1, 0.78, 0.3], fur: [1300, 0.24, 0.035, 'back'], add: [ball(0, 4.15, 0.16, 0.66, 0.64, 0.6), ball(0, 3.92, 0.48, 0.42, 0.34, 0.36), ball(0.3, 3.95, 0.3, 0.28, 0.32, 0.28)], tight: [limb(0, 4.31, 0.74, 0.34, 4.27, 0.6, 0.12, 0.1), ball(0, 4.06, 0.86, 0.13, 0.09, 0.08), ball(0.55, 4.12, 0.1, 0.09, 0.16, 0.12)], cut: [ball(0.2, 4.15, 0.84, 0.12, 0.09, 0.09)], paint: [[1, within(ball(0, 4.0, 0.8, 0.46, 0.36, 0.42))]] },
+        jaw: { o: [0, 3.82, 0.4], k: 0.12, fine: 32, fur: [240, 0.28, 0.03, 'down'], add: [limb(0, 3.7, 0.62, 0.24, 3.72, 0.5, 0.15, 0.14)], paint: [[1, (x, y) => 3.75 - y]] },
+        horn: { solo: true, k: 0.08, fine: 36, add: [limb(0, -0.05, 0, 0.22, 0.25, 0, 0.17, 0.13), limb(0.22, 0.25, 0, 0.24, 0.6, 0.05, 0.13, 0.08), limb(0.24, 0.6, 0.05, 0.1, 0.9, 0.12, 0.08, 0.015)], bump: (x, y) => Math.max(0, Math.sin(y * 42)) * 0.018 },
+        arm: { solo: true, k: 0.2, fine: 32, fur: [640, 0.34, 0.045, 'down'], add: [limb(0, 0, 0, 0, -1.25, 0, 0.42, 0.33), ball(0, -0.45, 0.06, 0.38, 0.45, 0.36)] },
+        fore: { solo: true, k: 0.16, fine: 40, fur: [420, 0.36, 0.045, 'down'], add: [limb(0, 0, 0, 0, -0.75, 0.05, 0.37, 0.34), limb(0, -0.75, 0.05, 0, -1.25, 0.08, 0.34, 0.24)] },
+        hand: { solo: true, k: 0.09, fine: 40, add: [ball(0, -0.08, 0.04, 0.27, 0.28, 0.17), ...[-0.2, -0.07, 0.07, 0.2].flatMap(x => [limb(x, -0.24, 0.05, x * 1.15, -0.5, 0.12, 0.085, 0.075), limb(x * 1.15, -0.5, 0.12, x * 1.1, -0.68, 0.26, 0.075, 0.055)]), limb(-0.22, -0.02, 0.1, -0.3, -0.24, 0.26, 0.085, 0.06)] },
+        leg: { solo: true, k: 0.18, fine: 34, fur: [620, 0.34, 0.045, 'down'], add: [limb(0, 0.1, 0, 0, -0.7, 0.08, 0.5, 0.38), limb(0, -0.7, 0.08, 0, -1.3, 0, 0.38, 0.32)] }, foot: { solo: true, k: 0.1, fine: 34, add: [ball(0, 0, 0, 0.32, 0.2, 0.52), ...[-0.24, -0.08, 0.08, 0.24].map(x => ball(x, -0.03, 0.52 - Math.abs(x) * 0.4, 0.105, 0.105, 0.15))] }
+      },
+      narwhal: {
+        body: { o: [0, 0.95, 0], long: 1, k: 0.5, fine: 80, add: [ball(0, 0.95, 0.5, 1.02, 0.95, 2.1), ball(0, 1.05, 2.25, 0.82, 0.8, 0.88), ball(0, 1.32, 2.55, 0.55, 0.5, 0.6), limb(0, 0.95, -1, 0, 0.98, -2.9, 0.72, 0.2)], tight: [limb(0, 1.86, 0.4, 0, 1.6, -1.2, 0.13, 0.06), limb(0, 0.76, 3.08, 0.5, 0.86, 2.75, 0.1, 0.06)], paint: [[3, (x, y, z) => Math.max(Math.abs(y - 0.84 - x * x * 0.35) - 0.05, 2.35 - z)], [1, (x, y, z) => y - 0.72 - Math.sin(z * 3.1) * 0.05], [2, (x, y, z) => 0.62 - Math.sin(x * 9 + z * 2) * Math.sin(z * 6.5 + y) - Math.sin(x * 21 + z * 17) * 0.25 + Math.max(0, 1.2 - y)]] },
+        fin: { solo: true, k: 0.16, fine: 38, add: [limb(0, 0, 0, 0.35, -0.12, -0.05, 0.22, 0.17), ball(0.62, -0.24, -0.18, 0.42, 0.075, 0.27, 0, -0.3)] },
+        fluke: { solo: true, k: 0.16, fine: 40, add: [limb(0, 0, 0.1, 0.3, 0, -0.1, 0.16, 0.13), limb(0.3, 0, -0.1, 0.95, 0, -0.5, 0.13, 0.03), ball(0.45, 0, -0.3, 0.45, 0.06, 0.26)] },
+        tusk: { solo: true, long: 1, k: 0.02, fine: 110, add: [limb(0, 0, 0, 0, 0, 3, 0.14, 0.012)], bump: (x, y, z) => Math.sin(Math.atan2(y, x) * 2 + z * 17) * 0.016 * (1 - z / 3.3), paint: [[1, (x, y, z) => Math.sin(Math.atan2(y, x) * 2 + z * 17) + 0.55]] }
+      },
+      ram: {
+        body: { o: [0, 2.2, 0], k: 0.3, fine: 52, add: [ball(0, 2.4, 0, 0.98, 0.98, 0.76), ball(0, 2.9, 0, 0.85, 0.5, 0.65), limb(0.6, 3.05, 0, 0.95, 2.95, 0.03, 0.4, 0.34), limb(0, 1.9, 0, 0, 1.1, 0, 0.86, 0.9)], cut: [slab(0, 0.2, 0, 2, 0.62, 2, 0.02)], tight: [limb(0.1, 2.75, 0.68, 0.5, 3.1, 0.45, 0.1, 0.13), limb(0.42, 1.55, 0.74, 0.66, 1.62, 0.6, 0.09, 0.08)], bump: (x, y, z) => (y < 1.9 ? Math.sin(Math.atan2(x, z) * 9) * 0.035 * (1.9 - y) : 0) + Math.max(0, Math.sin(y * 13 + x * 3) - 0.75) * 0.03 },
+        head: { o: [0, 3.72, 0.35], k: 0.14, fine: 48, bare: [0.21, 3.85, 0.76, 0.18], fur: [500, 0.09, 0.018, 'back'], add: [ball(0, 3.78, 0.33, 0.42, 0.44, 0.44), limb(0, 3.7, 0.6, 0, 3.52, 1.02, 0.31, 0.2), ball(0.2, 3.62, 0.5, 0.2, 0.2, 0.22)], tight: [ball(0.2, 3.94, 0.68, 0.17, 0.06, 0.1), ball(0.07, 3.56, 1.16, 0.1, 0.085, 0.09)], cut: [ball(0.085, 3.585, 1.25, 0.03, 0.022, 0.04)], paint: [[1, within(ball(0, 3.48, 1.12, 0.3, 0.17, 0.25))]] },
+        ear: { solo: true, k: 0.05, fine: 28, fur: [90, 0.07, 0.018, 'out'], add: [ball(0.2, -0.03, 0, 0.22, 0.09, 0.05, 0, -0.25), limb(0, 0, 0, 0.1, 0, 0, 0.06, 0.07)] },
+        wool: { solo: true, k: 0.06, fine: 20, fur: [170, 0.5, 0.16, 'out'], bump: (x, y, z) => (Math.sin(x * 9) * Math.sin(y * 8 + 1) + Math.sin(z * 9 + y * 4)) * 0.06, add: [ball(0, 0, 0, 0.86)] },
+        arm: { solo: true, k: 0.16, fine: 34, add: [limb(0, 0, 0, 0, -0.75, 0, 0.36, 0.3), limb(0, -0.75, 0, 0, -1.3, 0.02, 0.3, 0.27)], bump: (x, y) => Math.max(0, Math.sin(y * 19) - 0.3) * 0.03 }, hand: { solo: true, k: 0.05, fine: 34, add: [ball(0, 0.02, 0, 0.19, 0.2, 0.13), limb(-0.16, 0.05, 0.05, -0.2, -0.1, 0.17, 0.055, 0.045)] },
+        leg: { solo: true, k: 0.12, fine: 28, add: [limb(0, 0.05, 0, 0, -0.95, 0, 0.27, 0.22)], bump: (x, y) => Math.max(0, Math.sin(y * 22)) * 0.012 }, shoe: { solo: true, k: 0.07, fine: 32, add: [ball(0, 0, 0, 0.19, 0.12, 0.22), ball(0, -0.03, 0.2, 0.18, 0.1, 0.22)], tight: [slab(0, -0.12, 0.09, 0.19, 0.03, 0.4, 0.03)], paint: [[1, (x, y) => y + 0.09]] }
+      }
+    };
+    CLAY.eye = { lid: { make: () => {                         // a cap over the top of the eye, turned in at the edge
+      const out = [], N = 20, ring = (i, j) => { const a = i / N * TAU, [w, y, u, v] = [[0, 1.16, 0, 1], [0.6, 0.99, 0.52, 0.85], [0.99, 0.6, 0.85, 0.52], [1.14, 0.27, 0.98, 0.18], [1.15, 0.19, 0.9, -0.4], [1.1, 0.14, 0.3, -0.95], [0.9, 0.16, 0, -1]][j]; return [Math.cos(a) * w, y, Math.sin(a) * w, Math.cos(a) * u, v, Math.sin(a) * u]; };
+      for (let j = 0; j < 6; j++) for (let i = 0; i < N; i++) { const a = ring(i, j), b = ring(i + 1, j), c = ring(i + 1, j + 1), d = ring(i, j + 1); out.push(...a, ...b, ...c, ...a, ...c, ...d); }
+      return [new Float32Array(out)];
+    } } };
+    const HEAVY = /^(mammoth|yeti|narwhal|ram|eye)$/;
+    function halve(flat, axis, at) {                         // cuts a skin in two, for the lightsaber
+      const out = [[], []], mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+      for (let i = 0; i < flat.length; i += 18) {
+        const t = [0, 6, 12].map(o => Array.from(flat.subarray(i + o, i + o + 6))), v = t.map(p => p[axis] - at), n = v.filter(q => q < 0).length;
+        if (!n || n === 3) { out[n ? 0 : 1].push(...t[0], ...t[1], ...t[2]); continue; }
+        const j = v.findIndex(q => q < 0 === (n === 1)), k = (j + 1) % 3, l = (j + 2) % 3, b = mix(t[j], t[k], v[j] / (v[j] - v[k])), c = mix(t[j], t[l], v[j] / (v[j] - v[l]));
+        out[n === 1 ? 0 : 1].push(...t[j], ...b, ...c); out[n === 1 ? 1 : 0].push(...b, ...t[k], ...t[l], ...b, ...t[l], ...c);
+      }
+      return out.map(l => new Float32Array(l));
+    }
+    // How finely each level is made, the fewest cells it may have, and its fur: how much of it, how long and how wide
+    const LEVEL = { close: [1, 0, 1, 1, 1], half: [0.66, 16, 0.5, 1.04, 1.7], plain: [0.44, 13, 1 / 8, 1.1, 2.8], tiny: [0.21, 8, 1 / 32, 1.2, 5] };
+    function* sculpt(name, level) {
+      const made = {};
+      for (const part in CLAY[name]) {
+        const M = CLAY[name][part], [fine, least, many, long, wide] = LEVEL[level], fur = M.fur && [Math.floor(M.fur[0] * many), M.fur[1] * long, M.fur[2] * wide, M.fur[3]], skin = M.make ? M.make() : yield* carve(level === 'close' ? M : { ...M, fine: Math.max(least, (M.fine || 36) * fine), fur }); yield;
+        const pack = function* (list) { const out = []; for (let g = 0; g < list.length; g++) { const f = list[g]; out[g] = f && f.length ? indexed(f, true) : null; yield; } return out; };
+        if (part === 'body' && !HEAVY.test(name)) { const o = M.o, two = []; for (let g = 0; g < skin.length; g++) { const f = skin[g]; two[g] = f && f.length ? name === 'penguin' ? halve(f, 1, 0.64 - o[1]) : halve(f, 2, -o[2]) : []; yield; } made.low = yield* pack(two.map(t => t[0])); made.top = yield* pack(two.map(t => t[1])); } else made[part] = yield* pack(skin);
+        yield;
+      }
+      return made;
+    }
+    return { CLAY, HEAVY, sculpt };
+  }
+  const { CLAY, HEAVY, sculpt } = pottery(hypot, TAU, rngOf, indexed);
   const kin = T => T.body === 'critter' ? 'critter.' + T.skin : T.body === 'owl' ? T.skin ? 'owl.' + T.skin : T.noun === 'Parrot' || T.id === 'parrot' ? 'owl.parrot' : 'owl' : T.body;
-  CLAY.eye = { lid: { make: () => {                         // a cap over the top of the eye, turned in at the edge
-    const out = [], N = 20, ring = (i, j) => { const a = i / N * TAU, [w, y, u, v] = [[0, 1.16, 0, 1], [0.6, 0.99, 0.52, 0.85], [0.99, 0.6, 0.85, 0.52], [1.14, 0.27, 0.98, 0.18], [1.15, 0.19, 0.9, -0.4], [1.1, 0.14, 0.3, -0.95], [0.9, 0.16, 0, -1]][j]; return [Math.cos(a) * w, y, Math.sin(a) * w, Math.cos(a) * u, v, Math.sin(a) * u]; };
-    for (let j = 0; j < 6; j++) for (let i = 0; i < N; i++) { const a = ring(i, j), b = ring(i + 1, j), c = ring(i + 1, j + 1), d = ring(i, j + 1); out.push(...a, ...b, ...c, ...a, ...c, ...d); }
-    return [new Float32Array(out)];
-  } } };
-  // Each kind of body on this map has a plain set of parts, made while it loads, and a detailed set that's made as you play
-  const HEAVY = /^(mammoth|yeti|narwhal|ram|eye)$/, MANY = /wool|bead|wart|lid/, models = {};
+  // Each kind of body on this map has a plain set of parts, made while it loads. Three more are made as you play: one for far off, one for a few metres away and one for close up
+  const MANY = /wool|bead|wart|lid/, models = {};
   const wanted = () => ['eye', ...new Set(Object.values(TYPES).map(kin))].filter(k => CLAY[k]);
-  function halve(flat, axis, at) {                         // cuts a skin in two, for the lightsaber
-    const out = [[], []], mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-    for (let i = 0; i < flat.length; i += 18) {
-      const t = [0, 6, 12].map(o => Array.from(flat.subarray(i + o, i + o + 6))), v = t.map(p => p[axis] - at), n = v.filter(q => q < 0).length;
-      if (!n || n === 3) { out[n ? 0 : 1].push(...t[0], ...t[1], ...t[2]); continue; }
-      const j = v.findIndex(q => q < 0 === (n === 1)), k = (j + 1) % 3, l = (j + 2) % 3, b = mix(t[j], t[k], v[j] / (v[j] - v[k])), c = mix(t[j], t[l], v[j] / (v[j] - v[l]));
-      out[n === 1 ? 0 : 1].push(...t[j], ...b, ...c); out[n === 1 ? 1 : 0].push(...b, ...t[k], ...t[l], ...b, ...t[l], ...c);
-    }
-    return out.map(l => new Float32Array(l));
-  }
-  function* sculpt(name, level = 0) {                      // 0: detailed, 1: plain, 2: only good enough for far away and for shadows
-    const made = {};
-    for (const part in CLAY[name]) {
-      const M = CLAY[name][part], fur = M.fur && (level > 1 ? [M.fur[0] >> 5, M.fur[1] * 1.2, M.fur[2] * 5, M.fur[3]] : [M.fur[0] >> 3, M.fur[1] * 1.1, M.fur[2] * 2.8, M.fur[3]]), skin = M.make ? M.make() : yield* carve(level ? { ...M, fine: Math.max(level > 1 ? 9 : 13, M.fine * (level > 1 ? 0.28 : 0.44)), fur } : M); yield;
-      const pack = function* (list) { const out = []; for (let g = 0; g < list.length; g++) { const f = list[g]; out[g] = f && f.length ? indexed(f, true) : null; yield; } return out; };
-      if (part === 'body' && !HEAVY.test(name)) { const o = M.o, two = []; for (let g = 0; g < skin.length; g++) { const f = skin[g]; two[g] = f && f.length ? name === 'penguin' ? halve(f, 1, 0.64 - o[1]) : halve(f, 2, -o[2]) : []; yield; } made.low = yield* pack(two.map(t => t[0])); made.top = yield* pack(two.map(t => t[1])); } else made[part] = yield* pack(skin);
-      yield;
-    }
-    return made;
-  }
   // Onto the graphics card
   function cast(name, kind, made, set = {}, last = true) {  // last: false while there are more parts to come
     const send = (type, data) => { const b = gl.createBuffer(); gl.bindBuffer(type, b); gl.bufferData(type, data, gl.STATIC_DRAW); return b; };
     for (const part in made) set[part] = made[part].map((m, g) => { if (!m || !m.list.length) return null; gl.bindVertexArray(null); const mesh = { vbo: send(gl.ARRAY_BUFFER, m.corners), ibo: send(gl.ELEMENT_ARRAY_BUFFER, m.list), count: m.list.length, closed: false }, b = R.moving[`${name}~${kind}~${part}${g}`] = new Batch(mesh, MANY.test(part) ? 600 : HEAVY.test(name) ? 40 : 260); b.mesh = mesh; return b; });
     gl.bindVertexArray(null); if (!last) return;
     const all = models[name] ||= {}; all[kind] = set;
-    for (const [a, b] of [['close', 'plain'], ['plain', 'tiny']]) for (const part in all[a] || {}) all[a][part].forEach((x, g) => { const y = all[b]?.[part]?.[g]; if (x && y && !x.dim) x.shadeWith(y); });
+    for (const [a, b] of [['close', 'plain'], ['half', 'plain'], ['plain', 'tiny']]) for (const part in all[a] || {}) all[a][part].forEach((x, g) => { const y = all[b]?.[part]?.[g]; if (x && y && !x.dim) x.shadeWith(y); });
     gl.bindVertexArray(null);
   }
   function uncast(name) {
     for (const k in R.moving) if (k.startsWith(name + '~')) { const b = R.moving[k]; for (const v of [b.mesh.vbo, b.mesh.ibo, b.buf]) gl.deleteBuffer(v); gl.deleteVertexArray(b.vao); if (b.dim) gl.deleteVertexArray(b.dim.vao); delete R.moving[k]; }
     delete models[name]; if (bench?.name === name) bench = null;
   }
-  // A few milliseconds a frame on the detailed ones, starting with whatever's closest
-  let bench = null;
+  // The detailed ones are made on a background thread, starting with whatever's closest, so the game only has to hand them to the
+  // graphics card. If the browser won't allow that, they're made here instead, a few milliseconds a frame
+  let bench = null, potter;
+  function hire() {
+    const quitting = () => { potter?.terminate(); potter = null; if (bench && !bench.made) bench = null; };
+    try {
+      potter = new Worker(URL.createObjectURL(new Blob([`'use strict';
+        const { sculpt } = (${pottery})(${hypot}, ${TAU}, ${rngOf}, ${indexed});
+        onmessage = ({ data: { name, level, id } }) => {
+          const work = sculpt(name, level), send = []; let step; while (!(step = work.next()).done);
+          for (const part of Object.values(step.value)) for (const m of part) if (m) { m.corners = m.corners.slice(); m.list = m.list.slice(); send.push(m.corners.buffer, m.list.buffer); }
+          postMessage({ id, made: step.value }, send);
+        };`], { type: 'text/javascript' })));
+      potter.onmessage = ({ data }) => { if (bench?.id === data.id) finished(data.made); };       // not if the map has changed since
+      potter.onerror = e => { e.preventDefault(); quitting(); };
+      potter.quitting = quitting;
+    } catch { potter = null; }
+  }
+  const finished = made => { bench.made = made; bench.left = Object.keys(made); bench.set = {}; };
+  let jobs = 0;
   function refine() {
     if (!W || mode === 'menu' || mode === 'loading') return;
     if (!bench || !models[bench.name]) {
-      const all = wanted().filter(k => models[k]), kind = all.some(k => !models[k].tiny) ? 'tiny' : 'close', todo = all.filter(k => !models[k][kind]); if (!todo.length) return;
+      const all = wanted().filter(k => models[k]), kind = ['tiny', 'plain', 'half', 'close'].find(l => all.some(k => !models[k][l])) || 'close', todo = all.filter(k => !models[k][kind]); if (!todo.length) return;
       let name = todo[0], least = 1e9; for (const f of foes) { const k = kin(TYPES[f.type]), d = hypot(f.x - me.x, f.z - me.z); if (d < least && todo.includes(k)) { least = d; name = k; } }
-      bench = { name, kind, work: sculpt(name, kind === 'tiny' ? 2 : 0) };
+      if (potter === undefined) hire();
+      bench = { name, kind, id: ++jobs, from: performance.now() }; if (potter) potter.postMessage({ name, level: kind, id: jobs }); else bench.work = sculpt(name, kind);
     }
-    const until = performance.now() + (mode === 'playing' ? 3 : 12); let step;
-    if (bench.made) {                                      // finished: onto the graphics card, a part at a time
-      do { const part = bench.left.pop(), last = !bench.left.length; cast(bench.name, bench.kind, { [part]: bench.made[part] }, bench.set, last); if (last) { bench = null; return; } } while (performance.now() < until);
+    const until = performance.now() + (mode === 'playing' ? 1.5 : 12); let step;
+    if (bench.made) {                                      // finished: onto the graphics card, one part a frame while you play, as several at once can be felt
+      do { const part = bench.left.pop(), last = !bench.left.length; cast(bench.name, bench.kind, { [part]: bench.made[part] }, bench.set, last); if (last) { bench = null; return; } } while (mode !== 'playing' && performance.now() < until);
       return;
     }
+    if (!bench.work) { if (performance.now() - bench.from > 20000) potter?.quitting(); return; }       // never answered: do it here
     do step = bench.work.next(); while (!step.done && performance.now() < until);
-    if (step.done) { bench.made = step.value; bench.left = Object.keys(step.value); bench.set = {}; }
+    if (step.done) finished(step.value);
   }
 
   /* ================= Drawing ================= */
@@ -5746,14 +5866,15 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
      eye: an eyeball with a pupil, a glint and a heavy lid. rope: a smooth, tapering line through some points. crown: for bosses */
   function dressed(M, q, L, T, turn = m => m, blush = 0.7) {
     const hurt = (q.hurt || 0) * blush, near = L !== R.simple, hide = T.skin === 'drone' ? -6 : COATS[T.body] || 0, [ex, ey, ez, zoom] = Batch.eye, big = hypot(M[0], M[1], M[2]);
-    const mine = models[kin(T)] || {}, away = hypot(M[12] - ex, M[13] - ey, M[14] - ez) * zoom / Math.max(0.8, big) / (T.roam ? 3 : 1), close = near && away < 9 && q.lead !== false, kit = close && mine.close || (away > 12 || !near) && mine.tiny || mine.plain || {}, lids = away > 24 ? null : close && models.eye?.close || models.eye?.plain;
+    // kit: the set of parts for how far off it is. many: one step plainer, for small parts there are lots of
+    const mine = models[kin(T)] || {}, away = hypot(M[12] - ex, M[13] - ey, M[14] - ez) * zoom / Math.max(0.8, big) / (T.roam ? 3 : 1), close = near && away < 9 && q.lead !== false, far = away > 12 || !near, kit = close && (away < 5 ? mine.close || mine.half : mine.half || mine.close) || far && mine.tiny || mine.plain || mine.tiny || {}, many = close && away < 5 ? kit : close && mine.plain || mine.tiny || kit, lids = away > 24 ? null : close && models.eye?.close || models.eye?.plain;
     const add = (b, m, c, e) => b.add(m, lerp(c[0], 1, hurt), lerp(c[1], 0.35, hurt), lerp(c[2], 0.3, hurt), e);
     const put = (mesh, m, c, e = 0) => {
       const W0 = mul(M, turn(m, mesh)); if (!near) { add(L[mesh], W0, c, e); return; }
       const dark = c[0] + c[1] + c[2] < 0.3, skin = !e && (c === T.coat || c === T.belly || hide <= -4 && hide >= -6);
       add(L[mesh === 'box' ? 'soft' : mesh], W0, c, e || (c === T.scarf && mesh !== 'cone' && hide !== -4 && hide !== -6 ? -7 : skin && !dark ? hide : dark ? -2.1 : 0));
     };
-    const clay = (part, m, ...cols) => { const set = kit[part]; if (!set) return; const W0 = mul(M, turn(m, part)); for (let i = 0; i < set.length; i++) if (set[i]) { const c = cols[i] || cols[0]; add(set[i], W0, c, c[3] ?? hide); } };
+    const clay = (part, m, ...cols) => { const set = (part === 'wart' ? mine.tiny || kit : part === 'wool' ? close && away < 5 && mine.half || mine.tiny || kit : MANY.test(part) ? many : kit)[part]; if (!set) return; const W0 = mul(M, turn(m, part)); for (let i = 0; i < set.length; i++) if (set[i]) { const c = cols[i] || cols[0]; add(set[i], W0, c, c[3] ?? hide); } };
     const eye = (x, y, z, r, c, { e = 0, slit = 0, tilt = 0.45, lid = dim(T.coat, 0.82), ball = null, look = 0.35, frame = null, shut = 0.1 } = {}) => {
       const s = Math.sign(x) || 1, P = trs(x, y, z, s * look, 0, 0, r), B = frame ? mul(frame, P) : P, W0 = mul(M, turn(B, 'eye'));
       add(L.sphere, W0, ball || c, ball || !near ? 0 : e || -2.1); if (ball) add(L.sphere, mul(W0, trs(-s * 0.12, 0, 0.42, 0, 0, 0, 0.62)), c, near ? e || -2.1 : e);
@@ -6214,8 +6335,22 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
   function drawCars(L, G, simple, inView) {
     for (const w of wrecks) drawCar({ ...w, y: w.y - Math.max(0, w.t - 12) * 0.6 }, L, G, simple);
     for (const q of flares) { const k = q.t / 0.45; for (const m of [1, 0.65]) G.sphere.add(trs(q.x, q.y + k * 2, q.z, 0, 0, 0, (2.5 + 9 * Math.sqrt(k)) * m), 1, 0.55, 0.2, 1.3 * (1 - k)); }
-    for (const o of cars) { const d = o === car && me.driving ? 0 : hypot(o.x - me.x, o.z - me.z); if (d < 260 && inView(o.x, o.y + 0.6, o.z, 5)) drawCar(o, L, G, d > 36 && !scoped() ? simple : L, d > 120 && !scoped()); }
+    // In a crowd of cars, only the nearest eight keep all their detail as far as they usually would
+    const seen = []; for (const o of cars) { const d = o === car && me.driving ? 0 : hypot(o.x - me.x, o.z - me.z); if (d < 260 && inView(o.x, o.y + 0.6, o.z, 5)) seen.push([o, d]); }
+    const crowd = seen.length > 8 ? Math.max(16, seen.map(q => q[1]).sort((a, b) => a - b)[7]) : 36;
+    for (const [o, d] of seen) parkedCar(o, L, G, d > Math.min(36, crowd) && !scoped() ? simple : L, d > 120 && !scoped(), d);
     for (const t of tracks) if (inView(t.x, t.y, t.z, 0)) L.box.add(trs(t.x, t.y + 0.004, t.z, t.yaw, t.pitch, 0, 0.23, 0.012, t.l + 0.09), ...(t.hard ? [0.045, 0.045, 0.05] : W.B.track));
+  }
+  // Most cars are parked, and look the same as they did a frame ago. They're only worked out again once something about them has
+  // changed, or you've moved enough for their parts to need different shapes
+  const PARKED = ['x', 'y', 'z', 'yaw', 'pitch', 'roll', 'dive', 'lean', 'pop', 'flip', 'sag', 'lock', 'wheel', 'kit', 'brake', 'wreck'];
+  function parkedCar(o, L, G, D, far, d) {
+    const busy = o === mineNow() || clock - (o.flameAt ?? -9) < 0.2, P = o.pose ||= Object.assign(new Pose(), { was: [] }), k = Batch.eye[3], body = R.moving[o.id + 'Paint'];
+    let same = !busy && P.n && P.D === D && P.far === far && P.paint === o.paint && P.body === body && Math.abs(d - P.d) < 0.2 + d * 0.02 && Math.abs(k - P.k) < k * 0.02 && Math.abs(P.eyeY - Batch.eye[1]) < 0.5;
+    for (let i = 0; same && i < PARKED.length; i++) { const a = o[PARKED[i]], b = P.was[i]; if (a !== b && !(Math.abs(a - b) < 1e-4)) same = false; }
+    if (same) { P.still(); return; }
+    if (busy) { P.n = 0; drawCar(o, L, G, D, far); return; }
+    P.take(null, () => drawCar(o, L, G, D, far)); Object.assign(P, { D, far, body, d, k, paint: o.paint, eyeY: Batch.eye[1] }); PARKED.forEach((q, i) => { P.was[i] = o[q]; });
   }
   // L holds the bodywork; D the small parts, which are plainer from far away
   function drawCar(car, L, G, D, far = false) {
@@ -6225,19 +6360,19 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
     const flat = Math.PI / 2, RED = [...car.paint.slice(1), -2], DARK = [0.03, 0.03, 0.04], CHROME = [0.75, 0.78, 0.82, -2], lit = car === mineNow();
     const plain = far || D === R.simple || !R.moving[id + 'Paint'];
     const put = (mesh, m, r, g, b, e = 0) => D[mesh === 'box' && near ? 'soft' : mesh].add(mul(shell, m), r, g, b, e);        // close to, no hard corners
-    const lod = plain ? 'Far' : ''; L[id + 'Paint' + lod].add(shell, ...RED); if (id === 'rs3' && !car.wreck) L[id + 'Glass' + lod].add(shell, 0.008, 0.009, 0.012, plain ? -2 : -1.35); else if (plain) L[id + 'GlassFar'].add(shell, 0.035, 0.05, 0.075, -2); else if (!car.wreck) L[id + 'Glass'].add(shell, 0.03, 0.045, 0.06, -1);
+    const lod = plain ? 'Far' : ''; L[id + 'Paint' + lod].add(shell, ...RED); if (M.black && !car.wreck) L[id + 'Glass' + lod].add(shell, 0.008, 0.009, 0.012, plain ? -2 : -1.35); else if (plain) L[id + 'GlassFar'].add(shell, 0.035, 0.05, 0.075, -2); else if (!car.wreck) L[id + 'Glass'].add(shell, 0.03, 0.045, 0.06, -1);
     if (!plain) L[id + 'Trim'].add(shell, 0.016, 0.017, 0.02);
     const LAMP = [0.95, 0.97, 1, lit ? 1 : 0.45], TAIL = car.brake && lit ? [1, 0.2, 0.16, 1] : [0.62, 0.03, 0.04, lit ? 0.8 : 0.35], AMBER = [1, 0.5, 0.08, 0.3];
     const wide = z => M.at(z)[0];
-    const GOLD = car.kit && id !== 'rs3' ? [...KIT_RIMS[Math.floor(Math.abs(Math.sin((car.x0 ?? 0) * 7.7 + id.length + car.kit * 2.3) * 999)) % KIT_RIMS.length], -2] : M.rim ? [...M.rim, -2] : id === 'skyline' ? [0.62, 0.64, 0.68, -2] : [0.8, 0.83, 0.88, -2];
+    const GOLD = car.kit && !M.black ? [...KIT_RIMS[Math.floor(Math.abs(Math.sin((car.x0 ?? 0) * 7.7 + id.length + car.kit * 2.3) * 999)) % KIT_RIMS.length], -2] : M.rim ? [...M.rim, -2] : id === 'skyline' ? [0.62, 0.64, 0.68, -2] : [0.8, 0.83, 0.88, -2];
     const near = !far && D !== R.simple && hypot(car.x - me.x, car.z - me.z) < 28;
     M.axles.forEach((z, back) => {
       const tyre = M.cls === 'rally' ? 0.24 : back && M.body === 'super' ? 0.34 : back && M.kit === 'muscle' ? 0.36 : back ? 0.29 : 0.25, fat = car.kit === 3 ? 0.05 : 0, x = wide(z) + 0.012 + fat, lip = tyre / 2;
       for (const s of [-1, 1]) {
         if (fat && !far) {                                   // bolted-on arches
-          const X = M.form ? M.form(z).x(0.9) : wide(z), c = id === 'rs3' ? [0.022, 0.022, 0.026, -2] : (car.x0 ?? 0) % 1 > 0.7 ? [0.05, 0.05, 0.06, -2] : RED;
+          const X = M.form ? M.form(z).x(0.9) : wide(z), c = M.black ? [0.022, 0.022, 0.026, -2] : (car.x0 ?? 0) % 1 > 0.7 ? [0.05, 0.05, 0.06, -2] : RED;
           L.fender.add(mul(shell, trs(s * (X - 0.05), 0.5, z, s > 0 ? 0 : Math.PI)), ...c);
-          if (near) for (let i = 0; i < 9; i++) { const a = lerp(0.12, Math.PI - 0.12, i / 8); D.cylFar.add(mul(shell, trs(s * (X + 0.012), 0.5 + Math.sin(a) * 0.451, z + Math.cos(a) * 0.451, 0, 0, flat, 0.011, 0.05, 0.011)), ...(id === 'rs3' ? [0.06, 0.06, 0.07] : [0.6, 0.62, 0.66]), -4); }
+          if (near) for (let i = 0; i < 9; i++) { const a = lerp(0.12, Math.PI - 0.12, i / 8); D.cylFar.add(mul(shell, trs(s * (X + 0.012), 0.5 + Math.sin(a) * 0.451, z + Math.cos(a) * 0.451, 0, 0, flat, 0.011, 0.05, 0.011)), ...(M.black ? [0.06, 0.06, 0.07] : [0.6, 0.62, 0.66]), -4); }
         }
         if (plain && M.wide) put('cyl', trs(s * (x - 0.085), 0.3 + M.low, z, 0, 0, flat, 0.44, 0.23, 0.44), ...RED);            // bolt-on arches
         if (plain) put('cyl', trs(s * (x - 0.107 + (M.wide ? 0.032 : 0)), 0.3 + M.low, z, 0, 0, flat, 0.385, 0.214, 0.385), 0.015, 0.015, 0.02);        // wheel arch
@@ -6252,7 +6387,7 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
         L[style].add(out, ...GOLD); D.cyl.add(mul(out, trs(0, -0.16, 0, 0, 0, 0, 0.24, 0.02, 0.24)), 0.012, 0.012, 0.014);
         // Drilled discs behind the spokes, with callipers that don't turn, wheel nuts, a cap and a valve
         D.cyl.add(mul(out, trs(0, -0.095, 0, 0, 0, 0, 0.172, 0.022, 0.172)), 0.4, 0.41, 0.44, -4); D.cyl.add(mul(out, trs(0, -0.085, 0, 0, 0, 0, 0.09, 0.03, 0.09)), 0.1, 0.1, 0.115);
-        const grab = id === 'rs3' ? [0.05, 0.05, 0.055] : M.body === 'super' ? [0.95, 0.68, 0.04] : [0.75, 0.04, 0.04]; D[near ? 'soft' : 'box'].add(mul(still, trs(0.02, -0.088, -0.155, 0, 0, 0, 0.19, 0.055, 0.075)), ...grab, -2);
+        const grab = M.black ? [0.05, 0.05, 0.055] : id === 'mk4r32' ? [0.02, 0.12, 0.5] : M.body === 'super' ? [0.95, 0.68, 0.04] : [0.75, 0.04, 0.04]; D[near ? 'soft' : 'box'].add(mul(still, trs(0.02, -0.088, -0.155, 0, 0, 0, 0.19, 0.055, 0.075)), ...grab, -2);
         const cap = -0.012 - ({ rim5: 0.04, rim5w: 0.024, rim6: 0.042, rim7: 0.03, rim8: 0.05, rim10: 0.046, rim10w: 0.022 })[style]; D.cyl.add(mul(out, trs(0, cap, 0, 0, 0, 0, 0.0245, 0.012, 0.0245)), ...(id === 'vette' ? [0.7, 0.05, 0.06] : [0.06, 0.06, 0.07]), -2);
         if (!near) continue;
         for (let i = 0; i < 5; i++) D.hex.add(mul(out, mul(trs(0, cap + 0.002, 0, i / 5 * TAU + 0.3), trs(0.04, 0, 0, 0, 0, 0, 0.0075, 0.014, 0.0075))), 0.62, 0.64, 0.7, -4);
@@ -6261,19 +6396,16 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
         if (M.cls === 'rally') for (let i = 0; i < 24; i++) for (const q of [-1, 1]) D.box.add(mul(hub, mul(trs(0, q * tyre * 0.27, 0, (i + q * 0.25) / 24 * TAU), trs(0.336, 0, 0, 0, q * 0.3, 0, 0.018, tyre * 0.36, 0.05))), 0.035, 0.035, 0.04);        // knobbles
       }
     });
-    const fire = 1 - (clock - (car.flameAt ?? -9)) * 11;       // flames out of the back
-    if (fire > 0 && !car.wreck) for (const [x, z] of exhausts(M)) {
-      const k = fire * (car.flameBig || 1);
+    // Flames out of the exhausts, drawn last, once every pipe has said where it ends
+    const tips = [], burn = () => {
+      const fire = 1 - (clock - (car.flameAt ?? -9)) * 11, jet = lit && car.juice > 0.05, pipes = exhausts(M), glow = 0.7 * Math.min(1, 2 / pipes.length); if (car.wreck) return;
+      const flame = (k, tongues, rise) => { for (const [x, y, z, r, out] of pipes) { const fat = clamp(r / 0.075, 0.6, 1.35); for (const [at, l, w, ...col] of tongues) D.sphere.add(mul(shell, trs(x + out * at * k, y + at * rise, z - at * k, -out, 0, 0, w * fat * k, w * fat * k, l * k)), ...col, 1); } };
+      const shine = (k, w, h, l, back, ...c) => { for (const [x, y, z, , out] of pipes) G.sphere.add(mul(shell, trs(x + out * back * k, y + 0.02, z - back * k, 0, 0, 0, w * k, h * k, l * k)), ...c, glow); };
       // Solid tongues, as light alone wouldn't show against snow: white-hot at the pipe, then orange, breaking up into red
-      for (const [at, l, w, ...col] of [[0.2, 0.26, 0.1, 1, 0.93, 0.6], [0.52, 0.42, 0.15, 1, 0.55, 0.06], [1, 0.36, 0.1, 0.95, 0.2, 0.03]]) D.sphere.add(mul(body, trs(x, 0.32 + at * 0.05, z - 0.08 - at * k, 0, 0, 0, w * (0.5 + k * 0.6), w * (0.5 + k * 0.6), l * k)), ...col, 1);
-      G.sphere.add(mul(body, trs(x, 0.34, z - 0.5 * k, 0, 0, 0, 0.55 * k, 0.45 * k, 0.95 * k)), 1, 0.4, 0.1, 0.7);
-    }
-    if (lit && car.juice > 0.05) for (const [x, z] of exhausts(M)) {        // nitrous burns blue, in one long steady jet
-      const k = car.juice * rand(0.85, 1.15);
-      for (const [at, l, w, ...col] of [[0.24, 0.3, 0.12, 0.9, 0.97, 1], [0.7, 0.55, 0.13, 0.25, 0.62, 1], [1.35, 0.55, 0.07, 0.2, 0.25, 1]]) D.sphere.add(mul(body, trs(x, 0.32 + at * 0.04, z - 0.08 - at * k, 0, 0, 0, w * (0.4 + k * 0.7), w * (0.4 + k * 0.7), l * k)), ...col, 1);
-      G.sphere.add(mul(body, trs(x, 0.34, z - 0.7 * k, 0, 0, 0, 0.6 * k, 0.5 * k, 1.4 * k)), 0.2, 0.5, 1, 0.7);
-    }
-    if (far) return;                                       // a few pixels tall: paint, glass and wheels will do
+      if (fire > 0) { const k = fire * (car.flameBig || 1); flame(k, [[0.2, 0.26, 0.1, 1, 0.93, 0.6], [0.52, 0.42, 0.15, 1, 0.55, 0.06], [1, 0.36, 0.1, 0.95, 0.2, 0.03]], 0.05); shine(k, 0.55, 0.45, 0.95, 0.5, 1, 0.4, 0.1); }
+      if (jet) { const k = car.juice * rand(0.85, 1.15); flame(k, [[0.24, 0.3, 0.12, 0.9, 0.97, 1], [0.7, 0.55, 0.13, 0.25, 0.62, 1], [1.35, 0.55, 0.07, 0.2, 0.25, 1]], 0.04); shine(k, 0.6, 0.5, 1.4, 0.7, 0.2, 0.5, 1); }        // nitrous burns blue, in one long steady jet
+    };
+    if (far) { burn(); return; }                           // a few pixels tall: paint, glass and wheels will do
     const c0 = M.cabin[0], rf = M.cabin[2];
     for (const s of [-1, 1]) {
       if (plain) put('cyl', between([s * (c0[1] - 0.02), c0[3], c0[0] - 0.02], [s * rf[2], rf[3] - 0.015, rf[0]], 0.028), ...RED);       // windscreen pillar
@@ -6291,7 +6423,7 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
       if (lit) G.sphere.add(mul(body, trs(s * 0.62, 0.71, M.len - 0.25, 0, 0, 0, 0.3, 0.22, 0.3)), 0.9, 0.95, 1, 0.45);
     }
     if (!plain && !car.wreck) {                            // what's behind the glass. The driver sits on the left
-      const race = M.cls === 'rally' || (car.kit || 0) === 2, H = M.roofAt(-0.35)[2], back = M.body === 'super' || ['nsx', 'stratos', 'rwb'].includes(id) ? 0.12 : 0, pick = Math.abs(Math.sin((car.x0 ?? 0) * 3.1 + id.length)), LEAF = id === 'rs3' ? [0.035, 0.035, 0.04] : race ? [[0.5, 0.03, 0.04], [0.04, 0.1, 0.42], [0.07, 0.07, 0.08]][Math.floor(pick * 3)] : [[0.42, 0.24, 0.12], [0.08, 0.08, 0.09], [0.45, 0.05, 0.05], [0.5, 0.46, 0.4]][Math.floor(pick * 4)], PLASTIC = [0.045, 0.045, 0.052];
+      const race = M.cls === 'rally' || (car.kit || 0) === 2, H = M.roofAt(-0.35)[2], back = M.body === 'super' || ['nsx', 'stratos', 'rwb'].includes(id) ? 0.12 : 0, pick = Math.abs(Math.sin((car.x0 ?? 0) * 3.1 + id.length)), LEAF = M.black ? [0.035, 0.035, 0.04] : race ? [[0.5, 0.03, 0.04], [0.04, 0.1, 0.42], [0.07, 0.07, 0.08]][Math.floor(pick * 3)] : [[0.42, 0.24, 0.12], [0.08, 0.08, 0.09], [0.45, 0.05, 0.05], [0.5, 0.46, 0.4]][Math.floor(pick * 4)], PLASTIC = [0.045, 0.045, 0.052];
       const top = Math.min(H - 0.24, 1.08), zs = -0.2 + back, dash = c0[0] - 0.36;
       put('box', trs(0, M.base - 0.04, dash, 0, 0.1, 0, 1.2, 0.2, 0.42), ...PLASTIC); put('box', trs(0, 0.55, dash - 0.45, 0, 0, 0, 0.18, 0.26, 0.9), ...PLASTIC); put('cyl', trs(0, 0.74, dash - 0.42, 0, -0.15, 0, 0.012, 0.16, 0.012), ...CHROME); put('sphere', trs(0, 0.82, dash - 0.43, 0, 0, 0, 0.026), ...(race ? LEAF : PLASTIC));
       put('box', trs(0.33, M.base + 0.05, dash - 0.08, 0, 0.2, 0, 0.36, 0.1, 0.16), ...PLASTIC); put('box', trs(0.33, M.base + 0.05, dash - 0.17, 0, 0.2, 0, 0.28, 0.07, 0.01), lit ? 0.3 : 0.05, lit ? 0.7 : 0.06, lit ? 0.9 : 0.07, lit ? 0.7 : 0);        // dials, lit when it's running
@@ -6302,7 +6434,7 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
       }
       if (!race && !back) { put('box', trs(0, 0.56, -0.78, 0, 0, 0, 1.0, 0.18, 0.4), ...LEAF); put('box', trs(0, 0.78, -1.0, 0, -0.3, 0, 1.04, 0.44, 0.13), ...LEAF); for (const x of [-0.3, 0.3]) put('box', trs(x, 1.03, -1.09, 0, -0.3, 0, 0.2, 0.11, 0.07), ...LEAF); }
       if (race) {                                          // roll cage
-        const R1 = M.roofAt(-0.45), tube = (a, b) => put('cyl', between(a, b, 0.02), ...(id === 'rs3' ? [0.06, 0.06, 0.07] : [0.75, 0.77, 0.8]), -2), y = R1[2] - 0.075, w = R1[1] - 0.05, F = M.roofAt(M.roof[0]), fy = F[2] - 0.075, fz = M.roof[0] - 0.02;
+        const R1 = M.roofAt(-0.45), tube = (a, b) => put('cyl', between(a, b, 0.02), ...(M.black ? [0.06, 0.06, 0.07] : [0.75, 0.77, 0.8]), -2), y = R1[2] - 0.075, w = R1[1] - 0.05, F = M.roofAt(M.roof[0]), fy = F[2] - 0.075, fz = M.roof[0] - 0.02;
         for (const s of [-1, 1]) { tube([s * 0.52, 0.4, -0.5], [s * w, y, -0.45]); tube([s * w, y, -0.45], [s * (F[1] - 0.05), fy, fz]); tube([s * (F[1] - 0.05), fy, fz], [s * (c0[1] - 0.09), c0[3] - 0.06, c0[0] - 0.12]); tube([s * w * 0.9, y - 0.02, -0.46], [s * 0.42, 0.5, -1.15]); }
         tube([-w, y, -0.45], [w, y, -0.45]); tube([-(F[1] - 0.05), fy, fz], [F[1] - 0.05, fy, fz]); tube([-0.5, 0.5, -0.5], [w, y, -0.45]); tube([0.5, 0.5, -0.5], [-w, y, -0.45]);
       }
@@ -6316,7 +6448,7 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
     const plate = (y, z) => { put('box', trs(0, y, z, 0, 0, 0, 0.5, 0.12, 0.02), 0.95, 0.85, 0.3); if (near) for (let i = 0; i < 7; i++) { const n = (id.charCodeAt(i % id.length) * 7 + i * 5) % 4, x = -0.185 + i * 0.058 + (i > 3 ? 0.02 : 0); put('box', trs(x - 0.013, y, z - 0.011, 0, 0, 0, 0.008, 0.07, 0.004), ...DARK); if (n) put('box', trs(x + 0.013, y + (n === 2 ? 0.018 : 0), z - 0.011, 0, 0, 0, 0.008, n === 2 ? 0.035 : 0.07, 0.004), ...DARK); for (const q of [-1, 0, 1]) if ((n + q) % 3) put('box', trs(x, y + q * 0.031, z - 0.011, 0, 0, 0, 0.032, 0.008, 0.004), ...DARK); } }, lamps = (xs, y, z, r) => {       // round tail lights
       for (const s of [-1, 1]) for (const x of xs) { put('cyl', trs(s * x, y, z, 0, flat, 0, r * 1.22, 0.06, r * 1.22), 0.05, 0.05, 0.06); put('cyl', trs(s * x, y, z - 0.01, 0, flat, 0, r, 0.07, r), ...TAIL); }
     };
-    const pipe = (x, y, z, r) => { put('cyl', trs(x, y, z, 0, flat, 0, r, 0.18, r), ...CHROME); put('cyl', trs(x, y, z - 0.005, 0, flat, 0, r * 0.76, 0.18, r * 0.76), 0.02, 0.02, 0.03); };
+    const pipe = (x, y, z, r) => { tips.push([x, y, z - 0.09, r, 0]); put('cyl', trs(x, y, z, 0, flat, 0, r, 0.18, r), ...CHROME); put('cyl', trs(x, y, z - 0.005, 0, flat, 0, r * 0.76, 0.18, r * 0.76), 0.02, 0.02, 0.03); };
     const wing = (y, z, w, chord, legs, up = 0) => { if (car.kit) return; put('box', trs(0, y, z, 0, -0.1, 0, w * 2, 0.035, chord), ...RED); for (const s of [-1, 1]) { put('box', trs(s * legs, y - 0.12, z + 0.03, 0, 0.2, 0, 0.04, 0.26, chord * 0.6), ...RED); put('box', trs(s * w, y - up, z, 0, 0, 0, 0.03, 0.09 + up * 2, chord), ...RED); } };
     // A stripe laid along the top of the car, following its curves
     const strip = (x, w, from, to, c) => {
@@ -6386,13 +6518,13 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
     };
     // Everything a body kit adds. Kinds: tuners 1 drift, 2 time attack, 3 wide; supercars 1 carbon, 2 track, 3 wide
     const bodykit = () => {
-      const race = kit === 2, body = kit === 3 || (kit === 1 && M.cls === 'tuner'), C = id === 'rs3' ? [0.02, 0.02, 0.024, -2] : RED, z0 = c0[0] + 0.08, hue = PAINTS[Math.floor((car.x0 ?? 0) * 13) % PAINTS.length].slice(1), zr = tail + 0.13;
+      const race = kit === 2, body = kit === 3 || (kit === 1 && M.cls === 'tuner'), C = M.black ? [0.02, 0.02, 0.024, -2] : RED, z0 = c0[0] + 0.08, hue = PAINTS[Math.floor((car.x0 ?? 0) * 13) % PAINTS.length].slice(1), zr = tail + 0.13;
       for (const s of [-1, 1]) {
         for (const m of patch(0, 0.78, 0.225, race ? 0.03 : 0.06, 1, s, race ? 0.09 : 0.05)) box(m, ...(body ? C : CARBON));        // chin
         put('box', trs(s * (wide(0) + (kit === 3 ? 0.06 : 0.03)), 0.2, 0, 0, 0, s * 0.15, kit === 3 ? 0.12 : 0.06, 0.07, 1.7), ...(body ? C : CARBON));        // skirts
         if (race) {                                        // dive planes, splitter stays and diffuser fins
           for (const [y, l] of [[0.36, 0.3], [0.47, 0.22]]) { const z = nose - 0.42; put('box', trs(s * (M.form(z).x(y) + 0.05), y, z, s * -0.3, -0.3, 0, 0.15, 0.014, l), ...CARBON); }
-          put('cylFar', between([s * 0.45, 0.42, skinZ(0.45, 0.42, 1)], [s * 0.5, 0.2, nose + 0.1], 0.012), ...(id === 'rs3' ? DARK : CHROME)); for (const x of [0.18, 0.4, 0.62]) put('box', trs(s * x, 0.24, tail - 0.02, 0, -0.25, 0, 0.018, 0.17, 0.4), ...CARBON);
+          put('cylFar', between([s * 0.45, 0.42, skinZ(0.45, 0.42, 1)], [s * 0.5, 0.2, nose + 0.1], 0.012), ...(M.black ? DARK : CHROME)); for (const x of [0.18, 0.4, 0.62]) put('box', trs(s * x, 0.24, tail - 0.02, 0, -0.25, 0, 0.018, 0.17, 0.4), ...CARBON);
         }
         if (kit === 3) { for (const m of patch(0.45, 0.72, 0.31, 0.12, -1, s, 0.035)) box(m, ...C); }        // spats
       }
@@ -6408,9 +6540,9 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
       }
       if (kit === 1 && M.cls === 'tuner') {                // drift: vented bonnet, a strip across the screen, tow straps and a bash bar
         const zv = Math.min(M.axles[0] + 0.1, nose - 0.75); if (id !== 'ae86') for (const s of [-1, 1]) for (let i = 0; i < 4; i++) put('box', trs(s * 0.28, topAt(zv - i * 0.09) + 0.014, zv - i * 0.09, s * 0.12, 0.3, 0, 0.26, 0.012, 0.045), ...DARK);
-        const top = M.roof[0], q = M.roofAt(top), u = M.roofAt(top + 0.16); put('box', trs(0, (q[2] + u[2]) / 2 + 0.022, top + 0.085, 0, Math.atan2(q[2] - u[2], 0.16), 0, (q[1] + u[1]) * 0.93, 0.01, 0.19), ...(id === 'rs3' ? [0.02, 0.02, 0.024] : hue));
-        for (const [x, z] of [[0.42, skinZ(0.42, 0.3, 1) + 0.05], [-0.5, tail - 0.05]]) { put('box', trs(x, 0.28, z, 0, 0, 0, 0.05, 0.15, 0.03), ...(id === 'rs3' ? [0.05, 0.05, 0.055] : [0.85, 0.05, 0.05])); }
-        put('cyl', trs(0, 0.36, tail - 0.07, 0, 0, flat, 0.028, 1.1, 0.028), ...(id === 'rs3' ? DARK : hue)); for (const s of [-1, 1]) put('cylFar', between([s * 0.4, 0.36, tail - 0.07], [s * 0.4, 0.36, tail + 0.04], 0.025), ...DARK);
+        const top = M.roof[0], q = M.roofAt(top), u = M.roofAt(top + 0.16); put('box', trs(0, (q[2] + u[2]) / 2 + 0.022, top + 0.085, 0, Math.atan2(q[2] - u[2], 0.16), 0, (q[1] + u[1]) * 0.93, 0.01, 0.19), ...(M.black ? [0.02, 0.02, 0.024] : hue));
+        for (const [x, z] of [[0.42, skinZ(0.42, 0.3, 1) + 0.05], [-0.5, tail - 0.05]]) { put('box', trs(x, 0.28, z, 0, 0, 0, 0.05, 0.15, 0.03), ...(M.black ? [0.05, 0.05, 0.055] : [0.85, 0.05, 0.05])); }
+        put('cyl', trs(0, 0.36, tail - 0.07, 0, 0, flat, 0.028, 1.1, 0.028), ...(M.black ? DARK : hue)); for (const s of [-1, 1]) put('cylFar', between([s * 0.4, 0.36, tail - 0.07], [s * 0.4, 0.36, tail + 0.04], 0.025), ...DARK);
       }
       if (kit === 1 && M.cls === 'super') {                // carbon: bonnet, roof, and a low lip on the tail
         strip(0, id === 'gtr' ? 0.9 : 0.72, z0, nose - 0.3, CARBON); roofStrip(0, M.roofAt(0)[1] * 1.5, M.roof[1] + 0.02, M.roof[0] - 0.02, CARBON); if (!own) put('box', trs(0, topAt(zr) + 0.03, zr, 0, 0.3, 0, 1.36, 0.02, 0.22), ...CARBON);
@@ -6534,10 +6666,27 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
             put('box', trs(s * 0.62, 0.655, 2.14, s * 0.34, 0, s * 0.1, 0.32, 0.018, 0.02), ...LAMP); put('sphere', trs(s * 0.66, 0.71, 2.115, 0, 0, 0, 0.036), ...LAMP);
             put('box', trs(s * 0.64, 0.4, 2.1, s * 0.36, 0, 0, 0.3, 0.2, 0.09), ...MATT); put('box', trs(s * 0.64, 0.4, 2.15, s * 0.36, 0, s * 0.5, 0.03, 0.2, 0.04), ...GLOSS);
             put('box', trs(s * 0.6, 0.82, tail - 0.005, 0, 0, 0, 0.42, 0.14, 0.05), ...GLOSS); put('box', trs(s * 0.6, 0.845, tail - 0.014, 0, 0, 0, 0.38, 0.028, 0.05), ...SMOKE); put('box', trs(s * 0.77, 0.8, tail - 0.014, 0, 0, 0, 0.03, 0.09, 0.05), ...SMOKE);
-            put('sphere', trs(s * 0.5, 0.33, tail - 0.04, 0, 0, 0, 0.13, 0.085, 0.1), ...GLOSS); put('sphere', trs(s * 0.5, 0.33, tail - 0.085, 0, 0, 0, 0.1, 0.06, 0.07), 0.004, 0.004, 0.005);
+            put('sphere', trs(s * 0.5, 0.33, tail - 0.04, 0, 0, 0, 0.13, 0.085, 0.1), ...GLOSS); put('sphere', trs(s * 0.5, 0.33, tail - 0.085, 0, 0, 0, 0.1, 0.06, 0.07), 0.004, 0.004, 0.005); tips.push([s * 0.5, 0.33, tail - 0.14, 0.085, 0]);
           }
           put('box', trs(0, 0.36, tail - 0.012, 0, 0, 0, 1.4, 0.2, 0.05), ...MATT); put('box', trs(0, 1.385, -1.68, 0, -0.1, 0, 1.2, 0.05, 0.36), ...GLOSS); put('box', trs(0, 1.405, -1.86, 0, -0.35, 0, 1.12, 0.025, 0.1), ...CARBON);
           put('box', trs(0, 0.62, tail - 0.012, 0, 0, 0, 0.5, 0.12, 0.03), ...GLOSS); for (let i = 0; i < 6; i++) put('box', trs((i - 2.5) * 0.068, 0.62, tail - 0.03, 0, 0, 0, 0.042, 0.062, 0.006), 0.2, 0.2, 0.22);
+        } else if (id === 'rs6') {                         // the big estate, all in black: a grille the width of a door, slim lamps, a light bar and two drainpipes
+          const GLOSS = [0.02, 0.02, 0.024, -2], MATT = [0.026, 0.026, 0.03], SMOKE = car.brake && lit ? TAIL : [0.4, 0.012, 0.018, lit ? 0.6 : 0.16];
+          for (const s of [-1, 1]) {
+            for (const [y, h, w] of [[0.62, 0.13, 0.5], [0.5, 0.13, 0.54], [0.39, 0.12, 0.44]]) for (const m of patch(0, w, y, h, 1, s, 0.008)) box(m, ...MATT); for (const y of [0.42, 0.475, 0.53, 0.585, 0.64]) for (const m of patch(0, 0.5, y, 0.01, 1, s, 0.016)) box(m, ...GLOSS);
+            if (!plain) for (let i = 0; i < 9; i++) { const x = 0.03 + i * 0.056; put('box', trs(s * x, 0.53, skinZ(x, 0.53, 1) + 0.004, 0, 0, s * (i % 2 ? 0.45 : -0.45), 0.01, 0.24, 0.02), ...GLOSS); }
+            for (const m of patch(0.54, 0.86, 0.67, 0.095, 1, s, 0.006)) box(m, ...GLOSS); for (const m of patch(0.57, 0.86, 0.64, 0.014, 1, s, 0.016)) box(m, ...LAMP); for (const x of [0.62, 0.71]) put('box', trs(s * x, 0.685, skinZ(x, 0.685, 1) + 0.004, s * 0.4, 0, 0, 0.06, 0.028, 0.03), ...LAMP);
+            for (const m of patch(0.58, 0.88, 0.4, 0.2, 1, s, 0.006)) box(m, ...MATT); for (const y of [0.36, 0.44]) for (const m of patch(0.58, 0.88, y, 0.016, 1, s, 0.02)) box(m, ...GLOSS);
+            for (const m of patch(0, 0.86, 0.245, 0.04, 1, s, 0.07)) box(m, ...CARBON);                                                                  // ABT lip
+            put('box', trs(s * (wide(0) + 0.03), 0.215, 0.02, 0, 0, s * 0.15, 0.1, 0.07, 2.1), ...CARBON); put('box', trs(s * (wide(0.86) + 0.006), 0.6, 0.86, 0, 0.2, 0, 0.014, 0.17, 0.12), ...MATT);        // sills, and the vent behind the wheel
+            for (const m of patch(0, 0.86, 0.83, 0.05, -1, s, 0.012)) box(m, ...SMOKE); for (const m of patch(0.46, 0.87, 0.825, 0.13, -1, s, 0.004)) box(m, ...GLOSS); for (const m of patch(0.5, 0.86, 0.87, 0.014, -1, s, 0.014)) box(m, ...SMOKE);
+            for (const m of patch(0, 0.84, 0.36, 0.2, -1, s, 0.008)) box(m, ...MATT); put('sphere', trs(s * 0.58, 0.33, tail - 0.03, 0, 0, 0, 0.145, 0.09, 0.12), ...GLOSS); put('sphere', trs(s * 0.58, 0.33, tail - 0.09, 0, 0, 0, 0.112, 0.064, 0.075), 0.004, 0.004, 0.005); tips.push([s * 0.58, 0.33, tail - 0.15, 0.09, 0]);
+            const [y0, y1, y2] = [-0.1, -0.85, -1.6].map(z => M.roofAt(z)[2] + 0.028), rx = M.roofAt(-0.8)[1] - 0.05; for (const [a, b, p, q] of [[-0.1, -0.85, y0, y1], [-0.85, -1.6, y1, y2]]) put('cyl', between([s * rx, p, a], [s * rx, q, b], 0.016), ...GLOSS);        // roof rails
+          }
+          for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 0.058; put('torus', trs(x, 0.655, nose + 0.02, 0, flat, 0, 0.038, 0.12, 0.038), 0.12, 0.12, 0.135, -2); put('torus', trs(x, 0.915, tail - 0.012, 0, flat, 0, 0.032, 0.12, 0.032), 0.12, 0.12, 0.135, -2); }
+          for (const x of [-0.27, -0.09, 0.09, 0.27]) put('box', trs(x, 0.27, tail - 0.01, 0, -0.2, 0, 0.018, 0.13, 0.24), ...CARBON);
+          put('box', trs(0, 1.35, -1.95, 0, 0.02, 0, 1.24, 0.035, 0.28), ...GLOSS); put('box', trs(0, 1.353, -2.1, 0, -0.2, 0, 1.18, 0.02, 0.07), ...CARBON);
+          put('box', trs(0, 0.66, tail - 0.012, 0, 0, 0, 0.5, 0.12, 0.03), ...GLOSS); for (let i = 0; i < 6; i++) put('box', trs((i - 2.5) * 0.068, 0.66, tail - 0.03, 0, 0, 0, 0.042, 0.062, 0.006), 0.2, 0.2, 0.22);
         } else {
           for (const s of [-1, 1]) {
             put('box', trs(s * 0.62, 0.69, 2.07, s * 0.22, 0.15, 0, 0.36, 0.16, 0.12), 0.1, 0.12, 0.16, -2); for (const x of [0.7, 0.54]) put('sphere', trs(s * x, 0.69, x > 0.6 ? 2.1 : 2.13, 0, 0, 0, 0.06), ...LAMP);
@@ -6597,7 +6746,7 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
       const bumper = (y, z, w) => put('box', trs(0, y, z, 0, 0, 0, w, 0.1, 0.1), ...CHROME);
       if (id !== 'transam') put('box', trs(0, 0.61, nose - 0.01, 0, 0, 0, 1.56, 0.25, 0.07), ...DARK); put('box', trs(0, 0.7, tail - 0.005, 0, 0, 0, 1.6, 0.24, 0.05), ...DARK); if (id !== 'transam' && id !== 'gnx') bumper(0.5, tail - 0.03, 1.74);
       for (const s of [-1, 1]) {                           // chromed side pipes
-        put('cyl', trs(s * (wide(0) + 0.045), 0.25, -0.02, 0, flat, 0, 0.055, 1.75, 0.055), ...CHROME); put('cyl', trs(s * (wide(0) + 0.045), 0.25, -0.9, 0, flat, 0, 0.042, 0.03, 0.042), 0.02, 0.02, 0.03);
+        put('cyl', trs(s * (wide(0) + 0.045), 0.25, -0.02, 0, flat, 0, 0.055, 1.75, 0.055), ...CHROME); put('cyl', trs(s * (wide(0) + 0.045), 0.25, -0.9, 0, flat, 0, 0.042, 0.03, 0.042), 0.02, 0.02, 0.03); tips.push([s * (wide(0) + 0.045), 0.25, -0.91, 0.05, s * 0.35]);
         pipe(s * 0.52, 0.33, tail - 0.04, 0.055);
       }
       plate(0.6, tail - 0.04);
@@ -6689,6 +6838,18 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
       put('box', trs(0, 0.37, 2.285, 0, 0, 0, 0.96, 0.24, 0.06), 0.02, 0.02, 0.03); put('box', trs(0, 0.37, 2.3, 0, 0, 0, 0.8, 0.17, 0.05), 0.5, 0.53, 0.57, -2); put('box', trs(0, 0.69, 2.27, 0, 0.2, 0, 0.7, 0.05, 0.08), ...DARK); put('box', trs(0, 0.2, 2.2, 0, 0, 0, 1.55, 0.03, 0.3), ...DARK);
       lamps([0.4, 0.66], 0.77, -2.26, 0.098); put('box', trs(0, 0.77, -2.27, 0, 0, 0, 0.2, 0.05, 0.02), ...CHROME); wing(1.27, -2, 0.76, 0.27, 0.6, 0.03);
       put('box', trs(0, 0.3, -2.22, 0, 0, 0, 1.3, 0.13, 0.1), ...DARK); pipe(0.55, 0.36, -2.28, 0.085); plate(0.55, -2.29);
+    } else if (id === 'mk4r32') {                         // three deep mouths in the bumper, smoked lamps, a pipe each side and the badge
+      const MESH = [0.014, 0.014, 0.017], SILVER = [0.62, 0.64, 0.68, -2], RUBY = [TAIL[0] * 0.7, TAIL[1] * 0.7, TAIL[2] * 0.7, TAIL[3]];
+      for (const s of [-1, 1]) {
+        for (const m of patch(0.42, 0.75, 0.705, 0.17, 1, s, 0.008)) box(m, 0.05, 0.055, 0.07, -2); for (const [x, q] of [[0.63, 0.066], [0.49, 0.056]]) { const z = skinZ(x, 0.71, 1); put('cyl', trs(s * x, 0.71, z + 0.015, s * 0.2, flat, 0, q * 1.18, 0.03, q * 1.18), ...SILVER); put('cyl', trs(s * x, 0.71, z + 0.02, s * 0.2, flat, 0, q, 0.03, q), ...LAMP); }
+        for (const m of patch(0, 0.41, 0.71, 0.12, 1, s, 0.006)) box(m, ...MESH); for (const y of [0.685, 0.735]) for (const m of patch(0, 0.4, y, 0.012, 1, s, 0.014)) box(m, ...SILVER);
+        for (const m of patch(0, 0.4, 0.4, 0.19, 1, s, 0.004)) box(m, ...MESH); for (const m of patch(0.47, 0.74, 0.4, 0.17, 1, s, 0.004)) box(m, ...MESH); for (const y of [0.36, 0.43]) { for (const m of patch(0, 0.39, y, 0.01, 1, s, 0.01)) box(m, 0.1, 0.1, 0.115); for (const m of patch(0.48, 0.73, y, 0.01, 1, s, 0.01)) box(m, 0.1, 0.1, 0.115); }
+        for (const m of patch(0, 0.76, 0.25, 0.05, 1, s, 0.03)) box(m, ...RED); put('box', trs(s * (wide(0) + 0.022), 0.235, 0, 0, 0, s * 0.12, 0.06, 0.09, 1.75), ...RED);        // chin and skirts in body colour
+        put('box', trs(s * 0.745, 0.85, -1.965, 0, 0.08, 0, 0.17, 0.3, 0.08), ...RUBY); put('box', trs(s * 0.745, 0.83, -1.995, 0, 0.08, 0, 0.13, 0.06, 0.04), 0.42, 0.36, 0.36, 0.1); put('box', trs(s * (wide(0) + 0.002), 0.5, 0, 0, 0, 0, 0.02, 0.04, 1.6), ...RED);
+        pipe(s * 0.52, 0.29, tail - 0.045, 0.052);
+      }
+      put('cyl', trs(0, 0.71, nose + 0.012, 0, flat, 0, 0.066, 0.03, 0.066), ...CHROME); put('cyl', trs(0, 0.885, -2.0, 0, flat, 0, 0.052, 0.04, 0.052), ...CHROME); put('box', trs(0.45, 0.9, -1.975, 0, 0, 0, 0.17, 0.045, 0.02), ...CHROME); put('box', trs(0.38, 0.9, -1.982, 0, 0, 0, 0.045, 0.045, 0.02), 0.03, 0.1, 0.5);
+      put('box', trs(0.27, 0.71, nose + 0.01, 0, 0, 0, 0.09, 0.045, 0.02), ...CHROME); put('box', trs(0, 1.385, -1.63, 0, 0.02, 0, 1.2, 0.035, 0.22), ...RED); put('box', trs(0, 0.33, tail - 0.012, 0, 0, 0, 1.26, 0.11, 0.05), ...MESH); plate(0.66, -2.025);
     } else {
       for (const s of [-1, 1]) {
         put('box', trs(s * 0.6, 0.73, 2.0, s * 0.24, 0.16, 0, 0.34, 0.19, 0.1), 0.12, 0.14, 0.18, -2); put('cyl', trs(s * 0.65, 0.735, 2.035, 0, flat, 0, 0.08, 0.05, 0.08), ...LAMP); put('cyl', trs(s * 0.5, 0.735, 2.065, 0, flat, 0, 0.065, 0.05, 0.065), ...LAMP);
@@ -6700,6 +6861,7 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
       put('box', trs(0, 1.0, -1.93, 0, 0.55, 0, 1.24, 0.03, 0.08), ...DARK); put('cyl', trs(0, 1.58, -1.42, 0, -0.7, 0, 0.008, 0.35, 0.008), ...DARK); plate(0.66, -2.01);
       put('box', trs(0, 0.4, -2.0, 0, 0, 0, 1.5, 0.08, 0.05), ...DARK); pipe(-0.45, 0.28, -1.95, 0.03); pipe(-0.52, 0.28, -1.95, 0.03);
     }
+    if (tips.length) M.tips = tips; burn();
   }
   const mineNow = () => me.driving ? car : null;
 
@@ -7015,18 +7177,20 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
   }
 
   // A gloved hand round a handle that stands along y and is r thick. s: 1 for the right hand, -1 for the left. elbow: where the sleeve goes
-  const GLOVE = [0.93, 0.42, 0.13], PALM = [0.2, 0.13, 0.1], SLEEVE = [0.13, 0.22, 0.39];
+  const GLOVE = [0.74, 0.03, 0.035], PALM = [0.2, 0.13, 0.1], SLEEVE = [0.13, 0.22, 0.39];
   function drawFist(M, L, s, r, elbow, trigger) {
     const k = toolkit(M, L), f = 0.0108;
-    k.ball(s * (r + 0.01), 0, 0.012, 0.02, GLOVE, KNIT, 0.045, 0.036); k.box(s * (r * 0.6), 0.002, r + 0.012, 0.04, 0.078, 0.03, GLOVE, KNIT); k.box(s * (r + 0.026), 0.002, 0.012, 0.007, 0.05, 0.044, PALM, GRIPPY, 0, 0, s * -0.08); k.row(3, i => k.box(s * (r + 0.03), 0.016 - i * 0.016, 0.012, 0.005, 0.009, 0.036, [0.98, 0.62, 0.2], GRIPPY));
+    // Each bone runs on a little past the joint, so they overlap and the knuckles need nothing extra
+    const bone = (a, b, w) => { const l = hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1, d = b.map((v, i) => (v - a[i]) / l * w * 0.8); k.link(a.map((v, i) => v - d[i]), b.map((v, i) => v + d[i]), w, GLOVE, 0, 'finger'); };
+    k.ball(s * (r + 0.01), 0, 0.012, 0.02, GLOVE, 0, 0.045, 0.036); k.box(s * (r * 0.6), 0.002, r + 0.012, 0.04, 0.078, 0.03, GLOVE);
     k.row(4, i => {
       const y = 0.032 - i * 0.0215, w = f * (i === 3 ? 0.88 : 1), far = r + w;
       const P = trigger && !i ? [[s * (r + 0.012), y + 0.006, -0.004], [s * (r + 0.01), y + 0.008, -0.036], [s * 0.012, y + 0.008, -0.058], [s * -0.004, y + 0.007, -0.052]] : [[s * far, y, 0.002], [s * (far - 0.003), y - 0.001, -far], [s * -(r - 0.004), y - 0.003, -far - 0.002], [s * -far, y - 0.004, 0.006]];
-      for (let j = 1; j < 4; j++) k.link(P[j - 1], P[j], w * (1.04 - j * 0.04), GLOVE, KNIT); for (const p of [P[0], P[1], P[2]]) k.ball(...p, w * 1.06, GLOVE, KNIT); k.ball(...P[3], w * 0.98, PALM, GRIPPY);
+      for (let j = 1; j < 4; j++) bone(P[j - 1], P[j], w * (1.06 - j * 0.04));
     });
-    const T = [[s * 0.006, 0.036, r + 0.024], [s * -(r + 0.007), 0.047, 0.014], [s * -(r + 0.01), 0.044, -0.022]]; k.link(T[0], T[1], 0.0135, GLOVE, KNIT); k.link(T[1], T[2], 0.0122, GLOVE, KNIT); k.ball(...T[1], 0.0135, GLOVE, KNIT); k.ball(...T[2], 0.0115, PALM, GRIPPY);
+    const T = [[s * 0.006, 0.036, r + 0.024], [s * -(r + 0.007), 0.047, 0.014], [s * -(r + 0.01), 0.044, -0.022]]; bone(T[0], T[1], 0.0135); bone(T[1], T[2], 0.0125);
     const w0 = [s * (r * 0.5 + 0.006), -0.012, r + 0.026], at = t => w0.map((v, i) => lerp(v, elbow[i], t)), ring = (t, rad, c, e, thick = 1) => { const a = at(t), b = at(t + 0.02); k.put('torus', mul(between(a, b, 1), trs(0, 0, 0, 0, 0, 0, rad, rad * thick, rad)), c, e); };
-    k.link(at(-0.06), at(0.24), 0.034, GLOVE, KNIT, 'cyl'); for (const t of [0.05, 0.1, 0.15, 0.2]) ring(t, 0.0335, shadeOf(GLOVE, t * 10 % 1 > 0.4 ? 0.86 : 1.05), KNIT, 0.8);
+    k.link(at(-0.06), at(0.24), 0.034, GLOVE, 0, 'cyl');
     k.link(at(0.22), at(1.1), 0.047, SLEEVE, 0, 'cyl'); ring(0.23, 0.044, shadeOf(SLEEVE, 0.6), GRIPPY, 1.1); for (const t of [0.4, 0.58, 0.77, 0.96]) ring(t, 0.0465, shadeOf(SLEEVE, 1.25), 0, 1.3); ring(0.31, 0.0475, [0.95, 0.8, 0.25], 0.15, 0.5);
     if (s < 0) { const m = between(at(0.13), at(0.17), 1), q = (mesh, t, c, e) => k.put(mesh, mul(m, t), c, e); q('cyl', trs(0, 0, 0, 0, 0, 0, 0.0365, 0.017, 0.0365), PALM, GRIPPY); const F = trs(-0.0385, 0, -0.004, 0, 0, Q90), g = (mesh, t, c, e) => q(mesh, mul(F, t), c, e); g('cyl', trs(0, 0, 0, 0, 0, 0, 0.0185, 0.011, 0.0185), BRASS, METAL); g('cyl', trs(0, 0.0055, 0, 0, 0, 0, 0.0155, 0.003, 0.0155), [0.04, 0.06, 0.1], GLOSS); g('soft', trs(0, 0.008, 0, clock * 0.5, 0, 0, 0.0015, 0.0015, 0.024), [1, 0.95, 0.8], 0.8); g('soft', trs(0, 0.008, 0, clock * 0.05, 0, 0, 0.002, 0.0015, 0.016), [1, 0.95, 0.8], 0.8); }          // a watch
   }
@@ -7150,16 +7314,17 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
   // hardly shows. After that the finishing touches go: 1 loses the soft shade and moving reflections, 0 the glare too. Once it has run
   // smoothly for a while it tries the next one up. The level that suits this computer is remembered
   // Last of all, how much sooner things switch to their simpler shapes as they get further off
-  const LEVELS = [[1, 2, 1], [0.86, 2, 1.1], [0.76, 2, 1.25], [0.68, 2, 1.45], [0.68, 1, 1.6], [0.6, 1, 1.8], [0.52, 0, 2.1]];
-  let level = 0, rough = 1, fancy = 2, sharp = 1, pace = 16, paceN = 0, paceAt = 0, easyFor = 0, wait = 8000, top = null, rising = false;
-  function setLevel(n) { level = clamp(n, 0, LEVELS.length - 1); [sharp, fancy, rough] = LEVELS[level]; paceN = easyFor = 0; pace = 16.7; try { localStorage.setItem('grimsby-level', level); } catch { /* no storage here */ } }
+  const LEVELS = [[1, 2, 1], [0.93, 2, 1.1], [0.86, 2, 1.15], [0.76, 2, 1.25], [0.68, 2, 1.45], [0.68, 1, 1.6], [0.6, 1, 1.8], [0.52, 0, 2.1]];
+  let level = 0, rough = 1, fancy = 2, sharp = 1, pace = 16, paceN = 0, paceAt = 0, easyFor = 0, wait = 8000, top = null, rising = false, slowFor = 0;
+  function setLevel(n) { level = clamp(n, 0, LEVELS.length - 1); [sharp, fancy, rough] = LEVELS[level]; paceN = easyFor = slowFor = 0; pace = 16.7; try { localStorage.setItem('grimsby-level', level); } catch { /* no storage here */ } }
   try { setLevel(Math.round(+localStorage.getItem('grimsby-level')) || 0); } catch { /* no storage here */ }
   function keepPace() {
     const now = performance.now(), ms = now - paceAt; paceAt = now;
     if (ms > 400 || mode !== 'playing') return;            // paused or in the background
-    pace += (Math.min(ms, 100) - pace) * 0.05; paceN++;
+    pace += (Math.min(ms, 50) - pace) * 0.03; paceN++;     // one long pause says nothing about how fast it usually goes
+    slowFor = pace > 18.8 ? slowFor + ms : 0;
     easyFor = pace < 17.8 ? easyFor + ms : 0;
-    if (paceN > 50 && pace > 18.8) {
+    if (paceN > 50 && slowFor > (pace > 27 ? 400 : 1500)) {
       if (!top) top = { level, pace }; const was = rising; rising = false;
       if (level < LEVELS.length - 1) { if (was) wait = Math.min(120000, wait * 2.5); setLevel(level + (pace > 27 && !was ? 2 : 1)); }       // a step up that didn't work out: longer before the next try
       else if (top.level < level && pace > top.pace * 0.9) { setLevel(top.level); paceN = -3600; }         // it made no difference, so something else is holding it up: have the good looks back
@@ -7197,8 +7362,15 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
     const inView = (x, y, z, r) => { const d = hypot(x - eye[0], z - eye[2]); if (d < 62) r += 7; else if (d - r > lost) return false; for (const p of sides) if (p[0] * x + p[1] * y + p[2] * z + p[3] < -r) return false; return true; };
     for (const l of [moving, hands, glow]) for (const k in l) l[k].n = 0;
     // Nearest first, so what's behind them needn't be painted. Only the first few get every hair
+    const posed = (f, d, M, L, draw) => {                   // d: how far off it looks, allowing for a scope
+      const gap = d < 14 ? 0 : d < 28 ? 0.025 : d < 50 ? 0.045 : 0.06, P = f.pose ||= new Pose(), old = clock - P.at;
+      if (gap && P.n && old >= 0 && old < gap && P.L === L && P.type === f.type && P.lead === f.lead && P.hurt === f.hurt > 0) { P.again(M); return; }
+      const first = P.at < 0; if (gap) P.take(M, draw); else { P.n = 0; draw(); }
+      P.at = first ? clock - Math.random() * gap : clock; P.L = L; P.type = f.type; P.lead = f.lead; P.hurt = f.hurt > 0;       // they start out of step, so they aren't all posed in the same frame
+    };
     let leads = 0; const queue = foes.map(f => [f, hypot(f.x - eye[0], f.z - eye[2])]).sort((a, b) => a[1] - b[1]);
-    for (const [f] of queue) {
+    for (const [f, away] of queue) {
+      const seems = away * Batch.eye[3] / f.scale;
       if (TYPES[f.type].roam) {
         if (f.air < -2.4 || !inView(f.x, f.y + 5 * f.scale, f.z, 14 * f.scale)) continue;       // deep under the snow, or behind you
         drawGiant(trs(f.x, f.y, f.z, f.yaw, f.tilt || 0, 0, f.scale), f, hypot(f.x - me.x, f.z - me.z) > 90 && !scoped() ? simple : moving); continue;
@@ -7208,7 +7380,7 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
       if (shown) f.lead = leads++ < 4;
       if (TYPES[f.type].body !== 'penguin') {
         const run = f.slide > 0 ? Math.sin(clock * 22) * 0.1 : 0;
-        if (shown) drawBeast(trs(f.x, f.y, f.z, f.yaw, (f.tilt || 0) + run - (f.grab || 0) * 0.55, 0, f.scale), f.slide > 0 ? { ...f, phase: clock * 22 } : f, L);
+        if (shown) { const M = trs(f.x, f.y, f.z, f.yaw, (f.tilt || 0) + run - (f.grab || 0) * 0.55, 0, f.scale); posed(f, seems, M, L, () => drawBeast(M, f.slide > 0 ? { ...f, phase: clock * 22 } : f, L)); }
         if (f.aim > 0) {                                   // the laser: thin while it hunts, solid once it locks
           const o = muzzle(f), v = [f.ax - o[0], f.ay - o[1], f.az - o[2]], l = hypot(...v), n = v.map(k => k / l), end = rayWorld(o, n, 130);
           glow.cyl.add(between(o, o.map((k, i) => k + n[i] * end), f.locked ? 0.035 : 0.016), 1, 0.12, 0.1, f.locked ? 1 : 0.7);
@@ -7219,7 +7391,7 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
       if (!shown) continue;
       const lean = Math.sin(f.phase) * 0.13, M = f.slide > 0
         ? trs(f.x, f.y + 0.36 * f.scale, f.z, f.yaw, Math.PI / 2, 0, f.scale) : trs(f.x, f.y, f.z, f.yaw, 0, lean, f.scale);
-      drawPenguin(f.slide > 0 ? mul(M, trs(0, -0.6, 0)) : M, f, L);
+      const at = f.slide > 0 ? mul(M, trs(0, -0.6, 0)) : M; posed(f, seems, at, L, () => drawPenguin(at, f, L));
     }
     drawProps(moving, inView); drawCars(moving, glow, simple, inView);
     for (const c of chests) { const d = hypot(c.x - me.x, c.z - me.z); if (d < 130 && inView(c.x, c.y + 7, c.z, 8)) drawChest(c, d > 28 ? simple : moving, glow, d); }
@@ -7303,8 +7475,8 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true);
     gl.bindFramebuffer(gl.FRAMEBUFFER, R.fbo); gl.viewport(0, 0, SHADOW, SHADOW); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(R.shadow.p); gl.uniformMatrix4fv(R.shadow.u.VP, false, LP); gl.uniform3fv(R.shadow.u.eye, eye);
-    for (const k in still) { still[k].range(0, still[k].close || 0); }
-    for (const k in moving) if (!/Glass$|Dot$|^eye~/.test(k)) moving[k].shade();       // eyes and other specks cast nothing you'd notice
+    for (const k in still) { still[k].shade(still[k].close || 0); }
+    for (const k in moving) if (!/Glass$|Trim$|Dot$|Bit$|^rim|^eye~|~tiny~(ear|jaw|beak|hand|glove)/.test(k) && moving[k].n && moving[k].lands(LP)) moving[k].shade();       // eyes and other specks cast nothing you'd notice
 
     const t = Math.tan(lens * Math.PI / 360);
     const side = [Math.cos(me.yaw), -Math.sin(me.yaw)], fw = facing(me.yaw, me.pitch), away = saber.state !== 'held' && me.arms.Thrown.id === 'saber';
@@ -7625,15 +7797,25 @@ katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 
       ui.style.setProperty('--saber', `rgb(${W.saber.map(v => Math.round(150 + v * 105)).join(' ')})`);
       describe(); await breathe(); if (mine !== search) return;
       build(); if (broken) warmUp();
-      // Plain versions of everything that lives here. What the last map had and this one doesn't goes
+      // Plain versions of everything that lives here. What the last map had and this one doesn't goes. The test map has every kind there
+      // is, all standing well back, so there it's the ones for far off that come first
+      const first = W.lab ? 'tiny' : 'plain';
       const need = wanted(), moulds = {}; for (const k in models) if (!need.includes(k)) uncast(k); let since = performance.now();
-      for (const k of need) if (!models[k]) { const work = sculpt(k, 1); let step; while (!(step = work.next()).done) if (performance.now() - since > 24) { await breathe(); tell(); if (mine !== search) return; since = performance.now(); } moulds[k] = step.value; }
+      for (const k of need) if (!models[k]) { const work = sculpt(k, first); let step; while (!(step = work.next()).done) if (performance.now() - since > 24) { await breathe(); tell(); if (mine !== search) return; since = performance.now(); } moulds[k] = step.value; }
       do { await breathe(); tell(); if (mine !== search) return; if (broken) throw broken; } while (!made);
-      for (const k in moulds) cast(k, 'plain', moulds[k]);
+      for (const k in moulds) cast(k, first, moulds[k]);
       uploadWorld(); paintSign(query);
       for (const wait of detailed(W.city ? 'city' : 'land')) { await breathe(); tell(); if (mine !== search) return; }
       await breathe(); if (mine !== search) return;
-      view.style.display = ''; reset(); mode = 'paused'; last = performance.now(); render(); drawHud();
+      // The first few frames are the slow ones, so they're drawn, and finished, before there's anything to press
+      view.style.display = ''; reset();
+      while (fitBodies(24)) { await breathe(0); tell(); if (mine !== search) return; }
+      for (let i = 0; i < 3; i++) {
+        render(); drawHud(); const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), since = performance.now(); gl.flush();
+        do { await breathe(8); if (mine !== search) { gl.deleteSync(done); return; } } while (gl.getSyncParameter(done, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - since < 1500);
+        gl.deleteSync(done);
+      }
+      mode = 'paused'; last = performance.now();
     } catch (e) {
       if (mine !== search) return;
       console.error(e); quit(); status.textContent = `The game can't start: ${e.message}`; return;
