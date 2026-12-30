@@ -4,7 +4,7 @@
 const makeCar = o => { const y = o.deck ? o.deck.y - o.down : terrain(o.x, o.z); return { kit: kitAt(o.id, o.x, o.z), x0: Math.abs(o.x * 3.7 + o.z), ...o, y, hp: MODELS[o.id].hp * config.carHealth, fuse: 0, vx: 0, vy: 0, vz: 0, pitch: 0, roll: 0, lean: 0, steer: 0, wheel: 0, flip: 0, flipTo: 0, pop: 0, spun: 0, boost: 0, nos: 1, nosAt: -9, juice: 0, dry: false, gear: 0, revs: 0.22, bangs: 0, bangAt: 0, flameAt: -9,
   ground: true, trickAt: -9, hitAt: -9, gas: 0, brake: false, sliding: 0, drift: 0, lock: 0, yawV: 0, push: 0, trail: 0, marks: {}, load: 1, sag: 0, dive: 0, diveV: 0, leanV: 0, camY: y, tar: onRoad(o.x, o.z) ? 1 : 0 }; };
 // Tarmac under this spot? The whole city's paved, bar the grass in its parks
-const onRoad = (x, z) => W.city ? !W.parks.some(p => Math.abs(x - p.x) < p.r && Math.abs(z - p.z) < p.r) : W.roads.gap(x, z) < ROAD + 0.4;
+const onRoad = (x, z) => inTown(x, z) ? !W.parks.some(p => Math.abs(x - p.x) < p.r && Math.abs(z - p.z) < p.r) : W.roads.gap(x, z) < ROAD + 0.4;
 
 /* ---------- The Corvette ---------- */
 const carReach = () => !car ? 1e9 : hypot(car.x - me.x, car.z - me.z);
@@ -275,8 +275,8 @@ function stepCar(dt) {
     // Exhaust gas spins it up: nothing much at first, then it runs away. Lifting off dumps the lot, and changing up costs a little
     const want = gas > 0 ? clamp(0.3 + car.revs * 1.15, 0, 1) : 0;
     car.boost = car.boost < want ? Math.min(want, car.boost + dt * (0.3 + 1.7 * car.boost) / M.turbo[0] * (1 + 2 * juice)) : Math.max(want, car.boost - dt * (gas > 0 ? 0.5 : 4.5));
-    if (gas <= 0 && !car.dumped && was > 0.45) { car.dumped = true; if (heard) sound.dump(was, M.kit === 'super' ? 2 : 6); }
-    if (gas > 0) { car.dumped = false; if (up && was > 0.6) { car.boost *= 0.78; if (heard) sound.dump(0.35, 1); } }
+    if (gas <= 0 && !car.dumped && was > 0.45) { car.dumped = true; if (heard) sound.dump(was, M.kit === 'super' ? 0 : 1); }
+    if (gas > 0) { car.dumped = false; if (up && was > 0.6) { car.boost *= 0.78; if (heard) sound.dump(0.6 * was, M.kit === 'super' ? 0 : 2); } }
   } else if (M.blower) car.boost += ((gas > 0 ? 0.35 + 0.65 * car.revs : 0) - car.boost) * Math.min(1, dt * 14);       // geared to the crank: there as soon as you ask
   // Unburnt fuel going off in the exhaust: a volley when you lift after a good run, one on a hard change up
   if (gas <= 0 && car.loaded > 0.55) bang(M.kit === 'muscle' ? 6 : Math.round(2 + 4 * (M.turbo ? car.peak : 0.6)), 0.05);
@@ -428,14 +428,23 @@ function stepCar(dt) {
 
 function carSound(car = soundCar()) {
   if (!engine || !car) return;
-  const t = ac.currentTime, on = loudness(car), M = MODELS[car.id], revs = car.revs, B = car.boost;
-  engine.w.type = M.blower ? 'triangle' : 'sine';        // a turbo whistles, a blower whines with the revs
-  engine.w.frequency.setTargetAtTime(M.blower ? 420 + revs * 1250 : 1900 + B * 5200, t, 0.05);
-  engine.wg.gain.setTargetAtTime(on * (M.blower ? 0.012 + 0.06 * B : M.turbo ? 0.035 * B * B : 0), t, 0.05);
-  const [low, span, second, bright] = MODELS[car.id].note, f = (low + Math.min(revs, 1.1) * span) * (MODELS[car.id].diesel ? 1 + Math.sin(clock * 90) * 0.06 : 1);      // V8, straight six, rotary or tractor
-  engine.e1.frequency.setTargetAtTime(f, t, 0.05); engine.e2.frequency.setTargetAtTime(f * second, t, 0.05);
-  engine.ef.frequency.setTargetAtTime(car.gas > 0 ? bright : bright * 0.42, t, 0.08);
-  engine.g.gain.setTargetAtTime(on * (car.gas > 0 ? 0.24 : 0.14), t, 0.08);
-  engine.jet.gain.setTargetAtTime(on * 0.2 * car.juice, t, 0.04);
-  skid.gain.setTargetAtTime(car.ground ? on * clamp((car.sliding - 2) * 0.05, 0, 0.3) : 0, t, 0.05); skid.tone.setTargetAtTime(lerp(480, 1450, car.tar), t, 0.08);       // tyres squeal on tarmac and tear at the dirt
+  const t = ac.currentTime, on = loudness(car), M = MODELS[car.id], E = ENGINES[M.motor], revs = clamp((car.revs - 0.22) / 0.78, 0, 1.08), B = car.boost, gas = car.gas > 0, to = (p, v, slow = 0.05) => p.setTargetAtTime(v, t, slow);
+  if (engine.kind !== M.motor) { engine.kind = M.motor; engine.e.setPeriodicWave(waveOf(E)); tuneEngine(null); }
+  if (!engine.loops && on && E.loops.every(n => clips.has(n))) tuneEngine(E);
+  const f = lerp(E.idle, E.top, revs) * (gas && !car.ground ? 1.05 : 1) * (1 + 0.006 * Math.sin(clock * 31) + 0.012 * (1 - revs) * Math.sin(clock * 5.3)); to(engine.e.frequency, f);
+  to(engine.ef.frequency, gas ? E.bright * (0.55 + 0.45 * revs) : E.dull * (0.8 + 0.5 * revs), 0.07); to(engine.g.gain, on * (gas ? 0.62 + 0.3 * revs : 0.36 + 0.12 * revs), 0.06);
+  if (engine.loops) {
+    const L = engine.loops, k = Math.log(f); to(engine.under.gain, 0.3 * E.under, 0.1);
+    for (let i = 0; i < L.length; i++) {                 // the two recordings either side of these revs, in proportion
+      const at = q => Math.log(L[q].f), v = k <= at(i) ? i ? clamp((k - at(i - 1)) / (at(i) - at(i - 1)), 0, 1) : 1 : i < L.length - 1 ? clamp((at(i + 1) - k) / (at(i + 1) - at(i)), 0, 1) : 1; to(L[i].g.gain, Math.sin(v * Math.PI / 2), 0.04); to(L[i].s.playbackRate, f / L[i].f, 0.04);
+    }
+  } else to(engine.under.gain, 0.42, 0.1);
+  // The turbo rushes and whistles as it spins up. The blower's geared to the crank, so it sings along with the revs
+  const T = M.turbo ? clamp(B, 0, 1) : 0, big = M.turbo ? clamp(M.turbo[0], 0.5, 1.4) : 1, spin = T * T * (gas ? 1 : 0.4); to(engine.rush.frequency, 500 + 1500 * T, 0.08); to(engine.rushOn.gain, on * 0.34 * spin * big, 0.08); to(engine.pipes.frequency, 1500 + 2300 * T / big, 0.08); to(engine.whistle.gain, on * 0.5 * spin, 0.08);
+  to(engine.b.frequency, 95 + 400 * revs); to(engine.whine.gain, M.blower ? on * (0.015 + 0.15 * B * (0.4 + 0.6 * revs)) : 0);
+  to(engine.jet.gain, on * 0.2 * car.juice, 0.04);
+  // Tyres howl on tarmac and tear at the dirt
+  const loose = car.ground ? on * clamp((car.sliding - 2) * 0.07, 0, 0.42) : 0, howl = engine.squeal ? loose * car.tar : 0; if (!engine.squeal && clips.has('tyres')) engine.squeal = loopOn('tyres', out);
+  if (engine.squeal) { to(engine.squeal.g.gain, howl * 0.9); to(engine.squeal.s.playbackRate, 0.82 + clamp(hypot(car.vx, car.vz) / 110, 0, 0.25), 0.1); }
+  to(skid.gain, engine.squeal ? loose * (1 - car.tar) * 1.2 : loose); to(skid.tone, lerp(430, 1050, car.tar), 0.08); to(skid.keen, lerp(0.7, 2.5, car.tar), 0.08);
 }

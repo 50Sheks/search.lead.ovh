@@ -50,7 +50,10 @@ function drawPerson(p, L, near, tiny) {
   // Arms, reaching for whatever they are holding, which points where they look
   const lowering = p.flags & 4 || p.air > 0.5 ? 0 : clamp((v - 9.5) / 3, 0, 1) * (1 - slid), lift = lerp(p.pitch, -0.75, lowering), aim = p.flags & 4, G = mul(M, mul(trs(0.1, neck - (aim ? 0.0 : 0.13), -0.05, 0, lift - slid * 0.75, 0), trs(aim ? 0 : 0.05, 0, -0.3))), id = GUN_IDS[p.gun], inv = rigidInverse(M), local = q => { const w = mul(G, trs(...q)); return [inv[0] * w[12] + inv[4] * w[13] + inv[8] * w[14] + inv[12], inv[1] * w[12] + inv[5] * w[13] + inv[9] * w[14] + inv[13], inv[2] * w[12] + inv[6] * w[13] + inv[10] * w[14] + inv[14]]; };
   const two = ARMS[id]?.cls !== 'Pistol';
-  for (const [q, hand] of [[1, local([0, -0.05, 0.03])], [-1, local(two ? [-0.01, -0.04, -0.27] : [-0.03, -0.06, 0.03])]]) {
+  // Calling in a killstreak, one hand goes up with a light in it, and whoever's at the AC-130's guns stands there with the tablet
+  const calls = p.callAt > clock - 1.1, tablet = !p.fell && net.skies?.some(s => s.id === 'ac130' && s.by === p.id);
+  if (calls && !tablet) { add('cyl' + far, trs(-0.3, neck + 0.5, -0.2, 0, 0, 0.15, 0.025, 0.2, 0.025), VEST); add('sphere' + far, trs(-0.315, neck + 0.62, -0.2, 0, 0, 0, 0.05), [1, 0.4, 0.2], 1); } else if (tablet) { add('soft', trs(-0.08, neck - 0.12, -0.42, 0, -0.7, 0, 0.3, 0.2, 0.03), VEST); add('soft', trs(-0.08, neck - 0.108, -0.405, 0, -0.7, 0, 0.26, 0.16, 0.02), [0.35, 0.8, 0.5], 0.8); }
+  for (const [q, hand] of [[1, local([0, -0.05, 0.03])], [-1, tablet ? [-0.22, neck - 0.16, -0.4] : calls ? [-0.3, neck + 0.42, -0.2] : local(two ? [-0.01, -0.04, -0.27] : [-0.03, -0.06, 0.03])]]) {
     const sh = [q * 0.24, neck - 0.07, 0], el = [(sh[0] + hand[0]) / 2 + q * 0.09, (sh[1] + hand[1]) / 2 - 0.12, (sh[2] + hand[2]) / 2 + 0.04]; ball(...sh, 0.085, suit); limb(sh, el, 0.062, suit); limb(el, hand, 0.05, suit); ball(...el, 0.058, suit); ball(...hand, 0.052, [0.62, 0.05, 0.05]);
   }
   if (id) near ? drawGun(G, id, L, p.tier > 1 ? { ammo: 9, tier: p.tier, fx: p.fx } : { ammo: 9 }) : roughGun(G, id, L);

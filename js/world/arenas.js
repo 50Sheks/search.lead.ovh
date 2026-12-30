@@ -41,7 +41,7 @@ function layBig(w, plan, L) {
   w.clear = (x, z, r) => w.roads.gap(x, z) > r + ROAD + 0.8 && keep.every(([a, b, R]) => hypot(a - x, b - z) > R + r); return w;
 }
 function buildArena(id, add, tools) {
-  const L = LAYOUT[id], [w, d] = ARENAS[id].edge; L.size ||= { w, d }; const kit = morePieces(add, arenaKit(add), tools.tall); L.build(kit, add, tools); L.more?.(kit);
+  const L = LAYOUT[id], [w, d] = ARENAS[id].edge; L.size ||= { w, d }; const kit = morePieces(add, arenaKit(add), tools.tall); L.build(kit, add, tools); L.middle?.(kit); L.more?.(kit);
   if (!W.mp.big) {                                       // nobody starts inside a crate: shuffle along to the nearest clear spot
     const free = (x, z, y) => hypot(x, z) < W.arena - 1.5 && around(x, z).every(s => y + 0.4 > s.h || y + 2 < (s.lo ?? -1e9) || (s.box ? Math.abs(x - s.x) > s.hx + 0.9 || Math.abs(z - s.z) > s.hz + 0.9 : hypot(x - s.x, z - s.z) > s.r + 0.9));
     for (const s of W.spawns) for (let i = 0, x = s.x, z = s.z; i < 400; i++) { const a = i * 2.4, r = Math.sqrt(i) * 0.5; x = s.x + Math.cos(a) * r; z = s.z + Math.sin(a) * r; if (free(x, z, s.y ?? 0)) { s.x = x; s.z = z; break; } }

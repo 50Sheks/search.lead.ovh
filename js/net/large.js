@@ -4,7 +4,7 @@
 
 const isBig = () => guest || fighting() && !!W.mp.big;
 const LYING = o => ({ id: o.id, x: o.x, y: o.y, z: o.z, k: o.k, ammo: o.ammo, spare: o.spare, by: o.by, wait: 0.15, chest: o.chest === undefined ? undefined : chests[o.chest] });
-function clearLarge() { for (const p of net.others.values()) p.shotAt = -9; cars = []; car = undefined; chests = []; loot = []; nearChest = nearLoot = nearWall = null; me.driving = false; net.seat = -1; net.dent = 0; net.wants = -1; }
+function clearLarge() { cars = []; car = undefined; chests = []; loot = []; nearChest = nearLoot = nearWall = null; me.driving = false; net.seat = -1; net.dent = 0; net.wants = -1; }
 // Somebody drove through this before you turned up
 function fellNow(p) {
   if (!p || p.hit) return; p.hit = true; propCells.get(p.cell)?.delete(p); if (p.solid) { for (const l of squares.values()) { const i = l.indexOf(p.solid); if (i >= 0) l.splice(i, 1); } const i = solids.indexOf(p.solid); if (i >= 0) solids.splice(i, 1); }
@@ -94,14 +94,14 @@ function rackUp() { walls = W.racks.map((r, n) => { const M = trs(r.x, r.y + 1.5
 function stepGoods(dt) {
   stepChests(dt); stepShops(dt); nearLoot = null; for (const o of loot) if (o.wait > 0) o.wait -= dt; if (me.driving || !net.alive) { nearChest = nearWall = null; return; } let close = 2.1;
   for (const o of loot) {
-    const d = hypot(o.x - me.x, o.z - me.z); if (d > close || Math.abs(o.y - me.y) > 2 || o.wait > 0 || o.by && o.by !== net.id) continue; const mine = me.arms[ITEM(o.id).cls];
+    const d = hypot(o.x - me.x, o.z - me.z); if (d > close || Math.abs(o.y - me.y) > 2 || o.wait > 0 || o.by && o.by !== net.id) continue; const mine = me.arms[placeOf(o.id)];
     if (mine && mine.id === o.id) { const S = ARMS[o.id]; if (S && o.ammo !== undefined && mine.spare < (S.spare ?? S.mag * 8)) { o.wait = 1; ask({ t: 'take', k: o.k }); } continue; } close = d; nearLoot = o;       // more of the same is picked up as you go past
   }
 }
 const lack = n => me.cash < n ? `, ${(n - me.cash).toLocaleString()} short` : '';
 function largePrompt() {
-  if (me.driving) return car?.fuse ? 'Press E to bail out!' : ''; if (nearLoot) { const mine = me.arms[ITEM(nearLoot.id).cls]; return `E to ${mine && mine.id !== 'sidearm' ? `swap your ${ITEM(mine.id).name} for` : 'take'} the ${ITEM(nearLoot.id).name}`; }
-  if (nearWall) { const cost = costOf(nearWall.id), own = me.arms[ARMS[nearWall.id].cls]?.id === nearWall.id; return `E to ${own ? 'refill' : cost ? 'buy' : 'take'} the ${ARMS[nearWall.id].name}${cost ? ` (${cost.toLocaleString()}${lack(cost)})` : ''}`; }
+  if (me.driving) return car?.fuse ? 'Press E to bail out!' : ''; if (nearLoot) { const mine = me.arms[placeOf(nearLoot.id)]; return `E to ${mine && mine.id !== 'sidearm' ? `swap your ${ITEM(mine.id).name} for` : 'take'} the ${ITEM(nearLoot.id).name}`; }
+  if (nearWall) { const cost = costOf(nearWall.id), own = has(nearWall.id); return `E to ${own ? 'refill' : cost ? 'buy' : 'take'} the ${ARMS[nearWall.id].name}${cost ? ` (${cost.toLocaleString()}${lack(cost)})` : ''}`; }
   if (nearChest) { const n = nearChest.golden ? FIND.golden : FIND.chest; return `E to open the ${nearChest.golden ? 'golden ' : ''}chest (${n.toLocaleString()}${lack(n)})`; }
   return nearCar() ? `E to drive the ${MODELS[car.id].name}` : '';
 }

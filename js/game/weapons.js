@@ -3,15 +3,17 @@
 
 /* ---------- Sniper ---------- */
 
+// Playing against people you carry two main guns and a pistol. Otherwise it's one gun of each class
+const places = () => W?.mp ? HOLDS : CLASSES, placeOf = id => W?.mp && ARMS[id] ? holdOf(me.arms, id, gun.cls) : ITEM(id).cls;
 const slot = () => me.arms[gun.cls], spec = () => tuned(slot());
 const full = id => ({ id, ammo: ARMS[id].mag, spare: ARMS[id].spare ?? Infinity });
 function reload() {
   const A = slot(), S = spec();
-  if (gun.reload > 0) return;
+  if (gun.reload > 0 || net?.calls) return;
   if (A.ammo === S.mag) { if (!gun.show && gun.bolt <= 0 && gun.draw <= 0) { gun.show = SHOW; flair(); sound.twirl(); } return; }      // nothing to load: show off
   if (!A.spare) {
     if (A.ammo) return;
-    pop(`${S.name} is empty`); switchTo(CLASSES.find(c => me.arms[c] && (me.arms[c].ammo || me.arms[c].spare)));
+    pop(`${S.name} is empty`); switchTo(places().find(c => me.arms[c] && (me.arms[c].ammo || me.arms[c].spare)));
     return;
   }
   if (gun.bolt > 0 && S.rate > 0.4) { gun.again = true; return; }        // finish working the action first
@@ -53,7 +55,7 @@ function eject(what, at, v, life = 1.6) {
 }
 // What happens after each shot, for guns with something to work by hand
 function cycle(S, A) {
-  const T = S.rate, at = (p, f) => gun.todo.push({ t: p * T, f }), H = HANDLING[A.id]; gun.dry = !A.ammo; gun.todo = [];
+  const T = gun.pace, at = (p, f) => gun.todo.push({ t: p * T, f }), H = HANDLING[A.id]; gun.dry = !A.ammo; gun.todo = [];
   if (T > 0.4) { flair(); if (gun.lastExtra && Math.random() < 0.7) gun.extra = 1; gun.lastExtra = gun.extra > 1; }
   if (H.how === 'bolt') { at(0.27, () => sound.part('lock')); at(0.45, () => { sound.part('back'); eject('rifle', [0.03, 0.03, -0.02], [1.7, 1.9, 0.5], 2.5); }); if (A.ammo) { at(0.62, () => sound.part('home')); at(0.75, () => sound.part('lock')); if (gun.extra > 1) at(0.76, () => sound.twirl()); } }
   else if (A.id === 'pump') { at(0.32, () => { sound.part('back'); eject('shell', [0.035, 0.01, -0.02], [1.9, 1.3, 0.3], 2.5); }); at(0.62, () => sound.part('home')); if (gun.extra > 1) at(0.2, () => sound.twirl()); }
@@ -130,7 +132,7 @@ function shoot() {
   if (!A.ammo) { sound.empty(); reload(); return; }
   if (S.spinUp && gun.spin < S.spinUp) return;
   const rising = S.cls === 'Sniper' && gun.want && gun.scope > 0.45 && !scoped(), quick = quickLeft() > 0 || rising, hip = gun.scope < 0.15;     // a hair early still counts
-  A.ammo--; gun.bolt = S.rate; if (S.bolt) gun.mustRelease = true; stats.shots++; if (!S.spray) cycle(S, A);
+  const fan = fanned(S, gun.scope) && S.fan; A.ammo--; gun.bolt = gun.pace = fan ? fan.rate : S.rate; if (S.bolt) gun.mustRelease = true; stats.shots++; if (!S.spray) cycle(S, A);
   if (W.mp) { fireAt(S, A, quick, hip); return; }          // the server says who it hit
   if (guest) { net.shots.push([GUN_IDS.indexOf(A.id), aimYaw(), aimPitch(), gun.scope]); if (!S.shell && !S.wonder) hitFriends(S, A.id, o, S.spray ? S.range : 300); }
   if (S.spray) { spray(S, o); return; }
@@ -149,7 +151,7 @@ function shoot() {
     const d = stray(loose), { wall, hits } = lineUp(o, d), stop = S.pierce ? hits.length : 1;
     for (const { f, t, head, vest } of hits.slice(0, stop)) {
       const q = took.get(f) || { dmg: 0, head: false, d };
-      q.dmg += S.dmg * (head ? S.head || 1.3 : 1) * clamp(1.6 - t / S.range * 0.6, 0.25, 1); q.head ||= head; if (vest) { q.dmg = SET_OFF; q.vest = true; } took.set(f, q);
+      q.dmg += S.dmg * (fan ? fan.dmg : 1) * (head ? S.head || 1.3 : 1) * clamp(1.6 - t / S.range * 0.6, 0.25, 1); q.head ||= head; if (vest) { q.dmg = SET_OFF; q.vest = true; } took.set(f, q);
     }
     const far = hits.length && !S.pierce ? hits[0].t : wall;
     shootCars(o, d, far, S.dmg);

@@ -67,8 +67,8 @@ class Lobby {
       if (typeof o.seed === 'string') this.seed = tidy(o.seed, 60); if (typeof o.friendly === 'boolean') this.friendly = o.friendly; this.most = Math.max(this.players.size, whole(o.most, 1, MATES, this.most)); this.news(); return;
     }
     if (typeof o.size === 'string' && Object.hasOwn(SIZES, o.size) && readyArenas(o.size).length && o.size !== this.size) { this.size = o.size; this.most = SIZES[o.size].most; this.map = readyArenas(o.size)[0]; if (!limitOf(this.mode, o.size)) this.mode = modesFor(o.size)[0]; this.limit = limitOf(this.mode, o.size); }
-    if (typeof o.map === 'string' && readyArenas(this.size).includes(o.map)) this.map = o.map;
     if (typeof o.mode === 'string' && Object.hasOwn(MODES, o.mode) && limitOf(o.mode, this.size) && o.mode !== this.mode) { this.mode = o.mode; this.limit = limitOf(o.mode, this.size); }
+    const maps = readyArenas(this.size, this.mode); if (typeof o.map === 'string' && maps.includes(o.map)) this.map = o.map; if (!maps.includes(this.map)) this.map = maps[0];        // some are too small for Search and Destroy
     if (typeof o.bots === 'boolean') this.fill = o.bots; if (typeof o.streaks === 'boolean') this.streaks = o.streaks;
     if (!MODES[this.mode].fixed) this.limit = whole(o.limit, 1, mostOf(this.mode, this.size), this.limit);
     this.most = Math.max(this.players.size, whole(o.most, 2, SIZES[this.size].most, Math.min(this.most, SIZES[this.size].most)));

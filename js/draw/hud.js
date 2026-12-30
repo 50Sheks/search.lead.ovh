@@ -60,7 +60,33 @@ function drawWheel() {
   g.fillStyle = '#f2f7ff'; font(25); g.fillText(mine && mine.fx ? FX[mine.fx].name : S ? S.does : hot ? 'Go and find one' : 'Push the mouse', 520, 512, 350); g.fillText(`F throws: ${T.name}`, 520, 580, 350);
 }
 
-const radar = $.radar.getContext('2d');
+const radar = $.radar.getContext('2d'); radar.scale(360 / 220, 360 / 220);       // drawn as if it were 220 across
+
+/* What's marked on the minimap. Things fade in once you can see them, and fade out from where you last did */
+const sights = { eye: null, lens: null, on: new Map(), world: null, tick: 0 };       // eye, lens: the camera's, from the last frame drawn
+function canSpot(o, tall, slack) {
+  const e = sights.eye, L = sights.lens; if (!e || hypot(o.x - me.x, o.z - me.z) > 78) return false;
+  for (const up of [tall, tall * 0.35]) {                // the top of it, or lower down
+    const y = (o.y ?? terrain(o.x, o.z)) + up, w = L[3] * o.x + L[7] * y + L[11] * o.z + L[15]; if (w < 0.1) continue;
+    if (Math.abs(L[0] * o.x + L[4] * y + L[8] * o.z + L[12]) > w * 1.03 || Math.abs(L[1] * o.x + L[5] * y + L[9] * o.z + L[13]) > w * 1.03) continue;
+    const v = [o.x - e[0], y - e[1], o.z - e[2]], l = hypot(...v) || 1; if (rayWorld(e, v.map(k => k / l), l) >= l - slack) return true;
+  }
+  return false;
+}
+// tall: how high up to look for it. slack: how far short of its middle a line of sight may stop, for solid things. sure: marked whether you see it or not
+function sight(o, draw, tall, slack = 0.5, sure = false) {
+  let v = sights.on.get(o); if (!v) sights.on.set(o, v = { a: 0, seen: false, next: 0, x: o.x, z: o.z });
+  if (sure) { v.seen = true; v.next = 0; } else if (clock >= v.next) { v.next = clock + 0.12 + Math.random() * 0.08; v.seen = canSpot(o, tall, slack); }
+  if (v.seen) { v.x = o.x; v.z = o.z; } v.draw = draw; v.tick = sights.tick;
+}
+function drawSights(g) {
+  const dt = clamp(clock - (sights.at ?? clock), 0, 0.2); sights.at = clock;
+  for (const [o, v] of sights.on) {
+    const gone = v.tick !== sights.tick; v.a = clamp(v.a + (v.seen && !gone ? dt / 0.25 : -dt / 0.7), 0, 1);
+    if (v.a > 0) { g.globalAlpha = v.a; v.draw(v.x, v.z); } else if (gone) sights.on.delete(o);
+  }
+  g.globalAlpha = 1; sights.tick++;
+}
 let tick = 0;
 function drawWords() {
   setText($.cash, `${me.cash.toLocaleString()} points`); $.score.hidden = !!W.mp; setText($.score, `Best ${Math.max(best, W.lab ? 0 : me.cash).toLocaleString()}`); $.camo.hidden = !(me.on.camo > 0);
@@ -102,25 +128,20 @@ function drawHud() {
   if (W.mp) drawFightHud();
   if (clock > bannerUntil && $.banner.textContent) $.banner.textContent = '';
   if (tick++ % 2 === 0) return;
+  if (sights.world !== W) { sights.world = W; sights.on.clear(); sights.at = undefined; }
   const g = radar; g.clearRect(0, 0, 220, 220);
   g.fillStyle = 'rgb(8 18 38 / .5)'; g.beginPath(); g.arc(110, 110, 108, 0, TAU); g.fill();
-  g.fillStyle = '#f2f7ff'; g.beginPath(); g.moveTo(110, 98); g.lineTo(118, 119); g.lineTo(102, 119); g.fill();
   const c = Math.cos(me.yaw), s = Math.sin(me.yaw);
-  for (const o of cars) {                                // parked cars: squares in their own colour, framed by how rare they are
-    if (o === car && me.driving) continue;
-    const dx = o.x - me.x, dz = o.z - me.z, far = hypot(dx, dz); if (far > 78 && o !== car) continue; const T = CAR_TIERS[MODELS[o.id].tier];
-    const x = dx * c - dz * s, y = dx * s + dz * c, k = Math.min(1.25, 98 / (far || 1));
-    g.fillStyle = `rgb(${o.paint.slice(1).map(v => 60 + v * 195).join(' ')})`; g.strokeStyle = css(T.color); g.lineWidth = 4; g.fillRect(110 + x * k - 7, 110 + y * k - 7, 14, 14); g.strokeRect(110 + x * k - 7, 110 + y * k - 7, 14, 14);
-  }
-  g.strokeStyle = 'rgb(214 226 245 / .32)'; g.lineWidth = 9; g.beginPath();
+  g.strokeStyle = 'rgb(214 226 245 / .32)'; g.lineWidth = 8; g.beginPath();
   for (const { P, loop } of W.roads.lines) for (let i = 0, down = false, n = P.length; i <= n + 2; i += 3) {
     const p = P[loop ? i % n : Math.min(i, n - 1)], dx = p[0] - me.x, dz = p[1] - me.z; if (dx * dx + dz * dz > 5776) { down = false; continue; }
     const x = 110 + (dx * c - dz * s) * 1.25, y = 110 + (dx * s + dz * c) * 1.25; if (down) g.lineTo(x, y); else g.moveTo(x, y); down = true;
   }
   if (W.city) {                                          // the street grid, each street cut off at the rim of the radar
     const E = W.city.every, to = (x, z, f) => { const dx = x - me.x, dz = z - me.z; g[f](110 + (dx * c - dz * s) * 1.25, 110 + (dx * s + dz * c) * 1.25); };
-    for (let i = Math.ceil((me.x - 76) / E); i * E < me.x + 76; i++) { const l = Math.sqrt(Math.max(0, 5776 - (i * E - me.x) ** 2)); to(i * E, me.z - l, 'moveTo'); to(i * E, me.z + l, 'lineTo'); }
-    for (let i = Math.ceil((me.z - 76) / E); i * E < me.z + 76; i++) { const l = Math.sqrt(Math.max(0, 5776 - (i * E - me.z) ** 2)); to(me.x - l, i * E, 'moveTo'); to(me.x + l, i * E, 'lineTo'); }
+    const S = W.mix ? 145 : 1e6, line = (i, a, b, go) => { const l = Math.sqrt(Math.max(0, 5776 - (i * E - a) ** 2)), p = Math.max(b - l, -S), q = Math.min(b + l, S); if (Math.abs(i * E) < S && p < q) { go(i * E, p, 'moveTo'); go(i * E, q, 'lineTo'); } };
+    for (let i = Math.ceil((me.x - 76) / E); i * E < me.x + 76; i++) line(i, me.x, me.z, to);
+    for (let i = Math.ceil((me.z - 76) / E); i * E < me.z + 76; i++) line(i, me.z, me.x, (a, b, f) => to(b, a, f));
   }
   g.stroke(); g.fillStyle = 'rgb(214 226 245 / .3)';
   for (const p of W.pads) { const dx = p.x - me.x, dz = p.z - me.z; if (hypot(dx, dz) > 74) continue; g.save(); g.translate(110 + (dx * c - dz * s) * 1.25, 110 + (dx * s + dz * c) * 1.25); g.rotate(me.yaw); g.fillRect(-p.ex * 1.25, -p.ez * 1.25, p.ex * 2.5, p.ez * 2.5); g.restore(); }
@@ -128,15 +149,18 @@ function drawHud() {
     const dx = s.x - me.x, dz = s.z - me.z; if (hypot(dx, dz) > 82 || !(s.R || s.a)) continue; g.save(); g.beginPath(); g.arc(110, 110, 104, 0, TAU); g.clip(); g.translate(110 + (dx * c - dz * turnS) * 1.25, 110 + (dx * turnS + dz * c) * 1.25); g.rotate(me.yaw);
     if (s.R) { g.fillStyle = s.frozen ? 'rgb(190 232 250 / .5)' : 'rgb(60 170 200 / .55)'; g.beginPath(); g.arc(0, 0, s.R * 1.25, 0, TAU); g.fill(); } else { g.fillStyle = 'rgb(255 214 150 / .34)'; g.fillRect(-s.ex * 1.25, -s.ez * 1.25, s.ex * 2.5, s.ez * 2.5); } g.restore();
   }
-  g.fillStyle = '#ffc861';
-  const mark = (o, color, r) => { const dx = o.x - me.x, dz = o.z - me.z; if (hypot(dx, dz) > 78) return; g.fillStyle = color; g.save(); g.translate(110 + (dx * c - dz * s) * 1.25, 110 + (dx * s + dz * c) * 1.25); g.rotate(Math.PI / 4); g.fillRect(-r, -r, r * 2, r * 2); g.restore(); };
-  if (fighting()) for (const o of net.others.values()) if (o.x !== undefined && (mate(o.id) || spotted() || clock - (o.shotAt ?? -9) < 1.6)) mark(o, solo() ? '#ff6a4d' : TEAMS[teamOf(o.id)].css, 6);       // the other side only show up when they fire
-  if (guest) for (const o of net.others.values()) if (o.x !== undefined) { const x = o.x - me.x, z = o.z - me.z, l = hypot(x, z), k = l > 76 ? 76 / l : 1; mark({ x: me.x + x * k, z: me.z + z * k }, inkOf(o.id), 7); }       // friends, out at the rim if they're further off
-  for (const o of chests) if (o.state === 'shut') mark(o, o.golden ? '#ffc21f' : '#d3a878', o.golden ? 5.5 : 4);
-  for (const o of loot) mark(o, css(tierOf(o.id).color), 4);
-  for (const f of foes) {
-    const dx = f.x - me.x, dz = f.z - me.z, x = dx * c - dz * s, y = dx * s + dz * c, k = Math.min(1.25, 98 / (hypot(x, y) || 1));
-    g.fillStyle = f.turned > 0 ? '#59ff73' : `rgb(${TYPES[f.type].scarf.map(v => v * 255).join(' ')})`;
-    g.beginPath(); g.arc(110 + x * k, 110 + y * k, TYPES[f.type].roam ? 16 : TYPES[f.type].boss ? 12 : 7, 0, TAU); g.fill();
-  }
+  const at = (x, z) => { const dx = x - me.x, dz = z - me.z, k = Math.min(1.25, 100 / (hypot(dx, dz) || 1)); return [110 + (dx * c - dz * s) * k, 110 + (dx * s + dz * c) * k]; };
+  const mark = (color, r) => (x, z) => { const [X, Y] = at(x, z); g.fillStyle = color; g.beginPath(); g.moveTo(X, Y - r); g.lineTo(X + r, Y); g.lineTo(X, Y + r); g.lineTo(X - r, Y); g.fill(); };
+  const dot = (color, r) => (x, z) => { g.fillStyle = color; g.beginPath(); g.arc(...at(x, z), r, 0, TAU); g.fill(); };
+  for (const o of cars) if (o !== car || !me.driving) sight(o, (x, z) => {       // parked cars: squares in their own colour, framed by how rare they are
+    const [X, Y] = at(x, z); g.fillStyle = `rgb(${o.paint.slice(1).map(v => 60 + v * 195).join(' ')})`; g.strokeStyle = css(CAR_TIERS[MODELS[o.id].tier].color); g.lineWidth = 1.6; g.fillRect(X - 2.8, Y - 2.8, 5.6, 5.6); g.strokeRect(X - 2.8, Y - 2.8, 5.6, 5.6);
+  }, 1.2, 2.6);
+  for (const o of chests) if (o.state === 'shut') sight(o, mark(o.golden ? '#ffc21f' : '#d3a878', o.golden ? 3.8 : 3), 0.9, 1.4);
+  for (const o of loot) sight(o, mark(css(tierOf(o.id).color), 3), 0.8, 1.4);
+  for (const f of foes) { const T = TYPES[f.type]; sight(f, dot(f.turned > 0 ? '#59ff73' : `rgb(${T.scarf.map(v => v * 255).join(' ')})`, T.roam ? 6.5 : T.boss ? 5 : 3), T.boss ? 3 : 1.4, T.boss ? 1.5 : 0.6); }
+  // Your own side is always marked, and so is everybody while your side has a gull up
+  if (fighting()) for (const o of net.others.values()) if (o.x !== undefined) sight(o, dot(solo() ? '#ff6a4d' : TEAMS[teamOf(o.id)].css, 3.2), 1.6, 0.5, mate(o.id) || spotted());
+  if (guest) for (const o of net.others.values()) if (o.x !== undefined) sight(o, dot(inkOf(o.id), 3.6), 1.6, 0.5, true);       // friends, out at the rim if they're further off
+  drawSights(g);
+  g.fillStyle = '#f2f7ff'; g.beginPath(); g.moveTo(110, 103.5); g.lineTo(114.6, 115.4); g.lineTo(110, 113); g.lineTo(105.4, 115.4); g.fill();
 }

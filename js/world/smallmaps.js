@@ -13,18 +13,18 @@ Object.assign(LAYOUT, {
     build(k) {
       const { w, d } = this.size; k.floor(-w - 1, -d - 1, w + 1, d + 1, [0.42, 0.43, 0.44]);
       both((at, s) => {
-        k.container(...at(-7.2, -9.4), true, BOXES[0], { open: true }); k.container(...at(-9.4, 6.2), false, BOXES[1]); k.container(...at(-9.4, 6.2), false, BOXES[4], { y: 2.6 }); k.container(...at(-3.4, 9.2), true, BOXES[s > 0 ? 2 : 3], { open: true });
-        k.container(...at(-4.6, -3.1), true, BOXES[s > 0 ? 3 : 2]); k.crates(...at(-12.6, -2.2), 2); k.crates(...at(-2.6, -13.2), 2); k.barrel(...at(-12.9, 11.4), [0.16, 0.32, 0.5]); k.barrel(...at(-12.2, 12), [0.16, 0.32, 0.5]);
+        k.container(...at(-7.2, -9.4), true, BOXES[0], { open: true }); k.container(...at(-12.2, 6.2), false, BOXES[1]); k.container(...at(-12.2, 6.2), false, BOXES[4], { y: 2.6 }); k.container(...at(-3.4, 9.2), true, BOXES[s > 0 ? 2 : 3], { open: true });
+        k.crates(...at(-12.6, -2.2), 2); k.crates(...at(-2.6, -13.2), 2); k.barrel(...at(-12.9, 11.4), [0.16, 0.32, 0.5]); k.barrel(...at(-12.2, 12), [0.16, 0.32, 0.5]);
         for (let i = 0; i < 3; i++) { const [x, z] = at(-5.8 + i * 0.95, 2.1); k.box(x - 0.42, z - 0.55, x + 0.42, z + 0.55, 0, 0.5 + i % 2 * 0.45, [0.85, 0.88, 0.9], -2); k.show('sphere', x, 0.52 + i % 2 * 0.45, z, 0.36, 0.1, 0.46, [0.9, 0.95, 1], -2); }       // boxes of ice
       });
-      k.crates(0, 0, 2); k.lorry(-26.4, 1.4, 0); k.lorry(26.4, -1.4, Math.PI);
+      k.lorry(-26.4, 1.4, 0); k.lorry(26.4, -1.4, Math.PI);
       for (const s of [-1, 1]) { const x = s * 27; for (const z of [-9, 9]) k.box(x - 0.5, z - 0.5, x + 0.5, z + 0.5, 0, 26, [0.75, 0.42, 0.1], -4); k.show('box', 0, 26, s * 9, 58, 1.4, 1, [0.75, 0.42, 0.1], -4); } k.show('box', 6, 24.6, 0, 3, 2, 19, [0.3, 0.32, 0.36], -4); k.show('cylFar', 6, 19, 0, 0.06, 10, 0.06, k.IRON); k.container(6, 0, true, BOXES[3], { y: 12 });
     }
   },
 
   /* A drilling tower in the sand. Whoever has the top is popular */
   derrick: {
-    pads: [], spawns: [[-39, -3], [-39, 2], [-37, -14], [-32, 23], [-26, 29], [-15, 36], [-31, -23], [-24, -31], [-37, 17], [-11, -36]],
+    pads: [], spawns: [[-37, -3], [-37, 2], [-35, -12], [-31, 19], [-25, 26], [-14, 34], [-30, -20], [-24, -28], [-34, 14.6], [-11, -34]],
     build(k) {
       const RUST = [0.5, 0.28, 0.16], STEEL = [0.5, 0.46, 0.4];
       // Three floors, each with its own stairs, round and round
@@ -35,9 +35,9 @@ Object.assign(LAYOUT, {
       for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { k.show('box', 0, 11 + i * 1.8, s * (2 - i * 0.18), 4 - i * 0.4, 0.12, 0.12, RUST, -4, 0, 0, 0.35 * (i % 2 ? 1 : -1)); k.show('box', s * (2 - i * 0.18), 11 + i * 1.8, 0, 0.12, 0.12, 4 - i * 0.4, RUST, -4, 0, 0.35 * (i % 2 ? 1 : -1)); } k.show('cyl', 0, 10, 0, 0.25, 17, 0.25, [0.3, 0.3, 0.32], -4); k.show('sphere', 0, 18.8, 0, 0.35, 0.35, 0.35, [1, 0.25, 0.15], 1);
       k.crates(1.6, 1, 2); k.barrel(-1.8, -1.4); k.barrel(-1.1, -1.9);
       both((at, s) => {
-        k.tank(...at(-13, -8.5), 2.3, 4.2, [0.62, 0.55, 0.45]); k.tank(...at(-13, -13.8), 2.1, 3.4, [0.55, 0.4, 0.3]); k.container(...at(-10.6, 8.6), true, BOXES[s > 0 ? 0 : 3], { open: true }); k.container(...at(-13.8, 13.6), false, BOXES[4]);
+        k.tank(...at(-13, -8.5), 2.3, 4.2, [0.62, 0.55, 0.45]); k.tank(...at(-13, -13.8), 2.1, 3.4, [0.55, 0.4, 0.3]); k.container(...at(-8.6, 10.6), true, BOXES[s > 0 ? 0 : 3], { open: true }); k.container(...at(-13.8, 13.6), false, BOXES[4]);
         const [a, b] = at(-7.6, 16.4), [c, e] = at(6.4, 16.4); k.pipe(Math.min(a, c), b, Math.max(a, c), e, 0.75, 0.55); const [f, g] = at(-15.2, 2.6), [m, n] = at(-15.2, -3.6); k.pipe(f, Math.min(g, n), m, Math.max(g, n), 0.6, 0.45, [0.6, 0.5, 0.3]);
-        k.crates(...at(-6.4, 12.4), 2); k.crates(...at(-3.4, -12.6), 2); k.bags(...at(-9.4, -1.6), false, 5); k.barrel(...at(-8.4, -15.6)); k.barrel(...at(-7.7, -16.1), [0.2, 0.4, 0.35]); k.barrel(...at(-16.8, 6)); k.tree(...at(-17.4, -5.4), 'cactus', 0.9);
+        k.crates(...at(-6.4, 13.6), 2); k.crates(...at(-3.4, -12.6), 2); k.bags(...at(-11.6, -1.6), false, 5); k.barrel(...at(-8.4, -15.6)); k.barrel(...at(-7.7, -16.1), [0.2, 0.4, 0.35]); k.barrel(...at(-16.8, 6)); k.tree(...at(-17.4, -5.4), 'cactus', 0.9);
       });
       for (const [x, z, r, h] of [[-30, -22, 7, 13], [28, -30, 9, 16], [33, 18, 7, 12], [-26, 31, 8, 14], [2, 38, 8, 11], [-4, -39, 9, 12]]) k.rock(x * 1.6, z * 1.6, r, h * 1.3);
     }
@@ -45,7 +45,7 @@ Object.assign(LAYOUT, {
 
   /* A departure hall on one side and the tarmac on the other, with an airliner you can fight through */
   departures: {
-    pads: [], spawns: [[-41, -2], [-41, 5], [-50, 12], [-45, 23], [-51, -11], [-45, -21], [-38, -30], [-37, 30], [-37, -8], [-40, -26]],
+    pads: [], spawns: [[-44, -3], [-44, 4], [-42.6, 12], [-41, 18], [-43.4, -10], [-39, -21], [-35, -27], [-36, 26], [-37, -8], [-37, -14]],
     build(k) {
       const { w, d } = this.size, PALE = [0.84, 0.85, 0.86], TILE = [0.7, 0.7, 0.69], BLUE = [0.15, 0.3, 0.52], YELLOW = [0.95, 0.72, 0.1], H = 5.2;
       k.floor(-w - 1, -d - 1, w + 1, d + 1, [0.36, 0.37, 0.39]); k.floor(-31, -25.4, 31, -2, TILE, -2, 0.05); for (let i = -7; i <= 7; i++) k.floor(i * 4 - 0.04, -25.4, i * 4 + 0.04, -2, [0.55, 0.55, 0.55], 0, 0.056);
@@ -79,7 +79,7 @@ Object.assign(LAYOUT, {
 
   /* Two half-built roofs, fourteen metres up, with a works platform slung between them */
   scaffold: {
-    pads: [], up: 14, size: { w: 46, d: 24 }, spawns: [[-44, -20], [-44.6, -12], [-44.6, 2], [-43, 11], [-41, 22], [-35, 21], [-35, -20], [-33, 13], [-40, 2], [-33, -10]],
+    pads: [], up: 14, size: { w: 40, d: 24 }, spawns: [[-38, -20], [-38.6, -12], [-38.6, 2], [-37, 11], [-38, 22], [-33, 21], [-34, -21.6], [-32, 13], [-34, 2], [-32, -7]],
     build(k) {
       const U = this.up, { w, d } = this.size, CEMENT = [0.6, 0.6, 0.58], ORANGE = [0.9, 0.45, 0.1], L = U - 2.8;
       both((at, s) => {
@@ -94,12 +94,12 @@ Object.assign(LAYOUT, {
         for (const [x, z] of [[-15.4, -12], [-23, -13.5], [-24, 13.4]]) { const [a, b] = at(x, z); k.box(a - 1.3, b - 0.9, a + 1.3, b + 0.9, U, U + 1.5, [0.7, 0.72, 0.74], -4); k.show('cyl', a, U + 1.55, b, 0.6, 0.12, 0.6, k.IRON, -4); for (let i = -2; i < 3; i++) k.show('box', a + i * 0.4, U + 0.75, b + 0.92, 0.28, 1.1, 0.04, k.IRON, -4); }
         for (const [x, z] of [[-15, 11.5], [-29, -11], [-29.4, 10]]) { const [a, b] = at(x, z); for (let j = 0; j < 3; j++) for (let i = 0; i < 2; i++) k.show('sphere', a + (i - 0.5) * 0.8, U + 0.15 + j * 0.25, b, 0.45, 0.17, 0.35, [0.72, 0.7, 0.64], -7); k.hard(a - 0.85, b - 0.4, a + 0.85, b + 0.4, U, U + 0.85); }
         // The parapet, with gaps over the platform, and steps down to it
-        for (const [a, b, m, n] of [[-12.2, -d, -12, -13.4], [-12.2, -9.8, -12, -2], [-12.2, 2, -12, 9.8], [-12.2, 13.4, -12, d]]) k.box(...X(a, b, m, n), U, U + 0.9, CEMENT, -15); for (const [a, b, m, n] of [[-w, -d - 0.3, -12, -d], [-w, d, -12, d + 0.3], [-w - 0.3, -d, -w, d]]) k.box(...X(a, b, m, n), U, U + 0.9, CEMENT, -15);
+        for (const [a, b, m, n] of [[-12.2, -d, -12, -13.4], [-12.2, -9.8, -12, -8.5], [-12.2, 8.5, -12, 9.8], [-12.2, 13.4, -12, d]]) k.box(...X(a, b, m, n), U, U + 0.9, CEMENT, -15); for (const [a, b, m, n] of [[-w, -d - 0.3, -12, -d], [-w, d, -12, d + 0.3], [-w - 0.3, -d, -w, d]]) k.box(...X(a, b, m, n), U, U + 0.9, CEMENT, -15);
         for (const z of [-11.6, 0, 11.6]) { const [x, Z] = at(-6.5, z); k.stairs(x, Z, dir(3), 3.4, 10, { y: L, c: [0.55, 0.4, 0.26], e: -11 }); }
       });
       // The platform between them, on scaffolding
       k.box(-12, -d - 0.4, 12, d + 0.4, L - 0.25, L, [0.52, 0.38, 0.24], -11); for (const z of [-d, -6, 6, d]) for (const x of [-9, -3, 3, 9]) k.show('cylFar', x, L / 2, z, 0.08, L, 0.08, [0.7, 0.72, 0.75], -4); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { k.show('cylFar', 0, 2 + i * 3, s * d, 0.05, 24, 0.05, [0.7, 0.72, 0.75], -4, 0, 0, Math.PI / 2); for (const q of [-1, 1]) k.box(q > 0 ? 1.1 : -12, s * (d + 0.2) - 0.1, q > 0 ? 12 : -1.1, s * (d + 0.2) + 0.1, L, L + 1.1, ORANGE, -7); }
-      k.container(0, -5.8, true, BOXES[3], { y: L, half: 2.4 }); k.container(0, 5.8, true, BOXES[1], { y: L, half: 2.4 }); for (const [x, z] of [[-1.6, -14.6], [1.6, 14.6], [3.2, 0], [-3.2, 0]]) k.box(x - 0.7, z - 0.7, x + 0.7, z + 0.7, L, L + 1.2, k.WOOD, -11);
+      for (const [x, z] of [[-1.6, -13.4], [1.6, 13.4], [-7, -20], [7, 20]]) k.box(x - 0.7, z - 0.7, x + 0.7, z + 0.7, L, L + 1.2, k.WOOD, -11);
       for (const q of [-30, 30]) { k.floor(-90, q - 5, 90, q + 5, [0.12, 0.12, 0.13]); k.floor(q * 1.3 - 5, -90, q * 1.3 + 5, 90, [0.12, 0.12, 0.13], -15, 0.035); for (let i = -12; i <= 12; i++) k.floor(i * 6 - 1.2, q - 0.1, i * 6 + 1.2, q + 0.1, [0.85, 0.85, 0.8], 0, 0.045); }       // streets, a long way down
       // The tower crane, and the rest of the skyline
       k.show('box', 0, 21, -72, 1.6, 42, 1.6, ORANGE, -4); k.show('box', 6, 41, -72, 46, 1.3, 1.3, ORANGE, -4); k.show('box', -14, 39.6, -72, 4, 2.6, 2.4, [0.5, 0.5, 0.5], -15); k.show('cylFar', 14, 34, -72, 0.05, 14, 0.05, k.IRON); k.show('box', 14, 27, -72, 5, 0.4, 0.4, ORANGE, -4);
@@ -110,38 +110,34 @@ Object.assign(LAYOUT, {
   /* A dusty town square with a helicopter in it that didn't quite make it home */
   marketday: {
     pads: [{ x: -20, z: -12, a: 7, b: 6.4, turn: 1, storeys: 3, look: 0.15 }, { x: 19, z: 12, a: 7, b: 6.4, turn: 3, storeys: 3, look: 0.6 }, { x: 17, z: -15, a: 6.8, b: 6.4, turn: 0, storeys: 2, look: 0.9 }],
-    spawns: [[-53, 0], [-52, 10], [-50, -14], [-46, -23], [-48, 16], [-42, 31], [-42, -32], [-53, -6], [-36, -38], [-37, 38]],
+    spawns: [[-43.6, 0], [-43, 8], [-42, -12], [-39, -20], [-41, 16], [-36, 24], [-35, -26], [-43.6, -6], [-30, -31], [-29, 32]],
     build(k, add, { house }) {
-      const MUD = [0.74, 0.55, 0.38], PALE = [0.84, 0.7, 0.52]; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, x = Math.sin(a) * 73, z = Math.cos(a) * 73; house(x, z, Math.abs(x) > Math.abs(z) ? (x > 0 ? 3 : 1) : z > 0 ? 2 : 0); }
+      const MUD = [0.74, 0.55, 0.38], PALE = [0.84, 0.7, 0.52]; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, x = Math.sin(a) * 64, z = Math.cos(a) * 64; house(x, z, Math.abs(x) > Math.abs(z) ? (x > 0 ? 3 : 1) : z > 0 ? 2 : 0); }
       // The helicopter, nose down
       const G = [0.3, 0.34, 0.26]; k.show('sphere', 0, 1.2, 0.4, 1.4, 1.3, 3, G, -4, 0.5, 0.12); k.show('sphere', 1.15, 1.25, 2.4, 0.95, 0.8, 1.1, k.DARK, -2, 0.5); add('cyl', between([-0.6, 1.7, -1.4], [-3.4, 2.6, -6.4], 0.32), ...G, -4); k.show('box', -3.5, 3.4, -6.5, 0.14, 1.8, 0.9, G, -4, 0.5, 0.3); k.show('box', 0.1, 2.75, 0.3, 11, 0.07, 0.36, k.IRON, -4, 0.9, 0, 0.08); k.show('box', 0.1, 2.72, 0.3, 0.36, 0.07, 9, k.IRON, -4, 0.9, 0.1); k.show('cyl', 0.1, 2.5, 0.3, 0.2, 0.6, 0.2, k.IRON, -4); solid({ x: 0, z: 0.4, r: 1.75, h: 2.4 }); solid({ x: 0.9, z: 2.1, r: 1.1, h: 2 }); solid({ x: -1.3, z: -2.6, r: 0.5, h: 2.3 }); for (let i = 0; i < 7; i++) k.show('rock', Math.sin(i * 1.9) * 2.6, 0.1, Math.cos(i * 1.9) * 2.8, 0.5, 0.3, 0.6, [0.2, 0.17, 0.14], -18, i);
-      k.stall(-9, 5.5, true, [0.75, 0.2, 0.15]); k.stall(-4.2, 9.5, true, [0.15, 0.4, 0.6]); k.stall(3.4, 8, true, [0.85, 0.6, 0.15]); k.stall(8.6, -5.4, false, [0.25, 0.5, 0.3]); k.stall(-8.4, -4, false, [0.6, 0.25, 0.5]);
+      k.stall(-4.2, 10.4, true, [0.15, 0.4, 0.6]); k.stall(4.2, -10.4, true, [0.85, 0.6, 0.15]);
       // Two flat-roofed shops with steps up, and garden walls making alleys between
       k.room(-27, 8, -16, 17, 3.08, PALE, -10, { n: [k.DOOR(3), k.WINDOW(7.6)], s: [k.DOOR(8)], w: [k.WINDOW(4.5)], e: [k.DOOR(5)] }, { lip: 0.7, ground: [[0.6, 0.42, 0.3], -15], roof: MUD }); k.stairs(-14.9, 16.6, 2, 1.7, 12, { c: MUD, e: -10 }); k.box(-15.85, 8.2, -14.05, 10, 0, 3.36, MUD, -10);
       k.box(-25.4, 11, -23.6, 13.4, 0, 0.95, k.WOOD, -11); k.box(-19.6, 13.6, -18, 15.6, 0, 0.95, k.WOOD, -11);
-      k.wall(-12.5, -25, -12.5, -17.6, 2.4, MUD, -10, [k.DOOR(4)]); k.wall(7.4, 16, 7.4, 27, 2.4, MUD, -10, [k.DOOR(5)]); k.wall(-31, 4.6, -24, 4.6, 1.5, MUD, -10); k.wall(24, -4.2, 31, -4.2, 1.5, MUD, -10); k.wall(-3, -18, 5, -18, 1.4, MUD, -10); k.wall(-13, 20.4, -4, 20.4, 1.4, MUD, -10);
-      k.wreck(-3, -11, 1.2, [0.6, 0.56, 0.48]); k.wreck(12.4, 1.6, 0.2, [0.35, 0.42, 0.5]); k.lorry(27.4, 5.4, 0.05); k.crates(-30, -8.5, 2); k.crates(29, 16.6, 2); k.crates(3.4, 15.8, 2); k.crates(-6.4, 14.4, 1); k.crates(8, -11, 2); k.barrel(-13.6, -3.4, [0.2, 0.4, 0.5]); k.barrel(24.6, -8, [0.2, 0.4, 0.5]); k.barrel(11.4, 7.6); k.bags(-27.4, -20.6, true, 5); k.bags(26.6, 21.6, true, 5);
-      for (const [x, z] of [[-14, 1.6], [10.4, -20.4], [-30.6, 15.4], [22.8, 1]]) k.tree(x, z, 'cactus', 1);
+      k.wall(-9, -27, -9, -22, 1.2, MUD, -10); k.wall(9, 22, 9, 27, 1.2, MUD, -10); k.wall(-31, 4.6, -24, 4.6, 1.5, MUD, -10); k.wall(24, -4.2, 31, -4.2, 1.5, MUD, -10); k.wall(-3, -15, 5, -15, 1.2, MUD, -10); k.wall(-5, 15, 3, 15, 1.2, MUD, -10);
+      k.wreck(-5, -12.6, 1.4, [0.6, 0.56, 0.48]); k.wreck(5, 12.6, 1.4, [0.35, 0.42, 0.5]); k.lorry(30.4, 5.4, 0.05); k.crates(-30, -8.5, 2); k.crates(29, 16.6, 2); k.crates(-2, 18.4, 2); k.crates(2, -18.4, 2); k.barrel(-13.6, -3.4, [0.2, 0.4, 0.5]); k.barrel(24.6, -8, [0.2, 0.4, 0.5]); k.barrel(-14.4, -21); k.bags(-27.4, -20.6, true, 5); k.bags(26.6, 21.6, true, 5);
+      for (const [x, z] of [[-30.6, 18.4], [28.4, -14]]) k.tree(x, z, 'cactus', 1);
     }
   },
 
   /* A practice ground in the woods: tin huts, plywood targets, a lookout */
   riflerange: {
-    pads: [], spawns: [[-47, -2], [-46, 9], [-42, 18], [-46, -12], [-37, 24], [-42, -19], [-33, 34], [-34, -32], [-47, 4], [-28, -38]],
+    pads: [], spawns: [[-43.6, -2], [-42.6, 8], [-40, 16], [-42.4, -10], [-36, 22], [-39, -18], [-31, 30], [-32, -27], [-43.6, 3], [-26, -34]],
     build(k) {
       const TIN = [0.5, 0.52, 0.48], PLY = [0.72, 0.55, 0.34], GREEN = [0.3, 0.38, 0.26];
-      for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, r = 55 + (i % 3) * 4; k.tree(Math.sin(a) * r, Math.cos(a) * r, i % 3 ? 'pines' : 'oaks', 1.3 + (i % 4) * 0.12); }
-      // The range itself, down the middle: firing line one end, targets the other
-      k.floor(-9, -15, 9, 15, [0.5, 0.42, 0.3], -15, 0.025); for (let i = 0; i < 5; i++) { const x = -7 + i * 3.5, z = 10.5 + (i % 2) * 2; k.box(x - 0.55, z - 0.06, x + 0.55, z + 0.06, 0.5, 1.9, PLY, -5); k.show('sphere', x, 2.1, z, 0.28, 0.32, 0.06, PLY, -5); k.show('cyl', x, 1.35, z - 0.07, 0.36, 0.04, 0.36, k.WHITE, 0, 0, Math.PI / 2); k.show('cyl', x, 1.35, z - 0.09, 0.2, 0.04, 0.2, [0.85, 0.15, 0.1], 0, 0, Math.PI / 2); for (const q of [-0.4, 0.4]) k.show('box', x + q, 0.25, z, 0.08, 0.5, 0.08, k.WOOD, -5); }
-      k.box(-8, -10.4, 8, -9.8, 0, 1, k.WOOD, -11); k.box(-9.2, -15, 9.2, -9.4, 2.9, 3.05, TIN, -12); for (const x of [-9, -3, 3, 9]) for (const z of [-14.8, -9.6]) { k.show('box', x, 1.45, z, 0.16, 2.9, 0.16, k.WOOD, -5); solid({ x, z, r: 0.12, h: 2.9 }); }
-      for (const [x, z, a] of [[-4.4, -3, 1], [4.4, 1.4, 1], [-2, 4.6, 0], [2.4, -5.4, 0]]) k.bags(x, z, !!a, 5); k.crates(0.6, -0.8, 2);
+      for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, r = 50 + (i % 3) * 4; k.tree(Math.sin(a) * r, Math.cos(a) * r, i % 3 ? 'pines' : 'oaks', 1.3 + (i % 4) * 0.12); }
       // Lookout, in the middle of one side, with steps
       k.deck(-3, -22.6, 3, -17.6, 3.36, k.WOOD, -11, 'nw'); k.stairs(9.6, -20.1, 3, 1.8, 12, { c: k.WOOD, e: -11 }); k.box(-3.4, -23, 3.4, -17.2, 6, 6.15, TIN, -12); for (const x of [-2.9, 2.9]) for (const z of [-22.5, -17.7]) k.show('box', x, 4.7, z, 0.14, 2.6, 0.14, k.WOOD, -5);
       both((at, s) => {
         const X = (...q) => flip(s, ...q), side = q => s > 0 ? q : { n: q.s?.map(rev), s: q.n?.map(rev), e: q.w?.map(rev2), w: q.e?.map(rev2) }, rev = g => [9 - g[0], ...g.slice(1)], rev2 = g => [8 - g[0], ...g.slice(1)];
         k.room(...X(-23, -14, -14, -6), 2.8, s > 0 ? TIN : GREEN, -12, side({ n: [k.WINDOW(3), k.DOOR(7)], s: [k.DOOR(2.4), k.WINDOW(6.6)], w: [k.DOOR(4)], e: [k.WINDOW(2.4), k.WINDOW(5.8)] }), { ground: [PLY, -11] });
         k.room(...X(-24, 4, -15, 12), 2.8, s > 0 ? GREEN : TIN, -12, side({ n: [k.DOOR(4.5)], s: [k.WINDOW(2.4), k.DOOR(6.6)], w: [k.WINDOW(4, 2.4)], e: [k.DOOR(3)] }), { ground: [PLY, -11] });
-        k.box(...X(-21.6, -11, -19.4, -9.6), 0, 0.9, k.WOOD, -11); k.box(...X(-22, 6, -20.6, 8), 0, 0.9, k.WOOD, -11); k.container(...at(-13.4, 17.6), true, BOXES[2], { open: true }); k.crates(...at(-11.6, 1.2), 2); k.crates(...at(-26, -1), 2); k.crates(...at(-12, -18), 2); k.bags(...at(-25.6, 14.8), true, 4); k.barrel(...at(-13, -4), [0.24, 0.34, 0.22]); k.barrel(...at(-12.4, 7.4), [0.24, 0.34, 0.22]); k.barrel(...at(-18.4, 1.4)); k.tree(...at(-26, 17.6), 'pines', 0.9);
+        k.box(...X(-21.6, -11, -19.4, -9.6), 0, 0.9, k.WOOD, -11); k.box(...X(-22, 6, -20.6, 8), 0, 0.9, k.WOOD, -11); k.container(...at(-13.4, 17.6), true, BOXES[2], { open: true }); k.crates(...at(-11.6, 1.2), 2); k.crates(...at(-26, -1), 2); k.crates(...at(-12, -18), 2); k.bags(...at(-25.6, 14.8), true, 4); k.bags(...at(-3, -13.4), true, 5); k.crates(...at(6, -14.4), 1); k.barrel(...at(-13, -4), [0.24, 0.34, 0.22]); k.barrel(...at(-12.4, 7.4), [0.24, 0.34, 0.22]); k.barrel(...at(-18.4, 1.4)); k.tree(...at(-26, 17.6), 'pines', 0.9);
       });
       k.lorry(4.6, 19.4, 1.5); k.wreck(-3.4, 19.4, 1.7, GREEN);
     }
@@ -149,7 +145,7 @@ Object.assign(LAYOUT, {
 
   /* A mansion in the sun, with a pool and more cars than sense */
   villa: {
-    pads: [], spawns: [[-53, -2], [-52, 9], [-46, 18], [-52, -11], [-46, -22], [-44, 28], [-38, 35], [-39, -32], [-53, 3], [-33, -40]],
+    pads: [], spawns: [[-43.6, -2], [-42.6, 8], [-40, 17], [-42.4, -9], [-39, -20], [-36, 23], [-31, 28], [-32, -29], [-43.6, 3], [-27, -33]],
     build(k) {
       const RENDER = [0.93, 0.91, 0.86], SLATE = [0.25, 0.27, 0.3], TEAK = [0.5, 0.32, 0.18], WATER = [0.12, 0.6, 0.78], { w, d } = this.size; k.floor(-w - 1, -d - 1, w + 1, d + 1, [0.72, 0.68, 0.6]);
       // The pool, with a statue of a haddock on an island
@@ -161,10 +157,10 @@ Object.assign(LAYOUT, {
         { const [x, z] = at(-19, -3.9); k.stairs(x, z, s > 0 ? 3 : 1, 1.8, 12, { c: k.WHITE, e: -15 }); k.box(...X(-27.6, -5.2, -25.6, -3), 0, 3.36, k.WHITE, -15); }
         k.box(...X(-20.6, -13.6, -20.3, -8.6), 0, 3, SLATE, -15); for (const [x, z, a] of [[-24.6, -9, true], [-17, -11, false], [-24.4, -14.4, true]]) k.sofa(...at(x, z), a, s > 0 ? [0.7, 0.3, 0.2] : [0.2, 0.35, 0.45]); k.box(...X(-25.4, -11.6, -23.8, -10.8), 0, 0.4, TEAK, -11);
         k.room(...X(-26, 7, -15, 16), 2.9, [0.82, 0.8, 0.75], -10, sw(11, 9, { n: [k.WIDE(5.5, 5)], s: [k.DOOR(3), k.WINDOW(8)], w: [k.WINDOW(4.5)], e: [k.DOOR(6)] }), { roof: SLATE, ground: [[0.4, 0.41, 0.43], -15] }); k.wreck(...at(-20.5, 12), s > 0 ? 0.05 : Math.PI, s > 0 ? [0.85, 0.12, 0.08] : [0.95, 0.75, 0.05]);
-        k.wreck(...at(-29.4, 2.6), 0.4, [0.08, 0.08, 0.1]); k.hedge(...at(-10.4, 8.4), 2.6, 0.55); k.hedge(...at(-10, -8.8), 0.55, 2.4); k.hedge(...at(-29.6, -11), 0.55, 2); k.hedge(...at(-12, 20), 3, 0.55); k.box(...X(-10.6, 13, -9.4, 16), 0, 1.1, RENDER, -10); k.box(...X(-6, -13.6, -2, -12.6), 0, 1.1, RENDER, -10);
-        for (const x of [-4.4, 0, 4.4]) { const [a, b] = at(x, 7.4); k.box(a - 0.4, b - 1, a + 0.4, b + 1, 0, 0.42, k.WHITE, -7); k.show('box', a, 0.7, b - 0.9 * s, 0.8, 0.7, 0.12, k.WHITE, -7, 0, 0.4 * s); } for (const [x, z] of [[-12, 1.8], [-8.4, 23.6], [-31, 15.6]]) k.tree(...at(x, z), 'palms', 1.1);
+        k.wreck(...at(-29.4, 2.6), 0.4, [0.08, 0.08, 0.1]); k.hedge(...at(-7, 11.4), 2.6, 0.55); k.hedge(...at(-9.4, -13.4), 2.4, 0.55); k.hedge(...at(-29.6, -11), 0.55, 2); k.hedge(...at(-12, 20), 3, 0.55); k.box(...X(-10.6, 14.4, -9.4, 17.4), 0, 1.1, RENDER, -10);
+        for (const x of [2.4, 5]) { const [a, b] = at(x, 11.4); k.box(a - 0.4, b - 1, a + 0.4, b + 1, 0, 0.42, k.WHITE, -7); k.show('box', a, 0.7, b - 0.9 * s, 0.8, 0.7, 0.12, k.WHITE, -7, 0, 0.4 * s); } for (const [x, z] of [[-8.4, 23.6], [-31, 15.6]]) k.tree(...at(x, z), 'palms', 1.1);
         { const [x, z] = at(-2, 19); k.show('cyl', x, 2, z, 0.08, 4, 0.08, k.IRON, -4); solid({ x, z, r: 0.12, h: 4, tall: true }); k.show('box', x, 3.7, z + s * 0.2, 1.7, 1.1, 0.08, k.WHITE); k.show('torus', x, 3.3, z + s * 0.6, 0.25, 0.2, 0.25, [0.95, 0.4, 0.1]); }
-        k.crates(...at(-3.4, 15), 1);
+        k.crates(...at(-5, 15.6), 1);
       });
       for (const [x, z] of [[-46, 20], [46, -20], [44, 26], [-44, -26], [10, -42], [-12, 42], [26, 42], [-28, -42]]) k.tree(x * 1.35, z * 1.35, 'palms', 1.5);
     }
@@ -172,23 +168,24 @@ Object.assign(LAYOUT, {
 
   /* A listening post on a mountain top, with a control room in the middle and cable cars going nowhere */
   coldfront: {
-    pads: [], spawns: [[-51, -2], [-50, 10], [-47, 21], [-49, -12], [-46, -17], [-41, 26], [-33, 33], [-37, -31], [-51, 4], [-25, -39]],
+    pads: [], spawns: [[-43.6, -2], [-42.6, 8], [-39.6, 17], [-42.4, -10], [-39, -19], [-35, 25], [-29, 32], [-34, -26], [-43.6, 3], [-24, -36]],
     build(k) {
       const PANEL = [0.6, 0.66, 0.7], RED = [0.62, 0.16, 0.12], TOP = [0.92, 0.95, 1], CEMENT = [0.5, 0.53, 0.56], cap = (x0, z0, x1, z1, y) => k.show('soft', (x0 + x1) / 2, y + 0.05, (z0 + z1) / 2, x1 - x0, 0.16, z1 - z0, TOP);
       // The control room: raised, windows all round, two ways in and one over the roof
-      k.box(-7, -5.5, 7, 5.5, 0, 0.56, CEMENT, -15); k.room(-7, -5.5, 7, 5.5, 2.9, PANEL, -12, { n: [[3.4, 4, 0.9, 2.2], k.DOOR(10)], s: [k.DOOR(4), [10.6, 4, 0.9, 2.2]], w: [[3, 3, 0.9, 2.2], k.DOOR(8)], e: [k.DOOR(3), [8, 3, 0.9, 2.2]] }, { y: 0.56, lip: 0.7, ground: [[0.32, 0.35, 0.4], -15] });
-      for (const [x, z, q] of [[3, -5.65, 0], [-3, 5.65, 2], [-7.15, 2.5, 1], [7.15, -2.5, 3]]) { const o = [[0, -1.1], [-1.1, 0], [0, 1.1], [1.1, 0]][q]; k.stairs(x + o[0], z + o[1], q, 2, 2, { c: CEMENT }); }
-      k.box(-4.6, -1.2, 4.6, 0, 0.56, 1.5, [0.3, 0.34, 0.38], -4); for (let i = 0; i < 8; i++) { k.show('box', -4 + i * 1.14, 1.8, -0.4, 0.8, 0.55, 0.1, k.DARK, -2); k.show('box', -4 + i * 1.14, 1.8, -0.46, 0.66, 0.42, 0.04, i % 3 ? [0.3, 0.9, 0.6] : [1, 0.6, 0.2], 0.8); } k.show('cyl', 0, 7, 0, 0.12, 6, 0.12, k.IRON, -4); k.show('sphere', 0, 10.4, 0, 1.6, 1.6, 0.4, k.WHITE, -4, 0.6, -0.5);
+      k.box(-9.5, -7, 9.5, 7, 0, 0.56, CEMENT, -15); k.room(-9.5, -7, 9.5, 7, 2.9, PANEL, -12, { n: [k.DOOR(2.5), [7.4, 4, 0.9, 2.2], k.DOOR(12.5)], s: [k.DOOR(6.5), [11.6, 4, 0.9, 2.2], k.DOOR(16.5)], w: [[3.4, 3, 0.9, 2.2], k.WIDE(9.5, 2.2)], e: [k.WIDE(4.5, 2.2), [10.6, 3, 0.9, 2.2]] }, { y: 0.56, lip: 0.7, ground: [[0.32, 0.35, 0.4], -15] });
+      for (const [x, z, q] of [[3, -7.15, 0], [-3, 7.15, 2], [-7, -7.15, 0], [7, 7.15, 2], [-9.65, 2.5, 1], [9.65, -2.5, 3]]) { const o = [[0, -1.1], [-1.1, 0], [0, 1.1], [1.1, 0]][q]; k.stairs(x + o[0], z + o[1], q, 2, 2, { c: CEMENT }); }
+      halves(k, k => { k.wall(-4.8, -6.8, -4.8, 2.4, 2.9, PANEL.map(v => v * 0.8), -12, [k.WINDOW(2.6, 2), k.DOOR(6.6)], { y: 0.56, t: 0.2 }); for (const z of [-5.6, -3.2]) k.box(-8.9, z - 0.5, -7.6, z + 0.5, 0.56, 2.4, [0.24, 0.28, 0.32], -4); k.lampAt(-7, 3.1, 1); k.lampAt(0, 3.1, -4); k.crates(-11, -5.4, 1); });
+      k.box(-3.8, -1.2, 3.8, 0, 0.56, 1.5, [0.3, 0.34, 0.38], -4); for (let i = 0; i < 8; i++) { k.show('box', -3.3 + i * 0.94, 1.8, -0.4, 0.7, 0.55, 0.1, k.DARK, -2); k.show('box', -3.3 + i * 0.94, 1.8, -0.46, 0.58, 0.42, 0.04, i % 3 ? [0.3, 0.9, 0.6] : [1, 0.6, 0.2], 0.8); } k.show('cyl', 0, 7, 0, 0.12, 6, 0.12, k.IRON, -4); k.show('sphere', 0, 10.4, 0, 1.6, 1.6, 0.4, k.WHITE, -4, 0.6, -0.5);
       both((at, s) => {
         const X = (...q) => flip(s, ...q), sw = (W0, D, g) => s > 0 ? g : { n: g.s?.map(q => [W0 - q[0], ...q.slice(1)]).reverse(), s: g.n?.map(q => [W0 - q[0], ...q.slice(1)]).reverse(), e: g.w?.map(q => [D - q[0], ...q.slice(1)]).reverse(), w: g.e?.map(q => [D - q[0], ...q.slice(1)]).reverse() };
         k.room(...X(-25, -16, -14, -8), 2.8, RED, -11, sw(11, 8, { n: [k.WINDOW(3.4), k.DOOR(8)], s: [k.DOOR(3.4), k.WINDOW(8)], w: [k.DOOR(4)], e: [k.DOOR(4)] }), { ground: [k.WOOD, -11] }); cap(...X(-25.2, -16.2, -13.8, -7.8), 3.05);
         k.room(...X(-24, 6, -14, 14), 2.8, PANEL, -12, sw(10, 8, { n: [k.DOOR(7)], s: [k.WINDOW(3), k.DOOR(7)], w: [k.WINDOW(4)], e: [k.DOOR(3)] }), { ground: [CEMENT, -15] }); cap(...X(-24.2, 5.8, -13.8, 14.2), 3.05); for (const x of [-22, -19]) k.box(...X(x - 0.5, 9.4, x + 0.5, 12.2), 0, 2, [0.24, 0.28, 0.32], -4);
-        { const [x, z] = at(-12.8, 7.1); k.stairs(x, z, s > 0 ? 2 : 0, 1.7, 11, { c: k.IRON, e: -4, open: true }); k.deck(...X(-13.65, -1, -11.95, 1.05), 3.08, k.IRON, -4); const [a, b] = at(-9.6, 0); k.box(a - 2.7, b - 0.8, a + 2.7, b + 0.8, 3.3, 3.5, k.IRON, -4); }
+        { const [x, z] = at(-12.8, 7.1); k.stairs(x, z, s > 0 ? 2 : 0, 1.7, 11, { c: k.IRON, e: -4, open: true }); k.deck(...X(-13.65, -1, -11.95, 1.05), 3.08, k.IRON, -4); const [a, b] = at(-9.6, 0); k.box(a - 2.4, b - 0.8, a + 0.6, b + 0.8, 3.3, 3.5, k.IRON, -4); }
         // A cable car, half out over the drop
         { const [x, z] = at(-9.5, 19); k.room(x - 2.2, z - 1.6, x + 2.2, z + 1.6, 2.4, [0.8, 0.62, 0.1], -4, { n: [k.WIDE(2.2, 2.2)], s: [[2.2, 3, 0.9, 1.9]], w: [k.WINDOW(1.6)], e: [k.WINDOW(1.6)] }, { roof: k.IRON, ground: [k.IRON, -4] }); k.show('cyl', x, 4, z, 0.1, 3, 0.1, k.IRON, -4); add2(x, z); function add2(X0, Z0) { k.show('cylFar', X0, 5.5, Z0 + s * 30, 0.05, 80, 0.05, k.IRON, 0, 0, Math.PI / 2); } }
-        k.container(...at(-9.8, -13.6), false, BOXES[4], { open: true }); cap(...X(-11, -16.6, -8.6, -10.6), 2.6); k.crates(...at(-27.6, -3), 2); k.crates(...at(-20, 1.4), 2); k.crates(...at(-3.4, 12.6), 2); k.bags(...at(-10.4, 5), true, 4); k.bags(...at(-27.4, 9.4), true, 4); k.barrel(...at(-12, -18.6)); k.barrel(...at(-3, -10.4), [0.2, 0.35, 0.45]); k.barrel(...at(-2.3, -10.9), [0.2, 0.35, 0.45]); k.tree(...at(-28, 14.6), 'pines', 1); k.tree(...at(-15.6, 19.6), 'pines', 1);
+        k.container(...at(-9.8, -13.6), false, BOXES[4], { open: true }); cap(...X(-11, -16.6, -8.6, -10.6), 2.6); k.crates(...at(-27.6, -3), 2); k.crates(...at(-20, 1.4), 2); k.crates(...at(-3.4, 12.6), 2); k.bags(...at(-7, 11.4), true, 4); k.bags(...at(-27.4, 9.4), true, 4); k.barrel(...at(-12, -18.6)); k.barrel(...at(-3, -10.4), [0.2, 0.35, 0.45]); k.barrel(...at(-2.3, -10.9), [0.2, 0.35, 0.45]); k.tree(...at(-28, 14.6), 'pines', 1); k.tree(...at(-15.6, 19.6), 'pines', 1);
       });
-      for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; if (Math.abs(Math.sin(a)) > 0.25) k.rock(Math.sin(a) * 66, Math.cos(a) * 64, 6 + i % 3 * 1.5, 7 + i % 4 * 3, [0.6, 0.66, 0.76]); }
+      for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; if (Math.abs(Math.sin(a)) > 0.25) k.rock(Math.sin(a) * 58, Math.cos(a) * 57, 6 + i % 3 * 1.5, 7 + i % 4 * 3, [0.6, 0.66, 0.76]); }
     }
   },
 

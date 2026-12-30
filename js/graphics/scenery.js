@@ -34,6 +34,7 @@ function raiseDome() {
   gl.bindVertexArray(R.dome.vao); gl.bindBuffer(gl.ARRAY_BUFFER, R.dome.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
 }
 function uploadWorld() {
+  paintLands();
   raiseDome();
   for (const c of R.chunks) for (const p of [c.far, c.near]) if (p) { gl.deleteVertexArray(p.vao); gl.deleteBuffer(p.vbo); }
   R.chunks = [];
@@ -58,7 +59,23 @@ function detail(x, z, most = 1) {
 }
 /* Grass underfoot, on top of the scenery: worked out in 8 m squares as you come near them, and kept. It has no effect on play */
 const LAWN = { forest: [26, 0.5, 0.95], tropics: [20, 0.5, 1.05], desert: [3, 0.4, 0.8], city: [30, 0.3, 0.5] }, TILE = 8;
+function mixedLawn(i, j) {                               // each blade to suit whatever it's growing in
+  const g = rngOf(`${W.key}|lawn|${i},${j}`), out = [];
+  for (let n = 0; n < 26; n++) {
+    const x = (i + g(0, 1)) * TILE, z = (j + g(0, 1)) * TILE, a = g(0, 6), w = g(0.8, 1.35), u = g(0, 1), t = g(0, 0.5), k = g(0.85, 1.3), land = landAt(x, z), L = W.mix.lands[land], [many, low, tall] = LAWN[land === 'coast' ? 'desert' : L.biome];
+    if (n >= many || hypot(x, z) > W.arena - 2 || onRoad(x, z) || rampAt(x, z) || padAt(x, z) || bareAt(x, z) || land === 'coast' && Math.abs(seaward(x, z) - 206) > 20) continue; const y = terrain(x, z); if (Math.abs(terrain(x + 0.6, z) - y) + Math.abs(terrain(x, z + 0.6) - y) > 0.5) continue;
+    const G = land === 'city' ? L.B.top : land === 'forest' ? L.leaf.map((v, q) => lerp(v, L.ground[q], 0.55)) : [0.74, 0.62, 0.36], A = land === 'city' ? L.B.top : L.alt, m = trs(x, y - 0.03, z, a, 0, 0, w, lerp(low, tall, u), w); m[3] = 40; out.push(...m, ...G.map((v, q) => lerp(v, A[q], t) * k), -13);
+  }
+  return new Float32Array(out);
+}
+// The colour of the ground across the map with everything on it, three metres to a dot
+function paintLands() {
+  R.landTex ||= gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, R.landTex); const n = W.mix ? 256 : 1, px = new Uint8Array(n * n * 4).fill(255);
+  if (W.mix) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) landColor(((i + 0.5) / n - 0.5) * 840, ((j + 0.5) / n - 0.5) * 840).forEach((v, k) => { px[(j * n + i) * 4 + k] = v * 255; });
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, px); for (const [k, v] of [['MIN_FILTER', 'LINEAR'], ['MAG_FILTER', 'LINEAR'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE']]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl[v]);
+}
 function lawnTile(i, j) {
+  if (W.mix) return mixedLawn(i, j);
   const [many, low, tall] = LAWN[W.biome], g = rngOf(`${W.key}|lawn|${i},${j}`), out = [], G = W.city ? W.B.top : W.biome === 'desert' ? [0.74, 0.6, 0.34] : W.leaf.map((v, k) => lerp(v, W.ground[k], W.biome === 'forest' ? 0.55 : 0.35)), A = W.city ? W.B.top : W.alt;
   for (let n = 0; n < many; n++) {
     const x = (i + g(0, 1)) * TILE, z = (j + g(0, 1)) * TILE, bare = Math.sin(x * 0.21 + 1) * Math.sin(z * 0.17) + Math.sin(x * 0.07 - z * 0.09), a = g(0, 6), w = g(0.8, 1.35), h = g(low, tall), t = g(0, 0.5), k = g(0.85, 1.3); if (bare < -0.35 || hypot(x, z) > W.arena - 2 || onRoad(x, z) || rampAt(x, z) || padAt(x, z) || bareAt(x, z)) continue;
@@ -68,7 +85,7 @@ function lawnTile(i, j) {
   return new Float32Array(out);
 }
 function lawn(x, z) {
-  const L = R.lawn; if (!LAWN[W.biome] || W.mp?.bare) { for (const b of L.sets) b.n = 0; return; }
+  const L = R.lawn; if (!W.mix && !LAWN[W.biome] || W.mp?.bare) { for (const b of L.sets) b.n = 0; return; }
   if (L.of !== W) { L.of = W; L.tiles = new Map(); L.at = [1e9, 0]; } if (hypot(x - L.at[0], z - L.at[1]) < 2.5 && !L.short) return;
   const R0 = 42, near = [], ci = Math.floor(x / TILE), cj = Math.floor(z / TILE), first = !L.tiles.size, t0 = performance.now(); L.short = false;
   for (let i = ci - 6; i <= ci + 6; i++) for (let j = cj - 6; j <= cj + 6; j++) { const d = hypot((i + 0.5) * TILE - x, (j + 0.5) * TILE - z); if (d < R0 + 5) near.push([d, i, j]); }

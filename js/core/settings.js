@@ -18,6 +18,7 @@ const config = {
   sprintUp: 0.3,            // seconds to work up from a walk to a full sprint
   weight: 20.3,              // m/s^2: gravity, as it acts on you. The same on every map, and strong, so jumps are quick and not floaty
   heal: { wait: 4.5, rate: 40 },      // seconds without being hurt before your health comes back, and how fast it does
+  healMatch: { wait: 3, rate: 20 },   // the same in multiplayer matches
   heft: 1,                   // how heavy guns and aiming feel (a multiple): 0 makes the view follow the mouse instantly
   boost: { kick: 3.2, rise: 6.6, pull: 58, time: 0.3, least: 0.09 },      // boost jump: the first shove, how fast it lifts you and how hard it pulls (m/s, m/s^2), and how long it burns: held, and just tapped
   wallTime: 1.7, wallSpeed: 14.5, wallKick: 7.5,   // running along walls: how long, how fast, and how hard you leap off

@@ -59,7 +59,7 @@ function streets(f, tx, tz) {
       if (!inX && !inZ) f.map = Math.abs(ox) < Math.abs(oz) ? [X * E, f.z] : [f.x, Z * E];              // out of the yard and on to the nearest street
       else {
         const ways = inX && inZ ? [[X + 1, Z], [X - 1, Z], [X, Z + 1], [X, Z - 1]] : inX ? [[X, Z], [X, Z + v]] : [[X, Z], [X + u, Z]]; let best = 1e9;
-        for (const [i, j] of ways) { const x = i * E, z = j * E, c = hypot(x - f.x, z - f.z) + Math.abs(x - tx) + Math.abs(z - tz) + (hypot(x, z) > W.arena - 6 ? 200 : 0) + (i !== X ? 0 : Math.sin(f.phase0 || 0)); if (c < best) { best = c; f.map = [x, z]; } }
+        for (const [i, j] of ways) { const x = i * E, z = j * E, c = hypot(x - f.x, z - f.z) + Math.abs(x - tx) + Math.abs(z - tz) + (hypot(x, z) > W.arena - 6 || !inTown(x, z) ? 200 : 0) + (i !== X ? 0 : Math.sin(f.phase0 || 0)); if (c < best) { best = c; f.map = [x, z]; } }
       }
     }
   }
@@ -88,7 +88,7 @@ function wander(h, dt) {
   if (h.t === clock || W.lab) return;                             // once a frame, whoever asks first
   h.t = clock; const hunting = clock < h.hunt;
   const x = h.gx - h.x, z = h.gz - h.z, l = hypot(x, z);
-  if (l > 1 && !(hunting && !W.city && clock > h.aimAt)) { const v = (hunting ? 12 : 2.4) * dt; h.x += x / l * Math.min(l, v); h.z += z / l * Math.min(l, v); return; }
+  if (l > 1 && !(hunting && !inTown(h.x, h.z) && clock > h.aimAt)) { const v = (hunting ? 12 : 2.4) * dt; h.x += x / l * Math.min(l, v); h.z += z / l * Math.min(l, v); return; }
   if (!hunting && (h.rest -= dt) > 0) return;
   h.aimAt = clock + 0.7;
   // Mostly anywhere nearby, sometimes over towards you. The last few of a round come looking.
@@ -96,7 +96,7 @@ function wander(h, dt) {
   const lead = hunting ? 2 : 0, by = me.driving ? car : me;                  // hunters head you off rather than follow you round
   let gx = (near ? me.x + by.vx * lead : h.x) + Math.cos(a) * q, gz = (near ? me.z + by.vz * lead : h.z) + Math.sin(a) * q; const out = hypot(gx, gz) / (W.arena - 12);
   if (out > 1) { gx /= out; gz /= out; }
-  if (W.city) {                                          // herds keep to the streets, a block at a time
+  if (inTown(h.x, h.z) && inTown(gx, gz)) {              // herds keep to the streets, a block at a time
     const E = W.city.every, X = Math.round(h.x / E), Z = Math.round(h.z / E), inX = Math.abs(h.x - X * E) < 3, inZ = Math.abs(h.z - Z * E) < 3;
     if (inX && (!inZ || Math.abs(gz - h.z) > Math.abs(gx - h.x))) { gx = X * E; gz = (gz > h.z ? Math.floor(h.z / E + 1.1) : Math.ceil(h.z / E - 1.1)) * E; }
     else if (inZ) { gz = Z * E; gx = (gx > h.x ? Math.floor(h.x / E + 1.1) : Math.ceil(h.x / E - 1.1)) * E; }
@@ -110,7 +110,7 @@ const isSniper = type => TYPES[type].kind === 'fox', sniping = () => foes.reduce
 function spawn(type, home = arrival(), herd = herdAt(home)) {
   // Never more than a couple of snipers: any others are swapped for something ordinary, so rounds stay the same size
   if (!W.lab && isSniper(type) && sniping() >= config.snipers) type = pick(W.species.filter(o => !isSniper(o.id) && !o.few && !FEW[o.id] && o.from <= Math.max(1, wave.n))).id;
-  const T = TYPES[type];
+  type = localTo(type, home, herd); const T = TYPES[type];
   const f = { type, herd, on: false, x: home.x + rand(-1.6, 1.6), z: home.z + rand(-1.6, 1.6), y: 0, hp: T.hp, scale: T.scale, yaw: rand(0, TAU), speed: T.speed * (T.body === 'owl' ? 1 : (T.boss ? 1.25 : 1.4) * config.enemyPace) * rand(0.85, 1.15) * (1 + Math.min(10, wave.n) * 0.03),
     phase: rand(0, TAU), hurt: 0, slide: 0, phase0: T.body === 'owl' ? undefined : rand(0, TAU), cool: T.boss ? 1.5 : rand(2, 4), callAt: 0, aim: 0, ax: 0, ay: 0, az: 0, dive: 0, wind: 0, air: 0, rise: 0, hopV: 0, fuse: 0, dodge: 0, side: 1, peck: 0, atk: 0, load: 0, loadFor: 1, jobs: 0, grab: 0, flap: 0, dx: 0, dz: 0, lx: 0, lz: 0 };
   for (let t = 0; t < 8 && blocked(f.x, terrain(f.x, f.z) + 0.6, f.z); t++) { f.x = home.x + rand(-1.6, 1.6); f.z = home.z + rand(-1.6, 1.6); }
@@ -349,7 +349,7 @@ function stepGiant(f, T, dt, d, dx, dz) {
   if (!f.awake && d < T.sight && !(me.on.camo > 0)) { f.awake = true; f.cool = 1.5; sound.horn(); }
   if (f.awake && (d > T.sight * 1.5 || me.on.camo > 0)) { f.awake = false; f.goalAt = -1; }
   if (!f.awake && (f.goalAt < clock || hypot(f.gx - f.x, f.gz - f.z) < 8)) { const a = rand(0, TAU), q = Math.sqrt(Math.random()) * (W.arena - 25); f.gx = Math.cos(a) * q; f.gz = Math.sin(a) * q; f.goalAt = clock + 60; }
-  const tx = f.awake ? dx : f.gx - f.x, tz = f.awake ? dz : f.gz - f.z, round = W.city && T.body !== 'narwhal' ? streets(f, f.x + tx, f.z + tz) : null, want = (round ? Math.atan2(round[0], round[1]) : Math.atan2(tx, tz)) + (clock < f.skirt ? (f.way || 1) * 1.35 : 0);       // up against a building: go round it
+  const tx = f.awake ? dx : f.gx - f.x, tz = f.awake ? dz : f.gz - f.z, round = inTown(f.x, f.z) && T.body !== 'narwhal' ? streets(f, f.x + tx, f.z + tz) : null, want = (round ? Math.atan2(round[0], round[1]) : Math.atan2(tx, tz)) + (clock < f.skirt ? (f.way || 1) * 1.35 : 0);       // up against a building: go round it
   const turn = rate => { const a = Math.atan2(Math.sin(want - f.yaw), Math.cos(want - f.yaw)); f.yaw += clamp(a, -rate * dt, rate * dt); return Math.abs(a); };
   const go = v => { f.x += Math.sin(f.yaw) * v * dt; f.z += Math.cos(f.yaw) * v * dt; f.phase += v * dt / S * (T.body === 'robot' ? 0.55 : 1); };
   const bump = (reach, dmg) => { if (!f.struck && d < reach + (me.driving ? 1 : 0) && Math.abs(me.y - f.y) < 3) { f.struck = true; f.atk = BLOW; hurtMe(dmg, f.x, f.z); sound.crash(1); } };
@@ -361,8 +361,8 @@ function stepGiant(f, T, dt, d, dx, dz) {
       f.morph += clamp(goal - f.morph, -dt / 1.3, dt / 1.3); f.st = 0; f.cool = Math.max(f.cool, 0.8);
       if (Math.random() < 0.3) puff(f.x + rand(-2, 2), f.y + rand(1, 7), f.z + rand(-2, 2), 3, 5, [1, 0.7, 0.2], 1, 0.08);
     } else if (f.state === 'truck') {
-      const off = f.awake && d < 13 ? 9 : turn((f.awake ? 1.3 : 0.8) * (W.city ? 2 : 1));
-      go(W.city && off > 0.3 && off < 9 ? 5 : f.awake ? (off < 0.8 || off === 9 ? 18 : 9) : 10);
+      const off = f.awake && d < 13 ? 9 : turn((f.awake ? 1.3 : 0.8) * (inTown(f.x, f.z) ? 2 : 1));
+      go(inTown(f.x, f.z) && off > 0.3 && off < 9 ? 5 : f.awake ? (off < 0.8 || off === 9 ? 18 : 9) : 10);
       if (Math.random() < 0.4) puff(...at(-4, rand(-1.5, 1.5), 0.3), 2, 4, W.dust, 0, 0.14);
       if (Math.random() < 0.12) puff(...at(-4.3, rand(-1, 1), 1.8), 1, 2, T.scarf, 0.3, 0.16);
       if (f.awake) {
@@ -435,7 +435,7 @@ function stepGiant(f, T, dt, d, dx, dz) {
   }
   const edge = hypot(f.x, f.z), most = W.arena - 5; if (edge > most) { f.x *= most / edge; f.z *= most / edge; }
   if (f.air > -1 || T.body !== 'narwhal') {               // too big for the shops, but wades through the traffic. Out of town it shoves past trees as well
-    const feet = terrain(f.x, f.z) + 1.6 + (W.city ? 2 : 0), wild = !W.city, body = unstick(f, Math.min(4, T.girth * S * 0.85), feet, W.arena, 3, wild), head = headClear(f, T.nose * S * 0.85, feet, wild);
+    const feet = terrain(f.x, f.z) + 1.6 + (inTown(f.x, f.z) ? 2 : 0), wild = !inTown(f.x, f.z), body = unstick(f, Math.min(4, T.girth * S * 0.85), feet, W.arena, 3, wild), head = headClear(f, T.nose * S * 0.85, feet, wild);
     if ((body || head) && wild) { if (!(clock < f.skirt)) f.way = Math.sin(want - Math.atan2(f.x - f.wasX, f.z - f.wasZ)) > 0 ? -1 : 1; f.skirt = clock + 0.9; }
   }
   f.wasX = f.x; f.wasZ = f.z;
@@ -530,18 +530,18 @@ function stepFoes(real) {
       } else if (W.lab) { const w = (f.herd.yaw ?? f.yaw) + Math.sin(clock * 0.7 + f.phase0 * 5) * 0.4 - f.yaw; f.yaw += Math.atan2(Math.sin(w), Math.cos(w)) * Math.min(1, dt * 3); }
       else f.yaw += Math.sin(clock * 0.7 + f.phase0 * 5) * 0.5 * dt;       // having a look round
     } else {
-      const block = W.city && !(f.aim > 0) && !padAt(f.x, f.z) && !byPark(f, me) ? streets(f, me.x, me.z) : null, way = block || (T.kind === 'fox' || T.kind === 'seal' || T.roam || T.girth * f.scale > 1.7 ? null : wayTo(f)), wanted = way ? Math.atan2(way[0], way[1]) : Math.atan2(dx, dz), level = Math.abs(me.y - f.y) < 2.6 * Math.max(1, f.scale); f.inward = !!way && !block;
+      const block = inTown(f.x, f.z) && !(f.aim > 0) && !padAt(f.x, f.z) && !byPark(f, me) ? streets(f, me.x, me.z) : null, way = block || (T.kind === 'fox' || T.kind === 'seal' || T.roam || T.girth * f.scale > 1.7 ? null : wayTo(f)), wanted = way ? Math.atan2(way[0], way[1]) : Math.atan2(dx, dz), level = Math.abs(me.y - f.y) < 2.6 * Math.max(1, f.scale); f.inward = !!way && !block;
       f.yaw += Math.atan2(Math.sin(wanted - f.yaw), Math.cos(wanted - f.yaw)) * Math.min(1, dt * 6);
       let go = 1, side = 0;
       if (T.kind === 'lob') { go = d > 20 ? 1 : d < 10 ? -0.7 : 0; side = d <= 20 ? Math.sin(clock * 0.6 + f.phase) * 0.8 : 0; }
-      if (T.kind === 'lob' && block === null && W.city && f.hid && d > 5) { go = 1; side = 0; }      // no use throwing things at a wall
+      if (T.kind === 'lob' && block === null && inTown(f.x, f.z) && f.hid && d > 5) { go = 1; side = 0; }      // no use throwing things at a wall
       if (T.kind === 'lob' && f.load > 0 && f.load < f.loadFor * 0.85 && f.load > f.loadFor * 0.4) { go *= 0.3; side *= 0.3; }       // stooping for another
       if (T.kind === 'hare') side = Math.sin(clock * 1.7 + f.phase0) * 0.4;
       if (T.kind === 'crab') { side = Math.sin(clock * 0.9 + f.phase0) > 0 ? 0.9 : -0.9; go = d > 6 ? 0.8 : 1; if (d < 5) side *= 0.3; }
       if (T.kind === 'wolf' && f.cool > 0 && d < 13) { go = d < 7 ? -0.4 : 0.15; side = f.phase0 > Math.PI ? 1 : -1; }
       if (T.kind === 'seal') { go = d > 52 ? 1 : d < 20 ? -0.8 : 0; if (f.cool <= 0 && d < 75) { mortar(f, T); f.cool = T.rest * rand(0.8, 1.3); loadUp(f, 1.8); } }
       if (T.kind === 'fox') {
-        go = d > 48 ? 1 : d < 16 ? -1 : 0; side = Math.sin(clock * 0.8 + f.phase0) * (go ? 0.4 : 1); if (W.city && f.hid && d > 12) { go = 1; side *= 0.4; }
+        go = d > 48 ? 1 : d < 16 ? -1 : 0; side = Math.sin(clock * 0.8 + f.phase0) * (go ? 0.4 : 1); if (inTown(f.x, f.z) && f.hid && d > 12) { go = 1; side *= 0.4; }
         if (f.aim > 0) { go = 0; side *= f.locked ? 0 : 0.35; foxAim(f, T, dt); }
         else if (f.cool <= 0 && d < 130) {               // a few lasers on you at once, more as the rounds go on
           const o = muzzle(f), v = [me.x - o[0], me.y + 1.1 - o[1], me.z - o[2]], l = hypot(...v);

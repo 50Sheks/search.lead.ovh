@@ -154,7 +154,7 @@ function describe() {
   else if (W.lab) line('Test map:', 'everything is free, and nothing attacks you');
   else {
     line('Map:', `${W.skyName} ${W.B.title.toLowerCase()}, ${W.arena * 2} m across`);
-    line('Enemies:', W.species.map(o => o.name).join(', '));
+    line('Enemies:', W.mix ? 'whatever lives in each part of it' : W.species.map(o => o.name).join(', '));
     line('First boss:', `${W.bosses[0].name}, round ${W.bossEvery}`);
   }
   line('Esc:', 'controls and settings');
@@ -243,7 +243,7 @@ function ending(title, text, button) {
 }
 function quit() {
   const match = (W?.mp || net?.play) && mode !== 'menu'; mode = 'menu'; search++; ui.hidden = true; document.exitPointerLock?.();
-  if (hum) hum.gain.value = engine.g.gain.value = engine.jet.gain.value = skid.gain.value = 0;
+  hushAll();
   if (match) leftMatch();
 }
 
@@ -295,7 +295,7 @@ addEventListener('keydown', e => {
   if (fightKey(e.code)) return;
   keys.add(e.code);
   if (e.code === 'Tab') openWheel(true);
-  if (e.code.startsWith('Digit') && !me.driving) { const c = CLASSES[e.code.slice(5) - 1]; if (c) switchTo(c); }
+  if (e.code.startsWith('Digit') && !me.driving) { const c = places()[e.code.slice(5) - 1]; if (c) switchTo(c); }
   if (e.code === 'KeyE') { if (nearLoot && !me.driving) takeLoot(nearLoot); else if (nearMachine && !me.driving) useMachine(nearMachine); else if (nearWall && !me.driving) buyWall(nearWall); else if (nearChest && !me.driving) openChest(nearChest); else useCar(); }
   if (e.code === 'KeyC' && !me.driving) me.slideWant = clock;
   if (e.code === 'KeyV') smoke();                        // C is the handbrake in a car
@@ -315,7 +315,7 @@ ui.addEventListener('wheel', e => {                      // scroll through what 
   e.preventDefault();
   if (net?.ship) { if (clock - (gun.scrolled ?? -9) > 0.12) { gun.scrolled = clock; net.ship.g = (net.ship.g + (e.deltaY > 0 ? 1 : 2)) % 3; } return; }
   if (me.driving || gun.wheel || net?.shop || !mpAlive() || clock - (gun.scrolled ?? -9) < 0.12) return;
-  gun.scrolled = clock; const have = CLASSES.filter(c => me.arms[c]); switchTo(have[(have.indexOf(gun.cls) + (e.deltaY > 0 ? 1 : have.length - 1)) % have.length]);
+  gun.scrolled = clock; const have = places().filter(c => me.arms[c]); switchTo(have[(have.indexOf(gun.cls) + (e.deltaY > 0 ? 1 : have.length - 1)) % have.length]);
 }, { passive: false });
 addEventListener('blur', pause);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });

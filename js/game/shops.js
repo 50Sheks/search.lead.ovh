@@ -114,7 +114,7 @@ function hideaway(g) {
       if ([[0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]].some(([a, b]) => Math.abs(floorAt(x + a, z + b, y + 0.1) - y) > 0.3)) continue;
     } else {
       const d = Math.sqrt(g(0, 1)) * (W.arena - 12), q = g(0, TAU); x = Math.cos(q) * d; z = Math.sin(q) * d;
-      if (W.city) { const E = W.city.every; x = Math.round(x / E) * E + (g(0, 1) < 0.5 ? 8.6 : -8.6); if (Math.abs(z - Math.round(z / E) * E) < 11) continue; }
+      if (W.mix && landAt(x, z) === 'coast' && seaward(x, z) > 240) continue; if (inTown(x, z)) { const E = W.city.every; x = Math.round(x / E) * E + (g(0, 1) < 0.5 ? 8.6 : -8.6); if (Math.abs(z - Math.round(z / E) * E) < 11) continue; }
       else if (W.roads.gap(x, z) < ROAD + 3) continue;
       y = terrain(x, z); if (y < W.wet + 0.3 || padAt(x, z) || lakeAt(x, z) || hypot(x, z) > W.arena - 8) continue;
     }

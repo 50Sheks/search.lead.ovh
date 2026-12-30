@@ -7,6 +7,8 @@ const { STORE, ARMS, GUN_IDS, RULES, TAU, config } = rules;
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]], navs = new Map();
 // Room for somebody to stand: nothing solid within 34 cm, from knee to head
 const clear = w => (x, z, y) => { const list = w.around(x, z); for (let i = 0; i < list.length; i++) { const s = list[i]; if (y + 0.55 < s.h && !(y + 1.65 < s.lo) && (s.box ? Math.abs(x - s.x) < s.hx + 0.34 && Math.abs(z - s.z) < s.hz + 0.34 : Math.hypot(x - s.x, z - s.z) < s.r + 0.34)) return false; } return true; };
+const rise = far => 0.7 + far * 0.13;                    // how high they go, leaping that far over a gap
+const UP = 3.3;                                          // metres a boost jump gets you up on to something
 class Nav {
   constructor(id, made) {
     if (made) { this.revive(worldOf(id), made); return; }
@@ -14,6 +16,7 @@ class Nav {
     this.open = clear(w);
     const node = (i, j, y) => { const k = i * 4096 + j; let list = this.cells.get(k); if (!list) this.cells.set(k, list = []); for (const n of list) if (Math.abs(Y[n] - y) < 0.6) return n; const n = X.length; X.push(i * STEP); Y.push(y); Z.push(j * STEP); if (n * 8 >= to.length) { const more = new Int32Array(to.length * 2).fill(-1); more.set(to); to = more; } list.push(n); todo.push(n, i, j); return n; };
     for (const s of w.W.spawns) { const i = Math.round(s.x / STEP), j = Math.round(s.z / STEP), y = w.floorAt(i * STEP, j * STEP, (s.y ?? w.terrain(s.x, s.z)) + 0.3); if (this.open(i * STEP, j * STEP, y)) node(i, j, y); }
+    const leaps = [], done = new Set(); this.leaps = leaps;
     const ok = new Float64Array(8), out = (x, z) => Math.hypot(x, z) > edge[0] - (big ? 1.5 : 0.8);
     while (todo.length) {
       const j = todo.pop(), i = todo.pop(), n = todo.pop(), y = Y[n];
@@ -22,7 +25,21 @@ class Nav {
         const mx = x - a * STEP / 2, mz = z - b * STEP / 2, my = w.floorAt(mx, mz, y + 0.05), top = w.floorAt(x, z, my + 0.05); if (top - y > 0.9 || y - top > 3.4 || rules.lethal(w.W.mp, x, top, z) || !this.open(x, z, top) || !this.open(mx, mz, Math.max(my, Math.min(y, top)))) continue; ok[e] = top;
       }
       for (let e = 0; e < 8; e++) if (ok[e] === ok[e]) { const m = node(i + AROUND[e][0], j + AROUND[e][1], ok[e]); to[n * 8 + e] = m; }
+      /* Where the jetpack will take them: up on to something too high to step on, or over a gap. One of each every couple of metres is plenty */
+      for (let e = 0; e < 4; e++) {
+        if (ok[e] === ok[e] && ok[e] > y - 1.2) continue; const [a, b] = AROUND[e], pass = (k, h) => this.open((i + a * k) * STEP, (j + b * k) * STEP, h); let found = false;
+        for (let k = Math.ceil(1.3 / STEP); k * STEP < 2.9 && !found; k++) {
+          const x = (i + a * k) * STEP, z = (j + b * k) * STEP; if (out(x, z)) break; const top = w.floorAt(x, z, y + UP - 0.4), id = `${Math.round(x / 2.2)},${Math.round(z / 2.2)},${Math.round(top)},${e}`; if (top - y < 0.95 || top - y > UP || done.has(id) || rules.lethal(w.W.mp, x, top, z) || !this.open(x, z, top)) continue;
+          let free = true; for (let h = y; h < top + 0.2 && free; h += 0.7) free = pass(0, h); for (let c = 1; c < k && free; c++) free = pass(c, top + 0.15); if (!free) continue; found = true; done.add(id); const m = node(i + a * k, j + b * k, top); leaps.push([n, m], [m, n]);
+        }
+        for (let k = 1; k * STEP < 7.6 && !found; k++) {
+          const x = (i + a * k) * STEP, z = (j + b * k) * STEP; if (out(x, z) || !pass(k, y + 0.8)) break; const top = w.floorAt(x, z, y + 0.4); if (k * STEP < 2.3 || Math.abs(top - y) > 1 || !this.open(x, z, top) || rules.lethal(w.W.mp, x, top, z)) continue;
+          let free = true; for (let c = 1; c < k && free; c++) free = pass(c, y + (top - y) * c / k + rise(k * STEP) * 4 * c / k * (1 - c / k)); if (!free) continue;
+          found = true; const id = `${Math.round(x / 2.2)},${Math.round(z / 2.2)},${Math.round(top)},${e},over`; if (done.has(id)) break; done.add(id); leaps.push([n, node(i + a * k, j + b * k, top)]);
+        }
+      }
     }
+    { leaps.sort((a, b) => a[0] - b[0]); const at = new Int32Array(X.length + 1); for (const [a] of leaps) at[a + 1]++; for (let i = 0; i < X.length; i++) at[i + 1] += at[i]; this.leapAt = at; this.leapTo = Int32Array.from(leaps, l => l[1]); delete this.leaps; }
     const n = X.length; this.x = Float32Array.from(X); this.y = Float32Array.from(Y); this.z = Float32Array.from(Z); this.to = to.slice(0, n * 8); this.g = new Float32Array(n); this.from = new Int32Array(n); this.seen = new Int32Array(n); this.done = new Int32Array(n); this.run = 0; if (big) this.survey();
   }
   revive(w, made) {
@@ -43,6 +60,7 @@ class Nav {
     while (heap.length) {
       const n = get(); if (n === b) { const out = []; for (let q = b; q >= 0; q = from[q]) out.push(q); return out.reverse(); } if (done[n] === run) continue; done[n] = run; if (--most < 0) return null;
       for (let e = n * 8; e < n * 8 + 8; e++) { const m = to[e]; if (m < 0) continue; const c = g[n] + Math.hypot(x[m] - x[n], z[m] - z[n]) + Math.abs(y[m] - y[n]); if (seen[m] === run && c >= g[m]) continue; seen[m] = run; g[m] = c; from[m] = n; put(m, c + far(m)); }
+      for (let i = this.leapAt[n]; i < this.leapAt[n + 1]; i++) { const m = this.leapTo[i], c = g[n] + Math.hypot(x[m] - x[n], z[m] - z[n]) + Math.abs(y[m] - y[n]) * 0.6 + 0.8; if (seen[m] === run && c >= g[m]) continue; seen[m] = run; g[m] = c; from[m] = n; put(m, c + far(m)); }
     }
     return null;
   }
@@ -107,9 +125,48 @@ const SMALL = { see: 60, notice: [200, 420], react: [170, 330], again: [220, 420
 const LARGE = { see: 58, notice: [350, 700], react: [350, 750], again: [400, 800], settle: 2, guess: 25, turn: 4.5, wander: 0.072, off: [0.2, 0.36], pace: 7.2, fight: 4.8, crowd: 2, burst: [3, 6], rest: [550, 1200], hear: 0, hunt: 0, strafe: false };
 const between = ([a, b]) => a + Math.random() * (b - a);
 function outfit(m, p) {                                  // on spawning: a look in the shop
-  Object.assign(p, { path: null, want: null, restAt: 0, foe: null, lookAt: 0, whim: Math.random(), planAt: 0, turnTo: p.yaw, err: [0, 0], stuck: 0, waitAt: null, chase: null, left: 0, speed: 0, way: null, dodgeAt: 0, spot: null, mark: null, noticeAt: 0, sharp: 0, from: null }); const free = m.keeps; if (!m.M.shop || !m.canShop(p) || p.best !== 'sidearm' && p.best && !(free && Math.random() < 0.3)) return; if (free) { p.arms = {}; m.arm(p, 'sidearm'); }
+  Object.assign(p, { path: null, want: null, restAt: 0, foe: null, lookAt: 0, whim: Math.random(), planAt: 0, turnTo: p.yaw, err: [0, 0], stuck: 0, waitAt: null, chase: null, left: 0, speed: 0, way: null, leap: null, ride: null, vy: 0, jets: 0, hopAt: 0, rideAt: 0, dodgeAt: 0, spot: null, mark: null, noticeAt: 0, sharp: 0, from: null }); const free = m.keeps; if (!m.M.shop || !m.canShop(p) || p.best !== 'sidearm' && p.best && !(free && Math.random() < 0.3)) return; if (free) { p.arms = {}; m.arm(p, 'sidearm'); }
   const can = Object.keys(TASTE).filter(id => rules.priceOf(m.mode, id) <= p.cash), liked = id => TASTE[id][0] * (free ? 1 : STORE[id].price); if (!can.length || Math.random() < (free ? 0.04 : 0.12)) { p.gun = GUN_IDS.indexOf(p.best); return; }
-  let r = Math.random() * can.reduce((s, id) => s + liked(id), 0); for (const id of can) if ((r -= liked(id)) <= 0) { m.buy(p, id); break; } p.gun = GUN_IDS.indexOf(p.best); p.drawn = m.now() + 300;
+  let r = Math.random() * can.reduce((s, id) => s + liked(id), 0); for (const id of can) if ((r -= liked(id)) <= 0) { m.buy(p, id); break; }
+  // Sometimes a second one, for when that runs dry
+  const first = p.best, next = can.filter(id => id !== first && ARMS[id].cls !== 'Pistol' && ARMS[id].cls !== ARMS[first].cls && rules.priceOf(m.mode, id) <= p.cash); if (next.length && Math.random() < 0.5) { m.buy(p, next[Math.floor(Math.random() * next.length)]); p.best = first; }
+  p.gun = GUN_IDS.indexOf(p.best); p.drawn = m.now() + 300;
+}
+
+/* Getting off the ground. takeOff: whether the next step of their route is a leap, or runs along a wall worth using. fly: carries it out */
+function takeOff(p, nav, w, now, busy) {
+  const n = p.path[p.step], b = p.path[p.step - 1]; if (b === undefined) return false; const X = nav.x[n] - nav.x[b], Z = nav.z[n] - nav.z[b], far = Math.hypot(X, Z);
+  if (far > nav.step * 1.5) { const rise = nav.y[n] - p.y; p.leap = { x: p.x, y: p.y, z: p.z, X: nav.x[n], Y: nav.y[n], Z: nav.z[n], t: 0, time: Math.max(0.42, far / 9, rise > 0 ? 0.38 + rise * 0.16 : 0.3 + Math.sqrt(-rise * 2 / config.weight)), rise }; p.step++; p.vy = 0; return true; }
+  if (now < p.rideAt || p.y > w.floorAt(p.x, p.z, p.y + 0.1) + 0.1 || p.speed < 4.5) return false; p.rideAt = now + 250;
+  // How far the route keeps going much the same way, along one of the map's axes
+  const ahead = p.path[Math.min(p.path.length - 1, p.step + 7)], U = nav.x[ahead] - p.x, V = nav.z[ahead] - p.z, dx = Math.abs(U) > Math.abs(V) ? Math.sign(U) : 0, dz = dx ? 0 : Math.sign(V), on = n => dx ? (nav.x[n] - p.x) * dx : (nav.z[n] - p.z) * dz; if (!dx && !dz) return false;
+  let end = p.step - 1, long = 0; for (let i = p.step; i < p.path.length && i < p.step + 18; i++) { const m = p.path[i], q = on(m), aside = Math.abs(dx ? nav.z[m] - p.z : nav.x[m] - p.x); if (q < long - 0.1 || aside > 3.4 || Math.abs(nav.y[m] - p.y) > 0.5 || i > p.step && q - on(p.path[i - 1]) > nav.step * 1.5) break; end = i; long = q; }
+  if (long < 4.4) return false;
+  for (const s of w.around(p.x + dx * long / 2, p.z + dz * long / 2)) {
+    if (!s.box || s.h < p.y + 2.5 || s.lo > p.y + 0.6) continue; const side = dx ? p.z - s.z : p.x - s.x, half = dx ? s.hz : s.hx, gap = Math.abs(side) - half; if (gap < 0.2 || gap > 3.2) continue;
+    const from = dx ? p.x : p.z, a = dx ? s.x : s.z, h = dx ? s.hx : s.hz, d = dx || dz, reach = Math.min(long, (a + d * h - from) * d); if (reach < 4.2 || (from - (a - d * h)) * d < -0.4) continue;
+    const at = (dx ? s.z : s.x) + Math.sign(side) * (half + 0.42); let free = true; for (let q = 0; q <= reach && free; q += 0.8) free = dx ? nav.open(p.x + dx * q, at, p.y + 1.1) : nav.open(at, p.z + dz * q, p.y + 1.1); if (!free) continue;
+    let stop = end; while (stop > p.step && on(p.path[stop]) > reach + 0.1) stop--; const last = p.path[stop]; if (on(last) < 4) continue;
+    p.rideAt = now + 2000 + Math.random() * 3000; if (Math.random() > (busy ? 0.7 : 0.9)) return false;
+    const R = { x: p.x, y: p.y, z: p.z, dx, dz, at, t: 0, long: Math.abs(dx ? nav.x[last] - p.x : nav.z[last] - p.z), X: nav.x[last], Z: nav.z[last] }; for (let k = 0.05; k < 1 && free; k += 0.05) { const [X, Y, Z] = alongWall(R, k); free = nav.open(X, Z, Y); } if (!free) return false;
+    p.ride = R; p.step = stop + 1; p.vy = 0; return true;
+  }
+  return false;
+}
+const soft = k => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k);
+function alongWall(R, k) {                               // where a wall run has got to
+  const q = k * R.long, on = soft(q / 2.2) * (1 - soft((q - R.long + 2.2) / 2.2)), y = R.y + (1.35 - 0.45 * k) * on;
+  return R.dx ? [R.x + R.dx * q, y, (R.z + (R.Z - R.z) * k) * (1 - on) + R.at * on] : [(R.x + (R.X - R.x) * k) * (1 - on) + R.at * on, y, R.z + R.dz * q];
+}
+function fly(p, dt) {
+  const L = p.leap, R = p.ride;
+  if (L) {
+    L.t += dt; const k = Math.min(1, L.t / L.time), up = L.rise > 0.9, down = L.rise < -0.9, s = up ? soft((k - 0.22) / 0.78) : down ? Math.min(1, k * 1.5) : k; p.x = L.x + (L.X - L.x) * s; p.z = L.z + (L.Z - L.z) * s;
+    p.y = up ? L.y + (L.rise + 0.45) * Math.sin(Math.min(1, k / 0.62) * Math.PI / 2) - 0.45 * soft((k - 0.62) / 0.38) : down ? L.y + 0.35 * Math.sin(Math.min(1, k / 0.45) * Math.PI) + L.rise * Math.max(0, (k - 0.35) / 0.65) ** 2 : L.y + L.rise * k + rise(Math.hypot(L.X - L.x, L.Z - L.z)) * 4 * k * (1 - k);
+    if (k >= 1) { p.x = L.X; p.y = L.Y; p.z = L.Z; p.leap = null; } const l = Math.hypot(L.X - L.x, L.Z - L.z) || 1; return [(L.X - L.x) / l, (L.Z - L.z) / l];
+  }
+  // On the wall: up on to it, along, slipping a little, and off again at the end
+  R.t += dt * 11.5 / R.long; const k = Math.min(1, R.t); p.speed = 9; [p.x, p.y, p.z] = alongWall(R, k); if (k >= 1) { p.x = R.X; p.z = R.Z; p.ride = null; } return [R.dx, R.dz];
 }
 
 const turn = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
@@ -145,7 +202,8 @@ function think(m, p, dt, now) {
   const mark = foe && p.mark, A = m.inHand(p), S = A && ARMS[A.id], F = A && STORE[A.id]; let pace = K.pace, still = false; if (p.chase && (now > p.chase.until || Math.hypot(p.chase.x - p.x, p.chase.z - p.z) < 2.5)) p.chase = null;
 
   /* Where to go */
-  if (now >= p.planAt || !p.path) {
+  const aloft = p.leap || p.ride || p.vy;                // no changing their minds until they've landed
+  if (!aloft && (now >= p.planAt || !p.path)) {
     p.want = m.big && wanted(m, p) || (m.M.rounds ? null : m.streaks.fancied(p)); const after = !m.M.rounds && p.chase, hunting = !after && !m.M.rounds && !p.want && p.whim < K.hunt; let g = p.want || after || (hunting ? null : m.O.goal?.(m, p)), wait = p.want || after ? 0 : m.O.wait || 0; p.planAt = now + 900 + Math.random() * 900;
     if (g && wait && Math.hypot(g.x - p.x, g.z - p.z) < wait) { if (!p.waitAt || now > p.waitAt) { p.waitAt = now + (m.big || m.M.rounds ? 1500 + Math.random() * 3000 : 700 + Math.random() * 1200); g = { x: g.x + (Math.random() - 0.5) * wait * 1.2, y: g.y, z: g.z + (Math.random() - 0.5) * wait * 1.2 }; } else g = null; }
     else if (!g && (!p.path || now > (p.huntAt || 0))) {       // no job: go looking for somebody, or just somewhere
@@ -158,23 +216,30 @@ function think(m, p, dt, now) {
   /* Search and Destroy: hands on the bomb */
   p.held = false; if (m.o.phase === 'live' && p.team === m.o.att || m.o.phase === 'planted' && p.team !== m.o.att) {
     const s = m.o.bomb || m.o.sites[m.o.site], close = Math.hypot(p.x - s.x, p.z - s.z), other = m.live.some(q => q !== p && q.bot && q.held && q.team === p.team);
-    if (!other && close < (m.o.bomb ? 1.6 : 2.6) && (!foe || (m.o.busy?.by === p && m.o.busy.t > 2.5))) { p.held = still = true; } else if (!foe && !other && m.o.bomb && close < 4 && now >= (p.nearAt || 0)) { p.nearAt = now + 600; p.path = nav.path(nav.near(p.x, p.y, p.z), nav.near(s.x, s.y, s.z)); p.step = 1; }
+    if (!other && close < (m.o.bomb ? 1.6 : 2.6) && (!foe || (m.o.busy?.by === p && m.o.busy.t > 2.5))) { p.held = still = true; } else if (!aloft && !foe && !other && m.o.bomb && close < 4 && now >= (p.nearAt || 0)) { p.nearAt = now + 600; p.path = nav.path(nav.near(p.x, p.y, p.z), nav.near(s.x, s.y, s.z)); p.step = 1; }
   }
 
   /* Legs */
   let dx = 0, dz = 0; if (early || now < p.restAt) still = true;
   if (foe && S) { const d = Math.hypot(mark.x - p.x, mark.z - p.z), good = TASTE[A.id]?.[1] || 25; if (S.cls === 'Sniper') still ||= d > 12 && now - p.sawAt < 400; pace = K.fight;
     // In a fight they close in if they're too far off for their gun, and otherwise dodge from side to side
-    if (K.strafe && !still && !p.held && now >= p.dodgeAt) { p.dodgeAt = now + 900 + Math.random() * 900; const far = d > good * 0.75, s = (Math.random() < 0.5 ? -1 : 1) * (2.5 + Math.random() * 2.5), x = (mark.x - p.x) / (d || 1), z = (mark.z - p.z) / (d || 1), on = far ? 5 : d < 5 ? -2 : 0.5, way = taking ? null : nav.path(nav.near(p.x, p.y, p.z), nav.near(p.x + x * on - z * s, p.y, p.z + z * on + x * s), 260); if (way) { p.path = way; p.step = 1; p.planAt = now + 1100; } } }
-  if (!still && p.path && p.step < p.path.length) {
+    if (K.strafe && !aloft && !still && !p.held && now >= p.dodgeAt) { p.dodgeAt = now + 900 + Math.random() * 900; const far = d > good * 0.75, s = (Math.random() < 0.5 ? -1 : 1) * (2.5 + Math.random() * 2.5), x = (mark.x - p.x) / (d || 1), z = (mark.z - p.z) / (d || 1), on = far ? 5 : d < 5 ? -2 : 0.5, way = taking ? null : nav.path(nav.near(p.x, p.y, p.z), nav.near(p.x + x * on - z * s, p.y, p.z + z * on + x * s), 260); if (way) { p.path = way; p.step = 1; p.planAt = now + 1100; } } }
+  if (p.leap || p.ride) [dx, dz] = fly(p, dt, now, still);
+  else if (!still && p.path && p.step < p.path.length) {
     // Nobody turns on the spot at full speed: they slow for a corner, more the sharper it is, and take a moment to get going again
     { const n = p.path[p.step], x = nav.x[n] - p.x, z = nav.z[n] - p.z, l = Math.hypot(x, z) || 1, way = p.way || [0, 0], along = Math.max(0, (x * way[0] + z * way[1]) / l); p.speed = Math.min(pace, Math.max(1.2, (p.speed || 0) * (0.35 + 0.65 * Math.min(1, along / 0.7))) + 22 * dt); p.way = [x / l, z / l]; }
-    let go = p.speed * dt; while (go > 0 && p.step < p.path.length) {
+    const was = [p.x, p.z, p.step]; let go = p.speed * dt; while (go > 0 && p.step < p.path.length) {
+      if (takeOff(p, nav, w, now, !!foe)) break;
       const n = p.path[p.step], x = nav.x[n] - p.x, z = nav.z[n] - p.z, l = Math.hypot(x, z); if (l <= go + 0.02) { p.x = nav.x[n]; p.z = nav.z[n]; go -= l; p.step++; } else { p.x += x / l * go; p.z += z / l * go; go = 0; } if (l > 0.01) { dx = x / l; dz = z / l; }
     }
+    if (aloft && !p.leap && !p.ride && !nav.open(p.x, p.z, p.y) && nav.open(was[0], was[1], p.y)) [p.x, p.z, p.step] = was;        // something's in the way up here: come down first
   } else if (!still && p.path) { p.path = null; if (p.going && Math.hypot(p.going.x - p.x, p.going.z - p.z) < 4) p.going = null; }
   if (!dx && !dz) p.speed = 0;
-  const floor = w.floorAt(p.x, p.z, p.y + 0.1); p.fall = floor < p.y - 0.05 ? (p.fall || 0) + 18 * dt : 0; p.y = floor > p.y ? floor : Math.max(floor, p.y - p.fall * dt); p.flags = (p.y - floor < 0.1 ? 1 : 0) | (foe ? 4 : 0); if (foe && !p.aimAt) p.aimAt = now; if (!foe) p.aimAt = 0;
+  // Up and down: gravity, and now and then a boost jump, to get a look over things or be harder to hit
+  const floor = w.floorAt(p.x, p.z, p.y + 0.1), up = p.y > floor + 0.05; if (!p.leap && !p.ride) {
+    if (!up && !still && !p.held && now >= (p.hopAt || 0) && (dx || dz)) { const first = !p.hopAt; p.hopAt = now + (foe ? 2200 + Math.random() * 3200 : 3500 + Math.random() * 6000); if (!first && Math.random() < 0.7 && nav.open(p.x, p.z, p.y + 1.2)) { p.vy = config.jump; p.jets = Math.random() < 0.65 ? config.boost.time : 0; } }
+    if (up || p.vy > 0) { p.vy = (p.vy || 0) - config.weight * dt; if (p.jets > 0 && p.vy < 1.5) { p.jets -= dt; p.vy = config.boost.rise; } if (p.vy > 0 && !nav.open(p.x, p.z, p.y + p.vy * dt)) { p.vy = 0; p.jets = 0; } p.y += p.vy * dt; } if (p.y <= floor) { p.y = floor; p.vy = p.jets = 0; }
+  } p.flags = (p.y - floor < 0.1 && !p.leap && !p.ride ? 1 : 0) | (foe ? 4 : 0); if (foe && !p.aimAt) p.aimAt = now; if (!foe) p.aimAt = 0;
 
   /* Hands */
   if (foe) {

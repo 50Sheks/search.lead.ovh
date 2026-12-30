@@ -35,11 +35,15 @@ function prop(kind, from, shape, y = terrain(shape.x, shape.z)) {
 function build() {
   props.length = 0; propCells.clear(); tumbling = []; spouts = [];
   solids.length = scenery.length = 0; squares.clear(); dens = W.dens;
-  const rnd = rngOf(W.key + '|scenery'), A = W.arena, B = W.B, TOP = B.top.map((v, i) => v * W.tint[i]), CAP = W.biome === 'arctic' ? TOP : W.leaf.map(v => v * 1.35), BARK = [0.3, 0.21, 0.15];
-  const add = (mesh, m, r, g, b, e = 0) => scenery.push([mesh, m, r, g, b, e]);
   W.roads.high = null; for (const p of W.pads) p.y = null; for (const k of W.ramps) k.set = false;
   for (const p of W.pads) p.y = Math.max(terrain(p.x, p.z), W.wet + 0.6);
-  seatSites(); levelRoads(); seatRamps();
+  seatSites(); levelRoads(); seatRamps(); W.homes = [];
+  for (const here of eachLand()) dress(here);
+}
+// Everything on it. here: whether a spot is in the part being built, for the map that's made of several
+function dress(here) {
+  const rnd = rngOf(W.key + '|scenery' + (W.land || '')), part = W.mix ? 0.27 : 1, A = W.arena, B = W.B, TOP = B.top.map((v, i) => v * W.tint[i]), CAP = W.biome === 'arctic' ? TOP : W.leaf.map(v => v * 1.35), BARK = [0.3, 0.21, 0.15];
+  const add = (mesh, m, r, g, b, e = 0) => scenery.push([mesh, m, r, g, b, e]);
   const tall = {
     pines(x, z, s) {
       const y = terrain(x, z) - 0.2, thin = rnd(0.78, 1.08), n = 5, snowy = W.biome === 'arctic', k = rnd(0.85, 1.12);
@@ -168,7 +172,7 @@ function build() {
   for (const p of W.pads) block(p, add);
   buildSites(add, tall, crate);
   // The search box itself, as a monument
-  if (!W.mp) {
+  if (!W.mp && here(0, W.sign)) {
   const by = terrain(0, W.sign), sz = W.sign;
   add('box', trs(0, by + 1.7, sz, 0, 0, 0, 20, 2.6, 1.6), 0.96, 0.98, 1, 0.92);
   for (const s of [-1, 1]) add('cyl', trs(s * 10, by + 1.7, sz, 0, Math.PI / 2, 0, 1.3, 1.6, 1.3), 0.96, 0.98, 1, 0.92);
@@ -305,7 +309,6 @@ function build() {
   // A building on a street or beside a road. Each map has its own kinds: adobe, brick and false-fronted saloons in the
   // desert, painted cabins in the snow, cottages in the woods, beach huts on the coast
   const facing = (x, z) => { let best = rnd.int(0, 3), low = W.roads.gap(x, z) - 1; for (const i of [0, 1, 2, 3]) { const g = W.roads.gap(x + Math.sin(i * Math.PI / 2) * 7, z + Math.cos(i * Math.PI / 2) * 7); if (g < low) { low = g; best = i; } } return best; };        // the nearest road, if there's one about
-  W.homes = [];
   const house = (x, z, toward) => {
     const hx = rnd(3, 4.8), hz = rnd(3, 4.8), y = terrain(x, z), n = toward === undefined ? facing(x, z) : toward, night = W.stars > 0 ? 0.95 : 0.12, desert = W.biome === 'desert';
     if (!free(x, z, Math.max(hx, hz) + 0.6)) return false;
@@ -386,7 +389,7 @@ function build() {
   // The city: a grid of blocks. The ground shader paints the streets, and glow -3 gives a box its windows.
   const downtown = () => {
     W.parks = [];
-    const { every: E, half, path } = W.city, L = E / 2 - half - path, U = 2.4, FLOOR = 3.2, night = W.stars > 0 ? 0.95 : 0.2, lamps = W.stars > 0 ? 1 : 0.15, STEEL = [0.2, 0.21, 0.24], n = Math.ceil(A / E);
+    const { every: E, half, path } = W.city, L = E / 2 - half - path, U = 2.4, FLOOR = 3.2, night = W.stars > 0 ? 0.95 : 0.2, lamps = W.stars > 0 ? 1 : 0.15, STEEL = [0.2, 0.21, 0.24], n = W.mix ? 3 : Math.ceil(A / E);
     const cube = (x, y, z, w, h, d, c, e) => add('box', trs(x, y + h / 2, z, 0, 0, 0, w, h, d), ...c, e), neon = () => hsl(rnd(0, 1), 0.85, 0.58);
     const paint = () => { const k = rnd(0.85, 1.12); return rnd.pick([[0.5, 0.27, 0.21], [0.62, 0.55, 0.46], [0.42, 0.44, 0.48], [0.27, 0.31, 0.38], [0.72, 0.7, 0.66], [0.36, 0.25, 0.22], [0.24, 0.36, 0.42]]).map(v => v * k); };
     // Corners in metres, `sides` the ones with shops on: [[x, z] outward directions]
@@ -472,7 +475,7 @@ function build() {
       }
     };
     for (let i = -n; i < n; i++) for (let j = -n; j < n; j++) {
-      const x = (i + 0.5) * E, z = (j + 0.5) * E, far = hypot(x, z) / A; if (far > 1.02) continue;
+      const x = (i + 0.5) * E, z = (j + 0.5) * E, far = hypot(x, z) / (W.mix ? 185 : A); if (far > 1.02) continue;
       const kind = rnd(0, 1); if (!W.pads.some(p => p.x === x && p.z === z)) plots[kind < 0.36 ? 'tower' : kind < 0.76 ? 'row' : kind < 0.89 ? 'park' : 'yard'](x, z, far);
       const R = L + path - 0.7;
       for (const s of [-1, 1]) {                          // street lamps on two corners, traffic lights on the others
@@ -495,7 +498,7 @@ function build() {
       prop(h > 3 ? 'bus' : 'car', n0, solid({ box: true, x, z, hx: upright ? w : l, hz: upright ? l : w, h: y + h })); return true;
     });
     // The rest of the city, out of reach
-    for (let k = 0; k < 3; k++) for (let i = 0, m = Math.round(A * 0.5); i < m; i++) {
+    if (!W.mix) for (let k = 0; k < 3; k++) for (let i = 0, m = Math.round(A * 0.5); i < m; i++) {
       const q = (i + rnd(-0.3, 0.3) + k * 0.4) / m * TAU, d = A + 13 + k * 15 + rnd(0, 6), x = Math.cos(q) * d, z = Math.sin(q) * d, h = rnd(4, 9 + k * 5) * FLOOR, w = rnd.int(4, 7) * U, y = terrain(x, z) - 4;
       cube(x, y, z, w, h + 4, w, paint(), -3); if (k && rnd.chance(0.4)) { cube(x, y + h + 4, z, w * 0.6, rnd(3, 9), w * 0.6, STEEL); }
     }
@@ -509,7 +512,7 @@ function build() {
   for (const { P, bend, meets } of W.roads.lines) for (let i = 0, last = -9; i < P.length - 1; i++) {
     if (Math.abs(bend[i]) < 0.62 || meets[i] || i - last < 5) continue; last = i;
     const [x0, z0] = P[i], [x1, z1] = P[i + 1], l = hypot(x1 - x0, z1 - z0) || 1, s = -Math.sign(bend[i]), x = x0 + (z1 - z0) / l * s * (ROAD + 1.5), z = z0 - (x1 - x0) / l * s * (ROAD + 1.5);
-    if (hypot(x, z) > A - 3 || W.roads.gap(x, z) < ROAD + 1 || around(x, z).some(o => hypot(Math.max(0, Math.abs(o.x - x) - (o.hx || o.r)), Math.max(0, Math.abs(o.z - z) - (o.hz || o.r))) < 1)) continue;
+    if (hypot(x, z) > A - 3 || !here(x, z) || W.roads.gap(x, z) < ROAD + 1 || around(x, z).some(o => hypot(Math.max(0, Math.abs(o.x - x) - (o.hx || o.r)), Math.max(0, Math.abs(o.z - z) - (o.hz || o.r))) < 1)) continue;
     const n0 = scenery.length, y = terrain(x, z), M = trs(x, y, z, Math.atan2(-(z1 - z0) * s, (x1 - x0) * s));
     add('cyl', mul(M, trs(0, 0.5, -0.05, 0, 0, 0, 0.04, 1.1, 0.04)), 0.4, 0.42, 0.45); add('box', mul(M, trs(0, 1.05, 0, 0, 0, 0, 1.1, 0.62, 0.05)), 0.05, 0.05, 0.06);
     for (const k of [-0.24, 0.24]) for (const u of [-1, 1]) add('box', mul(M, trs(k, 1.05 + u * 0.12, 0.03, 0, 0, u * s * 0.75, 0.13, 0.36, 0.03)), 0.98, 0.75, 0.1, 0.25);
@@ -517,6 +520,7 @@ function build() {
   }
   if (W.mp) { buildArena(W.mp.id, add, { tall, house, plant, wall }); if (!W.mp.bare) greenery(); return; }
   if (W.city) { downtown(); greenery(); return; }
+  if (W.land === 'coast') buildSeafront(add, tall);
   // Fill in each district to its own plan. The last value lays a wall along x instead of z.
   for (const zone of W.zones) {
     if (zone.layout === 'town') { town(zone); continue; }
@@ -533,11 +537,11 @@ function build() {
     fill(Math.round((zone.layout === 'forest' ? rnd.int(38, 56) : rnd.int(4, 14)) * size), () => { const [x, z] = inside(Z); return !W.townAt(zone.x + x, zone.z + z) && plant(zone.x + x, zone.z + z); });
   }
   // Open country between them
-  fill(Math.round(A * A * 0.0036 * B.trees * rnd(0.5, 1.5)), () => { const [x, z] = inside(A); return !(W.townAt(x, z) && rnd.chance(0.85)) && plant(x, z); });
-  fill(Math.round(A * A * 0.0006), () => { const [x, z, along] = inside(A); return !W.townAt(x, z) && wall(x, z, along); });
-  for (let i = 0; i < A; i++) { const q = rnd(0, TAU), d = A + rnd(4.5, 44); (rnd.chance(0.85) || W.flora === 'snowmen' ? tall[B.edge] : tall[W.flora])(Math.cos(q) * d, Math.sin(q) * d, rnd(1.4, 3.4)); }
+  fill(Math.round(A * A * 0.0036 * part * ({ coast: 0, forest: 2.1 }[W.land] ?? 1) * B.trees * rnd(0.5, 1.5)), () => { const [x, z] = inside(A); return !(W.townAt(x, z) && rnd.chance(0.85)) && plant(x, z); });
+  if (W.land !== 'coast') fill(Math.round(A * A * 0.0006 * part), () => { const [x, z, along] = inside(A); return !W.townAt(x, z) && wall(x, z, along); });
+  for (let i = 0; i < A; i++) { const q = rnd(0, TAU), d = A + rnd(4.5, 44); if (!here(Math.cos(q) * d, Math.sin(q) * d) || W.land === 'coast') continue; (rnd.chance(0.85) || W.flora === 'snowmen' ? tall[B.edge] : tall[W.flora])(Math.cos(q) * d, Math.sin(q) * d, rnd(1.4, 3.4)); }
   // A few homes looking out over the roads
-  if (W.biome !== 'desert') fill(rnd.int(2, 5), () => {
+  if (W.biome !== 'desert' && W.land !== 'coast') fill(rnd.int(2, 5), () => {
     const { P } = rnd.pick(W.roads.lines), i = rnd.int(0, P.length - 2), s = rnd.pick([-1, 1]), [x0, z0] = P[i], [x1, z1] = P[i + 1], l = hypot(x1 - x0, z1 - z0) || 1, nx = (z1 - z0) / l * s, nz = -(x1 - x0) / l * s, d = ROAD + rnd(7.5, 11);
     return house(x0 + nx * d, z0 + nz * d, Math.abs(nx) > Math.abs(nz) ? (nx > 0 ? 3 : 1) : nz > 0 ? 2 : 0);
   }, 500);
@@ -573,9 +577,9 @@ function build() {
       banana(x, y, z, s) { const h = g(0.9, 1.6) * s, c = [LEAF[0] * 1.15, LEAF[1] * 1.2, LEAF[2]]; add('spike', trs(x, y + h / 2, z, 0, 0, 0, 0.15 * s, h, 0.15 * s), 0.5, 0.56, 0.28, -14); for (let i = 0; i < 8; i++) { const M = trs(x, y + h * 0.95, z, i * 2.4), l = g(1.2, 1.7) * s, up = -0.95 + (i % 4) * 0.27; add('leafyFar', mul(M, mul(trs(0, 0, 0, 0, up), trs(0, -0.02, l * 0.48, 0, 0, 0, 0.24 * s, 0.025, l * 0.52))), ...tint(c), -13); add('coneFar', mul(M, mul(trs(0, 0, 0, 0, up + Math.PI / 2), trs(0, l * 0.48, 0, 0, 0, 0, 0.022, l, 0.022))), 0.72, 0.78, 0.4); } if (g.chance(0.6)) for (let i = 0; i < 8; i++) add('capsule', trs(x + 0.24 * s + Math.cos(i * 1.6) * 0.09 * s, y + h * 0.8 - Math.floor(i / 4) * 0.16 * s, z + Math.sin(i * 1.6) * 0.09 * s, i * 1.6, 0.35, 0, 0.038 * s, 0.22 * s, 0.038 * s), 0.98, 0.82, 0.2); },
       hedge(x, y, z, s, q = g(0, TAU)) { const M = trs(x, y, z, q), l = 1.2 * s; add('box', mul(M, trs(0, 0.42, 0, 0, 0, 0, l * 2, 0.86, 0.62)), ...tint(LEAF), -13); for (let i = 0; i < 6; i++) add('leafy', mul(M, trs((i - 2.5) * l * 0.38, 0.72 + g(-0.05, 0.08), g(-0.08, 0.08), i, 0, 0, 0.36, 0.26, 0.38)), ...tint(LEAF, 0.9, 1.2), -13); }
     };
-    const MIX = { arctic: ['bush', 'bush', 'bush', 'tuft', 'tuft', 'rocks', 'rocks', 'log', 'stump'], desert: ['sage', 'sage', 'sage', 'agave', 'agave', 'barrel', 'pear', 'pear', 'rocks', 'rocks', 'bones', 'tuft'], forest: ['bush', 'bush', 'bush', 'fern', 'fern', 'fern', 'flowers', 'flowers', 'log', 'stump', 'mushrooms', 'rocks'], tropics: ['bush', 'bush', 'fern', 'fern', 'banana', 'banana', 'flowers', 'flowers', 'rocks', 'log'], city: ['bush', 'flowers', 'flowers', 'hedge', 'bush'] }[W.biome];
-    const lawn = { arctic: 0.25, desert: 0.5, forest: 1.3, tropics: 1.1 }[W.biome];
-    const at = (x, z, r0) => hypot(x, z) < A + 6 && !bareAt(x, z) && terrain(x, z) > W.wet + 0.15 && !(Math.abs(x) < 8 && z < W.start.z + 1 && z > W.sign - 2) && W.roads.gap(x, z) > ROAD + 0.7 + r0 && !W.pads.some(p => hypot(p.x - x, p.z - z) < hypot(p.a, p.b) + 2) && !around(x, z).some(o => hypot(Math.max(0, Math.abs(o.x - x) - (o.hx || o.r)), Math.max(0, Math.abs(o.z - z) - (o.hz || o.r))) < r0 * 0.6) && !W.ramps.some(k => hypot(k.x - x, k.z - z) < 9 * k.m);
+    const MIX = { arctic: ['bush', 'bush', 'bush', 'tuft', 'tuft', 'rocks', 'rocks', 'log', 'stump'], desert: ['sage', 'sage', 'sage', 'agave', 'agave', 'barrel', 'pear', 'pear', 'rocks', 'rocks', 'bones', 'tuft'], forest: ['bush', 'bush', 'bush', 'fern', 'fern', 'fern', 'flowers', 'flowers', 'log', 'stump', 'mushrooms', 'rocks'], tropics: ['bush', 'bush', 'fern', 'fern', 'banana', 'banana', 'flowers', 'flowers', 'rocks', 'log'], city: ['bush', 'flowers', 'flowers', 'hedge', 'bush'], coast: ['tuft', 'tuft', 'rocks'] }[W.land === 'coast' ? 'coast' : W.biome];
+    const lawn = { arctic: 0.25, desert: 0.5, forest: 1.3, tropics: W.mix ? 0.25 : 1.1 }[W.biome];
+    const at = (x, z, r0) => hypot(x, z) < A + 6 && here(x, z) && !bareAt(x, z) && terrain(x, z) > W.wet + 0.15 && !(Math.abs(x) < 8 && z < W.start.z + 1 && z > W.sign - 2) && W.roads.gap(x, z) > ROAD + 0.7 + r0 && !W.pads.some(p => hypot(p.x - x, p.z - z) < hypot(p.a, p.b) + 2) && !around(x, z).some(o => hypot(Math.max(0, Math.abs(o.x - x) - (o.hx || o.r)), Math.max(0, Math.abs(o.z - z) - (o.hz || o.r))) < r0 * 0.6) && !W.ramps.some(k => hypot(k.x - x, k.z - z) < 9 * k.m);
     const sow = (kind, x, z, s) => {
       const big = { bush: 0.9, banana: 0.8, log: 1.2, hedge: 1.2, sage: 0.6, rocks: 0.6 }[kind] || 0.4; if (!at(x, z, big * s)) return false;
       const n0 = scenery.length; make[kind](x, terrain(x, z) - 0.04, z, s); if (kind !== 'tuft' && kind !== 'flowers') prop('light', n0, { x, z, r: big * s * 0.6, h: terrain(x, z) + s }); return true;
@@ -583,7 +587,7 @@ function build() {
     if (W.city) {                                        // parks get beds, bushes and hedges; pavements get planters
       for (const p of W.parks) { for (let i = 0; i < 30; i++) { const a = g.pick([-1, 1]) * g(2.4, p.r - 1), b = g.pick([-1, 1]) * g(2.4, p.r - 1), n0 = scenery.length, kind = g.pick(['bush', 'flowers', 'flowers', 'tuft', 'tuft', 'rocks']), X = p.x + a, Z = p.z + b; if (hypot(a, b) < 4 || around(X, Z).some(o => hypot(o.x - X, o.z - Z) < 1.2 + (o.r || 1))) continue; make[kind](X, terrain(X, Z) + 0.04, Z, g(0.7, 1.05)); if (kind === 'bush') prop('light', n0, { x: X, z: Z, r: 0.6, h: terrain(X, Z) + 1 }); }
         for (const [dx, dz, q] of [[1, 0, Math.PI / 2], [-1, 0, Math.PI / 2], [0, 1, 0], [0, -1, 0]]) for (let i = -p.r + 1.4; i < p.r - 1; i += 2.5) if (Math.abs(i) > 2.4) { const X = p.x + dx * (p.r - 0.5) + dz * i, Z = p.z + dz * (p.r - 0.5) + dx * i; if (W.fits(X, Z, 0.5, 0.5)) { const n0 = scenery.length; make.hedge(X, terrain(X, Z) + 0.03, Z, 1, q); prop('light', n0, { x: X, z: Z, r: 0.5, h: terrain(X, Z) + 0.9 }); } } }
-      const { every: E, half, path } = W.city, R1 = E / 2 - half - 0.75, n = Math.ceil(A / E);
+      const { every: E, half, path } = W.city, R1 = E / 2 - half - 0.75, n = W.mix ? 3 : Math.ceil(A / E);
       for (let i = -n; i < n; i++) for (let j = -n; j < n; j++) for (let k = 0; k < 5; k++) {
         const x = (i + 0.5) * E, z = (j + 0.5) * E, on = g.chance(0.5), s = g.pick([-1, 1]), u = g(-R1 + 3, R1 - 3), X = x + (on ? s * R1 : u), Z = z + (on ? u : s * R1), hx = on ? 0.4 : 1, hz = on ? 1 : 0.4; if (hypot(X, Z) > A || !W.fits(X, Z, hx, hz) || blocked(X, terrain(X, Z) + 0.3, Z) || around(X, Z).some(o => Math.abs(o.x - X) < hx + (o.hx || o.r) + 0.3 && Math.abs(o.z - Z) < hz + (o.hz || o.r) + 0.3)) continue;
         const n0 = scenery.length, y = terrain(X, Z); add('soft', trs(X, y + 0.24, Z, 0, 0, 0, hx * 2, 0.5, hz * 2), 0.6, 0.58, 0.55, -18); add('soft', trs(X, y + 0.47, Z, 0, 0, 0, hx * 2 + 0.08, 0.08, hz * 2 + 0.08), 0.68, 0.66, 0.62, -18); for (const t of [-0.62, 0, 0.62]) clump(X + (on ? 0 : t), y + 0.45, Z + (on ? t : 0), 0.34, 0.5, LEAF, 3); const c = g.pick(PETALS); for (let q = 0; q < 6; q++) { const t = g(-0.85, 0.85); flower(X + (on ? g(-0.28, 0.28) : t), y + g(0.78, 0.95), Z + (on ? t : g(-0.28, 0.28)), 0.09, c); }
@@ -592,7 +596,7 @@ function build() {
       return;
     }
     // Copses: a few trees standing together
-    for (let i = Math.round(A * A * { arctic: 0.0011, desert: 0.0006, forest: 0.0016, tropics: 0.0012 }[W.biome]); i > 0; i--) {
+    for (let i = Math.round(A * A * { arctic: 0.0011, desert: 0.0006, forest: 0.0016, tropics: W.mix ? 0 : 0.0012 }[W.biome]); i > 0; i--) {
       const q = g(0, TAU), d = Math.sqrt(g(0, 1)) * (A - 12), x = Math.cos(q) * d, z = Math.sin(q) * d, sort = g.chance(0.6) ? { arctic: 'pines', desert: 'cactus', forest: g.pick(['oaks', 'birches', 'pines']), tropics: 'palms' }[W.biome] : W.B.second;
       for (let k = g.int(1, 4); k > 0; k--) plant(x + g(-7, 7), z + g(-7, 7), sort);
     }

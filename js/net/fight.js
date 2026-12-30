@@ -15,8 +15,8 @@ function startFight(o) {                                 // a fresh match, befor
 }
 function endFight() { clearStreaks(); for (const k in F) F[k].hidden = true; F.marks.replaceChildren(); marks.clear(); shopping(false); }
 function carry(o) {                                      // what the server says you're holding
-  const was = slot()?.id; me.arms = { Thrown: { id: o.thrown } }; for (const [id, ammo, spare, gild] of o.arms) me.arms[ARMS[id].cls] = { id, ammo, spare, gild: gild ? 5 : 0 }; me.cash = o.cash;
-  const to = o.bought && ARMS[o.bought] ? ARMS[o.bought].cls : me.arms[gun.cls] && !o.level && !o.fresh ? gun.cls : ARMS[o.best].cls;
+  const was = slot()?.id; me.arms = { Thrown: { id: o.thrown } }; for (const [id, ammo, spare, gild, place] of o.arms) me.arms[HOLDS[place]] = { id, ammo, spare, gild: gild ? 5 : 0 }; me.cash = o.cash;
+  const to = placeOf(o.bought && ARMS[o.bought] ? o.bought : me.arms[gun.cls] && !o.level && !o.fresh ? slot().id : o.best);
   if (to !== gun.cls || slot().id !== was || o.fresh) { gun.cls = to; gun.todo = []; gun.again = false; gun.bolt = gun.reload = gun.scope = gun.spin = 0; gun.draw = gun.drawFor = 0.28; gun.show = 0; gun.mustRelease = false; flair(); }
 }
 
@@ -83,9 +83,10 @@ function fireAt(S, A, quick, hip) {
   }
 }
 // Somebody else's shot: a bang, quieter the further off, and a trail
-function heardGun(S, at) { const far = hypot(at.x - me.x, at.z - me.z); if (!S.snd || far > 110) return; const v = clamp(1.05 - far / 75, 0.04, 1) ** 2 * 0.75; sound.gun([S.snd[0] * (0.35 + v * 0.65), S.snd[1], S.snd[2], S.snd[3] * v]); }
+function heardGun(S, at) { const far = hypot(at.x - me.x, at.z - me.z); if (S.snd && far < 140) sound.farGun(S.snd, far, panTo(at, far)); }
+const panTo = (at, far) => far > 0.5 ? ((at.x - me.x) * Math.cos(me.yaw) - (at.z - me.z) * Math.sin(me.yaw)) / far : 0;        // -1 on your left, 1 on your right
 function theyFired(id, i, yaw, pitch, aim) {
-  const p = net.others.get(id), S = ARMS[GUN_IDS[i]]; if (!p || p.x === undefined || !S) return; p.shotAt = clock; if (S.shell || S.wonder) return;
+  const p = net.others.get(id), S = ARMS[GUN_IDS[i]]; if (!p || p.x === undefined || !S) return; if (S.shell || S.wonder) return;
   const o = [p.x, p.y + 1.45, p.z], f = facing(yaw, pitch), m = [o[0] + f[0] * 0.8 + Math.cos(yaw) * 0.12, o[1] - 0.08 + f[1] * 0.8, o[2] + f[2] * 0.8 - Math.sin(yaw) * 0.12];
   if (S.spray) {
     if (clock - (p.hiss ?? -9) > 0.12) { p.hiss = clock; const v = clamp(1 - hypot(p.x - me.x, p.z - me.z) / 40, 0, 1) ** 2; if (v > 0.02) S.spray === 'laser' ? tone('sawtooth', 210, 190, 0.14, 0.08 * v) : hiss(S.spray === 'flame' ? 900 : 6500, S.spray === 'flame' ? 300 : 4200, 0.2, 0.35 * v); }
@@ -126,13 +127,14 @@ function shopping(on) {
   net.shop = on; shopCol = shopHot = -1; F.shop.hidden = !on; if (on) { gun.trigger = gun.want = false; fillShop(); document.exitPointerLock?.(); } else if (mode === 'playing' && !net.voting && !document.pointerLockElement) capture();
 }
 // What one costs you now: a gun you've already got is topped up with ammo instead. null: nothing to buy
-function costOf(id) { const S = ARMS[id] || THROWN[id], mine = me.arms[S.cls]?.id === id; return !mine ? priceOf(net.mode, id) : THROWN[id] ? null : refillOf(net.mode, id); }
+function costOf(id) { const mine = has(id); return !mine ? priceOf(net.mode, id) : THROWN[id] ? null : refillOf(net.mode, id); }
+const has = id => Object.values(me.arms).some(A => A.id === id), ofClass = c => (c === ARMS[slot().id].cls ? slot() : Object.values(me.arms).find(A => ITEM(A.id).cls === c))?.id;
 const freeHere = () => freeGuns(net.mode);
 function fillShop() {                                    // a wheel of classes, then a wheel of what's in the one you pick
   if (!net?.shop) return; const g = shopPaint.getContext('2d'), n = shopSlices(), font = (px, w = 400) => { g.font = `${w} ${px}px "Segoe UI", system-ui, sans-serif`; };
   g.clearRect(0, 0, 1040, 1040); g.textAlign = 'center'; g.textBaseline = 'middle';
   for (let i = 0; i < n; i++) {
-    const a = i / n * TAU - Math.PI / 2, half = Math.PI / n - 0.018, x = 520 + Math.cos(a) * 355, y = 520 + Math.sin(a) * 355, hot = i === shopHot, [cls, ids] = SHELVES[shopCol < 0 ? i : shopCol], id = shopCol < 0 ? me.arms[cls]?.id : ids[i], cost = shopCol < 0 ? Math.min(...ids.map(q => priceOf(net.mode, q))) : costOf(id), own = shopCol >= 0 && me.arms[cls]?.id === id, can = cost !== null && cost <= me.cash;
+    const a = i / n * TAU - Math.PI / 2, half = Math.PI / n - 0.018, x = 520 + Math.cos(a) * 355, y = 520 + Math.sin(a) * 355, hot = i === shopHot, [cls, ids] = SHELVES[shopCol < 0 ? i : shopCol], id = shopCol < 0 ? ofClass(cls) : ids[i], cost = shopCol < 0 ? Math.min(...ids.map(q => priceOf(net.mode, q))) : costOf(id), own = shopCol >= 0 && has(id), can = cost !== null && cost <= me.cash;
     g.beginPath(); g.arc(520, 520, 510, a - half, a + half); g.arc(520, 520, 205, a + half, a - half, true); g.closePath(); g.fillStyle = hot ? can ? 'rgb(255 138 60 / .95)' : 'rgb(120 130 150 / .9)' : own ? 'rgb(36 96 66 / .93)' : 'rgb(12 22 42 / .94)'; g.fill();
     const ink = hot && can ? '#1c1206' : '#f2f7ff', pic = id || ids[0]; g.fillStyle = ink; g.globalAlpha = can || own ? 1 : 0.5; font(28, 600);
     if (ARMS[pic]) { g.save(); if (shopCol < 0 && !id) g.globalAlpha *= 0.55; sketch(g, pic, x, y - 6, 1); g.restore(); }
@@ -146,6 +148,7 @@ function fillShop() {                                    // a wheel of classes, 
     g.fillText(S.does, 520, 482, 340); const bar = (t, k, y) => { font(21); g.textAlign = 'left'; g.fillText(t, 385, y); g.fillStyle = 'rgb(255 255 255 / .2)'; g.fillRect(500, y - 6, 150, 12); g.fillStyle = '#ffc861'; g.fillRect(500, y - 6, 150 * clamp(k, 0.04, 1), 12); g.fillStyle = '#f2f7ff'; g.textAlign = 'center'; };
     bar('Damage', STORE[id].dmg * (S.pellets || 1) / 160, 526); if (ARMS[id]) { bar('Fire rate', 0.09 / S.rate, 558); bar('Magazine', S.mag / 60, 590); } else { bar('Reach', S.reach / 1.5, 558); bar('Speed', S.speed / 1.4, 590); }
   }
+  const out = ARMS[id] && !has(id) && me.arms[placeOf(id)]; if (out) { font(21); g.fillStyle = '#ffc861'; g.fillText(`Replaces your ${ARMS[out.id].name}`, 520, 614, 340); g.fillStyle = '#f2f7ff'; }
   if (shopCol >= 0) { font(24, 600); g.fillText('Back', 520, S ? 648 : 580); } setText(shopSays, 'Click or press a number. Q to close');
 }
 const shopAt = e => { const r = shopPaint.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 1040 - 520, y = (e.clientY - r.top) / r.height * 1040 - 520, d = hypot(x, y), n = shopSlices(); return d < 195 ? 99 : d > 515 ? -1 : Math.round((Math.atan2(x, -y) / TAU + 1) * n) % n; };

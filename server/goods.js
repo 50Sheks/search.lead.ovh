@@ -34,20 +34,20 @@ class Goods {
     this.m.pay(p, -cost); Object.assign(c, { state: 'rolling', at: this.m.now() + FIND.roll * 1000, by: p, prize: this.roll(p, c.golden) }); this.m.tell({ t: 'chest', n: c.n, state: 'rolling', prize: c.prize });
   }
   buy(p, n) {
-    const w = Number.isInteger(n) && this.walls[n]; if (!w || !near(p, w)) return; const S = ARMS[w.id], mine = p.arms[S.cls]?.id === w.id, price = mine ? rules.refillOf(this.m.mode, w.id) : rules.priceOf(this.m.mode, w.id); if (p.cash < price || mine && this.full(p, w.id)) return;
+    const w = Number.isInteger(n) && this.walls[n]; if (!w || !near(p, w)) return; const S = ARMS[w.id], mine = !!this.m.own(p, w.id), price = mine ? rules.refillOf(this.m.mode, w.id) : rules.priceOf(this.m.mode, w.id); if (p.cash < price || mine && this.full(p, w.id)) return;
     p.cash -= price; this.give(p, { id: w.id });
   }
-  full(p, id) { const A = p.arms[ARMS[id].cls], S = ARMS[id]; return A.ammo >= S.mag && A.spare >= (S.spare ?? S.mag * 8); }
+  full(p, id) { const A = this.m.own(p, id), S = ARMS[id]; return A.ammo >= S.mag && A.spare >= (S.spare ?? S.mag * 8); }
   // Into their hands. What it takes the place of goes on the floor, unless it's more of the same
   give(p, o) {
     const m = this.m, T = THROWN[o.id]; if (T) { if (p.thrown !== 'saber') this.lay({ id: p.thrown, x: o.x ?? p.x, y: o.y ?? p.y, z: o.z ?? p.z }, FIND.lie); p.thrown = o.id; }
-    else { const S = ARMS[o.id], old = p.arms[S.cls]; if (old && old.id === o.id && o.ammo !== undefined) { old.spare = Math.min(S.spare ?? S.mag * 8, old.spare + o.ammo + o.spare); p.socket?.tell({ t: 'ammo', id: o.id, ammo: old.ammo, spare: old.spare, got: true }); return; }
-      if (old && old.id !== o.id && old.id !== 'sidearm') this.lay({ ...old, x: o.x ?? p.x, y: o.y ?? p.y, z: o.z ?? p.z }, FIND.lie); m.arm(p, o.id); if (o.ammo !== undefined) Object.assign(p.arms[S.cls], { ammo: o.ammo, spare: o.spare }); }
-    if (p.bot && !T) { p.gun = rules.GUN_IDS.indexOf(o.id); p.drawn = m.now() + 300; } p.socket?.tell({ t: 'kit', bought: o.id, ...m.kit(p) });
+    else { const S = ARMS[o.id], old = p.arms[m.place(p, o.id)]; if (old && old.id === o.id && o.ammo !== undefined) { old.spare = Math.min(S.spare ?? S.mag * 8, old.spare + o.ammo + o.spare); p.socket?.tell({ t: 'ammo', id: o.id, ammo: old.ammo, spare: old.spare, got: true }); return; }
+      if (old && old.id !== o.id && old.id !== 'sidearm') this.lay({ ...old, x: o.x ?? p.x, y: o.y ?? p.y, z: o.z ?? p.z }, FIND.lie); m.arm(p, o.id); if (o.ammo !== undefined) Object.assign(m.own(p, o.id), { ammo: o.ammo, spare: o.spare }); }
+    if (!T) m.draw(p, o.id); p.socket?.tell({ t: 'kit', bought: o.id, ...m.kit(p) });
   }
   take(p, k) {
     const o = Number.isInteger(k) && this.lying.get(k); if (!o || !near(p, o) || (o.by && o.by !== p) || (THROWN[o.id] && (p.thrown === o.id || this.m.blades.some(b => b.by === p)))) return;
-    if (!THROWN[o.id] && o.ammo !== undefined && p.arms[ARMS[o.id].cls]?.id === o.id && p.arms[ARMS[o.id].cls].spare >= (ARMS[o.id].spare ?? ARMS[o.id].mag * 8)) return; this.gone(o); this.give(p, o);
+    if (!THROWN[o.id] && o.ammo !== undefined && this.m.own(p, o.id)?.spare >= (ARMS[o.id].spare ?? ARMS[o.id].mag * 8)) return; this.gone(o); this.give(p, o);
   }
   // Whatever they were holding stays where they fell
   dead(v) { const A = this.m.inHand(v) || Object.values(v.arms || {})[0]; if (A && A.id !== 'sidearm' && A.ammo + A.spare > 0) this.lay({ id: A.id, ammo: A.ammo, spare: A.spare, x: v.x, y: this.m.world.floorAt(v.x, v.z, v.y + 0.3), z: v.z }, FIND.lie); }

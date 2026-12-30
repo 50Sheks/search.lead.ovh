@@ -136,4 +136,9 @@ function mirrored(k) {
   K.deck = (x0, z0, x1, z1, y, c, e, rails = '', legs) => k.deck(-x1, -z1, -x0, -z0, y, c, e, [...rails].map(r => ({ n: 's', s: 'n', e: 'w', w: 'e' })[r]).join(''), legs);
   return K;
 }
+// And the same parts again, a little way over
+function moved(k, dx, dz) {
+  const K = { ...k }; for (const n of ['box', 'hard', 'floor', 'pipe', 'glide', 'fence', 'wall', 'room', 'deck']) K[n] = (x0, z0, x1, z1, ...more) => k[n](x0 + dx, z0 + dz, x1 + dx, z1 + dz, ...more);
+  for (const n of ['container', 'barrel', 'bags', 'tank', 'tree', 'sofa', 'crates', 'hedge', 'stairs', 'bus', 'lorry', 'wreck']) K[n] = (x, z, ...more) => k[n](x + dx, z + dz, ...more); K.show = (mesh, x, y, z, ...more) => k.show(mesh, x + dx, y, z + dz, ...more); return K;
+}
 const halves = (k, make) => { make(k, 1); make(mirrored(k), -1); };

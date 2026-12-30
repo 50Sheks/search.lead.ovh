@@ -46,6 +46,10 @@ const BIOMES = {
     flora: ['oaks', 'birches'], second: 'oaks', edge: 'oaks', wall: 'block', trees: 1, blocks: [[0.16, 0.34, 0.26], [0.2, 0.26, 0.4], [0.42, 0.16, 0.14]], leaf: [0.25, 0.33, 0.4, 0.27], motes: [0.3, [0.7, 0.78, 0.9], 0.3, 1],
     bosses: ['bin', 'cat', 'critter'], giants: { narwhal: { title: w => `${w} the Sewer Narwhal`, does: 'bursts up through the road', coat: [0.34, 0.44, 0.3] }, yeti: { title: w => `${w} the Rooftop Ape`, coat: [0.2, 0.17, 0.17] }, mammoth: { coat: [0.4, 0.4, 0.44] } } }
 };
+// All of them at once: a city with a forest, a desert town and the seaside round it. Laid out by world/regions.js. It isn't in the list above, as it takes its parts from the rest
+const MIXED = { ...BIOMES.city, title: 'City, forest, desert and seaside', words: /\b(mix\w*|corners?|regions?|everything|everywhere|worlds?|grimsby|cleethorpes|lincolnshire|seaside|funfairs?|piers?|trawlers?)\b/, skies: ['Golden', 'Golden', 'Midday', 'High-noon', 'Sunset', 'Rush-hour', 'Tropic dusk'],
+  locals: 'Locals', crowd: 'local wildlife', one: 'gull', den: 'den', dens: 'dens', ground: [0.53, 0.53, 0.55], grain: 0.2, bounce: [0.44, 0.42, 0.36], motes: [0.15, [0.9, 0.85, 0.75], 0.3, 1], bosses: ['cat', 'dillo', 'crab', 'bear'],
+  giants: { narwhal: { title: w => `${w} the Seaside Narwhal`, does: 'bursts up from underneath you', coat: [0.2, 0.55, 0.62] }, yeti: { title: w => `${w} the Forest Ape`, coat: [0.36, 0.23, 0.14] } } };
 
 const LAYOUTS = { scatter: 'badlands', rings: 'stone circle', grid: 'maze', lanes: 'trenches', fort: 'fortress', forest: 'forest' };
 // What each kind of penguin is called, does, and is worth
@@ -121,6 +125,14 @@ const NATIVES = {
     drone: { noun: 'Delivery Drone', does: 'drops parcels on you', body: 'owl', skin: 'drone', drops: true, few: 4, hp: 90, speed: 9, worth: 200, dmg: 9, moves: [], toss: [0.72, 0.5, 0.3], share: [0.18, 0.34], scale: [1.1, 1.4], rest: [2.4, 4], coat: [0.9, 0.91, 0.94], belly: [0.72, 0.5, 0.3] }
   }
 };
+NATIVES.coast = {
+  gull: { noun: 'Seagull', does: 'swoops for your chips', body: 'owl', skin: 'pigeon', few: 8, hp: 55, speed: 10.5, worth: 125, dmg: 6, moves: [], share: [0.5, 0.8], scale: [1.2, 1.6], rest: [2.6, 4.6], pack: 2, coat: [0.93, 0.94, 0.95], belly: [0.62, 0.66, 0.72] },
+  pincher: { ...NATIVES.tropics.beachcrab, noun: 'Pier Crab', share: [0.6, 0.9] },
+  sealion: { ...PACK.seal, noun: 'Donna Nook Seal', kind: 'seal', few: 3, coat: [0.46, 0.45, 0.44], belly: [0.78, 0.76, 0.72] },
+  soggy: { noun: 'Soggy Dog', does: 'circles, then lunges', body: 'wolf', kind: 'wolf', common: 1, hp: 85, speed: 7.2, worth: 175, dmg: 11, moves: ['hop'], share: [0.5, 0.8], scale: [0.95, 1.2], rest: [1.4, 2.6], pack: 3, coat: [0.62, 0.45, 0.26], belly: [0.9, 0.82, 0.68] }
+};
+// A few from each for the map with everything on it. They keep to their own part of it
+NATIVES.mix = Object.fromEntries(Object.entries({ city: ['rat', 'trash', 'wheelie', 'pigeon', 'cityfox'], forest: ['squirrel', 'cougar', 'grizzly', 'hooter'], desert: ['dillo', 'snake', 'scorpion', 'cactus', 'vulture'], coast: ['gull', 'pincher', 'sealion', 'soggy'] }).flatMap(([land, ids]) => ids.map(id => [id, { ...NATIVES[land][id], land }])));
 // Giants that wander the map whatever round it is. Sizes are in metres; `odds` is how often each is the one that turns up.
 const GIANTS = {
   slop: { body: 'robot', title: () => 'Slopulus Maximus', does: 'an 11 m bin lorry that stands up', hp: 12000, worth: 5000, dmg: 34, sight: 85, odds: 0.34, mid: 6, girth: 2.3, nose: 2.5, scarf: [0.55, 0.95, 0.15], coat: [0.36, 0.44, 0.16] },

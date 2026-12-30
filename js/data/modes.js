@@ -58,6 +58,10 @@ const AMMO_PRICE = id => Math.max(50, STORE[id].price * COST.refill);
 // What it costs in a mode. Only modes played in rounds charge for guns: in the rest they're free, and you keep them when you die
 const freeGuns = mode => !MODES[mode].rounds, priceOf = (mode, id) => freeGuns(mode) ? 0 : STORE[id].price, refillOf = (mode, id) => freeGuns(mode) ? 0 : AMMO_PRICE(id);
 const LADDER = ['sidearm', 'burst', 'revolver', 'pump', 'double', 'smg', 'sweeper', 'rifle', 'garand', 'marksman', 'bolt', 'minigun', 'flame', 'laser', 'grenade', 'rocket', 'rail', 'foam'];        // Gun Game
+/* You carry two main guns and a pistol. Where a gun would go: where you've already got it, or an empty place, or in place of the one in
+   your hands. arms: what's in each place. hand: which of them you're holding */
+const HOLDS = ['Main', 'Second', 'Pistol'];
+const holdOf = (arms, id, hand) => HOLDS.find(h => arms[h]?.id === id) || (ARMS[id].cls === 'Pistol' ? 'Pistol' : HOLDS.find(h => h !== 'Pistol' && !arms[h]) || (hand === 'Second' ? 'Second' : 'Main'));
 const GUN_IDS = Object.keys(ARMS);                       // a gun is sent as its place in this list
 
 /* Where a shot really goes, given how loosely it was fired. Both ends work it out from the same numbers, so nobody has to be told */

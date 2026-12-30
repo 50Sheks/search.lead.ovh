@@ -412,7 +412,7 @@ function handle(S, id, p) {
     if (H.whirl) h.part.whirl = TAU * 2 * span(p, 0.52, 0.9);
     finish(H.how === 'pistol' ? 0.68 : 0.74, 1, 1);
   } else if (gun.bolt > 0 && S.rate > 0.4) {             // between shots
-    p = 1 - gun.bolt / S.rate;
+    p = 1 - gun.bolt / gun.pace;
     if (H.how === 'bolt') {                              // up, back, forward, down. The last round leaves it open for the reload
       const shut = slot().ammo > 0, lean = there(p, 0.1, 0.3, 0.74, 0.95), yank = there(p, 0.36, 0.48, 0.55, 0.68); h.part.lift = span(p, 0.25, 0.35) * (shut ? 1 - span(p, 0.69, 0.76) : 1); h.part.pull = span(p, 0.35, 0.47) * (shut ? 1 - span(p, 0.55, 0.68) : 1);
       h.pose = [-0.05 * lean, 0.045 * lean, 0.02 * lean + yank * 0.03, 0.14 * lean, 0.1 * lean + yank * 0.09, 0.42 * lean - yank * 0.1]; h.right = there(p, 0.08, 0.24, 0.76, 0.95); h.knob = boltKnob(h.part.lift, h.part.pull).tip; if (more && shut) finish(0.74, 1);
@@ -420,6 +420,7 @@ function handle(S, id, p) {
       h.part.pump = there(p, 0.22, 0.38, 0.5, 0.66); if (more) { h.left = 1 - there(p, 0.08, 0.18, 0.8, 0.98); finish(0.14, 0.86); }        // one-handed, now and then
       else { const b = h.part.pump, jolt = there(p, 0.6, 0.68, 0.7, 0.9); h.pose = [-0.03 * b, 0.05 * b - jolt * 0.012, 0.05 * b - jolt * 0.02, 0.1 * b, 0.3 * b - jolt * 0.05, (0.3 * b - jolt * 0.06) * way]; }
     } else if (id === 'rail') { const b = there(p, 0.1, 0.22, 0.5, 0.66); h.part.charge = there(p, 0.22, 0.32, 0.38, 0.44); h.pose = [-0.03 * b, 0.05 * b, 0.02 * b, 0.12 * b, 0.22 * b, -0.35 * b]; if (p < 0.6) { h.pull = [H.pull[0], H.pull[1], H.pull[2] + h.part.charge * 0.08]; h.reach = there(p, 0.05, 0.2, 0.46, 0.6); } else h.left = span(p, 0.9, 1); if (p < 0.05) h.pull = null; finish(0.62, 0.95); }
+    else if (id === 'revolver' && gun.pace < S.rate) { h.part.work = there(p, 0.15, 0.7, 0.8, 1); h.pull = [-0.012, 0.062, 0.135 + h.part.work * 0.03]; h.reach = 1; h.pose = [-0.02, -0.02, 0.02, 0, 0, 0.12 * way]; }        // the other hand slapping the hammer back
     else if (id === 'revolver') { h.part.work = there(p, 0.35, 0.65, 0.85, 1); const b = there(p, 0, 0.12, 0.3, 0.8); h.pose = [0, 0.03 * b, 0.03 * b, 0, 0.4 * b, 0.12 * b * way]; }
     else if (id === 'grenade') h.part.whirl = TAU / 6 * (span(p, 0.2, 0.7) - 1);
   }
@@ -456,7 +457,8 @@ function drawHands(cam, H, G) {
     const grip = mul(hand, trs(0, -0.083, 0.133, 0, -LEAN)); fist(h.right ? mix(grip, mul(P, trs(...h.knob, 0, 0.1, -0.5)), h.right) : grip, 1, !h.right || h.right < 0.3);
     const low = mul(M, trs(-0.17, -0.5, 0.02, 0.3, -0.4, 0.5)), fore = mul(P, trs(0, S.shell === 'rocket' ? -0.075 : -0.062, id === 'pump' ? -0.35 + h.part.pump * 0.11 : -0.27, 0, -0.12));
     const fling = saber.state === 'out' && saber.t < 0.24 ? Math.sin(saber.t / 0.24 * Math.PI) : 0;
-    if (fling) drawFist(mul(cam, trs(-0.34 + fling * 0.16, -0.5 + fling * 0.3, -0.45 - fling * 0.3, -0.2, -0.5, 0.3)), H, -1, 0.024, [-0.09, -0.24, 0.2]);       // the other hand flings whatever you throw
+    if (net?.calls) drawCalling(cam, H, G);
+    else if (fling) drawFist(mul(cam, trs(-0.34 + fling * 0.16, -0.5 + fling * 0.3, -0.45 - fling * 0.3, -0.2, -0.5, 0.3)), H, -1, 0.024, [-0.09, -0.24, 0.2]);       // the other hand flings whatever you throw
     else if (me.climb) {                                 // a hand on the ledge, going down past you as you rise
       const q = me.climb.t / me.climb.time, y = clamp(me.climb.h - cam[13], -0.2, 0.08) - q * q * 0.3; drawFist(mul(cam, trs(-0.16, y, -0.5 + q * 0.12, -0.25, -1.1, 0.15)), H, -1, 0.024, [-0.1, -0.2, 0.24]);
     } else if (me.wall && !h.mag && !h.feed && !h.pull && me.lean < -0.06) {      // or on the wall beside you

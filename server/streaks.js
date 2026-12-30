@@ -1,5 +1,6 @@
 /* Killstreaks: what somebody earns for several kills in one life, and everything it does once it's called in. What each one is is in
-   js/data/modes.js. Kills made with one never count towards the next */
+   js/data/modes.js. Kills made with one never count towards the next.
+   p.bank: what somebody has earned, kept when they die. p.used: what they've called in during this life, as each one only works once a life */
 'use strict';
 const { rules } = require('./world');
 const { STREAKS, STORE, ARMS, GUN_IDS, FIND, hasStreaks, gullAt, planeAt, facing, struck } = rules;
@@ -11,13 +12,13 @@ class Streaks {
   news(s) { return { t: 'sky', k: s.k, id: s.id, by: s.by.id, team: s.by.team, x: r2(s.x), y: r2(s.y), z: r2(s.z), at: s.at, until: s.until }; }
 
   /* ---------- Earning them ---------- */
-  join(p) { p.bank = []; this.fresh(p); }
-  fresh(p) { p.run = 0; p.got = new Set(); }              // a new life
+  join(p) { p.bank = []; p.used = new Set(); this.fresh(p); }
+  fresh(p) { p.run = 0; p.got = new Set(); if (p.used.size) { p.used.clear(); this.owns(p); } }        // a new life
   kill(p) {
     if (!this.on || !p.alive) return; p.run++;
     for (const id in STREAKS) if (STREAKS[id].kills === p.run && !p.got.has(id) && !(p.bot && !STREAKS[id].bot)) { p.got.add(id); if (!p.bank.includes(id)) p.bank.push(id); p.callAt = this.m.now() + 1500 + Math.random() * 3000; this.owns(p, id); }
   }
-  owns(p, got) { p.socket?.tell({ t: 'bank', list: p.bank, got }); }
+  owns(p, got) { p.socket?.tell({ t: 'bank', list: p.bank, used: [...p.used], got }); }
 
   /* ---------- Calling them in ---------- */
   // One of each at a time for a team, and one AC-130 for everybody
@@ -26,6 +27,7 @@ class Streaks {
   call(p, id, yaw, pitch) {
     const m = this.m, now = m.now(), S = typeof id === 'string' && Object.hasOwn(STREAKS, id) ? STREAKS[id] : null, no = why => { p.socket?.tell({ t: 'nope', why }); return false; };
     if (!this.on || !S || m.over || !p.alive || p.car || p.up || !p.bank.includes(id) || now < (m.o.starts || 0)) return false;
+    if (p.used.has(id)) return no('Once a life. It\u2019ll keep for the next one');
     if (this.taken(p, id)) return no(id === 'ac130' ? 'There\u2019s already an AC-130 up' : 'Your team already has one of those out');
     const s = { id, by: p, x: p.x, y: p.y, z: p.z, at: this.t(now), until: this.t(now) + S.secs * 1000 };
     if (id === 'trawler') {
@@ -41,7 +43,7 @@ class Streaks {
       s.hp = S.hp; s.lookAt = 0; s.flock = Array.from({ length: S.n }, (_, n) => ({ n, x: p.x, y: p.y + 2.2, z: p.z, vx: Math.sin(n * 1.26) * 4, vy: 3, vz: Math.cos(n * 1.26) * 4, hp: S.hp, rest: 0.4, past: [] }));
     } else { s.hp = S.hp; if (!m.big && id === 'ac130') { s.x = s.z = 0; s.y = m.world.terrain(0, 0); } }
     if (id === 'ac130') { p.up = s; p.flags = 1; p.loading = null; p.held = false; s.next = S.guns.map(() => 0); }
-    s.k = ++this.n; this.list.push(s); p.bank.splice(p.bank.indexOf(id), 1); p.safe = 0; m.tell(this.news(s)); this.owns(p); return true;
+    s.k = ++this.n; this.list.push(s); p.bank.splice(p.bank.indexOf(id), 1); p.used.add(id); p.safe = 0; m.tell(this.news(s)); this.owns(p); return true;
   }
   under(x, z, from) { return from - this.m.world.rayWorld([x, from, z], [0, -1, 0], 300); }        // the first thing down from there
   end(s, why) { const i = this.list.indexOf(s); if (i < 0) return; this.list.splice(i, 1); if (s.by.up === s) { s.by.up = null; s.by.movedAt = s.by.airAt = this.m.now(); } this.m.tell({ t: 'skyend', k: s.k, why }); }
@@ -56,7 +58,8 @@ class Streaks {
     if (s.next[o.g] > now + 60) return; s.next[o.g] = Math.max(s.next[o.g], now - 80) + G.rate * 980;
     const at = planeAt(s, Math.max(this.t(now) - 450, Math.min(this.t(now), o.at))), a = Math.random() * 7, r = Math.random() * G.off, d = facing(o.yaw + Math.cos(a) * r, o.pitch + Math.sin(a) * r), ground = m.world.rayWorld(at, d, 300); if (ground >= 300) return; let l = ground;
     for (const v of m.live) if (!v.car && m.foes(p, v)) { const h = struck(at, d, m.bodyAt(v, o.at + m.lobby.born), 1.5); if (h && h.t < l) l = h.t; }        // goes off against somebody, not behind them
-    this.falls.push({ at: now + l / S.speed * 1000, id: 'ac130', g: o.g, F: G, by: p, x: at[0] + d[0] * l, y: at[1] + d[1] * l + 0.1, z: at[2] + d[2] * l });
+    const x = at[0] + d[0] * l, z = at[2] + d[2] * l;
+    this.falls.push({ at: now + l / S.speed * 1000, id: 'ac130', g: o.g, F: G, by: p, x, y: Math.max(at[1] + d[1] * l, m.world.terrain(x, z)) + 0.1, z });        // from that far up a shot can come out slightly under the ground
   }
 
   /* ---------- Shooting them down ---------- */
@@ -80,7 +83,7 @@ class Streaks {
     const m = this.m; if (!this.on) return;
     for (const f of this.falls.filter(f => now >= f.at)) { m.tell({ t: 'land', id: f.id, g: f.g, x: r2(f.x), y: r2(f.y), z: r2(f.z) }); m.blast(f.by, f.id, f.F, f.x, f.y, f.z, { streak: true }); if (m.over) return; }
     this.falls = this.falls.filter(f => now < f.at);
-    for (const p of m.live) if (p.bot && p.bank.length && now >= p.callAt) { p.callAt = now + 3000; if (!m.M.rounds || m.o.phase === 'live' || m.o.phase === 'planted') this.call(p, p.bank[0]); }
+    for (const p of m.live) if (p.bot && p.bank.length && now >= p.callAt) { p.callAt = now + 3000; if (!m.M.rounds || m.o.phase === 'live' || m.o.phase === 'planted') { const id = p.bank.find(id => !p.used.has(id)); if (id) this.call(p, id); } }
     for (const s of [...this.list]) { if (this.t(now) >= s.until || !s.by.in) this.end(s); else if (s.flock) { this.fly(s, dt, now); if (m.over) return; } }
   }
   fly(s, dt, now) {
@@ -100,9 +103,9 @@ class Streaks {
   /* ---------- What's in a crate ---------- */
   near(p, more = 0) { const now = this.m.now(); return p.alive && !p.car && this.list.find(s => s.id === 'crate' && now >= s.land && Math.hypot(p.x - s.x, p.z - s.z) < STREAKS.crate.reach + more && Math.abs(p.y - s.y) < 2) || null; }
   open(p) {
-    const s = this.near(p, 0.4), m = this.m; if (!s) return false; const S = ARMS[s.gun], old = p.arms[S.cls]; this.end(s);
+    const s = this.near(p, 0.4), m = this.m; if (!s) return false; const old = p.arms[m.place(p, s.gun)]; this.end(s);
     if (m.goods && old && old.id !== 'sidearm' && old.id !== s.gun) m.goods.lay({ id: old.id, ammo: old.ammo, spare: old.spare, x: p.x, y: p.y, z: p.z }, FIND.lie);
-    m.arm(p, s.gun); p.arms[S.cls].boost = STREAKS.crate.boost; if (p.bot) { p.gun = GUN_IDS.indexOf(s.gun); p.drawn = m.now() + 300; }
+    m.arm(p, s.gun); m.own(p, s.gun).boost = STREAKS.crate.boost; m.draw(p, s.gun);
     p.socket?.tell({ t: 'kit', bought: s.gun, crate: true, ...m.kit(p) }); return true;
   }
   // One a bot might fancy

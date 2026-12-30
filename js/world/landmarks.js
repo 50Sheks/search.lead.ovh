@@ -41,6 +41,7 @@ function planTowns(w, q) {
   }
 }
 function planSites(w, q, inner) {
+  if (w.mix) return cornerSites(w, q, inner);
   const A = w.arena, list = SIGHTS[w.biome], bag = [list[0], ...shuffled(list.slice(1), q)], out = [], todo = [], n = clamp(Math.round(A * A / 13000) + 2, 3, 17);
   if (!w.city) { const c = CIVIC[w.biome]; w.towns.forEach((t, i) => { for (const kind of i ? [c[1 + i % (c.length - 1)]] : A < 170 ? c.slice(0, 1) : c.slice(0, 2)) todo.push([kind, t]); }); }
   for (let i = 0, m = w.city ? n : Math.max(3, Math.round(n * 0.95)); i < m; i++) todo.push([bag[i % bag.length], null, i >= bag.length || !i]);
@@ -61,6 +62,20 @@ function planSites(w, q, inner) {
       const near = l => l.reduce((m, p) => Math.min(m, hypot(p.x - x, p.z - z) - p.r), 1e8), far = mates.length ? near(mates) : apart ? -near([...out, ...w.towns]) : 0; found++; if (!best || far < low) { best = { x, z }; low = far; }
     }
     if (best) out.push(Object.assign(s, best));
+  }
+  return out;
+}
+// The same for the map with everything on it: so many of each, in their own part of it
+const CORNER_SITES = { city: ['carpark', 'station', 'crane', 'petrol', 'court'], forest: ['lake', 'grove', 'castle', 'tower', 'bunker'], desert: ['oasis', 'temple', 'wreck', 'petrol', 'bunker'] };
+function cornerSites(w, q, inner) {
+  const A = w.arena, out = [];
+  for (const [land, kinds] of Object.entries(CORNER_SITES)) for (const kind of kinds) for (let t = 0; t < 900; t++) {
+    const K = SITES[kind], s = { kind, turn: q.int(0, 3), y: null, a: K.a || 0, b: K.b || 0, r: K.r, ease: 6, seed: q(0, TAU) }, o = q(0, TAU), d = Math.sqrt(q(0, 1)) * A; let x = Math.cos(o) * d, z = Math.sin(o) * d; if (landAt(x, z, w) !== land) continue;
+    if (kind === 'lake' || kind === 'oasis') { s.R = kind === 'oasis' ? 13 : 24; s.flat = s.R * 1.16 + 2; s.r = s.flat + (kind === 'oasis' ? 5 : 3); s.ease = 9; s.deep = kind === 'oasis' ? 0.7 : 1; }
+    if (land === 'city') { x = inner(x); z = inner(z); if (landAt(x, z, w) !== 'city') continue; s.a = s.b = 12; s.r = 13; } else if (Math.max(Math.abs(x), Math.abs(z)) < CORNERS.city + s.r + 8 || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => landAt(x + a * (s.r + 8), z + b * (s.r + 8), w) !== land)) continue;
+    if (hypot(x, z) > A - s.r - 14 || hypot(x - w.start.x, z - w.start.z) < s.r + 28 || hypot(x - w.parked.x, z - w.parked.z) < s.r + 26 || Math.abs(x) < s.r + 10 && z < w.start.z && z > w.sign - s.r - 12) continue;
+    if (land !== 'city' && (w.roads.gap(x, z) < s.r + ROAD + 2 || w.towns.some(p => hypot(p.x - x, p.z - z) < p.r + s.r + 5) || w.ranges.some(p => hypot(p.x - x, p.z - z) < p.r * 0.6 + s.r)) || out.some(p => hypot(p.x - x, p.z - z) < p.r + s.r + (t < 500 ? 16 : 6))) continue;
+    s.ex = s.turn % 2 ? s.b : s.a; s.ez = s.turn % 2 ? s.a : s.b; out.push(Object.assign(s, { x, z })); break;
   }
   return out;
 }
@@ -107,7 +122,7 @@ function siteFloor(x, z) {
 const lakeAt = (x, z) => sitesBy(x, z).find(s => s.R && hypot(x - s.x, z - s.z) < shoreOf(s, x, z));
 const iceAt = (x, z) => !!lakeAt(x, z)?.frozen;
 const wetAt = (x, z) => { const s = lakeAt(x, z); return s && !s.frozen ? levelOf(s) - ground(x, z) : 0; };         // metres of water
-const bareAt = (x, z) => sitesBy(x, z).some(s => s.R ? hypot(x - s.x, z - s.z) < shoreOf(s, x, z) + 0.4 : s.a && Math.abs(x - s.x) < s.ex && Math.abs(z - s.z) < s.ez);       // nothing grows here
+const bareAt = (x, z) => { const m = W.mp && LAYOUT[W.mp.id]?.inside; return m && Math.abs(x) < m[0] && Math.abs(z) < m[1] || sitesBy(x, z).some(s => s.R ? hypot(x - s.x, z - s.z) < shoreOf(s, x, z) + 0.4 : s.a && Math.abs(x - s.x) < s.ex && Math.abs(z - s.z) < s.ez); };       // nothing grows here
 const pumpsAt = (x, z) => sitesBy(x, z).some(s => { if (s.kind !== 'petrol') return false; const [u, v] = siteFrame(s, x, z); return Math.abs(u) < 6.5 && Math.abs(v + 3.2) < 4.5; });
 function seatSites() {
   for (const s of W.sites) s.y = null;
