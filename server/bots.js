@@ -183,7 +183,7 @@ function think(m, p, dt, now) {
     const lead = S?.shell ? d / S.speed : 0, tx = mark.x - p.x, tz = mark.z - p.z, yaw = Math.atan2(-tx, -tz) + p.err[0], pitch = Math.atan2(mark.y + 1.15 - o[1] + (S?.fall ? S.fall * lead * lead / 2 : 0), d) + p.err[1];
     const q = turn(p.yaw, yaw), most = K.turn * dt; p.yaw += Math.max(-most, Math.min(most, q)); p.pitch = pitch;
     if (now > p.metAt && now - p.sawAt < 350 && Math.abs(q) < 0.12 && A && d < (F.range || 200)) {
-      if (!p.fireAt || now >= p.fireAt) { if (!(p.left > 0)) p.left = Math.round(between(K.burst)); const ok = m.fire(p, { at: now - m.lobby.born, yaw: p.yaw, pitch: p.pitch, eye: 1.6, aim: S.cls === 'Sniper' ? 1 : 0.6, trick: 0, n: (p.n + 1) & 255 }); if (ok) p.fireAt = now + Math.max(S.rate * 1000, S.auto ? 0 : 340 + Math.random() * 260) + (S.auto ? --p.left > 0 ? 0 : between(K.rest) * (d < 8 ? 0.4 : 1) : m.big ? Math.random() * 300 : 0); }
+      if (!p.fireAt || now >= p.fireAt) { if (!(p.left > 0)) p.left = Math.round(between(K.burst)); const ok = m.fire(p, { at: now - m.lobby.born, yaw: p.yaw, pitch: p.pitch, eye: 1.6, aim: S.cls === 'Sniper' ? 1 : 0.88, trick: 0, n: (p.n + 1) & 255 }); if (ok) p.fireAt = now + Math.max(S.rate * 1000, S.auto ? 0 : 340 + Math.random() * 260) + (S.auto ? --p.left > 0 ? 0 : between(K.rest) * (d < 8 ? 0.4 : 1) : m.big ? Math.random() * 300 : 0); }
     }
     if (d < 9 && !m.blades.some(b => b.by === p) && Math.random() < dt * 0.06) m.throw(p, p.yaw, p.pitch);
   } else {

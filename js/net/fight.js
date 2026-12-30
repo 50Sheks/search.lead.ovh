@@ -78,7 +78,7 @@ function fireAt(S, A, quick, hip) {
   if (S.shell) { const d = scatter(net.seed, net.n, 0, yaw, pitch, 0.004), m = o.map((v, i) => v + d[i] * 0.7), at = blocked(...m) ? o : m; shells.push({ kind: S.shell, S, key: `${net.id}.${net.epoch}.${net.n}`, x: at[0], y: at[1], z: at[2], vx: d[0] * S.speed, vy: d[1] * S.speed + (S.fall ? 2 : 0), vz: d[2] * S.speed, t: 0 }); return; }
   const loose = looseness(S, aim, warm(gun.heat[A.id] ||= {}, A.id, S, at / 1000));
   for (let i = 0; i < (S.pellets || 1); i++) {
-    const d = scatter(net.seed, net.n, i, yaw, pitch, loose), wall = rayWorld(o, d, 300), far = S.pierce ? wall : stopsAt(o, d, wall), end = o.map((v, k) => v + d[k] * far);
+    const d = scatter(net.seed, net.n, i, yaw, pitch, loose, !!S.pellets), wall = rayWorld(o, d, 300), far = S.pierce ? wall : stopsAt(o, d, wall), end = o.map((v, k) => v + d[k] * far);
     if (far === wall && wall < 299 && i < 5) puff(...end, S.cls === 'Sniper' ? 12 : 4, 3); if (i < 6) trails.push({ a: muzzleAt(o, d), b: end, t: S.auto ? 0.2 : S.cls === 'Sniper' ? 0 : 0.1, gold: true, color: S.beam, wide: S.beam ? 2.6 : 1 });
   }
 }
@@ -93,7 +93,7 @@ function theyFired(id, i, yaw, pitch, aim) {
     const ice = S.spray === 'freeze'; for (let j = 0; j < 4 && bits.length < 500; j++) { const v = S.range * rand(1.4, 2); bits.push({ x: m[0], y: m[1], z: m[2], vx: (f[0] + rand(-0.1, 0.1)) * v, vy: (f[1] + rand(-0.1, 0.1)) * v + 1.5, vz: (f[2] + rand(-0.1, 0.1)) * v, r: ice ? 0.045 : rand(0.05, 0.16), t: 0, life: rand(0.3, 0.5), color: ice ? [0.65, 0.9, 1] : [1, rand(0.3, 0.75), 0.08], glow: ice ? 0.6 : 1 }); } return;
   }
   heardGun(S, p); const loose = looseness(S, aim); puff(...m, 1, 0.3, [1, 0.75, 0.3], 1, 0.1);
-  for (let j = 0; j < Math.min(5, S.pellets || 1); j++) { const a = rand(0, TAU), k = Math.sqrt(Math.random()) * loose, d = facing(yaw + Math.cos(a) * k, clamp(pitch + Math.sin(a) * k, -1.55, 1.55)), l = rayWorld(o, d, 200); trails.push({ a: m, b: o.map((v, q) => v + d[q] * l), t: S.auto ? 0.18 : 0.06, gold: true, color: S.beam, wide: S.beam ? 2.4 : 1 }); if (l < 199 && j < 3) puff(o[0] + d[0] * l, o[1] + d[1] * l, o[2] + d[2] * l, 3, 2.5); }
+  for (let j = 0; j < Math.min(5, S.pellets || 1); j++) { const a = rand(0, TAU), r = Math.random(), k = (S.pellets ? Math.sqrt(r) : r) * loose, d = facing(yaw + Math.cos(a) * k, clamp(pitch + Math.sin(a) * k, -1.55, 1.55)), l = rayWorld(o, d, 200); trails.push({ a: m, b: o.map((v, q) => v + d[q] * l), t: S.auto ? 0.18 : 0.06, gold: true, color: S.beam, wide: S.beam ? 2.4 : 1 }); if (l < 199 && j < 3) puff(o[0] + d[0] * l, o[1] + d[1] * l, o[2] + d[2] * l, 3, 2.5); }
 }
 function stepNetShells(dt) {
   for (const b of shells) {

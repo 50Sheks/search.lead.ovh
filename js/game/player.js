@@ -3,23 +3,23 @@
 
 const eyePos = () => [me.x, me.eyeY + me.dip + 1.65 - me.low, me.z];
 // The flying-camera feel: look eases in, the view leans into turns and strafes, and widens with speed.
-// How much each kind of gun weighs in your hands
+// How much each kind of gun weighs in your hands. Where you look follows the mouse at once; the weight's all in how the gun swings after it
 const HEFT = { Pistol: 0.75, Automatic: 1, Shotgun: 1.1, Sniper: 1.2, Launcher: 1.45, Exotic: 1.25, Wonder: 1.25 }, heft = () => config.heft * (HEFT[gun.cls] || 1);
 // Rolling and zooming happen around the crosshair, so shots still go exactly where it points.
 function glide(dt) {
   if (!(dt > 0)) return;                                 // two frames can share a timestamp
   // The further there is to turn, the harder the gun's swung: small movements keep their weight, and a flick gets there
-  const soft = calm ? 0 : config.glide, flick = 1 + Math.min(2, hypot(me.turnX, me.turnY) * 3.5), W0 = me.driving ? 0.65 : heft(), k = soft && W0 > 0 ? 1 - Math.exp(-lerp(lerp(20, 15, me.tote), 35, gun.scope) * flick / (soft * W0) * dt) : 1, tx = me.turnX * k, was = me.pitch;
+  const soft = calm ? 0 : config.glide, flick = 1 + Math.min(2, hypot(me.turnX, me.turnY) * 3.5), W0 = me.driving ? 0.65 : heft(), k = soft && W0 > 0 ? 1 - Math.exp(-lerp(lerp(60, 45, me.tote), 90, gun.scope) * flick / (soft * W0) * dt) : 1, tx = me.turnX * k, was = me.pitch;
   let ty = me.turnY * k; me.turnY -= ty; me.turnX -= tx; me.yaw += tx;
   if (ty < 0 && me.push > 0) { const q = Math.min(-ty, me.push, me.kick); me.push -= q; me.kick -= q; ty += q; }        // fighting the recoil
   me.pitch = clamp(me.pitch + ty, -1.5, 1.5);
   me.spin += (clamp(tx / dt, -7, 7) - me.spin) * (1 - Math.exp(-9 * dt));
   const c = Math.cos(me.yaw), s = Math.sin(me.yaw), side = me.vx * c - me.vz * s, v = hypot(me.vx, me.vz), out = 1 - gun.scope * 0.85;
-  const bank = me.driving ? 0 : (clamp(me.spin * 0.034 - side * 0.0062, -0.17, 0.17) + (me.slide > 0 ? 0.075 : 0)) * soft * out;
+  const bank = me.driving ? 0 : (clamp(me.spin * 0.02 - side * 0.0035, -0.1, 0.1) + (me.slide > 0 ? 0.075 : 0)) * soft * out;
   me.lean += ((me.wall ? me.wall.nz * s - me.wall.nx * c : 0) * 0.23 * soft * out - me.lean) * (1 - Math.exp(-9 * dt));      // away from the wall you're running on
   me.low += ((me.slide > 0 && !me.driving ? 0.85 : 0) - me.low) * (1 - Math.exp(-(me.slide > 0 ? 16 : 10) * dt)); if (me.driving) me.slide = 0;
   me.bank += (bank - me.bank) * (1 - Math.exp(-6.5 * dt));
-  me.wide += ((me.driving ? car.juice * 15 * soft : clamp((v - 6) / 9, 0, 1.8) * 13 * soft * (1 - gun.scope)) - me.wide) * (1 - Math.exp(-4.5 * dt));
+  me.wide += ((me.driving ? car.juice * 15 * soft : clamp((v - 6) / 9, 0, 1.8) * 6 * soft * (1 - gun.scope)) - me.wide) * (1 - Math.exp(-4.5 * dt));
   me.eyeY = me.driving ? me.y : clamp(me.eyeY + (me.y - me.eyeY) * (1 - Math.exp(-(me.ground ? 16 : 40) * dt)), me.y - 0.35, me.y + 0.35);      // floats over the bumps
   me.dipV += (-me.dip * 170 - me.dipV * 17) * dt; me.dip = calm ? 0 : clamp(me.dip + me.dipV * dt, -0.4, 0.15);
   // The gun trails behind where you look, and swings a little past when you stop
@@ -36,7 +36,7 @@ function recoil(S) {
   me.jolt = Math.min(0.13, me.jolt + Math.sqrt(S.kick) * (calm ? 0.15 : 0.34)); me.twist = clamp(me.twist + Math.sqrt(S.kick) * rand(-0.5, 0.5) * (calm ? 0 : 1), -0.12, 0.12);
 }
 function settle(dt) {
-  const back = Math.exp(-(clock - me.shotAt < Math.min(0.2, spec().rate * 1.6) ? 3 : 8.5) * dt), soon = 1 - Math.exp(-42 * dt);
+  const back = Math.exp(-(clock - me.shotAt < Math.min(0.2, spec().rate * 1.6) ? 5 : 10) * dt), soon = 1 - Math.exp(-42 * dt);
   me.push *= back; me.pushX *= back; me.kick += (me.push - me.kick) * soon; me.kickX += (me.pushX - me.kickX) * soon; me.jolt *= Math.exp(-13 / Math.max(0.6, heft()) * dt); me.twist *= Math.exp(-9 * dt);
 }
 const aimYaw = () => me.yaw + me.swayX + me.kickX, aimPitch = () => clamp(me.pitch + me.swayY + me.kick, -1.55, 1.55);
@@ -66,7 +66,7 @@ function grapple() {
 function letGo() {
   if (!hook) return;
   const lift = hook.top - me.y;
-  if (hook.on && lift > -0.5 && lift < 4.5 && hypot(hook.x - me.x, hook.z - me.z) < 3) me.vy = Math.max(me.vy, Math.sqrt(2 * W.gravity * Math.max(0.3, lift + 0.9)));       // over the top
+  if (hook.on && lift > -0.5 && lift < 4.5 && hypot(hook.x - me.x, hook.z - me.z) < 3) me.vy = Math.max(me.vy, Math.sqrt(2 * config.weight * Math.max(0.3, lift + 0.9)));       // over the top
   hook = null; me.ground = false; me.off = 1; me.hops = 1;
 }
 function stepHook(dt) {
@@ -121,7 +121,7 @@ function mantle(dx, dz) {
     const x = me.x + dx * d, z = me.z + dz * d, h = floorAt(x, z, me.y + config.reach - 0.4);
     if (h - last < 0.5) { if (h - me.y > 0.4) return false; continue; }       // a slope, not a ledge
     const X = x + dx * 0.25, Z = z + dz * 0.25, rise = h - me.y, room = (px, pz, lo, hi) => !around(px, pz).some(s => s.h > lo + 0.36 && !(s.lo >= hi) && (s.box ? Math.abs(px - s.x) < s.hx + 0.3 && Math.abs(pz - s.z) < s.hz + 0.3 : hypot(px - s.x, pz - s.z) < s.r + 0.3));
-    if (rise > config.reach || hypot(X, Z) > W.arena - 0.6 || me.vy > 0 && me.vy * me.vy / 2 / W.gravity > rise - 0.3) return false;       // too high, off the map, or you'll clear it anyway
+    if (rise > config.reach || hypot(X, Z) > W.arena - 0.6 || me.vy > 0 && me.vy * me.vy / 2 / config.weight > rise - 0.3) return false;       // too high, off the map, or you'll clear it anyway
     if (Math.abs(floorAt(X, Z, h) - h) > 0.45 && floorAt(X, Z, h) > h || !room(X, Z, h, h + 1.7) || around(me.x, me.z).some(s => s.lo > me.y + 1 && s.lo < h + 1.7 && Math.abs(me.x - s.x) < s.hx + 0.25 && Math.abs(me.z - s.z) < s.hz + 0.25)) return false;
     me.climb = { t: 0, time: 0.2 + rise * 0.085, x: me.x, y: me.y, z: me.z, X, Z, h, dx, dz, v: clamp(hypot(me.vx, me.vz), 7, 13) };
     me.wall = null; me.vx = me.vy = me.vz = 0; me.ground = false; me.slide = 0; me.hops = 1; me.wallOff = null; sound.climb(); return true;
@@ -139,11 +139,11 @@ function walk(dt) {
   const f = (keys.has('KeyW') || keys.has('ArrowUp')) - (keys.has('KeyS') || keys.has('ArrowDown'));
   const r = (keys.has('KeyD') || keys.has('ArrowRight')) - (keys.has('KeyA') || keys.has('ArrowLeft'));
   const l = hypot(f, r) || 1, stagger = f || r ? me.drunk * Math.sin(clock * 1.4) * 0.55 : 0, s = Math.sin(me.yaw + stagger), c = Math.cos(me.yaw + stagger);
-  // Sprinting is only forwards, builds up over a few strides, and stops the moment you want to shoot
-  const fast = (keys.has('ShiftLeft') || keys.has('ShiftRight')) && f > 0 && !(gun.want && !gun.mustRelease) && !gun.trigger && clock - (gun.asked ?? -9) > 0.45 && clock - me.shotAt > 0.3;
-  me.run = clamp(me.run + (fast ? dt / config.sprintUp : -dt * 5), 0, 1);
-  const speed = (gun.want && !gun.mustRelease ? config.walk * 0.65 : lerp(config.walk, config.sprint, me.run * (2 - me.run))) * (gun.trigger && spec().slow || 1) * (me.on.speed > 0 ? 1.3 : 1) * (me.slow > 0 ? 0.45 : 1) * (f < 0 ? config.back : r && !f ? config.sidle : 1);
-  const tx = (-s * f + c * r) / l * speed, tz = (-c * f - s * r) / l * speed, grip = 1 - Math.exp(-(!me.ground ? f || r ? 3.4 : 0.6 : iceAt(me.x, me.z) && me.y < terrain(me.x, me.z) + 0.2 ? f || r ? 2.6 : 0.8 : f || r ? lerp(6.5, 3.6, me.run) : 5.5) * dt);     // builds up, glides out
+  // Sprinting is only forwards, gets going within a stride, and stops the moment you want to shoot
+  const fast = (keys.has('ShiftLeft') || keys.has('ShiftRight')) && f > 0 && !(gun.want && !gun.mustRelease) && !gun.trigger && clock - (gun.asked ?? -9) > 0.45 && clock - me.shotAt > 0.15;
+  me.fast = fast; me.run = clamp(me.run + (fast ? dt / config.sprintUp : -dt * 5), 0, 1);
+  const speed = (gun.want && !gun.mustRelease ? config.walk * spec().grip.slow : lerp(config.walk, config.sprint, me.run * (2 - me.run)) * spec().grip.move) * (gun.trigger && spec().slow || 1) * (me.on.speed > 0 ? 1.3 : 1) * (me.slow > 0 ? 0.45 : 1) * (f < 0 ? config.back : r && !f ? config.sidle : 1);
+  const tx = (-s * f + c * r) / l * speed, tz = (-c * f - s * r) / l * speed, grip = 1 - Math.exp(-(!me.ground ? f || r ? 3.4 : 0.6 : iceAt(me.x, me.z) && me.y < terrain(me.x, me.z) + 0.2 ? f || r ? 2.6 : 0.8 : f || r ? lerp(6.5, 5.5, me.run) : 5.5) * dt);     // builds up, glides out
   const pace = hypot(me.vx, me.vz);
   if (clock - me.slideWant < 0.25 && me.ground && !me.slide && pace > 5.5 && clock - me.slideAt > 0.2) {      // pressed in the air, it goes off as you land
     const k = hypot(tx, tz) > 1 ? [tx, tz] : [me.vx, me.vz], n = hypot(...k);
@@ -158,7 +158,7 @@ function walk(dt) {
   if (hook && hook.on) { /* the rope is doing the work */ }
   else if (me.wall) {
     const w = me.wall, late = w.t / config.wallTime; w.v += (Math.max(w.v, config.wallSpeed) - w.v) * Math.min(1, dt * 4);
-    me.vx = w.ux * w.v - w.nx * (w.lost ? 0 : (w.gap - 0.12) * 9); me.vz = w.uz * w.v - w.nz * (w.lost ? 0 : (w.gap - 0.12) * 9); me.vy -= W.gravity * lerp(0.1, 0.32, late) * dt;
+    me.vx = w.ux * w.v - w.nx * (w.lost ? 0 : (w.gap - 0.12) * 9); me.vz = w.uz * w.v - w.nz * (w.lost ? 0 : (w.gap - 0.12) * 9); me.vy -= config.weight * lerp(0.1, 0.32, late) * dt;
     const before = Math.floor(me.step); me.step += w.v * dt * 0.36; if (Math.floor(me.step) !== before) { hiss(1300, 600, 0.08, 0.16, 'bandpass'); puff(me.x - w.nx * 0.4, me.y + 0.1, me.z - w.nz * 0.4, 3, 2); }
   }
   else if (me.slide > 0) {
@@ -184,11 +184,11 @@ function walk(dt) {
   if (me.burn > 0) {                                     // thrusters: they push for as long as the key is held, up to a point
     const B = config.boost, on = B.time - me.burn; me.burn = me.ground || me.wall || hook && hook.on || (on > B.least && !keys.has('Space')) ? 0 : Math.max(0, me.burn - dt);
     if (me.burn > 0) {
-      me.vy += clamp(B.rise - me.vy, 0, B.pull * dt) + W.gravity * dt; if (go) { me.vx += (go[0] * Math.max(pace, speed) - me.vx) * Math.min(1, dt * 5); me.vz += (go[1] * Math.max(pace, speed) - me.vz) * Math.min(1, dt * 5); }
+      me.vy += clamp(B.rise - me.vy, 0, B.pull * dt) + config.weight * dt; if (go) { me.vx += (go[0] * Math.max(pace, speed) - me.vx) * Math.min(1, dt * 5); me.vz += (go[1] * Math.max(pace, speed) - me.vz) * Math.min(1, dt * 5); }
       if (Math.random() < dt * 50) { const c = Math.cos(me.yaw), s = Math.sin(me.yaw), q = Math.random() < 0.5 ? -0.2 : 0.2; puff(me.x + c * q + s * 0.2, me.y + 0.7, me.z - s * q + c * 0.2, 2, 1.6, [0.6, 0.85, 1], 0.7, 0.06); }
     }
   }
-  if (hook && hook.on) reel(dt); else if (!me.wall) me.vy -= W.gravity * dt;
+  if (hook && hook.on) reel(dt); else if (!me.wall) me.vy -= config.weight * dt;
   const X0 = me.x, Z0 = me.z; me.x += me.vx * dt; me.z += me.vz * dt; me.y += me.vy * dt;
   pushFromCar(me, 0.4);
   if (me.vy > 0) for (const s of around(me.x, me.z)) if (s.lo > me.y && me.y + 1.8 > s.lo && me.y + 1.8 - me.vy * dt < s.lo + 0.15 && Math.abs(me.x - s.x) < s.hx + 0.1 && Math.abs(me.z - s.z) < s.hz + 0.1) { me.y = s.lo - 1.8; me.vy = 0; }      // mind your head
@@ -218,14 +218,14 @@ function stepMe(dt) {
       me.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * k; me.pitch += (-0.13 - me.pitch) * k;
     }
   } else walk(dt);
-  if (clock - me.hurtAt > 3.5 && !me.cig && !W.mp) me.hp = Math.min(100, me.hp + 12 * dt);
+  if (clock - me.hurtAt > config.heal.wait && !me.cig && !W.mp) me.hp = Math.min(100, me.hp + config.heal.rate * dt);
 
-  // Scope: up takes scopeTime, and every shot drops it so you must scope again
+  // Scope: up takes as long as the gun's grip says, and every shot drops it so you must scope again
   const up = !me.driving && !me.climb && gun.want && !gun.mustRelease && gun.reload <= 0 && gun.draw <= 0 && !gun.wheel && (gun.bolt <= 0 || !spec().bolt), was = scoped();
-  // Sprinting, the gun comes down across you. It has to come back up before you can fire or aim
-  const down = !me.driving && !me.climb && !me.wall && !me.slide && me.run > 0.25 && gun.reload <= 0 && gun.bolt <= 0 && !gun.wheel; if (me.driving || me.climb) me.run = 0;
-  me.tote = clamp(me.tote + (down ? dt / 0.28 : -dt / (config.sprintOut * Math.max(0.5, heft()))), 0, 1);
-  gun.scope = clamp(gun.scope + (up && me.tote < 0.5 ? dt : -dt * 1.4) / (config.scopeTime * Math.max(0.8, heft())), 0, 1);
+  // Sprinting, the gun comes down across you. It has to come back up before you can fire or aim. Leaving the ground brings it up
+  const down = !me.driving && !me.climb && !me.wall && !me.slide && me.fast && (me.ground || me.off < 0.12) && me.run > 0.25 && gun.reload <= 0 && gun.bolt <= 0 && !gun.wheel; if (me.driving || me.climb) me.run = 0;
+  me.tote = clamp(me.tote + (down ? dt / 0.28 : -dt / spec().grip.out), 0, 1);
+  gun.scope = clamp(gun.scope + (up && me.tote < 0.5 ? dt : -dt * 1.4) / spec().grip.aim, 0, 1);
   if (scoped() && !was) { gun.upAt = clock; sound.scope(); }
   const held = scoped() ? clock - gun.upAt : 0, sway = calm || me.cig > 0 ? 0 : clamp(held - 0.6, 0, 2.5) * 0.0026;     // lingering costs you
   me.swayX = Math.sin(clock * 1.3) * sway; me.swayY = Math.sin(clock * 2.1) * sway * 0.7;

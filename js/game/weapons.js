@@ -20,6 +20,7 @@ function reload() {
   gun.reload = gun.reloadFor; gun.dry = !A.ammo; gun.had = A.ammo; gun.toLoad = n; gun.show = 0; gun.mustRelease = !!S.bolt; flair(); gun.todo = [];
   if (W.mp) { sendMe(true); ask({ t: 'reload' }); }
   const T = gun.reloadFor, at = (p, f) => gun.todo.push({ t: p * T, f }), brass = (n, ...a) => () => { for (let i = 0; i < n; i++) eject(...a); };
+  if (!singles) at(LOADED, () => { const k = Math.min(S.mag - A.ammo, A.spare); A.ammo += k; A.spare -= k; });
   if (singles) {
     at(0.02, () => sound.part('move'));
     for (let i = 0; i < n; i++) gun.todo.push({ t: LEAD + (i + 0.7) * EACH, f() { A.ammo++; A.spare--; gun.toLoad--; sound.part('shell'); } });
@@ -77,7 +78,7 @@ function swag(S, p) {
 }
 function switchTo(cls) {
   if (!cls || !me.arms[cls] || cls === gun.cls) return;
-  gun.todo = []; gun.again = false; gun.cls = cls; gun.bolt = gun.reload = gun.scope = gun.spin = 0; gun.draw = gun.drawFor = 0.36 * Math.max(0.8, heft()); gun.show = 0; gun.mustRelease = false; flair(); sound.scope(); hiss(1800, 1200, 0.07, 0.3, 'bandpass');
+  gun.todo = []; gun.again = false; gun.cls = cls; gun.bolt = gun.reload = gun.scope = gun.spin = 0; gun.draw = gun.drawFor = spec().grip.draw; gun.show = 0; gun.mustRelease = false; flair(); sound.scope(); hiss(1800, 1200, 0.07, 0.3, 'bandpass');
 }
 
 // The dynamite on a postie's chest: a box across the front of him. Distance to it along a line, or Infinity
@@ -109,7 +110,7 @@ function lineUp(o, d, wide = 1) {
   }
   return { wall, hits: hits.sort((p, q) => p.t - q.t) };
 }
-const stray = loose => { const a = rand(0, TAU), k = Math.sqrt(Math.random()) * loose; return facing(aimYaw() + Math.cos(a) * k, clamp(aimPitch() + Math.sin(a) * k, -1.55, 1.55)); };
+const stray = loose => { const a = rand(0, TAU), r = Math.random(), k = (spec().pellets ? Math.sqrt(r) : r) * loose; return facing(aimYaw() + Math.cos(a) * k, clamp(aimPitch() + Math.sin(a) * k, -1.55, 1.55)); };
 function muzzleAt(o, d) {
   const off = scoped() ? 0.02 : 0.2 * (1 - gun.scope);
   return [o[0] + Math.cos(me.yaw) * off + d[0], o[1] - 0.12 + d[1], o[2] - Math.sin(me.yaw) * off + d[2]];

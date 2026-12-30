@@ -13,8 +13,8 @@ const ARMS = {
   double: { cls: 'Shotgun', name: 'Double barrel', does: 'two huge blasts', dmg: 22, pellets: 14, spread: 0.085, range: 10, rate: 0.22, mag: 2, reload: 1.5, spare: 28, kick: 0.09, snd: [3000, 95, 0.5, 1], tip: 0.44, eye: 0.084, look: [0.36, 0.02, 2, 0.065, 0.07, 0.24, 'none', 1], tone: [0.4, 0.2, 0.09] },
   sweeper: { cls: 'Shotgun', name: 'Snow sweeper', does: 'automatic shotgun', dmg: 11, pellets: 8, spread: 0.075, range: 10, rate: 0.26, auto: true, mag: 12, reload: 2.4, spare: 48, kick: 0.025, snd: [3400, 130, 0.25, 0.8], tip: 0.56, eye: 0.13, look: [0.28, 0.024, 1, 0.065, 0.09, 0.34, 'drum', 1], tone: [0.23, 0.25, 0.27] },
   smg: { cls: 'Automatic', name: 'Sleet SMG', does: 'sprays quickly', dmg: 17, head: 1.7, spread: 0.028, range: 30, rate: 0.065, auto: true, mag: 35, reload: 1.4, spare: 210, kick: 0.007, snd: [5200, 220, 0.12, 0.5], tip: 0.41, look: [0.18, 0.012, 1, 0.045, 0.075, 0.26, 'long', 0], tone: [0.17, 0.185, 0.215] },
-  rifle: { cls: 'Automatic', name: 'Blizzard rifle', does: 'steady all-rounder', dmg: 29, head: 2, spread: 0.012, range: 70, rate: 0.105, auto: true, mag: 30, reload: 1.8, spare: 180, zoom: 42, kick: 0.01, snd: [5600, 180, 0.17, 0.62], tip: 0.58, look: [0.34, 0.013, 1, 0.05, 0.08, 0.36, 'long', 1], tone: [0.6, 0.49, 0.33] },
-  garand: { cls: 'Automatic', name: 'M1 Garand', does: 'eight hard hits, then ping', dmg: 82, head: 2.3, spread: 0.004, range: 95, rate: 0.2, mag: 8, reload: 1.5, spare: 96, zoom: 40, pierce: true, kick: 0.026, snd: [6400, 165, 0.32, 0.85], tip: 0.78, eye: 0.057, tone: [0.4, 0.2, 0.1] },
+  rifle: { cls: 'Automatic', name: 'Blizzard rifle', does: 'steady all-rounder', dmg: 29, head: 2, spread: 0.012, range: 70, rate: 0.105, auto: true, mag: 30, reload: 1.8, spare: 180, zoom: 50, kick: 0.01, snd: [5600, 180, 0.17, 0.62], tip: 0.58, look: [0.34, 0.013, 1, 0.05, 0.08, 0.36, 'long', 1], tone: [0.6, 0.49, 0.33] },
+  garand: { cls: 'Automatic', name: 'M1 Garand', does: 'eight hard hits, then ping', dmg: 82, head: 2.3, spread: 0.004, range: 95, rate: 0.2, mag: 8, reload: 1.5, spare: 96, zoom: 48, pierce: true, kick: 0.026, snd: [6400, 165, 0.32, 0.85], tip: 0.78, eye: 0.057, tone: [0.4, 0.2, 0.1] },
   minigun: { cls: 'Automatic', name: 'Hailstorm minigun', does: 'needs to spin up', dmg: 21, head: 1.4, spread: 0.035, range: 55, rate: 0.04, auto: true, spinUp: 0.6, slow: 0.6, mag: 150, reload: 3.4, spare: 300, kick: 0.004, snd: [4600, 160, 0.1, 0.45], tip: 0.7, eye: 0.16, look: [0.42, 0.011, 6, 0.1, 0.11, 0.32, 'drum', 0], tone: [0.62, 0.72, 0.8] },
   sidearm: { cls: 'Pistol', name: 'Icicle pistol', does: 'light and quick', dmg: 34, head: 2.4, spread: 0.01, range: 35, rate: 0.16, mag: 14, reload: 1.1, spare: 112, kick: 0.016, snd: [5000, 240, 0.16, 0.55], tip: 0.12, eye: 0.084, look: [0.07, 0.012, 1, 0.036, 0.05, 0.2, 'none', 0], tone: [0.2, 0.22, 0.27] },
   revolver: { cls: 'Pistol', name: 'Big iron', does: 'six heavy rounds', dmg: 95, head: 2.6, spread: 0.006, range: 50, rate: 0.45, mag: 6, reload: 1.9, pierce: true, kick: 0.055, snd: [5200, 130, 0.4, 0.95], tip: 0.29, eye: 0.09, look: [0.2, 0.015, 1, 0.04, 0.055, 0.16, 'wheel', 0], tone: [0.66, 0.68, 0.72] },
@@ -32,6 +32,14 @@ const ARMS = {
   sat: { cls: 'Wonder', name: 'Satellite view', does: 'calls down a beam that follows your aim', wonder: 'beam', dmg: 60, reach: 3.6, life: 4, rate: 4.2, mag: 1, reload: 2.4, spare: 6, kick: 0.01, tip: 0.3, eye: 0.16, look: [0.16, 0.05, 1, 0.12, 0.08, 0.26, 'cell', 0], tone: [0.88, 0.9, 0.95], glow: [1, 0.35, 0.25] },
   lucky: { cls: 'Wonder', name: "I'm Feeling Lucky", does: 'any wonder weapon, picked at random', wonder: 'lucky', rate: 1, mag: 4, reload: 2, spare: 16, kick: 0.04, tip: 0.42, eye: 0.11, look: [0.2, 0.06, 1, 0.1, 0.12, 0.28, 'wheel', 0], tone: [0.26, 0.52, 0.96], glow: [1, 0.8, 0.2] }
 };
+/* How each gun handles, kept in the proportions Black Ops 3 has them in. aim: seconds to raise the sights. out: seconds from sprinting to
+   being able to fire. draw: seconds to swap to it. move: how fast you get about with it, and slow: the same while aiming */
+const GRIPS = {
+  Pistol: { aim: 0.12, out: 0.2, draw: 0.3, move: 1, slow: 0.84 }, Automatic: { aim: 0.25, out: 0.3, draw: 0.45, move: 0.96, slow: 0.48 }, Shotgun: { aim: 0.22, out: 0.25, draw: 0.4, move: 1, slow: 0.8 },
+  Sniper: { aim: 0.3, out: 0.3, draw: 0.48, move: 0.96, slow: 0.42 }, Launcher: { aim: 0.4, out: 0.35, draw: 0.55, move: 0.92, slow: 0.45 }, Exotic: { aim: 0.28, out: 0.3, draw: 0.45, move: 0.96, slow: 0.6 }, Wonder: { aim: 0.28, out: 0.3, draw: 0.45, move: 0.96, slow: 0.6 }
+};
+const OWN_GRIP = { smg: { aim: 0.2, out: 0.25, draw: 0.38, move: 1, slow: 0.78 }, minigun: { aim: 0.35, out: 0.35, draw: 0.6, move: 0.9, slow: 0.4 }, burst: { aim: 0.15 }, revolver: { aim: 0.16, draw: 0.34 }, rail: { aim: 0.36 } };
+for (const id in ARMS) ARMS[id].grip = { ...GRIPS[ARMS[id].cls], ...OWN_GRIP[id] };
 // Things you throw with F. These come back.
 const THROWN = {
   saber: { cls: 'Thrown', name: 'Lightsaber', does: 'cuts clean through', dmg: 180, reach: 1, speed: 1, time: 1, verb: 'Sliced' },
@@ -49,7 +57,8 @@ const POWERS = {
   nuke: { name: 'Nuke', does: 'kills everything on the map', odds: 6 },
   upgrade: { name: 'Weapon upgrade', does: 'your weapon goes up a tier', odds: 6 }
 };
-const LEAD = 0.2, EACH = 0.1, TAIL = 0.36;               // loading a pump shotgun, in seconds: before the shells, for each one, and after
+const LOADED = 0.7;                                      // how far through a reload the rounds are in. After that, swapping guns skips the rest
+const LEAD = 0.2, EACH = 0.18, TAIL = 0.36;              // loading a pump shotgun, in seconds: before the shells, for each one, and after
 /* What everything costs, in points */
 const COST = {
   chest: 1500, golden: 3000,

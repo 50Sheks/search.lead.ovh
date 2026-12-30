@@ -59,11 +59,13 @@ function spy() {
 }
 
 /* ================= Flow ================= */
-function step(dt) {
+let foeTime = 0;                                         // how long enemies have waited for their turn
+function step(dt, lastOne = true) {
   clock += dt;
   if (W.mp) { if (fighting() && net.fallen && (mode === 'playing' || mode === 'paused')) { stepFight(dt); if (W.mp.big) { stepNetCars(dt); stepGoods(dt); } if (net.alive) stepMe(dt); else stepDead(dt); if (mode === 'paused') stepShells(dt); } }        // a menu doesn't stop a match
   else if (mode === 'playing') { stepCars(dt); stepMe(dt); stepWave(dt); }
-  if (mode === 'playing' && !W.mp) stepFoes(dt);
+  // You and the cars move in two half steps a frame. Enemies only need one whole one, unless frames are taking long
+  if (mode === 'playing' && !W.mp) { foeTime += dt; if (lastOne || foeTime > 0.012) { const t = foeTime; foeTime = 0; stepFoes(t); } }
   if (mode === 'playing') stepSaber(dt);
   if (mode === 'playing') stepShells(dt);
   if (mode === 'playing') { stepRings(dt); stepFields(dt); stepSpells(dt); }
@@ -76,7 +78,7 @@ function frame(now) {
   if (mode === 'menu' || mode === 'loading') return;
   requestAnimationFrame(frame);
   const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
-  if (mode !== 'paused' || W.mp) { const slow = gun.wheel ? 0.2 : 1; step(dt / 2 * slow); step(dt / 2 * slow); }
+  if (mode !== 'paused' || W.mp) { const slow = gun.wheel ? 0.2 : 1; step(dt / 2 * slow, false); step(dt / 2 * slow); }
   if (hum) hum.gain.setTargetAtTime(mode === 'playing' && me.arms.Thrown.id === 'saber' ? (saber.state === 'held' ? 0 : 0.035 + 0.3 / (1 + hypot(saber.x - me.x, saber.z - me.z) * 0.25)) : 0, ac.currentTime, 0.05);
   if (fighting()) { sendMe(); placeOthers(dt); }
   carSound(); if (mode === 'playing') busyAt = now;

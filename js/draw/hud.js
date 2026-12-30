@@ -62,7 +62,7 @@ function drawWheel() {
 
 const radar = $.radar.getContext('2d');
 let tick = 0;
-function drawHud() {
+function drawWords() {
   setText($.cash, `${me.cash.toLocaleString()} points`); $.score.hidden = !!W.mp; setText($.score, `Best ${Math.max(best, W.lab ? 0 : me.cash).toLocaleString()}`); $.camo.hidden = !(me.on.camo > 0);
   setText($.wave, W.mp ? W.mp.name : W.lab ? 'Test map' : wave.n ? `Page ${wave.n}, ${foes.filter(f => !TYPES[f.type].roam && !(f.turned > 0)).length + wave.queue.length} left` : '');
   setText($.hp, Math.ceil(me.hp));
@@ -72,7 +72,6 @@ function drawHud() {
   const S = spec(), A = slot(), ticks = S.mag <= 14 ? S.mag : 0;
   if ($.rounds.children.length !== ticks) $.rounds.innerHTML = '<i></i>'.repeat(ticks);
   [...$.rounds.children].forEach((r, i) => r.classList.toggle('spent', i >= A.ammo));
-  drawWheel();
   setText($.gun, me.driving ? `${MODELS[car.id].name}  ${Math.round(hypot(car.vx, car.vz) * 2.237)} mph` : gun.reload > 0 ? 'Reloading' : `${title(A)}, ${A.ammo}${A.spare === Infinity ? '' : ` / ${A.spare}`}`);
   const F = car && MODELS[car.id], ink = me.driving ? css(CAR_TIERS[F.tier].color) : ''; if ($.gun.ink !== ink) $.gun.style.color = $.gun.ink = ink;
   const FXN = !me.driving && A.fx ? FX[A.fx] : null; $.fx.hidden = !FXN; if (FXN) { setText($.fx, `${FXN.name}${A.tier > 4 ? ', full power' : ''}`); $.fx.style.color = css(FXN.color.map(v => 0.4 + v * 0.6)); }
@@ -85,8 +84,13 @@ function drawHud() {
   if (!fighting()) setText($.prompt, me.driving && car.fuse ? 'Press E to bail out!' : nearLoot ? `Press E to swap your ${ITEM(me.arms[ITEM(nearLoot.id).cls].id).name} for the ${ARMS[nearLoot.id] ? title(nearLoot) : ITEM(nearLoot.id).name}` : nearMachine || nearWall ? offer() : nearChest ? `Press E to open the ${nearChest.golden ? 'golden ' : ''}chest (${price(nearChest.golden ? COST.golden : COST.chest)})` : nearCar() ? `Press E to drive the ${MODELS[car.id].name} (${CAR_TIERS[MODELS[car.id].tier].name}, ${MODELS[car.id].bhp} hp, ${MODELS[car.id].drive} ${{ super: 'supercar', muscle: 'muscle car', rally: 'rally car' }[MODELS[car.id].cls] || MODELS[car.id].cls}${kitName(car) ? `, ${kitName(car)} kit` : ''})${W.lab && kitsFor(car.id).length > 1 ? '. T to change the kit' : ''}` : W.lab ? spy() : '');
   setText($.saber, saber.state === 'held' ? `${THROWN[me.arms.Thrown.id].name} ready (F)` : saber.state === 'out' ? `${THROWN[me.arms.Thrown.id].name} out (F to recall)` : `${THROWN[me.arms.Thrown.id].name} returning`);
   $.hook.hidden = me.driving || !!W.mp; setText($.hook, `Grapple ${'\u25CF'.repeat(Math.floor(me.hooks))}${'\u25CB'.repeat(HOOK.charges - Math.floor(me.hooks))}${me.hooks < HOOK.charges ? ` ${Math.ceil((1 - me.hooks % 1) * HOOK.recharge)}s` : ''} (Q)`);
+}
+function drawHud() {
+  drawWheel(); if (tick % 2 === 0) drawWords();           // words and radar take turns, a frame each
   if (clock - (me.gauge ?? -9) > 0.08 || clock < me.gauge) { me.gauge = clock; $.aim.style.boxShadow = !me.driving && !W.mp && me.hooks >= 1 && reachable() ? '0 0 0 4px rgb(127 224 160 / .55)' : ''; }        // green halo: the hook would reach
   $.scope.hidden = !scoped(); $.aim.hidden = gun.wheel || !mpAlive() || (!me.driving && (gun.scope > 0.2 || gun.want && !gun.mustRelease && gun.reload <= 0));        // down the sights, the sights do the job
+  // The gap in the crosshair is where a shot from the hip can go. It opens up as you hold the trigger
+  if (!$.aim.hidden) { const S = spec(), plain = me.driving || !!(S.spray || S.shell || S.wonder), wide = plain ? 0 : Math.round(Math.max(4, Math.tan(looseness(S, gun.scope, heatNow(S, slot().id))) / Math.tan((config.fov + me.wide) * Math.PI / 360) * ui.clientHeight / 2)); if (wide !== $.aim.wide) { $.aim.wide = wide; $.aim.classList.toggle('plain', plain); $.aim.style.setProperty('--wide', `${wide}px`); } }
   if (scoped()) { $.shade.style.setProperty('--sx', clamp(-me.lagX * 60, -5, 5).toFixed(2)); $.shade.style.setProperty('--sy', clamp(me.lagY * 60, -5, 5).toFixed(2)); }     // the eye-shadow slides as you swing it
   $.ring.style.strokeDashoffset = 1 - quickLeft(); $.ring.style.opacity = quickLeft() > 0 ? 1 : 0;
   $.aura.style.opacity = clamp(aura, 0, 0.8);
@@ -97,7 +101,7 @@ function drawHud() {
   if (foe) { const T = TYPES[foe.type]; setText($.bossname, `${T.name}  ${Math.ceil(foe.hp).toLocaleString()}`); $.bossbar.style.transform = `scaleX(${clamp(foe.hp / T.hp, 0, 1)})`; }
   if (W.mp) drawFightHud();
   if (clock > bannerUntil && $.banner.textContent) $.banner.textContent = '';
-  if (tick++ % 2) return;                                // every other frame is plenty for the radar
+  if (tick++ % 2 === 0) return;
   const g = radar; g.clearRect(0, 0, 220, 220);
   g.fillStyle = 'rgb(8 18 38 / .5)'; g.beginPath(); g.arc(110, 110, 108, 0, TAU); g.fill();
   g.fillStyle = '#f2f7ff'; g.beginPath(); g.moveTo(110, 98); g.lineTo(118, 119); g.lineTo(102, 119); g.fill();

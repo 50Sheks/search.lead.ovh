@@ -45,16 +45,19 @@ const LADDER = ['sidearm', 'burst', 'revolver', 'pump', 'double', 'smg', 'sweepe
 const GUN_IDS = Object.keys(ARMS);                       // a gun is sent as its place in this list
 
 /* Where a shot really goes, given how loosely it was fired. Both ends work it out from the same numbers, so nobody has to be told */
-function scatter(seed, n, i, yaw, pitch, loose) {
+function scatter(seed, n, i, yaw, pitch, loose, even = false) {        // even: spread out all over, as pellets are. Bullets bunch up in the middle
   let h = Math.imul(seed ^ Math.imul(n + 1, 0x9E3779B1), 0x85EBCA6B) ^ Math.imul(i + 1, 0xC2B2AE35); const next = () => { h = Math.imul(h ^ h >>> 15, 2246822519) + 0x6D2B79F5 | 0; h ^= h >>> 13; return (h >>> 0) / 4294967296; };
-  const a = next() * TAU, k = Math.sqrt(next()) * loose; return facing(yaw + Math.cos(a) * k, clamp(pitch + Math.sin(a) * k, -1.55, 1.55));
+  const a = next() * TAU, q = next(), k = (even ? Math.sqrt(q) : q) * loose; return facing(yaw + Math.cos(a) * k, clamp(pitch + Math.sin(a) * k, -1.55, 1.55));
 }
 /* Holding the trigger down makes a gun hotter, from 0 to 1, and its shots go wider. It cools once you let go, and reloading puts it
    right. HEAT: how many shots in a row it takes to get as bad as it gets. t: seconds. H: {heat, heatAt}, kept for each gun */
 const HEAT = { smg: 16, rifle: 12, burst: 12, minigun: 60, garand: 5, sidearm: 6, revolver: 3, pump: 3, double: 2, sweeper: 6 };
 const heatOf = (H, S, t) => H?.heat ? clamp(H.heat - Math.max(0, t - H.heatAt - S.rate * 1.3) * 2.2, 0, 1) : 0;
 function warm(H, id, S, t) { const h = heatOf(H, S, t); H.heat = HEAT[id] ? Math.min(1, h + 1 / HEAT[id]) : 0; H.heatAt = t; return h; }        // for one shot: how hot it was
-const looseness = (S, aim, heat = 0) => S.cls === 'Sniper' ? aim >= 0.9 ? 0 : 0.055 * (1 - aim) + 0.01 : S.spray ? 0 : (S.spread || 0.004) * (S.pellets ? lerp(1, 0.75, aim) + heat * 0.2 : lerp(0.7, 0.18, aim) + heat * (S.spinUp ? 0.3 : 0.5));
+// From the hip, in degrees: a first shot, and after holding the trigger down. Aiming is what makes a gun accurate
+const HIP = { smg: [1.7, 3.8], rifle: [2.6, 5], garand: [2.8, 4.2], minigun: [2.4, 4.2], sidearm: [1.8, 3.4], revolver: [2.2, 4], burst: [1.8, 4.2] };
+for (const id in HIP) ARMS[id].wild = HIP[id].map(d => d * Math.PI / 180);
+const looseness = (S, aim, heat = 0) => S.wild ? lerp(lerp(S.wild[0], S.wild[1], heat), S.spread * (0.18 + heat * (S.spinUp ? 0.3 : 0.5)), aim) : S.cls === 'Sniper' ? aim >= 0.9 ? 0 : 0.055 * (1 - aim) + 0.01 : S.spray ? 0 : (S.spread || 0.004) * (S.pellets ? lerp(1, 0.75, aim) + heat * 0.2 : lerp(0.7, 0.18, aim) + heat * (S.spinUp ? 0.3 : 0.5));
 // Where someone can be hit: [x, y, z, radius, which part], head first. slid: how far into a slide they are, 0 to 1
 // run: how fast they're running forwards, -1 to 1. It tips them over a little and stretches their legs out, just as it's drawn
 const runOf = (vx, vz, yaw) => clamp(-(vx * Math.sin(yaw) + vz * Math.cos(yaw)) / 11, -1, 1);

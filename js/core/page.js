@@ -22,7 +22,7 @@ ui.innerHTML = `
 </div>
 <div class="layer" data-id="splats"></div>
 <div class="layer fit" data-id="hud">
-<div class="aim" data-id="aim"></div><svg class="hit" data-id="hit" viewBox="-26 -26 52 52"><path d="M-8-8-18-18M8-8 18-18M-8 8-18 18M8 8 18 18"/><path d="M-8-8-18-18M8-8 18-18M-8 8-18 18M8 8 18 18"/></svg>
+<div class="aim" data-id="aim"><i></i><i></i><i></i><i></i></div><svg class="hit" data-id="hit" viewBox="-26 -26 52 52"><path d="M-8-8-18-18M8-8 18-18M-8 8-18 18M8 8 18 18"/><path d="M-8-8-18-18M8-8 18-18M-8 8-18 18M8 8 18 18"/></svg>
 <div class="corner" style="left:24px;top:20px"><div class="num" data-id="cash" style="color:#ffc861">0</div><div class="small" data-id="score"></div><div class="small" data-id="wave"></div></div>
 <canvas data-id="radar" width="220" height="220" style="position:absolute;right:24px;top:20px;width:110px;height:110px"></canvas>
 <div class="corner" style="left:24px;bottom:22px"><div class="small tag" data-id="vice" style="font-weight:600;color:#ffc861;margin-bottom:4px"></div><div class="small tag" data-id="stash" style="margin-bottom:6px"></div><div class="num" data-id="hp">100</div><div class="bar"><i data-id="hpbar"></i></div></div>

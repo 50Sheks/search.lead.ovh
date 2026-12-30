@@ -2,7 +2,7 @@
    checked and decided here */
 'use strict';
 const { rules, worldOf, canMove } = require('./world'), { think, outfit, navOf } = require('./bots'), { MODE } = require('./modes'), { Cars, SIZE } = require('./cars'), { Goods } = require('./goods');
-const { ARENAS, MODES, PAY, RULES, STORE, LADDER, GUN_IDS, ARMS, THROWN, LEAD, EACH, TAIL, TAU, config, scatter, looseness, warm, bodyOf, runOf, struck, flyBlade, flyShell, facing } = rules;
+const { ARENAS, MODES, PAY, RULES, STORE, LADDER, GUN_IDS, ARMS, THROWN, LEAD, EACH, TAIL, LOADED, TAU, config, scatter, looseness, warm, bodyOf, runOf, struck, flyBlade, flyShell, facing } = rules;
 
 const TICK = 50, REWIND = 450, KEEP = 14;                // milliseconds: between updates, the furthest back a shot can be judged; and how many updates are remembered
 const finite = (v, or) => typeof v === 'number' && Number.isFinite(v) ? v : or;
@@ -120,7 +120,7 @@ class Match {
   settle(p, A, S) {
     const L = p.loading; if (!L) return; const t = (this.now() - L.at) / 1000 + 0.2, add = n => { n = Math.min(n, A.spare); A.ammo += n; A.spare -= n; };
     if (L.one) { const due = Math.max(0, Math.min(L.n, Math.floor((t - LEAD) / EACH))); if (due > L.got) { add(due - L.got); L.got = due; } if (t >= LEAD + L.n * EACH + TAIL) p.loading = null; }
-    else if (t >= S.reload * config.reloadPace) { add(L.n); p.loading = null; }
+    else if (t >= S.reload * config.reloadPace * LOADED) { add(L.n); p.loading = null; }
   }
   fire(p, q) {
     const A = this.inHand(p), now = this.now(); if (!A || !p.alive || this.over || now < p.drawn || now < (this.o.starts || 0)) return false; const S = ARMS[A.id], F = STORE[A.id]; if (!F) return false;
@@ -130,12 +130,12 @@ class Match {
     const gap = S.rate * 980, spare = gap < 150 ? 250 : 80; if (p.nextShot > now + 60) return false; p.nextShot = Math.max(p.nextShot, now - spare) + gap;
     if (!Number.isFinite(q.yaw) || !Number.isFinite(q.pitch) || Math.abs(q.yaw) > 1e5 || Math.abs(q.pitch) > 1.6) return false;
     const step = (q.n - p.n) & 255; if (!step || step > 60) return false; p.n = q.n;        // each shot's scatter can only be used once
-    A.ammo--; p.safe = 0; p.firedAt = now; const aim = p.flags & 4 ? Math.min(q.aim, ((now - p.aimAt) / 1000 + 0.12) / config.scopeTime) : 0, o = [p.x, p.y + Math.max(0.3, Math.min(2.3, q.eye)), p.z];
+    A.ammo--; p.safe = 0; p.firedAt = now; const aim = p.flags & 4 ? Math.min(q.aim, ((now - p.aimAt) / 1000 + 0.12) / S.grip.aim) : 0, o = [p.x, p.y + Math.max(0.3, Math.min(2.3, q.eye)), p.z];
     this.shots.push([p.id, p.gun, q.n, q.yaw, q.pitch, aim]);
     if (S.shell) { this.launch(p, A.id, S, o, scatter(p.seed, q.n, 0, q.yaw, q.pitch, 0.004), q.n); return true; }
     const t = Math.max(now - REWIND, Math.min(now, q.at + this.lobby.born)), them = this.live.filter(v => !v.car && this.foes(p, v)).map(v => [v, this.bodyAt(v, t)]), loose = looseness(S, aim, warm(A, A.id, S, Math.min(q.at, now - this.lobby.born + 250) / 1000)), took = new Map();
     for (let i = 0; i < (S.pellets || 1); i++) {
-      const d = scatter(p.seed, q.n, i, q.yaw, q.pitch, loose), reach = S.spray ? F.range : 300, hits = []; let wall = this.world.rayWorld(o, d, reach); const metal = this.cars?.struck(o, d, wall); if (metal && !S.pierce) wall = metal.t;
+      const d = scatter(p.seed, q.n, i, q.yaw, q.pitch, loose, !!S.pellets), reach = S.spray ? F.range : 300, hits = []; let wall = this.world.rayWorld(o, d, reach); const metal = this.cars?.struck(o, d, wall); if (metal && !S.pierce) wall = metal.t;
       for (const [v, body] of them) { const h = struck(o, d, body, S.spray && S.spray !== 'laser' ? 1 + Math.min(1.2, Math.hypot(v.x - p.x, v.z - p.z) * 0.12) : 1); if (h && h.t < Math.min(wall, reach)) hits.push([v, h]); }
       hits.sort((a, b) => a[1].t - b[1].t); if (!S.pierce) hits.length = Math.min(1, hits.length); if (metal && (S.pierce || !hits.length)) this.cars.hit(metal.c, F.dmg, p);
       for (const [v, h] of hits) { const r = took.get(v) || { dmg: 0, head: false }, fade = S.range && !S.spray ? Math.max(0.35, Math.min(1, 1.6 - h.t / S.range * 0.6)) : 1; r.dmg += F.dmg * fade * (h.part === 'head' ? F.head || 1 : h.part === 'legs' ? F.legs || 0.9 : 1); r.head ||= h.part === 'head'; took.set(v, r); }
@@ -201,7 +201,7 @@ class Match {
       if (!p.alive) { if (now >= p.backAt && (!this.O.canSpawn || this.O.canSpawn(this, p))) this.spawn(p); continue; }
       if (p.sip > 0 && (p.sip -= dt) <= 0) { if (p.drunk > 0.85) { p.drunk = 0.45; p.hp = Math.max(5, p.hp - 15); p.hurtAt = now; } else { p.drunk = Math.min(1, p.drunk + 0.3); p.hp = Math.min(100, p.hp + 25); } }
       if (rules.lethal(this.arena, p.x, p.y, p.z)) { const by = p.seen && p.seen !== p && p.seen.in && now - p.hurtAt < 5000 ? p.seen : p; this.kill(p, by, { gun: this.arena.hull ? 'sea' : 'fall' }); if (this.over) break; continue; }        // whoever hit you last gets the credit
-      p.drunk = Math.max(0, p.drunk - dt / 90); if (p.cig > 0) { p.cig -= dt; p.hp = Math.max(Math.min(p.hp, 20), p.hp - 1.2 * dt); } else if (now - p.hurtAt > 3500) p.hp = Math.min(100, p.hp + 12 * dt);
+      p.drunk = Math.max(0, p.drunk - dt / 90); if (p.cig > 0) { p.cig -= dt; p.hp = Math.max(Math.min(p.hp, 20), p.hp - 1.2 * dt); } else if (now - p.hurtAt > config.heal.wait * 1000) p.hp = Math.min(100, p.hp + config.heal.rate * dt);
       if (p.loading) { const A = this.inHand(p); if (A && now - p.loading.at > 4000) this.settle(p, A, ARMS[A.id]); }
       if (p.bot) think(this, p, dt, now);
     }

@@ -456,6 +456,7 @@ function foxAim(f, T, dt) {
 
 function stepFoes(real) {
   let aiming = foes.reduce((n, f) => n + (f.aim > 0), 0);
+  for (const f of foes) { const T = TYPES[f.type]; f.wide = T.body === 'owl' ? 0 : T.girth * f.scale * 1.15; }        // the room each takes up on the ground
   for (const f of [...foes]) {
     if (f.hp <= 0) continue;
     let dt = real; if (f.slow > 0) { f.slow -= real; dt *= TYPES[f.type].roam ? Math.max(0.7, f.slowBy) : f.slowBy; }       // chilled: everything it does takes longer
@@ -558,10 +559,8 @@ function stepFoes(real) {
     }
     f.x += vx * dt; f.z += vz * dt;
     for (const g of foes) {                              // personal space
-      if (g === f) continue;
-      const ex = f.x - g.x, ez = f.z - g.z, e = hypot(ex, ez) || 0.01, gap = (T.girth * f.scale + TYPES[g.type].girth * g.scale) * 1.15;
-      if (TYPES[g.type].body === 'owl') continue;
-      if (e < gap) { f.x += ex / e * (gap - e) * 0.5; f.z += ez / e * (gap - e) * 0.5; }
+      const ex = f.x - g.x, ez = f.z - g.z, gap = f.wide + g.wide, q = ex * ex + ez * ez;
+      if (q < gap * gap && g !== f && g.wide) { const e = Math.sqrt(q) || 0.01; f.x += ex / e * (gap - e) * 0.5; f.z += ez / e * (gap - e) * 0.5; }
     }
     const gx = f.x - me.x, gz = f.z - me.z, g = hypot(gx, gz) || 0.01, room = 0.55 + T.nose * f.scale;
     if (!me.driving && g < room && f.air <= 0 && me.y - f.y < 1.2 * f.scale) { const k = Math.min(room - g, 6 * dt); f.x += gx / g * k; f.z += gz / g * k; }     // keeps its face out of yours

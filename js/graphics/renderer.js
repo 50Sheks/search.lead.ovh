@@ -28,6 +28,11 @@ class Batch {                       // many copies of one mesh, drawn in a singl
     d[o + 16] = r; d[o + 17] = g; d[o + 18] = b; d[o + 19] = e;
     if (Batch.tape) Batch.tape.note(this, o);
   }
+  // A plain ball. There can be hundreds of these flying about, and they need no turning
+  ball(x, y, z, r, c, e) {
+    const dx = x - Batch.eye[0], dy = y - Batch.eye[1], dz = z - Batch.eye[2]; if (this.n >= this.cap || r * r < (dx * dx + dy * dy + dz * dz) * Batch.eye[3] * Batch.eye[3] * 5e-7) return;
+    const o = this.n++ * 20, d = this.data; d.fill(0, o, o + 20); d[o] = d[o + 5] = d[o + 10] = r; d[o + 12] = x; d[o + 13] = y; d[o + 14] = z; d[o + 15] = 1; d[o + 16] = c[0]; d[o + 17] = c[1]; d[o + 18] = c[2]; d[o + 19] = e;
+  }
   upload() { if (!this.n) return; gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data, 0, this.n * 20); }
   // Draw copies from..to only
   range(from, to) {
