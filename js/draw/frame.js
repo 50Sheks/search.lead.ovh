@@ -84,6 +84,7 @@ function render() {
       ? trs(f.x, f.y + 0.36 * f.scale, f.z, f.yaw, Math.PI / 2, 0, f.scale) : trs(f.x, f.y, f.z, f.yaw, 0, lean, f.scale);
     const at = f.slide > 0 ? mul(M, trs(0, -0.6, 0)) : M; posed(f, seems, at, L, () => drawPenguin(at, f, L));
   }
+  if (fighting() && net.fallen) { drawOthers(moving, simple, inView, VP, eye); drawObjectives(moving, glow, VP); }
   drawProps(moving, inView); drawCars(moving, glow, simple, inView);
   for (const c of chests) { const d = hypot(c.x - me.x, c.z - me.z); if (d < 130 && inView(c.x, c.y + 7, c.z, 8)) drawChest(c, d > 28 ? simple : moving, glow, d); }
   for (const o of loot) {
@@ -153,7 +154,7 @@ function render() {
   for (const t of trails) { const k = (1 - t.t / (t.life || 0.35)) * (t.life ? 0.6 + 0.4 * Math.sin(clock * 90 + t.a[0] * 9) : 1); if (t.core) moving.cylFar.add(between(t.a, t.b, 0.045 * k), t.color[0] * 0.4, t.color[1] * 0.75, t.color[2] * 0.9, 0.8); glow.cyl.add(between(t.a, t.b, 0.035 * k * (t.wide || 1)), ...(t.color ? t.color : t.red ? [1, 0.25, 0.2] : t.gold ? [1, 0.75, 0.3] : [0.7, 0.85, 1]), 0.8 * k); }
   // The world's glow goes in first; the weapon's glow is drawn on its own pass.
   const worldGlow = {}; for (const k in glow) worldGlow[k] = glow[k].n;
-  const armed = mode !== 'dead' && !me.driving;
+  const armed = mode !== 'dead' && !me.driving && mpAlive();
   if (hook && armed) {                                   // the line, and the claw on the end of it
     const f = facing(me.yaw, me.pitch), h = [eye[0] - Math.cos(me.yaw) * 0.34 + f[0] * 0.5, eye[1] - 0.42 + f[1] * 0.5, eye[2] + Math.sin(me.yaw) * 0.34 + f[2] * 0.5], k = hook.on ? 1 : Math.min(1, hook.t / hook.time), e = h.map((v, i) => lerp(v, [hook.x, hook.y, hook.z][i], k));
     moving.cylFar.add(between(h, e, 0.022), 0.16, 0.17, 0.2, 0); moving.sphere.add(trs(...e, 0, 0, 0, 0.13), 0.75, 0.78, 0.82, 0.1);
@@ -174,7 +175,7 @@ function render() {
   const lit = away ? [saber.x, saber.y, saber.z, 1.1] : [eye[0] - side[0] * 0.5 + fw[0] * 0.6, eye[1] - 0.1, eye[2] - side[1] * 0.5 + fw[2] * 0.6, 0];
   // Whichever effects matter most from here borrow the lights that aren't in use, and light up the ground around them
   const lc = [...W.saber, 1, 0.75, 0.4]; glims.sort((a, b) => b[3] / (9 + (b[0] - me.x) ** 2 + (b[2] - me.z) ** 2) - a[3] / (9 + (a[0] - me.x) ** 2 + (a[2] - me.z) ** 2));
-  const beam = [car.x + Math.sin(car.yaw) * 4.2, car.y + 1, car.z + Math.cos(car.yaw) * 4.2, 0.28], lamps = [...lit, ...(me.driving ? beam : [eye[0] + fw[0], eye[1], eye[2] + fw[2], flash * 1.6])];
+  const beam = car && [car.x + Math.sin(car.yaw) * 4.2, car.y + 1, car.z + Math.cos(car.yaw) * 4.2, 0.28], lamps = [...lit, ...(me.driving ? beam : [eye[0] + fw[0], eye[1], eye[2] + fw[2], flash * 1.6])];
   for (const i of [away ? -1 : 0, me.driving || flash > 0.05 ? -1 : 1]) { const q = i < 0 ? null : glims.shift(); if (q) { for (let j = 0; j < 4; j++) lamps[i * 4 + j] = q[j]; for (let j = 0; j < 3; j++) lc[i * 3 + j] = q[4][j]; } }
   glims.length = 0;
   const air = u => { gl.uniform3fv(u.fog, W.fog); gl.uniform3fv(u.hor, W.hor); gl.uniform3fv(u.zen, W.zen); gl.uniform3fv(u.sun, W.sun); gl.uniform3fv(u.sunlight, W.sunlight); gl.uniform1f(u.haze, W.haze); };

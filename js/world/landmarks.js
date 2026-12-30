@@ -4,31 +4,63 @@
 // r: metres round the middle kept clear of everything else. a and b: half the size of the levelled ground, before turning.
 // Lakes have neither, and get their size from the map.
 const SITES = {
-  lake: {}, oasis: {}, grove: { r: 24, a: 0, b: 0 }, bunker: { r: 15, a: 8.5, b: 13 }, station: { r: 25, a: 24, b: 8.5 }, petrol: { r: 14, a: 11, b: 9 }, temple: { r: 16, a: 11.5, b: 14 },
+  plot: {}, lake: {}, oasis: {}, grove: { r: 24, a: 0, b: 0 }, bunker: { r: 15, a: 8.5, b: 13 }, station: { r: 25, a: 24, b: 8.5 }, petrol: { r: 14, a: 11, b: 9 }, temple: { r: 16, a: 11.5, b: 14 },
   wreck: { r: 16, a: 13, b: 9 }, tower: { r: 9.5, a: 5, b: 8 }, castle: { r: 17, a: 13, b: 13 }, crane: { r: 13, a: 12, b: 12 }, carpark: { r: 13, a: 12, b: 12 }, court: { r: 13, a: 12, b: 12 }
 };
-// The first is on every map of its kind and the rest are dealt out in any order. Big maps have the lot, some of them twice
+// Out in the country: the first is on every map of its kind and the rest are dealt out in any order. The city's all go on its blocks
 const SIGHTS = {
-  arctic: ['lake', 'bunker', 'station', 'grove', 'wreck', 'tower'], desert: ['oasis', 'station', 'bunker', 'temple', 'petrol', 'wreck'], forest: ['grove', 'lake', 'bunker', 'station', 'castle', 'tower'],
+  arctic: ['lake', 'bunker', 'grove', 'wreck', 'tower'], desert: ['oasis', 'bunker', 'temple', 'wreck'], forest: ['grove', 'lake', 'bunker', 'castle', 'tower'],
   tropics: ['lake', 'temple', 'bunker', 'grove', 'wreck', 'tower'], city: ['carpark', 'station', 'crane', 'petrol', 'court']
 };
+// In the towns: the main one gets the first two, and any others share out the rest
+const CIVIC = { arctic: ['carpark', 'station', 'petrol'], desert: ['carpark', 'petrol', 'station'], forest: ['carpark', 'station', 'petrol'], tropics: ['carpark', 'petrol'] };
+// What belongs beside what: lookouts, ruins and lakes by the woods, bunkers and wrecks up by the mountains
+const BESIDE = { tower: 'range', castle: 'grove', bunker: 'range', wreck: 'range', temple: 'grove', grove: 'lake', lake: 'range' };
 const DUG = 1.3, HALL = { x: 5, z: 6.5, way: 1.5, ramp: 4.2 };           // bunkers: how deep the floor is, half the size of the room, half the width of the way in, and its length
 
+/* Towns, and the mountains, come first: everything else is put in one or kept out of them. The main town is a short walk
+   from the start. */
+function planTowns(w, q) {
+  const A = w.arena, n = A < 210 ? 1 : A < 340 ? 2 : 3, each = Math.max(4, Math.round(A * A / 7000)) / n;
+  for (let i = 0; i < n; i++) {
+    const r = clamp(Math.sqrt((each + (i ? 1.5 : 4)) * 2000 / Math.PI), 50, 96) * (i ? 0.92 : 1);
+    for (let t = 0; t < 400; t++) {
+      const o = q(0, TAU), d = i ? Math.sqrt(q(0, 1)) * A : r + q(4, 22), x = (i ? 0 : w.start.x) + Math.cos(o) * d, z = (i ? 0 : w.start.z) + Math.sin(o) * d;
+      if (hypot(x, z) > A - r * (t < 200 ? 0.95 : 0.7) || (!i && Math.abs(x) < r * 0.75 && z < w.start.z) || w.towns.some(p => hypot(p.x - x, p.z - z) < p.r + r + (t < 200 ? 60 : 25)) || (i && hypot(x - w.start.x, z - w.start.z) < r + 40)) continue;
+      w.towns.push({ x, z, r }); break;
+    }
+  }
+  // The mountains take up the emptiest ground going
+  for (let i = 0, m = A < 230 ? 1 : A < 360 ? 2 : 3; i < m; i++) {
+    const r = clamp(A * 0.24, 40, 82); let best = null, most = -1;
+    for (let t = 0; t < 160; t++) {
+      const x = q(-1, 1) * A, z = q(-1, 1) * A; if (hypot(x, z) > A - r * 0.7 || hypot(x - w.start.x, z - w.start.z) < r + 25) continue;
+      const room = [...w.towns, ...w.ranges].reduce((m, p) => Math.min(m, hypot(p.x - x, p.z - z) - p.r - r), 1e9); if (room > -r * 0.25 && room > most) { most = room; best = { x, z, r }; }
+    }
+    if (best) w.ranges.push(best);
+  }
+}
 function planSites(w, q, inner) {
-  const A = w.arena, list = SIGHTS[w.biome], bag = [list[0], ...shuffled(list.slice(1), q)], out = [];
-  for (let n = clamp(Math.round(A * A / 21000) + 2, 3, 16), i = 0; i < n; i++) {
-    const kind = bag[i % bag.length], K = SITES[kind], s = { kind, turn: q.int(0, 3), y: null, a: K.a || 0, b: K.b || 0, r: K.r, ease: 6, seed: q(0, TAU) };
+  const A = w.arena, list = SIGHTS[w.biome], bag = [list[0], ...shuffled(list.slice(1), q)], out = [], todo = [], n = clamp(Math.round(A * A / 13000) + 2, 3, 17);
+  if (!w.city) { const c = CIVIC[w.biome]; w.towns.forEach((t, i) => { for (const kind of i ? [c[1 + i % (c.length - 1)]] : A < 170 ? c.slice(0, 1) : c.slice(0, 2)) todo.push([kind, t]); }); }
+  for (let i = 0, m = w.city ? n : Math.max(3, Math.round(n * 0.95)); i < m; i++) todo.push([bag[i % bag.length], null, i >= bag.length || !i]);
+  for (const [kind, town, apart] of todo) {
+    const K = SITES[kind], s = { kind, turn: q.int(0, 3), y: null, a: K.a || 0, b: K.b || 0, r: K.r, ease: 6, seed: q(0, TAU) };
     if (kind === 'lake' || kind === 'oasis') {           // the shore wanders, so R is only its average
-      s.R = kind === 'oasis' ? q(11, 14) : clamp(A * q(0.1, 0.13), 17, 34); s.flat = s.R * 1.16 + 2; s.r = s.flat + (kind === 'oasis' ? 5 : 3); s.ease = 9; s.frozen = w.biome === 'arctic'; s.deep = kind === 'oasis' ? 0.7 : 1;
+      s.R = kind === 'oasis' ? q(11, 14) : clamp(A * q(0.1, 0.13), 15, 34); s.flat = s.R * 1.16 + 2; s.r = s.flat + (kind === 'oasis' ? 5 : 3); s.ease = 9; s.frozen = w.biome === 'arctic'; s.deep = kind === 'oasis' ? 0.7 : 1;
     }
     if (w.city) { s.a = s.b = 12; s.r = 13; }
     s.ex = s.turn % 2 ? s.b : s.a; s.ez = s.turn % 2 ? s.a : s.b;
-    for (let t = 0; t < 260; t++) {
-      const near = !i && t < 120, d = near ? q(s.r + 34, s.r + 70) : Math.sqrt(q(0, 1)) * A, o = q(0, TAU); let x = Math.cos(o) * d, z = Math.sin(o) * d; if (w.city) { x = inner(x); z = inner(z); }
+    // Of the first few places it would fit: the one nearest whatever it belongs beside, or for a second helping, the one furthest from everything else
+    const mates = w.city || town || apart ? [] : BESIDE[kind] === 'range' ? w.ranges : out.filter(p => p.kind === BESIDE[kind]), want = mates.length ? 9 : apart && !w.city ? 14 : 1; let best = null, low = 1e9, found = 0;
+    for (let t = 0; t < 500 && found < want; t++) {
+      const d = Math.sqrt(q(0, 1)) * (town ? town.r * (t < 300 ? 0.9 : 1.15) : A), o = q(0, TAU), room = t < 300 ? 14 : 5; let x = (town ? town.x : 0) + Math.cos(o) * d, z = (town ? town.z : 0) + Math.sin(o) * d; if (w.city) { x = inner(x); z = inner(z); }
       if (hypot(x, z) > A - s.r - 16 || hypot(x - w.start.x, z - w.start.z) < s.r + 28 || hypot(x - w.parked.x, z - w.parked.z) < s.r + 26 || (Math.abs(x) < s.r + 10 && z < w.start.z && z > w.sign - s.r - 12)) continue;
-      if (out.some(p => hypot(p.x - x, p.z - z) < p.r + s.r + (w.city ? 21 : p.kind === kind ? 90 : 19))) continue;
-      out.push(Object.assign(s, { x, z })); break;
+      if (out.some(p => hypot(p.x - x, p.z - z) < p.r + s.r + (w.city ? 21 : p.kind === kind && t < 300 ? 60 : 22))) continue;
+      if (!town && w.towns.some(p => hypot(p.x - x, p.z - z) < p.r + s.r + room)) continue;
+      const near = l => l.reduce((m, p) => Math.min(m, hypot(p.x - x, p.z - z) - p.r), 1e8), far = mates.length ? near(mates) : apart ? -near([...out, ...w.towns]) : 0; found++; if (!best || far < low) { best = { x, z }; low = far; }
     }
+    if (best) out.push(Object.assign(s, best));
   }
   return out;
 }
@@ -171,6 +203,7 @@ function buildSites(add, tall, crate) {
     };
 
     const make = {
+      plot() {},                                         // a level bit of ground, for a multiplayer map to build on
       /* ---- water ---- */
       lake() {
         const L = levelOf(s) - s.y, wide = s.flat * 1.06, ice = W.ice.map((v, i) => lerp(v, [0.7, 0.82, 0.9][i], 0.75) * 0.86); on('cyl', trs(0, L - 0.1, 0, 0, 0, 0, wide, 0.2, wide), s.frozen ? ice : W.biome === 'tropics' ? [0.1, 0.6, 0.66] : W.biome === 'desert' ? [0.12, 0.5, 0.54] : [0.09, 0.3, 0.36], -2);

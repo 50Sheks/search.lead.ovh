@@ -3,7 +3,12 @@
 
 // Stand the chests up, shuffling any that would be inside something to the nearest clear spot (on the same floor)
 function placeChests() {
+  if (W.mp) return [];                                   // the server says where
   return W.loot.map(o => {
+    if (o.porch !== undefined) {                         // beside somebody's front door
+      const h = W.homes[Math.floor(o.porch * W.homes.length)]; if (!h) return null;
+      const [x, z] = quarter(h.n, (h.n % 2 ? h.hz : h.hx) * 0.62, (h.n % 2 ? h.hx : h.hz) + 1.5); o = { x: h.x + x, z: h.z + z };
+    }
     const y = (x, z) => o.pad ? o.pad.y + o.level * STOREY : terrain(x, z);
     for (let i = 0; i < 60; i++) {
       const l = 0.62 * Math.sqrt(i), x = o.x + Math.cos(i * 2.4) * l, z = o.z + Math.sin(i * 2.4) * l;
@@ -53,7 +58,7 @@ function stepChests(dt) {
     c.t += dt;
     const i = Math.min(17, Math.floor(17.99 * (1 - (1 - Math.min(1, c.t / ROLL)) ** 2)));
     if (i !== c.tick) { c.tick = i; if (i < 17) sound.tick(i / 17); }
-    if (c.t < ROLL) continue;
+    if (c.t < ROLL || W.mp) continue;
     const T = tierOf(c.prize), n = T === POWER_TIER ? 3 : TIERS.indexOf(T); c.state = 'spent'; c.tier = T;
     loot.push({ id: c.prize, x: c.x, y: c.y + 0.3, z: c.z, wait: 0.5, chest: c });
     sound.prize(n); puff(c.x, c.y + 0.9, c.z, 14 + n * 14, 3 + n, T.color, 0.9, 0.05 + n * 0.012); if (n > 2) shake = Math.max(shake, 0.25);
@@ -120,7 +125,7 @@ function hideaway(g) {
 }
 const anywhere = Object.assign((a, b) => rand(a, b), { int: (a, b) => Math.floor(rand(a, b + 1)) });
 function openShops() {
-  walls = hangGuns(); machines = []; nearWall = nearMachine = null; const g = rngOf(W.key + '|machines');
+  walls = hangGuns(); machines = []; nearWall = nearMachine = null; const g = rngOf(W.key + '|machines'); if (W.mp) { walls = []; if (W.mp.big) rackUp(); return; }
   if (W.lab) { const { x, z } = W.lab.machine; machines.push({ x, y: terrain(x, z), z, yaw: 0, t: 0, busy: 0 }); return; }
   for (let i = 0; i < 2; i++) machines.push({ ...hideaway(g), t: 0, busy: 0 });
 }

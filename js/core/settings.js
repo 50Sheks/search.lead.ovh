@@ -13,7 +13,7 @@ const config = {
   reloadPace: 0.5,           // every reload takes this much of its listed time
   glide: 1,                  // camera banking, look inertia and speed zoom; 0 turns it all off
   walk: 11, sprint: 19, jump: 7.5,
-  hop: 7.6,                        // the second jump, in mid-air
+  boost: { kick: 3.2, rise: 6.6, pull: 58, time: 0.3, least: 0.09 },      // boost jump: the first shove, how fast it lifts you and how hard it pulls (m/s, m/s^2), and how long it burns: held, and just tapped
   wallTime: 1.7, wallSpeed: 21, wallKick: 8.5,   // running along walls: how long, how fast, and how hard you leap off
   reach: 2.35,                     // the highest ledge you can pull yourself up on to, from your feet
   slideSpeed: 29, slideTime: 0.7,   // the slide starts this fast and eases back to a sprint

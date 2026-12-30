@@ -61,8 +61,9 @@ function spy() {
 /* ================= Flow ================= */
 function step(dt) {
   clock += dt;
-  if (mode === 'playing') { stepCars(dt); stepMe(dt); stepWave(dt); }
-  if (mode === 'playing') stepFoes(dt);
+  if (W.mp) { if (fighting() && net.fallen && (mode === 'playing' || mode === 'paused')) { stepFight(dt); if (W.mp.big) { stepNetCars(dt); stepGoods(dt); } if (net.alive) stepMe(dt); else stepDead(dt); if (mode === 'paused') stepShells(dt); } }        // a menu doesn't stop a match
+  else if (mode === 'playing') { stepCars(dt); stepMe(dt); stepWave(dt); }
+  if (mode === 'playing' && !W.mp) stepFoes(dt);
   if (mode === 'playing') stepSaber(dt);
   if (mode === 'playing') stepShells(dt);
   if (mode === 'playing') { stepRings(dt); stepFields(dt); stepSpells(dt); }
@@ -73,14 +74,15 @@ function frame(now) {
   if (mode === 'menu' || mode === 'loading') return;
   requestAnimationFrame(frame);
   const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
-  if (mode !== 'paused') { const slow = gun.wheel ? 0.2 : 1; step(dt / 2 * slow); step(dt / 2 * slow); }
+  if (mode !== 'paused' || W.mp) { const slow = gun.wheel ? 0.2 : 1; step(dt / 2 * slow); step(dt / 2 * slow); }
   if (hum) hum.gain.setTargetAtTime(mode === 'playing' && me.arms.Thrown.id === 'saber' ? (saber.state === 'held' ? 0 : 0.035 + 0.3 / (1 + hypot(saber.x - me.x, saber.z - me.z) * 0.25)) : 0, ac.currentTime, 0.05);
+  if (fighting()) { sendMe(); placeOthers(dt); }
   carSound(); render(); drawHud();
 }
 
 function panel(title, text, go, showKeys) {
-  setText($.ptitle, title); setText($.ptext, text); setText($.go, go);
-  $.keys.hidden = !showKeys; $.set.hidden = title !== 'Paused'; if (!$.set.hidden) showSettings(); $.panel.scrollTop = 0; $.brief.hidden = title === 'Paused' || mode === 'dead'; $.ptext.hidden = !text; $.final.hidden = $.cabinet.hidden = true; $.panel.hidden = false; $.scope.hidden = true; $.banner.hidden = true;
+  setText($.ptitle, title); setText($.quit, W?.mp && net ? 'Back to lobby' : 'Back to search'); setText($.ptext, text); setText($.go, go);
+  $.keys.hidden = !showKeys; $.keys.classList.toggle('versus', !!W?.mp); $.set.hidden = title !== 'Paused'; if (!$.set.hidden) showSettings(); $.panel.scrollTop = 0; $.brief.hidden = title === 'Paused' || mode === 'dead'; $.ptext.hidden = !text; $.final.hidden = $.cabinet.hidden = true; $.panel.hidden = false; $.scope.hidden = true; $.banner.hidden = true;
 }
 
 /* Settings. cm/360 is how far the mouse travels on the desk for one full turn (from the hip: aiming slows it down). A mouse sends
@@ -138,7 +140,8 @@ function capture() {
 function describe() {
   const line = (label, text) => { const d = document.createElement('div'), b = document.createElement('b'); b.textContent = label + ' '; d.append(b, text); $.brief.append(d); };
   $.brief.textContent = '';
-  if (W.lab) line('Test map:', 'everything is free, and nothing attacks you');
+  if (W.mp) { const M = MODES[net?.play?.mode]; if (M) line(M.name + ':', M.does); if (M?.shop) line('Q:', 'buy guns with the points you earn'); line('Tab:', 'scores'); }
+  else if (W.lab) line('Test map:', 'everything is free, and nothing attacks you');
   else {
     line('Map:', `${W.skyName} ${W.B.title.toLowerCase()}, ${W.arena * 2} m across`);
     line('Enemies:', W.species.map(o => o.name).join(', '));
@@ -148,19 +151,22 @@ function describe() {
 }
 
 let search = 0;              // counts searches, so one that's been backed out of knows to stop
-async function start() {
+function start() {
+  const box = document.querySelector('.search input'), query = box.value.trim();
+  if (mode === 'menu') { if (query) return openMap(query); box.focus(); }
+}
+async function openMap(query, plan) {                    // plan: a multiplayer map, from data/arenas.js
   if (mode !== 'menu') return;
-  const box = document.querySelector('.search input'), query = box.value.trim(), status = document.getElementById('status'), mine = ++search;
-  if (!query) { box.focus(); return; }
+  const status = document.getElementById('status'), mine = ++search;
   mode = 'loading'; status.textContent = ''; document.activeElement?.blur(); initAudio();
   view.style.display = 'none';                             // showing it would make Firefox wait for whatever shader it's on
   ui.hidden = false; $.brief.textContent = ''; $.go.disabled = true;
-  panel(`Searching for "${query}"`, 'Loading the map\u2026', 'Loading\u2026');
+  panel(plan ? query : `Searching for "${query}"`, 'Loading the map\u2026', 'Loading\u2026');
   const from = performance.now(), tell = () => { const t = (performance.now() - from) / 1000; if (t > 10) setText($.ptext, `Still loading after ${Math.round(t)} seconds. Step ${stages}: ${stage}${document.hidden ? ' (the browser thinks this tab is in the background)' : ''}`); };
   try {
     // The map is worked out while the graphics card gets on with whatever it still has to do
     await breathe(); if (mine !== search) return;
-    W = makeWorld(query); TYPES = W.types;
+    W = makeWorld(plan ? plan.seed : query, null, plan); TYPES = W.types;
     ui.style.setProperty('--splat1', W.B.splat[0]); ui.style.setProperty('--splat2', W.B.splat[1]);
     ui.style.setProperty('--saber', `rgb(${W.saber.map(v => Math.round(150 + v * 105)).join(' ')})`);
     describe(); await breathe(); if (mine !== search) return;
@@ -188,7 +194,7 @@ async function start() {
     if (mine !== search) return;
     console.error(e); quit(); status.textContent = `The game can't start: ${e.message}`; return;
   }
-  $.go.disabled = false; panel(`Results for "${W.query}"`, '', 'Start');
+  $.go.disabled = false; panel(plan ? query : `Results for "${W.query}"`, '', 'Start');
   requestAnimationFrame(frame);
   $.go.focus();
 }
@@ -197,13 +203,13 @@ function go() {
   initAudio();
   if (mode === 'dead') reset();
   $.panel.hidden = true; $.banner.hidden = false; $.go.blur(); keys.clear(); gun.want = gun.trigger = gun.wheel = false;
-  mode = 'playing'; capture();
+  mode = 'playing'; capture(); if (W.mp) ask({ t: 'ready' });
 }
 function pause() {
   if (mode !== 'playing') return;
-  mode = 'paused'; keys.clear(); gun.want = gun.trigger = gun.wheel = false;
+  if (net?.shop) shopping(false); mode = 'paused'; keys.clear(); gun.want = gun.trigger = gun.wheel = false;
   document.exitPointerLock?.();
-  panel('Paused', `${me.cash.toLocaleString()} points`, 'Resume', true);
+  panel('Paused', W.mp ? '' : `${me.cash.toLocaleString()} points`, 'Resume', true);
 }
 function die() {
   mode = 'dead'; stats.end = clock; stats.record = me.cash > best; if (stats.record) { best = me.cash; try { localStorage.setItem('grimsby-best-points', best); } catch { /* not saved, still shown */ } } keys.clear(); gun.want = gun.trigger = gun.wheel = false; gun.scope = 0; me.driving = false;
@@ -216,8 +222,9 @@ function die() {
   }, 1100);
 }
 function quit() {
-  mode = 'menu'; search++; ui.hidden = true; document.exitPointerLock?.();
+  const match = W?.mp && mode !== 'menu'; mode = 'menu'; search++; ui.hidden = true; document.exitPointerLock?.();
   if (hum) hum.gain.value = engine.g.gain.value = engine.jet.gain.value = skid.gain.value = 0;
+  if (match) leftMatch();
 }
 
 /* ---------- Input ---------- */
@@ -235,11 +242,11 @@ $.go.addEventListener('click', go);
 $.quit.addEventListener('click', quit);
 document.addEventListener('pointerlockchange', () => {
   if (document.pointerLockElement === view) { everLocked = true; freeLook = false; if (mode !== 'playing') document.exitPointerLock(); }
-  else if (mode === 'playing' && !freeLook) pause();
+  else if (mode === 'playing' && !freeLook && !net?.shop) pause();
 });
 ui.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('mousemove', e => {
-  if (mode !== 'playing' || !(freeLook || document.pointerLockElement === view)) return;
+  if (mode !== 'playing' || !(freeLook || document.pointerLockElement === view) || net?.shop || !mpAlive()) return;
   if (gun.wheel) {
     gun.wx += clamp(e.movementX, -80, 80); gun.wy += clamp(e.movementY, -80, 80);
     const l = hypot(gun.wx, gun.wy); if (l > 110) { gun.wx *= 110 / l; gun.wy *= 110 / l; }
@@ -251,7 +258,8 @@ addEventListener('mousemove', e => {
   me.turnX -= clamp(e.movementX, -most, most) * k; me.turnY -= clamp(e.movementY, -most, most) * k;
 });
 ui.addEventListener('mousedown', e => {
-  if (mode !== 'playing') return;
+  if (mode !== 'playing' || net?.shop) return;
+  if (!mpAlive()) { if (net.play) for (const list = [...net.others.keys()].filter(mate); list.length;) { net.watch = list[(list.indexOf(net.watch) + 1) % list.length]; break; } return; }        // watch somebody else
   e.preventDefault();
   if (e.button === 0) { if (me.driving) sound.honk(); else if (gun.wheel) openWheel(false); else { gun.trigger = true; if (!spec().auto) fire(); } }
   if (e.button === 2 && !me.driving) { gun.want = true; gun.mustRelease = false; }
@@ -260,10 +268,11 @@ ui.addEventListener('mousedown', e => {
 addEventListener('mouseup', e => { if (e.button === 0 && gun) gun.trigger = false; if (e.button === 2 && gun) { gun.want = gun.trigger = gun.wheel = false; gun.mustRelease = false; } });
 addEventListener('keydown', e => {
   if (mode !== 'playing') return;
-  if (e.code === 'Escape') { pause(); return; }
+  if (e.code === 'Escape') { if (net?.shop) shopping(false); else pause(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code.startsWith('Key') || e.code.startsWith('Arrow') || e.code.startsWith('Digit') || e.code === 'Space' || e.code === 'Tab') e.preventDefault();
   if (e.repeat) return;
+  if (fightKey(e.code)) return;
   keys.add(e.code);
   if (e.code === 'Tab') openWheel(true);
   if (e.code.startsWith('Digit') && !me.driving) { const c = CLASSES[e.code.slice(5) - 1]; if (c) switchTo(c); }
@@ -280,11 +289,11 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' && !me.driving) { if (hook && hook.on) letGo(); else me.jumpWant = clock; }
   if (e.code === 'KeyM') { muted = !muted; louder(); pop(muted ? 'Sound off' : 'Sound on'); }
 });
-addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'Tab' && gun && mode === 'playing') openWheel(false); });
+addEventListener('keyup', e => { keys.delete(e.code); if (fightKeyUp(e.code)) return; if (e.code === 'Tab' && gun && mode === 'playing') openWheel(false); });
 ui.addEventListener('wheel', e => {                      // scroll through what you're carrying
   if (mode !== 'playing') return;
   e.preventDefault();
-  if (me.driving || gun.wheel || clock - (gun.scrolled ?? -9) < 0.12) return;
+  if (me.driving || gun.wheel || net?.shop || !mpAlive() || clock - (gun.scrolled ?? -9) < 0.12) return;
   gun.scrolled = clock; const have = CLASSES.filter(c => me.arms[c]); switchTo(have[(have.indexOf(gun.cls) + (e.deltaY > 0 ? 1 : have.length - 1)) % have.length]);
 }, { passive: false });
 addEventListener('blur', pause);

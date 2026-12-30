@@ -29,6 +29,7 @@ function file(p) { const id = p.cell = propCell(p.x, p.z); if (!propCells.has(id
 // Everything added to the scenery since number `from` is one object. shape: its solid, or the same fields if you can walk through it
 function prop(kind, from, shape, y = terrain(shape.x, shape.z)) {
   const { x, z, box, hx, hz } = shape, p = { kind, from, to: scenery.length, x, z, y, box, hx, hz, r: shape.r || Math.max(hx, hz), h: Math.max(0.4, shape.h - y), solid: solids.includes(shape, solids.length - 1) ? shape : null };
+  if (p.solid) shape.loose = p;                          // a car goes straight through
   props.push(p); file(p);
 }
 function build() {
@@ -167,11 +168,13 @@ function build() {
   for (const p of W.pads) block(p, add);
   buildSites(add, tall, crate);
   // The search box itself, as a monument
+  if (!W.mp) {
   const by = terrain(0, W.sign), sz = W.sign;
   add('box', trs(0, by + 1.7, sz, 0, 0, 0, 20, 2.6, 1.6), 0.96, 0.98, 1, 0.92);
   for (const s of [-1, 1]) add('cyl', trs(s * 10, by + 1.7, sz, 0, Math.PI / 2, 0, 1.3, 1.6, 1.3), 0.96, 0.98, 1, 0.92);
   for (let i = 0; i < 15; i++) add('sphere', trs(-10 + i * 1.43, by + 3, sz, 0, 0, 0, 1.5, rnd(0.35, 0.65), 1), ...SNOW);
   solid({ box: true, x: 0, z: sz, hx: 11.3, hz: 0.8, h: by + 3 });
+  }
   if (W.lab) {                                           // the test map: walls for the guns and nothing else
     for (const [x, z, hx, hz] of [[0, -0.28, 14.6, 0.25], [-17.28, 12, 0.25, 7.6], [17.28, 12, 0.25, 11.2]]) {
       const y = terrain(x, z); add('box', trs(x, y + 1.3, z, 0, 0, 0, hx * 2, 2.8, hz * 2), 0.46, 0.49, 0.55, -15); add('box', trs(x, y + 2.75, z, 0, 0, 0, hx * 2 + 0.16, 0.12, hz * 2 + 0.16), 0.2, 0.22, 0.26);
@@ -301,9 +304,12 @@ function build() {
 
   // A building on a street or beside a road. Each map has its own kinds: adobe, brick and false-fronted saloons in the
   // desert, painted cabins in the snow, cottages in the woods, beach huts on the coast
+  const facing = (x, z) => { let best = rnd.int(0, 3), low = W.roads.gap(x, z) - 1; for (const i of [0, 1, 2, 3]) { const g = W.roads.gap(x + Math.sin(i * Math.PI / 2) * 7, z + Math.cos(i * Math.PI / 2) * 7); if (g < low) { low = g; best = i; } } return best; };        // the nearest road, if there's one about
+  W.homes = [];
   const house = (x, z, toward) => {
-    const hx = rnd(3, 4.8), hz = rnd(3, 4.8), y = terrain(x, z), n = toward === undefined ? rnd.int(0, 3) : toward, night = W.stars > 0 ? 0.95 : 0.12, desert = W.biome === 'desert';
+    const hx = rnd(3, 4.8), hz = rnd(3, 4.8), y = terrain(x, z), n = toward === undefined ? facing(x, z) : toward, night = W.stars > 0 ? 0.95 : 0.12, desert = W.biome === 'desert';
     if (!free(x, z, Math.max(hx, hz) + 0.6)) return false;
+    W.homes.push({ x, z, hx, hz, n });
     const kind = desert ? rnd.pick(['adobe', 'adobe', 'saloon', 'saloon', 'brick', 'barn']) : { arctic: 'cabin', forest: rnd.pick(['cottage', 'cottage', 'barn']), tropics: 'hut' }[W.biome], gable = !desert || kind === 'barn', h = gable ? rnd.pick([2.9, 3.2, 3.2, 5.4]) : rnd.pick([3.4, 3.8, 4.4, 6.4]);
     const skin = { adobe: [B.blocks || [[0.8, 0.6, 0.4]], -10], saloon: [[[0.5, 0.33, 0.22], [0.62, 0.5, 0.38], [0.44, 0.24, 0.2], [0.38, 0.46, 0.44]], -11], brick: [[[0.6, 0.32, 0.24], [0.68, 0.42, 0.3], [0.52, 0.3, 0.26]], -9], barn: [[[0.55, 0.14, 0.1], [0.4, 0.27, 0.19], [0.32, 0.36, 0.3]], -11], cabin: [[[0.66, 0.13, 0.11], [0.82, 0.6, 0.18], [0.16, 0.3, 0.45], [0.2, 0.38, 0.28], [0.85, 0.85, 0.82]], -11], cottage: [[[0.8, 0.74, 0.6], [0.5, 0.48, 0.44], [0.62, 0.36, 0.26], [0.86, 0.84, 0.78]], rnd.pick([-10, -15, -9])], hut: [[[0.98, 0.66, 0.6], [0.5, 0.82, 0.82], [1, 0.86, 0.5], [0.94, 0.94, 0.9], [0.62, 0.8, 0.5]], -11] }[kind];
     const c = rnd.pick(skin[0]).map(v => v * rnd(0.92, 1.08)), mat = skin[1], dark = c.map(v => v * 0.6), wood = [0.36, 0.25, 0.17], trim = kind === 'cabin' || kind === 'hut' ? [0.93, 0.93, 0.9] : kind === 'cottage' ? [0.3, 0.2, 0.13] : wood, sign = hsl(rnd(0, 1), 0.55, 0.42), glass = [1, 0.74, 0.36, night], STONE = B.rock.map(v => v * 1.15 + 0.06);
@@ -497,6 +503,7 @@ function build() {
   const town = zone => {
     const n = Math.floor((zone.r - 6) / 14.5);
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) if (hypot(i, j) * 14.5 < zone.r && rnd.chance(0.85)) for (let t = 0; t < 4; t++) if (house(zone.x + i * 14.5 + rnd(-1.5, 1.5), zone.z + j * 14.5 + rnd(-1.5, 1.5))) break;
+    fill(Math.round(zone.r * zone.r / 240), () => { const [x, z] = inside(zone.r * 1.08); return house(zone.x + x, zone.z + z); }, 700);
     fill(2, () => { const [x, z] = inside(zone.r); return tower(zone.x + x, zone.z + z); }); fill(5, () => { const [x, z] = inside(zone.r); return plant(zone.x + x, zone.z + z); });
   };
   for (const { P, bend, meets } of W.roads.lines) for (let i = 0, last = -9; i < P.length - 1; i++) {
@@ -508,6 +515,7 @@ function build() {
     for (const k of [-0.24, 0.24]) for (const u of [-1, 1]) add('box', mul(M, trs(k, 1.05 + u * 0.12, 0.03, 0, 0, u * s * 0.75, 0.13, 0.36, 0.03)), 0.98, 0.75, 0.1, 0.25);
     prop('light', n0, { x, z, r: 0.35, h: y + 1.4 });
   }
+  if (W.mp) { buildArena(W.mp.id, add, { tall, house, plant, wall }); if (!W.mp.bare) greenery(); return; }
   if (W.city) { downtown(); greenery(); return; }
   // Fill in each district to its own plan. The last value lays a wall along x instead of z.
   for (const zone of W.zones) {
@@ -521,15 +529,15 @@ function build() {
       fort() { if (rnd.chance(0.2)) return inside(Z); const t = rnd.pick([-0.68, -0.42, 0.42, 0.68]) * half, s = rnd.pick([-half, half]); return rnd.chance(0.5) ? [t, s, true] : [s, t, false]; }
     }[zone.layout];
     const walls = { scatter: [10, 18], forest: [2, 6], rings: [14, 22], grid: [14, 24], lanes: [14, 22], fort: [14, 19] }[zone.layout];
-    fill(Math.round(rnd.int(...walls) * size), () => { const [x, z, along] = suggest(); return wall(zone.x + x, zone.z + z, along); });
-    fill(Math.round((zone.layout === 'forest' ? rnd.int(38, 56) : rnd.int(4, 14)) * size), () => { const [x, z] = inside(Z); return plant(zone.x + x, zone.z + z); });
+    fill(Math.round(rnd.int(...walls) * size), () => { const [x, z, along] = suggest(); return !W.townAt(zone.x + x, zone.z + z) && wall(zone.x + x, zone.z + z, along); });
+    fill(Math.round((zone.layout === 'forest' ? rnd.int(38, 56) : rnd.int(4, 14)) * size), () => { const [x, z] = inside(Z); return !W.townAt(zone.x + x, zone.z + z) && plant(zone.x + x, zone.z + z); });
   }
   // Open country between them
-  fill(Math.round(A * A * 0.0028 * B.trees * rnd(0.5, 1.5)), () => { const [x, z] = inside(A); return plant(x, z); });
-  fill(Math.round(A * A * 0.0004), () => { const [x, z, along] = inside(A); return wall(x, z, along); });
+  fill(Math.round(A * A * 0.0036 * B.trees * rnd(0.5, 1.5)), () => { const [x, z] = inside(A); return !(W.townAt(x, z) && rnd.chance(0.85)) && plant(x, z); });
+  fill(Math.round(A * A * 0.0006), () => { const [x, z, along] = inside(A); return !W.townAt(x, z) && wall(x, z, along); });
   for (let i = 0; i < A; i++) { const q = rnd(0, TAU), d = A + rnd(4.5, 44); (rnd.chance(0.85) || W.flora === 'snowmen' ? tall[B.edge] : tall[W.flora])(Math.cos(q) * d, Math.sin(q) * d, rnd(1.4, 3.4)); }
   // A few homes looking out over the roads
-  if (W.biome !== 'desert') fill(rnd.int(8, 15), () => {
+  if (W.biome !== 'desert') fill(rnd.int(2, 5), () => {
     const { P } = rnd.pick(W.roads.lines), i = rnd.int(0, P.length - 2), s = rnd.pick([-1, 1]), [x0, z0] = P[i], [x1, z1] = P[i + 1], l = hypot(x1 - x0, z1 - z0) || 1, nx = (z1 - z0) / l * s, nz = -(x1 - x0) / l * s, d = ROAD + rnd(7.5, 11);
     return house(x0 + nx * d, z0 + nz * d, Math.abs(nx) > Math.abs(nz) ? (nx > 0 ? 3 : 1) : nz > 0 ? 2 : 0);
   }, 500);
@@ -762,35 +770,33 @@ function floorAt(x, z, feet) {
   }
   return y;
 }
-const blocked = (x, y, z) => y < terrain(x, z) || around(x, z).some(s => y < s.h && !(y < s.lo) &&
-  (s.box ? Math.abs(x - s.x) < s.hx && Math.abs(z - s.z) < s.hz : hypot(x - s.x, z - s.z) < s.r));
+function blocked(x, y, z) {
+  const list = around(x, z);
+  for (let i = 0; i < list.length; i++) { const s = list[i]; if (y < s.h && !(y < s.lo) && (s.box ? Math.abs(x - s.x) < s.hx && Math.abs(z - s.z) < s.hz : hypot(x - s.x, z - s.z) < s.r)) return true; }
+  return y < terrain(x, z);
+}
 
 // Distance along a ray to the first wall, tree or hill
+let rays = 0;                                            // counts rays, so each thing is only tried once for each
 function rayWorld(o, d, max = 420) {
-  let best = max;
-  const seen = new Set(), flat = hypot(d[0], d[2]);
-  let list = null;
+  const [ox, oy, oz] = o, [dx, dy, dz] = d, flat = hypot(dx, dz), a = dx * dx + dz * dz, ray = ++rays, ix = Math.abs(dx) < 1e-6 ? 0 : 1 / dx, iy = Math.abs(dy) < 1e-6 ? 0 : 1 / dy, iz = Math.abs(dz) < 1e-6 ? 0 : 1 / dz;        // 0: runs level with that side
+  let best = max, list = null;
   for (let q = 0; q <= best + 4; q += 4 / Math.max(flat, 0.05)) {
-    const next = around(o[0] + d[0] * q, o[2] + d[2] * q);
-    if (next === list) continue;
-    list = next;
-    for (const s of list) {
-    if (seen.has(s)) continue;
-    seen.add(s);
-    let t0 = 0, t1 = best;
-    const slab = (p, v, lo, hi) => {
-      if (Math.abs(v) < 1e-6) { if (p < lo || p > hi) t1 = -1; return; }
-      const a = (lo - p) / v, b = (hi - p) / v;
-      t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b));
-    };
-    slab(o[1], d[1], s.lo ?? -20, s.h);
-    if (s.box) { slab(o[0], d[0], s.x - s.hx, s.x + s.hx); slab(o[2], d[2], s.z - s.hz, s.z + s.hz); }
-    else {
-      const x = o[0] - s.x, z = o[2] - s.z, a = d[0] * d[0] + d[2] * d[2], b = x * d[0] + z * d[2], q = b * b - a * (x * x + z * z - s.r * s.r);
-      if (q < 0 || a < 1e-9) continue;
-      t0 = Math.max(t0, (-b - Math.sqrt(q)) / a); t1 = Math.min(t1, (-b + Math.sqrt(q)) / a);
-    }
-    if (t0 <= t1) best = Math.min(best, t0);
+    const next = around(ox + dx * q, oz + dz * q); if (next === list) continue; list = next;
+    for (let n = 0; n < list.length; n++) {
+      const s = list[n]; if (s.ray === ray) continue; s.ray = ray;
+      let t0 = 0, t1 = best, u, v;
+      // The two sides first, as that's what most things are ruled out by, then top and bottom
+      if (s.box) {
+        if (ix) { u = (s.x - s.hx - ox) * ix; v = (s.x + s.hx - ox) * ix; if (u > v) { const w = u; u = v; v = w; } if (u > t0) t0 = u; if (v < t1) t1 = v; if (t0 > t1) continue; } else if (Math.abs(ox - s.x) > s.hx) continue;
+        if (iz) { u = (s.z - s.hz - oz) * iz; v = (s.z + s.hz - oz) * iz; if (u > v) { const w = u; u = v; v = w; } if (u > t0) t0 = u; if (v < t1) t1 = v; if (t0 > t1) continue; } else if (Math.abs(oz - s.z) > s.hz) continue;
+      } else {
+        const x = ox - s.x, z = oz - s.z, b = x * dx + z * dz, q = b * b - a * (x * x + z * z - s.r * s.r); if (q < 0 || a < 1e-9) continue;
+        const r = Math.sqrt(q); u = (-b - r) / a; v = (r - b) / a; if (u > t0) t0 = u; if (v < t1) t1 = v; if (t0 > t1) continue;
+      }
+      const lo = s.lo ?? -20;
+      if (iy) { u = (lo - oy) * iy; v = (s.h - oy) * iy; if (u > v) { const w = u; u = v; v = w; } if (u > t0) t0 = u; if (v < t1) t1 = v; } else if (oy < lo || oy > s.h) continue;
+      if (t0 <= t1) best = t0;
     }
   }
   for (let t = 0.5; t < best; t += t < 40 ? 0.5 : 1.2) {

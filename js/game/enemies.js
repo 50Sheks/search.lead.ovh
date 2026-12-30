@@ -71,8 +71,8 @@ function direct(dt) {
     if (f.on || isSniper(f.type) || clock < f.herd.hunt || clock < f.herd.tired) continue;
     const cost = d - (pace > 6 ? 30 * (dx * go[0] + dz * go[1]) / (d || 1) / pace : 0); if (d < 175 && !(herds.get(f.herd) <= cost)) herds.set(f.herd, cost);       // ones up ahead first
   }
-  hunt.lonely = near < 7;
-  const want = Math.min(total, Math.round((3 + Math.min(5, wave.n * 0.6)) * config.pressure));
+  hunt.lonely = near < 11;
+  const want = Math.min(total, Math.round((4 + Math.min(6, wave.n * 0.8)) * config.pressure));
   if (after >= want) { hunt.calm = 0; return; }
   if ((hunt.calm += 0.5) < (after ? 1.5 : 3.5) / Math.max(0.2, config.pressure)) return;
   const next = [...herds].sort((a, b) => a[1] - b[1])[0]; if (!next) return;
@@ -166,7 +166,7 @@ function bite(amount, f) {
   me.bitAt = clock; hurtMe(amount, f.x, f.z); return true;
 }
 function hurtMe(amount, fx, fz) {
-  if (mode !== 'playing') return;
+  if (mode !== 'playing' || W.mp) return;                // in multiplayer the server says when you're hurt
   if (clock < me.safe) return;                           // your own nuke doesn't get you
   if (me.driving) { hurtCar(car, amount, fx, fz); return; }       // the car takes it for you
   amount *= 1 - 0.4 * me.drunk;                          // can't feel a thing
@@ -636,9 +636,9 @@ function stepWave(dt) {
   }
   direct(dt);
   // Don't make anyone mop up an empty map: once it thins out, the next page loads on top of what's left
-  if (!wave.queue.length && small <= Math.round((12 + Math.min(6, wave.n)) * config.pressure)) { if ((wave.soon = (wave.soon || 0) + dt) > 4) { wave.soon = 0; nextWave(); } } else wave.soon = 0;
+  if (!wave.queue.length && small <= Math.round((16 + Math.min(8, wave.n)) * config.pressure)) { if ((wave.soon = (wave.soon || 0) + dt) > 4) { wave.soon = 0; nextWave(); } } else wave.soon = 0;
   wave.next -= dt;
-  if (wave.queue.length && wave.next <= 0 && clock > hunt.peace && small < Math.min(W.most, 26 + wave.n * 5)) {
+  if (wave.queue.length && wave.next <= 0 && clock > hunt.peace && small < Math.min(W.most, 36 + wave.n * 6)) {
     const home = arrival(), herd = herdAt(home);         // a clump at a time, all out of the same hole
     for (let i = Math.min(wave.queue.length, 3 + Math.floor(rand(0, 5))); i > 0; i--) {
       const scarce = q => TYPES[q].few || FEW[q], id = wave.queue.shift(), most = scarce(id);

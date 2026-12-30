@@ -29,9 +29,9 @@ function badge(id) {
 }
 function medal(id, instead) {
   if (mode !== 'playing') return;
-  const [name, , points, metal] = MEDALS[id], bonus = earn(points), row = $.medals; stats.medals[id] = (stats.medals[id] || 0) + 1;
+  const [name, , points, metal] = MEDALS[id], bonus = W.mp ? 0 : earn(points), row = $.medals; stats.medals[id] = (stats.medals[id] || 0) + 1;
   const old = [...row.children].find(e => e.dataset.id === id || (instead && e.dataset.set === instead)); if (old) old.remove();       // a bigger multikill takes the smaller one's place
-  const d = document.createElement('div'), small = document.createElement('small'); d.dataset.id = id; d.dataset.set = instead || ''; d.innerHTML = badge(id); d.append(name); small.textContent = `+${bonus}`; d.append(small); row.append(d);
+  const d = document.createElement('div'), small = document.createElement('small'); d.dataset.id = id; d.dataset.set = instead || ''; d.innerHTML = badge(id); d.append(name); if (bonus) { small.textContent = `+${bonus}`; d.append(small); } row.append(d);
   while (row.children.length > 5) row.firstChild.remove();
   d.addEventListener('animationend', () => d.remove()); sound.medal({ bronze: 0, silver: 1, gold: 2, green: 3, red: 3 }[metal]);
 }

@@ -7,8 +7,8 @@ const makeCar = o => { const y = o.deck ? o.deck.y - o.down : terrain(o.x, o.z);
 const onRoad = (x, z) => W.city ? !W.parks.some(p => Math.abs(x - p.x) < p.r && Math.abs(z - p.z) < p.r) : W.roads.gap(x, z) < ROAD + 0.4;
 
 /* ---------- The Corvette ---------- */
-const carReach = () => hypot(car.x - me.x, car.z - me.z);
-const nearCar = () => !me.driving && !car.fuse && carReach() < 3.6 && Math.abs(me.y - car.y) < 2;
+const carReach = () => !car ? 1e9 : hypot(car.x - me.x, car.z - me.z);
+const nearCar = () => !me.driving && car && !car.fuse && !car.by && carReach() < 3.6 && Math.abs(me.y - car.y) < 2;
 // Position relative to the car: along it, and across it
 function carLocal(x, z, o = car) {
   const a = Math.cos(o.yaw), b = Math.sin(o.yaw), dx = x - o.x, dz = z - o.z;
@@ -29,7 +29,7 @@ function pushFromCar(o, r) {
 // Vehicles take damage, smoke, catch fire, and then go up with everything near them
 let wrecks = [];
 function hurtCar(c, amount, fx = c.x, fz = c.z, fuse = 2.2) {
-  if (c.fuse > 0 || amount <= 0) return;
+  if (c.fuse > 0 || amount <= 0) return; if (W.mp) { if (c.n === net?.seat) net.dent += amount; return; }        // the server decides what that did
   const mine = c === car && me.driving;
   c.hp -= amount; c.hurtAt = clock;
   const d = hypot(fx - c.x, fz - c.z) || 1; puff(c.x + (fx - c.x) / d, c.y + 0.6, c.z + (fz - c.z) / d, 6, 4, [1, 0.62, 0.2], 1, 0.035);
@@ -40,6 +40,7 @@ function hurtCar(c, amount, fx = c.x, fz = c.z, fuse = 2.2) {
 }
 const CAR_BOMB = { reach: 12, dmg: 1500, hurt: 60, label: 'Car bomb', big: true };
 function boom(c) {
+  if (W.mp) { c.fuse = 0.2; return; }
   const mine = c === car && me.driving, y = c.y + 0.7;
   cars.splice(cars.indexOf(c), 1);
   if (mine) { me.driving = false; Object.assign(me, { x: c.x, y: c.y + 1.2, z: c.z, vx: c.vx * 0.4, vy: 12, vz: c.vz * 0.4, ground: false, off: 1 }); me.eyeY = me.y; }
@@ -86,7 +87,7 @@ function shootCars(o, d, far, dmg) {
 }
 // `car` is the one you're in, or else the nearest. The rest only need moving if something set them going.
 function stepCars(dt) {
-  stepProps(dt); stepBurning(dt); if (mode !== 'playing') return;
+  stepProps(dt); stepBurning(dt); if (mode !== 'playing' || !car) return;
   if (!me.driving) for (const o of cars) if (hypot(o.x - me.x, o.z - me.z) < carReach()) car = o;
   const mine = car, driving = me.driving;
   me.driving = false;
@@ -116,7 +117,7 @@ function useCar() {
     unstick(me, 0.4, car.y);
     me.y = floorAt(me.x, me.z, car.y + 0.5); me.vx = car.vx * 0.5; me.vz = car.vz * 0.5; me.vy = 0;
   } else if (nearCar()) {
-    me.driving = true; me.pitch = -0.13; me.lookAt = -9; me.kick = 0; gun.want = gun.trigger = gun.wheel = false; gun.scope = 0;
+    me.driving = true; me.pitch = -0.13; me.lookAt = -9; Object.assign(me, STEADY); gun.want = gun.trigger = gun.wheel = false; gun.scope = 0;
     me.yaw = car.yaw + Math.PI; car.camY = car.y;
     sound.door(); hiss(300, 90, 0.5, 0.5);
   }
@@ -168,7 +169,7 @@ function ram(on) {
   }
 }
 function knock(p, v, dx, dz, on) {
-  const K = PROPS[p.kind], first = !p.hit, col = scenery[p.from], s = Math.sin(car.yaw), c = Math.cos(car.yaw), side = (p.x - car.x) * c - (p.z - car.z) * s;
+  const K = PROPS[p.kind], first = !p.hit; if (first && W.mp && car.n === net?.seat) ask({ t: 'fell', i: props.indexOf(p) }); const col = scenery[p.from], s = Math.sin(car.yaw), c = Math.cos(car.yaw), side = (p.x - car.x) * c - (p.z - car.z) * s;
   const out = (Math.abs(side) < 0.15 ? (p.from % 2 ? 0.5 : -0.5) : clamp(side, -1.2, 1.2)) * (p.kind === 'tree' || p.kind === 'post' ? 0.75 : 0.3), l0 = hypot(dx + c * out, dz - s * out);       // it goes off to whichever side you clipped it
   [dx, dz] = [(dx + c * out) / l0, (dz - s * out) / l0]; p.hitAt = clock;
   if (!p.live) {
@@ -359,7 +360,7 @@ function stepCar(dt) {
       car.hitAt = clock; car.yawV *= 0.4; const g = clamp(-into / 18, 0.2, 1);
       sound.crash(g); if (on) shake = Math.max(shake, g * 0.7);
       if (on && into < -11) hurtCar(car, (-into - 9) * 2.4, q.x - nx, q.z - nz);
-      if (on && drunkLevel() && into < -7) {
+      if (on && drunkLevel() && into < -7 && !W.mp) {
         const fine = Math.min(me.cash, 100 * drunkLevel()); me.cash -= fine; pop(fine ? `Drink driving fine -${fine}` : 'Drink driving crash');
         hurtMe(Math.round(g * 24 * (1 + drunkLevel())), q.x - nx, q.z - nz);
         if (mode !== 'playing') return;
@@ -424,16 +425,16 @@ function stepCar(dt) {
   }
 }
 
-function carSound() {
-  if (!engine) return;
-  const t = ac.currentTime, on = me.driving && mode === 'playing', M = MODELS[car.id], revs = car.revs, B = car.boost;
+function carSound(car = soundCar()) {
+  if (!engine || !car) return;
+  const t = ac.currentTime, on = loudness(car), M = MODELS[car.id], revs = car.revs, B = car.boost;
   engine.w.type = M.blower ? 'triangle' : 'sine';        // a turbo whistles, a blower whines with the revs
   engine.w.frequency.setTargetAtTime(M.blower ? 420 + revs * 1250 : 1900 + B * 5200, t, 0.05);
-  engine.wg.gain.setTargetAtTime(!on ? 0 : M.blower ? 0.012 + 0.06 * B : M.turbo ? 0.035 * B * B : 0, t, 0.05);
+  engine.wg.gain.setTargetAtTime(on * (M.blower ? 0.012 + 0.06 * B : M.turbo ? 0.035 * B * B : 0), t, 0.05);
   const [low, span, second, bright] = MODELS[car.id].note, f = (low + Math.min(revs, 1.1) * span) * (MODELS[car.id].diesel ? 1 + Math.sin(clock * 90) * 0.06 : 1);      // V8, straight six, rotary or tractor
   engine.e1.frequency.setTargetAtTime(f, t, 0.05); engine.e2.frequency.setTargetAtTime(f * second, t, 0.05);
   engine.ef.frequency.setTargetAtTime(car.gas > 0 ? bright : bright * 0.42, t, 0.08);
-  engine.g.gain.setTargetAtTime(on ? (car.gas > 0 ? 0.24 : 0.14) : 0, t, 0.08);
-  engine.jet.gain.setTargetAtTime(on ? 0.2 * car.juice : 0, t, 0.04);
-  skid.gain.setTargetAtTime(on && car.ground ? clamp((car.sliding - 2) * 0.05, 0, 0.3) : 0, t, 0.05); skid.tone.setTargetAtTime(lerp(480, 1450, car.tar), t, 0.08);       // tyres squeal on tarmac and tear at the dirt
+  engine.g.gain.setTargetAtTime(on * (car.gas > 0 ? 0.24 : 0.14), t, 0.08);
+  engine.jet.gain.setTargetAtTime(on * 0.2 * car.juice, t, 0.04);
+  skid.gain.setTargetAtTime(car.ground ? on * clamp((car.sliding - 2) * 0.05, 0, 0.3) : 0, t, 0.05); skid.tone.setTargetAtTime(lerp(480, 1450, car.tar), t, 0.08);       // tyres squeal on tarmac and tear at the dirt
 }

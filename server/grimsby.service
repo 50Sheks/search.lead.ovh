@@ -1,0 +1,30 @@
+[Unit]
+Description=Grimsby multiplayer
+After=network.target
+
+[Service]
+Environment=ORIGIN=https://search.lead.ovh PORT=8420 NODE_ENV=production
+ExecStart=/usr/bin/node /var/www/search.lead.ovh/server/server.js
+Restart=always
+RestartSec=2
+MemoryMax=1G
+TasksMax=64
+
+# It only needs to read its own files and talk to nginx, so that's all it can do
+DynamicUser=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

@@ -68,7 +68,7 @@ function lawnTile(i, j) {
   return new Float32Array(out);
 }
 function lawn(x, z) {
-  const L = R.lawn; if (!LAWN[W.biome]) { for (const b of L.sets) b.n = 0; return; }
+  const L = R.lawn; if (!LAWN[W.biome] || W.mp?.bare) { for (const b of L.sets) b.n = 0; return; }
   if (L.of !== W) { L.of = W; L.tiles = new Map(); L.at = [1e9, 0]; } if (hypot(x - L.at[0], z - L.at[1]) < 2.5 && !L.short) return;
   const R0 = 42, near = [], ci = Math.floor(x / TILE), cj = Math.floor(z / TILE), first = !L.tiles.size, t0 = performance.now(); L.short = false;
   for (let i = ci - 6; i <= ci + 6; i++) for (let j = cj - 6; j <= cj + 6; j++) { const d = hypot((i + 0.5) * TILE - x, (j + 0.5) * TILE - z); if (d < R0 + 5) near.push([d, i, j]); }
@@ -124,7 +124,7 @@ function* fill(x, z) {
     const dx = P.x[i] - x, dz = P.z[i] - z, d = Math.sqrt(dx * dx + dz * dz), D = d * rough, big = P.big[i], see = P.see[i], kind = P.kind[i], green = kind === tuft || kind === bloom;
     P.group[i] = 255; if (P.gone[i] || d > P.reach[i] + 18) continue;       // loaded a little before it can be seen, so nothing pops up
     const small = d < 75 && (green || see < 0.24), way = small ? d < 24 : d < 45 || big > 12, g = (small ? SMALL : 0) + (way ? 0 : 1 + (d < 75 ? 0 : SLICES) + Math.floor((Math.atan2(dx, dz) / TAU + 1) * SLICES) % SLICES);
-    P.group[i] = g; counts[(P.into2[i] = kind === leafy ? (D < 22 ? leafy : D < 46 && big > D * 0.026 ? leafy + 1 : D < 88 && big > D * 0.024 ? leafy + 2 : leafy + 3) : kind === tuft ? (D < 20 ? tuft : tuft + 1) : d >= 65 || (kind === palm && D > 20) || big < d * 0.028 || see < d * 0.015 ? plain[kind] : kind === round && big < D * 0.09 ? (big < D * 0.045 ? less : ok) : kind) * G + g]++;
+    P.group[i] = g; counts[(P.into2[i] = kind === leafy ? (D < 22 ? leafy : D < 46 && big > D * 0.026 ? leafy + 1 : D < 88 && big > D * 0.024 ? leafy + 2 : leafy + 3) : kind === tuft ? (D < 20 ? tuft : tuft + 1) : big > 12 && P.see[i] > 12 ? kind : d >= 65 || (kind === palm && D > 20) || big < d * 0.028 || see < d * 0.015 ? plain[kind] : kind === round && big < D * 0.09 ? (big < D * 0.045 ? less : ok) : kind) * G + g]++;
   }
   const at = new Int32Array(G * K);
   MESHES.forEach((k, j) => {

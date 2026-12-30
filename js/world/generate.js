@@ -5,7 +5,7 @@ let W = null, TYPES = {};
 /* Roads. One long winding loop past every building, and a few cuts across it. Worked out as points two metres apart,
    then stamped into a one-metre grid that everything else reads: the ground's height, its paint, and the cars' grip. */
 const ROAD = 5.2;                                        // metres from the middle to the edge
-function layRoads(w, q, lab) {
+function layRoads(w, q, lab) {                              // lab: no tour, just a ring road, or the lines given
   const A = w.arena, dist = (a, b) => hypot(a[0] - b[0], a[1] - b[1]);
   // Somewhere to call at outside each building, by one of its doors. Not in the city, which has its own streets
   let stops = [...w.sites.map(s => { const [x, z] = quarter(s.turn, 0, s.r + ROAD + 4); return [s.x + x, s.z + z, { x: s.x, z: s.z, a: s.r * 0.7, b: s.r * 0.7 }]; }), ...w.pads.map(p => { const [x, z] = quarter(p.turn, 0, q.pick([-1, 1]) * (p.b + 10)); return [p.x + x, p.z + z, p]; })];
@@ -35,13 +35,13 @@ function layRoads(w, q, lab) {
     const r = p[2] ? hypot(p[2].a, p[2].b) + ROAD + 6 : 20, x = p[2] ? p[2].x : p[0] - mx * r, z = p[2] ? p[2].z : p[1] - mz * r, s = mx * uz - mz * ux > 0 ? 1 : -1;
     return [[1, 0], [0.71, -0.71], [0, -1], [-0.71, -0.71], [-1, 0]].map(([e, f]) => [x + (-mz * e * s + mx * f) * r, z + (mx * e * s + mz * f) * r]);
   });
-  const lines = w.city ? [] : lab ? [{ loop: true, P: Array.from({ length: 390 }, (_, i) => { const t = i / 390 * TAU, d = 121 + 13 * Math.sin(t * 5); return [Math.cos(t) * d, Math.sin(t) * d]; }) }] : [{ loop: true, via: calls.flatMap((c, i) => [...c.slice(0, -1), ...bends(c[c.length - 1], calls[(i + 1) % n][0])]) }];
+  const lines = w.city ? [] : Array.isArray(lab) ? lab : lab ? [{ loop: true, P: Array.from({ length: 390 }, (_, i) => { const t = i / 390 * TAU, d = 121 + 13 * Math.sin(t * 5); return [Math.cos(t) * d, Math.sin(t) * d]; }) }] : [{ loop: true, via: calls.flatMap((c, i) => [...c.slice(0, -1), ...bends(c[c.length - 1], calls[(i + 1) % n][0])]) }];
   if (!w.city && !lab) {
     const cuts = []; for (let i = 0; i < n; i++) for (let j = i + 3; j < n; j++) if (n - j + i >= 3) cuts.push([dist(tour[i], tour[j]), i, j]);
     const used = new Set(); let left = Math.max(1, Math.round(n / 3.5));
     for (const [l, i, j] of cuts.sort((a, b) => a[0] - b[0])) if (left && l > 40 && l < A && !used.has(i) && !used.has(j)) { used.add(i).add(j); left--; lines.push({ via: [...bends(tour[i], tour[j]), tour[j]] }); }
   }
-  const round = [[w.start.x, w.start.z, ROAD + 5], [w.parked.x, w.parked.z, ROAD + 4], ...[-9, 0, 9].map(x => [x, w.sign, ROAD + 5]), ...w.pads.map(p => [p.x, p.z, hypot(p.a, p.b) + ROAD + 3.5]), ...w.sites.map(s => [s.x, s.z, s.r + ROAD + 1.5])];
+  const round = [[w.start.x, w.start.z, ROAD + 5], [w.parked.x, w.parked.z, ROAD + 4], ...[-9, 0, 9].map(x => [x, w.sign, ROAD + 5]), ...w.pads.map(p => [p.x, p.z, hypot(p.a, p.b) + ROAD + 3.5]), ...w.sites.map(s => [s.x, s.z, Math.max(s.r + 1.5, s.a ? hypot(s.a, s.b) + 3 : 0) + ROAD])];
   const count = round.length, RX = new Float64Array(round.map(p => p[0])), RZ = new Float64Array(round.map(p => p[1])), RR = new Float64Array(round.map(p => p[2]));
   for (const o of lab ? [] : lines) {
     if (!o.loop) for (const e of [0, o.via.length - 1]) o.via[e] = [...lines[0].P.reduce((a, b) => dist(b, o.via[e]) < dist(a, o.via[e]) ? b : a)];       // join on to the loop where it ended up
@@ -123,16 +123,17 @@ function levelRoads() {
   W.roads.high = high;
 }
 const TEST_MAP = 'dannygfromsmethwick';                  // search for this and you get the test map
-function makeWorld(query, only) {                        // only: a biome to use whatever the words say
-  const key = query.toLowerCase().replace(/\s+/g, ' ').trim(), lab = !only && key.replace(/ /g, '') === TEST_MAP, on = part => rngOf(key + '|' + part);
+// only: a biome to use whatever the words say. plan: a multiplayer map from data/arenas.js, laid out by world/arenas.js
+function makeWorld(query, only, plan) {
+  const key = query.toLowerCase().replace(/\s+/g, ' ').trim(), lab = !plan && !only && key.replace(/ /g, '') === TEST_MAP, on = part => rngOf(key + '|' + part);
   const g = on('ground'), a = on('sky'), gear = on('gear'), lay = on('biome'), rolled = lay.pick(Object.keys(BIOMES));
-  const biome = only || (lab ? 'arctic' : '') || Object.keys(BIOMES).find(q => BIOMES[q].words.test(key)) || rolled, B = BIOMES[biome], native = biome !== 'arctic';
-  const skyName = lab ? 'Midday' : a.pick(B.skies), k = SKIES[skyName], shade = a(0.94, 1.05);
+  const biome = only || plan?.biome || (lab ? 'arctic' : '') || Object.keys(BIOMES).find(q => BIOMES[q].words.test(key)) || rolled, B = BIOMES[biome], native = biome !== 'arctic';
+  const skyName = plan ? plan.sky : lab ? 'Midday' : a.pick(B.skies), k = SKIES[skyName], shade = a(0.94, 1.05);
   const turn = a(0, TAU), lift = a(0.3, 0.72);
-  // One roll decides how random the place is. The wilder it is, the bigger and the more mixed: 300 m across at 0, 1200 m at 1
-  const chaos = lab || only ? 0 : on('size')(0, 1);
+  // One roll decides how random the place is. The wilder it is, the bigger and the more mixed: 250 m across at 0, 900 m at 1
+  const chaos = lab || only || plan ? 0 : on('size')(0, 1);
   const w = {
-    query, key, chaos, biome, B, city: biome === 'city' ? { every: 46, half: 7, path: 3 } : null, dust: B.dust, arena: Math.round(150 + 450 * chaos), gravity: g(16, 22), layout: g.pick(Object.keys(LAYOUTS)),
+    query, key, chaos, biome, B, city: biome === 'city' && !plan?.plain ? { every: 46, half: 7, path: 3 } : null, dust: B.dust, arena: plan ? plan.arena : lab || only ? 150 : Math.round(125 + 325 * chaos), gravity: g(16, 22), layout: g.pick(Object.keys(LAYOUTS)),
     skyName, fog: k[0].map(v => v * shade * 0.94), hor: k[1].map(v => v * shade), zen: k[2].map(v => v * 0.86), sunlight: k[3].map((v, i) => v * [1.5, 1.36, 1.2][i]), low: k[4].map((v, i) => v * [0.66, 0.7, 0.8][i]), high: k[5].map((v, i) => v * [0.74, 0.79, 0.88][i]), stars: k[6],       // strong warm sun, cool shadows
     haze: 0.0095 * k[7] ** 0.6 * a(0.85, 1.18) * config.fog * (lab ? 0.5 : 1), mist: lab ? 0 : clamp(0.5 * k[7], 0.34, 0.7), clouds: clamp(0.35 + 0.35 * k[7], 0.5, 1), flakes: Math.round(2600 * clamp(k[8] * a(0.6, 1.4), 0.1, 1)), wind: a(-3, 3),
     sun: [Math.sin(turn) * Math.cos(lift), Math.sin(lift), Math.cos(turn) * Math.cos(lift)],
@@ -142,7 +143,7 @@ function makeWorld(query, only) {                        // only: a biome to use
     paint: gear.pick(PAINTS), saber: hsl(gear(0, 1), 1, 0.6), stock: hsl(gear(0, 1), gear(0.1, 0.55), gear(0.55, 0.85)),
     wave: [g(0.12, 0.6), g(0.07, 0.14), g(0.07, 0.14), g(0, TAU), g(0, TAU), g(0, TAU)],
     rim: [g(16, 36), g(48, 80), g.int(7, 15), g.int(18, 31), g(0, TAU)],
-    ramps: [], hills: [], igloos: [], zones: [], sites: []
+    ramps: [], hills: [], igloos: [], zones: [], sites: [], towns: [], ranges: []
   };
 
   w.ground = B.ground.map((v, i) => v * w.tint[i]); w.alt = B.alt.map((v, i) => v * w.tint[i]);
@@ -171,12 +172,12 @@ function makeWorld(query, only) {                        // only: a biome to use
   const spot = far => { const d = Math.sqrt(g(0, 1)) * far, q = g(0, TAU); return [Math.cos(q) * d, Math.sin(q) * d]; };
   w.loot = [];
   // Buildings you can go inside, on levelled ground. a and b are half the width and depth, before turning.
-  const sights = on('landmarks'); if (!only && !lab) w.sites = planSites(w, sights, inner);
+  const sights = on('landmarks'); if (!only && !lab && !plan && !w.city) planTowns(w, on('towns')); if (!only && !lab && !plan) w.sites = planSites(w, sights, inner);
   for (const s of w.sites) { keep.push({ x: s.x, z: s.z, r: s.r }); w.loot.push(...siteLoot(s, sights)); }
   const plot = on('blocks'); w.pads = [];
-  for (let n = Math.max(4, Math.round(A * A / (w.city ? 7500 : 11000))), t = 0; n > 0 && t < 5000; t++) {
-    const a = plot(6.6, 8.6), b = plot(6.4, 8), turn = plot.int(0, 3), R = hypot(a, b), near = !w.pads.length && t < 900, q = plot(0, TAU), d = near ? plot(26, 62) : Math.sqrt(plot(0, 1)) * (A - R - 17); let x = (near ? w.start.x : 0) + Math.cos(q) * d, z = (near ? w.start.z : 0) + Math.sin(q) * d; if (w.city) { x = inner(x); z = inner(z); }
-    if (hypot(x, z) > A - R - 17 || !clear(x, z, R + 1) || w.pads.some(o => hypot(o.x - x, o.z - z) < R + 31) || (!w.city && w.sites.some(s => hypot(s.x - x, s.z - z) < s.r + R + 16)) || (Math.abs(x) < R + 9 && z < w.start.z && z > w.sign - 12)) continue;
+  for (let n = Math.max(4, Math.round(A * A / (w.city ? 6000 : 7000))), t = 0; n > 0 && t < 5000; t++) {
+    const a = plot(6.6, 8.6), b = plot(6.4, 8), turn = plot.int(0, 3), R = hypot(a, b), home = w.towns.length && t < 4500 ? plot.pick(w.towns) : null, near = !home && !w.pads.length && t < 900, q = plot(0, TAU), d = home ? Math.sqrt(plot(0, 1)) * home.r * (t < 2500 ? 0.95 : 1.2) : near ? plot(26, 62) : Math.sqrt(plot(0, 1)) * (A - R - 17); let x = (home || (near ? w.start : { x: 0 })).x + Math.cos(q) * d, z = (home || (near ? w.start : { z: 0 })).z + Math.sin(q) * d; if (w.city) { x = inner(x); z = inner(z); }
+    if (hypot(x, z) > A - R - 17 || !clear(x, z, R + 1) || w.pads.some(o => hypot(o.x - x, o.z - z) < R + 31) || (!w.city && w.sites.some(s => hypot(s.x - x, s.z - z) < Math.max(s.r, s.a ? hypot(s.a, s.b) : 0) + R + 18)) || (Math.abs(x) < R + 9 && z < w.start.z && z > w.sign - 12)) continue;
     const pad = { x, z, a, b, turn, ex: turn % 2 ? b : a, ez: turn % 2 ? a : b, storeys: w.city ? plot.int(3, 5) : plot.int(2, 4), y: null, look: plot(0, 1) };
     w.pads.push(pad); keep.push({ x, z, r: R + 2 }); n--;
     // The higher you climb, the better the pickings
@@ -185,21 +186,27 @@ function makeWorld(query, only) {                        // only: a biome to use
       w.loot.push({ x: x + ox, z: z + oz, pad, level: k, golden: k === pad.storeys });
     }
   }
-  w.roads = layRoads(w, on('roads'), lab); gap = w.roads.gap;
+  // Once in a while a tight corner leaves a road clipping something, so it's laid again
+  const way = on('roads'), hit = p => { const a = p.ex || p.r, b = p.ez || p.r; if (p.R || !p.a) return w.roads.gap(p.x, p.z) < (p.R ? p.R * 1.16 : p.r) + ROAD; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) if (w.roads.gap(p.x + a * i / 4, p.z + b * j / 4) < ROAD + 0.6) return true; return false; };
+  for (let t = 0; t < 3; t++) { w.roads = layRoads(w, way, plan ? arenaRoads(plan.id) : lab); if (w.city || lab || plan || ![...w.pads, ...w.sites].some(hit)) break; }
+  gap = w.roads.gap;
   // Districts, each with its own layout; the one you start in gives the map its name
+  w.townAt = (x, z, more = 0) => w.towns.find(t => hypot(t.x - x, t.z - z) < t.r + more);
   w.zones.push({ x: 0, z: 0, r: 48, layout: w.layout });
-  for (let n = Math.round(A * A / 7000 * vary(0.7, 1.25)), t = 0; n > 0 && t < 900; t++) {
+  for (let n = Math.round(A * A / 5400 * vary(0.8, 1.25)), t = 0; n > 0 && t < 900; t++) {
     const R = g(30, 58), [x, z] = spot(A - R - 4);
-    if (w.zones.some(o => hypot(o.x - x, o.z - z) < (o.r + R) * 0.9)) continue;
+    if (w.zones.some(o => hypot(o.x - x, o.z - z) < (o.r + R) * 0.9) || w.townAt(x, z, R * 0.7)) continue;
     w.zones.push({ x, z, r: R, layout: g.pick(plans) }); n--;
   }
-  if (native) w.zones.forEach((o, i) => { const own = { desert: 'town', forest: 'forest', city: 'city' }[biome]; if (own && (w.city || !i || lay.chance(biome === 'desert' ? 0.45 : 0.6))) o.layout = own; });
+  if (native) w.zones.forEach((o, i) => { const own = { forest: 'forest', city: 'city' }[biome]; if (own && (w.city || !i || lay.chance(0.6))) o.layout = own; });
   if (native) w.layout = w.zones[0].layout;
-  for (let n = Math.round(A * A / 4200 * g(0.8, 1.3)), t = 0; n > 0 && t < 3000; t++) {
-    let [x, z] = spot(A - 8), q = g(0, TAU);
+  for (const t of w.towns) w.zones.push({ ...t, layout: 'town' });
+  for (let n = Math.round(A * A / 3400 * g(0.8, 1.3)), t = 0; n > 0 && t < 3000; t++) {
+    let [x, z] = spot(A - 8), q = g(0, TAU); if (w.towns.length && t % 10 < 7) { const o = g.pick(w.towns), [a, b] = spot(o.r + 8); x = o.x + a; z = o.z + b; }        // most of them are in the towns
+    if (hypot(x, z) > A - 8) continue;
     if (w.city) { const a = x > inner(x) ? 1 : -1; x = inner(x) + a * 9.5; z = inner(z) + (z > inner(z) ? 9.5 : -9.5); q = a * Math.PI / 2; }     // on a corner, facing the street
     const mx = x + Math.sin(q) * 4.6, mz = z + Math.cos(q) * 4.6;
-    if (!clear(x, z, 4) || hypot(mx - w.start.x, mz - w.start.z) < 24 || w.igloos.some(o => hypot(o.hx - x, o.hz - z) < 30)) continue;
+    if (!clear(x, z, 4) || hypot(mx - w.start.x, mz - w.start.z) < 24 || w.igloos.some(o => hypot(o.hx - x, o.hz - z) < (w.towns.length ? 21 : 30))) continue;
     w.igloos.push({ hx: x, hz: z, x: mx, z: mz });
     keep.push({ x, z, r: 3.5 }, { x: mx, z: mz, r: 4 }); n--;
   }
@@ -209,33 +216,46 @@ function makeWorld(query, only) {                        // only: a biome to use
     if (w.city) { m = Math.min(m, 1.6); if (dir % Math.PI < Math.PI / 2) { x = street(x); dir = dir < Math.PI ? 0 : Math.PI; } else { z = street(z); dir = dir < Math.PI ? Math.PI / 2 : -Math.PI / 2; } }
     const dx = Math.sin(dir), dz = Math.cos(dir);
     const at = (u, r) => { const px = x + dx * u * m, pz = z + dz * u * m; return hypot(px, pz) < A - 6 && clear(px, pz, r * m); };
+    if (w.townAt(x, z, 4) && !near) continue;
     if (!at(-3, 5) || !at(-11, 2.5) || !at(8, 4) || !at(16, 3)) continue;
     w.ramps.push({ x, z, dx, dz, m, h: g(1.4, 1.9) * m });
     for (const [u, r] of [[-3, 4.5], [-10, 3], [8, 4], [16, 3]]) keep.push({ x: x + dx * u * m, z: z + dz * u * m, r: r * m });
     n--;
   }
-  for (let n = w.city ? 0 : Math.round(A * A / 3200 * vary(0.5, 1.4)), t = 0; n > 0 && t < 3000; t++) {
-    const big = g.chance(0.4), h = big ? g(3, 5 + 5 * chaos) : g(0.6, 1.8), R = big ? h * g(6.5, 9) + 12 : 5 + h * g(7, 9), [x, z] = spot(A - R * 0.6);
+  // The big ones stand together as mountains, spaced so that slopes don't pile up
+  for (const o of w.ranges) for (let n = 7, t = 0; n > 0 && t < 160; t++) {
+    const h = g(5, 8 + 4 * chaos), R = h * g(6, 7.5) + 10, [a, b] = spot(o.r), x = o.x + a, z = o.z + b;
+    if (hypot(x, z) > A - 6 || !open(x, z, R * 0.9) || w.townAt(x, z, R * 0.7) || w.sites.some(s => hypot(s.x - x, s.z - z) < R * 0.8 + s.r) || w.hills.some(k => hypot(k.x - x, k.z - z) < (k.r + R) * 0.42)) continue;
+    w.hills.push({ x, z, h, r: R, up: true }); n--;
+  }
+  for (let n = w.city ? 0 : Math.round(A * A / 3000 * vary(0.6, 1.4)), t = 0; n > 0 && t < 3000; t++) {
+    const big = g.chance(0.25), h = big ? g(2.5, 5) : g(0.6, 1.8), R = big ? h * g(6.5, 9) + 12 : 5 + h * g(7, 9), [x, z] = spot(A - R * 0.6);
+    if (w.townAt(x, z, R * 0.7) || w.hills.some(o => o.up && hypot(o.x - x, o.z - z) < o.r * 0.7 + R * 0.4)) continue;
     if (open(x, z, R) && w.sites.every(s => hypot(s.x - x, s.z - z) > R * 0.8 + s.r)) { w.hills.push({ x, z, h, r: R }); n--; }
   }
   w.clear = clear; w.offRoad = (x, z, hx, hz) => { for (let i = Math.ceil(hx / 2), u = -i; u <= i; u++) for (let j = Math.ceil(hz / 2), v = -j; v <= j; v++) if (gap(x + u / i * hx, z + v / j * hz) < ROAD + 0.8) return false; return true; };
   w.fits = (x, z, hx, hz) => w.offRoad(x, z, hx, hz) && hypot(Math.abs(x) + hx, Math.abs(z) + hz) < A - 5 && keep.every(q => hypot(Math.max(0, Math.abs(q.x - x) - hx), Math.max(0, Math.abs(q.z - z) - hz)) > q.r);
-  // Chests: three near the start, the rest anywhere, and golden ones that are worth the walk
-  const arm = on('guns'), turn0 = arm(0, TAU);
-  for (let i = 0; i < 3; i++) {
-    const q = turn0 + i / 3 * TAU + arm(-0.4, 0.4), d = arm(10, 16), x = w.start.x + Math.cos(q) * d, z = w.start.z + Math.sin(q) * d;
-    w.loot.push({ x, z }); keep.push({ x, z, r: 1.8 });
-  }
-  for (let n = Math.round(A * A / 2300), t = 0; n > 0 && t < 2000; t++) {
-    const d = Math.sqrt(arm(0, 1)) * (A - 8), q = arm(0, TAU), z = Math.sin(q) * d; let x = Math.cos(q) * d; if (w.city) x = street(x) + (x > street(x) ? 8.6 : -8.6);
-    if (gap(x, z) > ROAD + 2 && w.sites.every(s => hypot(s.x - x, s.z - z) > s.r + 1) && hypot(x - w.start.x, z - w.start.z) > 22 && w.loot.every(o => hypot(o.x - x, o.z - z) > 9)) { w.loot.push({ x, z }); n--; }
-  }
-  const odd = on('wonders');
-  for (let n = Math.round(A * A / 9000) + 1, t = 0, first = true; n > 0 && t < 900; t++) {
-    const q = odd(0, TAU), d = first ? odd(18, 26) : Math.sqrt(odd(0, 1)) * (A - 10); let x = (first ? w.start.x : 0) + Math.cos(q) * d; if (w.city) x = street(x) + (x > street(x) ? 8.6 : -8.6); const z = (first ? w.start.z : 0) + Math.sin(q) * d;
-    if (!clear(x, z, 1.5) || (!first && hypot(x - w.start.x, z - w.start.z) < 45)) continue;
-    w.loot.push({ x, z, golden: true }); keep.push({ x, z, r: 1.8 }); first = false; n--;
-  }
+  /* Chests go where you'd look for them: three unloaded behind the car you start with, then against the walls of buildings,
+     on the doorstep of the locals, at the landmarks, and up on the mountain tops. */
+  const arm = on('guns'), peaks = w.hills.filter(h => h.up), S = Math.sin(w.parked.yaw), C = Math.cos(w.parked.yaw);
+  for (const i of [-1, 0, 1]) { const x = w.parked.x - S * 5.2 + C * i * 2.3, z = w.parked.z - C * 5.2 - S * i * 2.3; w.loot.push({ x, z }); keep.push({ x, z, r: 1.8 }); }
+  const beside = (o, a, b, off) => { const side = arm.int(0, 3), u = arm(0.42, 0.85) * arm.pick([-1, 1]); return side < 2 ? [o.x + (side ? 1 : -1) * (a + off), o.z + u * b] : [o.x + u * a, o.z + (side - 2 ? 1 : -1) * (b + off)]; };
+  const nook = {                                         // each gives a place to try
+    pad() { const p = arm.pick(w.pads); return beside(p, p.ex, p.ez, 1.7); },
+    den() { const o = arm.pick(w.igloos), k = arm.pick([-1, 1]), x = o.x - o.hx, z = o.z - o.hz, l = hypot(x, z) || 1; return [o.hx + (x * 0.5 - z * k * 3.9) / l, o.hz + (z * 0.5 + x * k * 3.9) / l]; },
+    site() { const s = arm.pick(w.sites); if (s.R || !s.a) { const a = arm(0, TAU), d = s.R ? s.flat + 1.6 : arm(7, 21); return [s.x + Math.cos(a) * d, s.z + Math.sin(a) * d]; } return beside(s, s.ex, s.ez, 1.5); },
+    peak() { const h = arm.pick(peaks); return [h.x + arm(-3, 3), h.z + arm(-3, 3)]; }
+  };
+  const ways = [...(w.pads.length ? ['pad', 'pad', 'pad'] : []), ...(w.igloos.length ? ['den', 'den'] : []), ...(w.sites.length ? ['site', 'site', 'site'] : []), ...(peaks.length ? ['peak'] : [])];
+  const hide = (n, apart, golden, from) => {
+    for (let t = 0; n > 0 && t < 2500 && ways.length; t++) {
+      const kind = arm.pick(ways), [x, z] = nook[kind](), d = hypot(x - w.start.x, z - w.start.z);
+      if (hypot(x, z) > A - 7 || gap(x, z) < (w.city ? 0 : ROAD + 2) || d < from || w.loot.some(o => hypot(o.x - x, o.z - z) < apart)) continue;
+      w.loot.push({ x, z, ...(golden ? { golden: true } : {}) }); keep.push({ x, z, r: 1.8 }); n--;
+    }
+  };
+  hide(1, 5, true, 18); hide(Math.round(A * A / 9000), 12, true, 45); hide(Math.round(A * A / 3400), 9, false, 22);
+  for (let i = w.towns.length ? Math.round(A * A / 9000) + 3 : 0; i > 0; i--) w.loot.push({ porch: arm(0, 1) });         // and outside people's front doors, once the houses are up
   // This search's own brands of smokes and booze
   const v = on('vices'), label = cap([...(key.split(' ').filter(t => /[\p{L}\p{N}]/u.test(t)).sort((p, q) => q.length - p.length)[0] || 'Penguin')].slice(0, 14).join(''));
   w.ciggies = `${label} ${v.pick(['Lights', 'Golds', 'Menthols', 'Kings', 'Reds', 'Superkings'])}`; w.booze = `${label} ${v.pick(['Vodka', 'Rum', 'Lager', 'Gin', 'Whisky', 'Cider', 'Moonshine'])}`;
@@ -243,10 +263,10 @@ function makeWorld(query, only) {                        // only: a biome to use
   // The garage: parked anywhere, and the more powerful the rarer. Any of them can be the one you start beside.
   const lot = on('garage'), newCar = () => painted({ id: rollCar(() => lot(0, 1), w.cars), paint: lot.pick(PAINTS) });
   w.cars = []; Object.assign(w.parked, newCar()); w.paint = w.parked.paint; w.cars.push(w.parked);
-  for (let n = Math.max(20, Math.round(A * A / 9000)), t = 0; n > 0 && t < 3000; t++) {
-    const near = w.cars.length < 3, d = near ? lot(35, 80) : Math.sqrt(lot(0, 1)) * (A - 14), q = lot(0, TAU); let x = Math.cos(q) * d, z = Math.sin(q) * d, yaw = lot(0, TAU);
+  for (let n = Math.max(20, Math.round(A * A / 7000)), t = 0; n > 0 && t < 3000; t++) {
+    const near = w.cars.length < 3, home = w.towns.length && t % 5 < 3 ? lot.pick(w.towns) : null, d = home ? Math.sqrt(lot(0, 1)) * (home.r + 10) : near ? lot(35, 80) : Math.sqrt(lot(0, 1)) * (A - 14), q = lot(0, TAU); let x = (home ? home.x : 0) + Math.cos(q) * d, z = (home ? home.z : 0) + Math.sin(q) * d, yaw = lot(0, TAU); if (hypot(x, z) > A - 14) continue;
     if (w.city) { const k = yaw < Math.PI ? 1 : -1; if (yaw % Math.PI < Math.PI / 2) { x = street(x) + k * 5.4; yaw = k > 0 ? 0 : Math.PI; } else { z = street(z) + k * 5.4; yaw = k * -Math.PI / 2; } }     // parked at the kerb
-    if (!clear(x, z, 3.5) || w.cars.some(o => hypot(o.x - x, o.z - z) < 25)) continue;
+    if (!clear(x, z, 3.5) || w.cars.some(o => hypot(o.x - x, o.z - z) < (home ? 15 : 25))) continue;
     w.cars.push({ x, z, yaw, ...newCar() }); keep.push({ x, z, r: 3.8 }, { x: x + Math.sin(yaw) * 7, z: z + Math.cos(yaw) * 7, r: 3 }); n--;
   }
   // A few in the multi-storey as well, on the decks and the roof
@@ -323,31 +343,34 @@ function makeWorld(query, only) {                        // only: a biome to use
     for (const p of [roamChance, roamChance * 0.3]) if (n > 1 && q.chance(p)) { let at = q(0, total); out.push((giants.find(o => (at -= o.odds) <= 0) || giants[0]).id); }
     return out;
   };
-  Object.assign(w, { giants, roamChance, types, species, bosses, bossEvery: e.int(2, 5), most: Math.round(42 + (e.int(18, 28) - 18) * 1.8) });
+  Object.assign(w, { giants, roamChance, types, species, bosses, bossEvery: e.int(2, 5), most: Math.round(56 + (e.int(18, 28) - 18) * 1.8) });
 
   /* How each round goes: its own stream, so round 7 is always the same round 7 */
   const LEAST = 30, base = e(LEAST, 40), growth = e(3, 8);
+  // Now and then a round belongs to one kind. They take turns in a shuffled order, so nobody gets two in a row
+  const STARS = on('stars'), stars = species.filter(o => !o.few && !FEW[o.id] && !o.boom).map(o => [STARS(0, 1), o]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
+  const MOST = 0.22, GANG = 0.32, STAR = 0.4;             // the biggest part of a round one kind can be: normally, little ones that come in gangs, and when it's their turn
+  const slim = o => (o.pack || 1) ** (o.pack > 3 ? 0.2 : 0.6);
   w.round = n => {
     const q = on('round ' + n), open = species.filter(o => o.from <= n), boss = n % w.bossEvery === 0;
-    const twist = n === 1 ? '' : q.pick(['', '', 'swarm', 'only', 'rush']);
-    let size = (base * 1.7 + growth * 2.5 * (n - 1)) * q(0.95, 1.2), pool = open;
-    const birds = open.filter(o => !o.wild);
-    if (twist === 'swarm') { size *= 1.3; pool = [birds.reduce((x, y) => y.scale < x.scale ? y : x)]; }
-    if (twist === 'only') pool = [q.pick(birds)];
-    const list = [], total = pool.reduce((t, o) => t + o.share, 0);
-    for (let left = clamp(Math.round(size), LEAST, 260); left > 0;) {
-      let pickAt = q(0, total);
-      const o = pool.find(o => (pickAt -= o.share) <= 0) || pool[0];
-      for (let i = Math.min(left, o.pack || 1); i > 0; i--, left--) list.push(o.id);
+    const twist = n === 1 ? '' : q.pick(['', '', '', 'swarm', 'mostly', 'rush']);
+    let size = (base * 2.3 + growth * 3.2 * (n - 1)) * q(0.88, 1.1);
+    if (twist === 'swarm') size *= 1.3;
+    let star = null; if (twist === 'swarm' || twist === 'mostly') for (let i = 0; i < stars.length && !star; i++) { const o = stars[(n + i) % stars.length]; if (open.includes(o)) star = o; }
+    // Packs turn up several at once, so they're picked less often to make up for it
+    const list = [], many = clamp(Math.round(size), LEAST, 340), left = new Map(open.map(o => [o, Math.max(2, Math.ceil(many * (o === star ? STAR : Math.max(o.pack > 3 ? GANG : MOST, 1.3 / open.length))))])), odds = o => left.get(o) > 0 ? o === star ? 0 : o.share / slim(o) : 0;
+    while (list.length < many) {
+      const total = open.reduce((t, o) => t + odds(o), 0); let pickAt = q(0, total);
+      const o = star && left.get(star) > 0 && q.chance(STAR / (star.pack || 1) ** 0.6 * 1.6) ? star : total > 0 ? open.find(o => odds(o) > 0 && (pickAt -= odds(o)) <= 0) || open[0] : star || q.pick(open);
+      for (let i = Math.min(many - list.length, o.pack || 1); i > 0; i--) { list.push(o.id); left.set(o, left.get(o) - 1); }
     }
     const here = [];
     if (boss) for (let i = 0; i < 1 + Math.floor(n / (w.bossEvery * 3)); i++) here.push(bosses[(n / w.bossEvery - 1 + i) % bosses.length]);
     for (const b of here) list.splice(q.int(0, Math.min(2, list.length)), 0, b.id);
-    const only = pool[0].name;
     return { list, gap: twist === 'rush' ? 0.15 : twist === 'swarm' ? 0.25 : q(0.35, 0.7), seconds: q(0.1, 0.9).toFixed(2),
-      note: here.length ? `Sponsored: ${here.map(b => b.name).join(' and ')}` : { swarm: `Swarm of ${only}s`, only: `Nothing but ${only}s`, rush: 'All at once' }[twist] || '' };
+      note: here.length ? `Sponsored: ${here.map(b => b.name).join(' and ')}` : { swarm: star && `Swarm of ${star.name}s`, mostly: star && `Mostly ${star.name}s`, rush: 'All at once' }[twist] || '' };
   };
-  return lab ? testMap(w) : w;
+  return plan ? layArena(w, plan) : lab ? testMap(w) : w;
 }
 /* The test map: flat and empty, with one of everything set out in rows and a tarmac loop round the edge. Nothing in it
    attacks you, and whatever you use up, blow up or drive off in comes back. */
@@ -399,7 +422,7 @@ function seatRamps() {                                   // set each one down on
 function terrain(x, z) { const k = rampAt(x, z); if (k && k.set) return deck(k, ...onRamp(k, x, z)); return (W.sites.length ? siteFloor(x, z) : null) ?? ground(x, z); }
 function ground(x, z) {
   const [amp, f1, f2, p1, p2, p3] = W.wave;
-  let y = Math.sin(x * f1 + p1) * Math.cos(z * f2 + p2) * amp + Math.sin(x * 0.23 + z * 0.17 + p3) * (W.lab ? 0 : W.city ? 0.03 : 0.18);
+  let y = Math.sin(x * f1 + p1) * Math.cos(z * f2 + p2) * amp + Math.sin(x * 0.23 + z * 0.17 + p3) * (W.lab || W.mp?.flat ? 0 : W.city ? 0.03 : 0.18);
   const here = W.cells.get(Math.floor(x / 32) * 4096 + Math.floor(z / 32));
   if (here) for (const h of here.hills) {
     const q = ((x - h.x) ** 2 + (z - h.z) ** 2) / (h.r * h.r);

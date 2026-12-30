@@ -18,6 +18,7 @@ function reload() {
   const n = Math.min(S.mag - A.ammo, A.spare), H = HANDLING[A.id] || {}, singles = H.how === 'shells';
   gun.reloadFor = singles ? LEAD + n * EACH + TAIL : S.reload * config.reloadPace;
   gun.reload = gun.reloadFor; gun.dry = !A.ammo; gun.had = A.ammo; gun.toLoad = n; gun.show = 0; gun.mustRelease = !!S.bolt; flair(); gun.todo = [];
+  if (W.mp) { sendMe(true); ask({ t: 'reload' }); }
   const T = gun.reloadFor, at = (p, f) => gun.todo.push({ t: p * T, f }), brass = (n, ...a) => () => { for (let i = 0; i < n; i++) eject(...a); };
   if (singles) {
     at(0.02, () => sound.part('move'));
@@ -35,12 +36,11 @@ function reload() {
 }
 // How each gun is handled. how: what kind of loading. end: the flourish it finishes on. pull: where its charging handle is.
 // hold: the bottom of its magazine, where your hand goes
-const LEAD = 0.2, EACH = 0.1, TAIL = 0.36;               // shotgun shells, in seconds
 const HANDLING = {
   bolt: { how: 'bolt', end: 'roll', hold: [-0.1, -0.03] }, marksman: { end: 'roll', pull: [-0.045, 0.03, 0.1], hold: [-0.14, -0.05] }, rail: { end: 'roll', pull: [-0.06, 0.024, -0.02], hold: [-0.11, -0.05] },
-  pump: { how: 'shells', end: 'flip' }, double: { how: 'break', end: 'flip' }, sweeper: { end: 'roll', pull: [-0.06, 0.02, 0], hold: [-0.18, -0.07] },
-  smg: { end: 'flip', pull: [-0.045, 0.024, -0.1], hold: [-0.18, -0.08] }, garand: { how: 'clip', end: 'roll' }, rifle: { end: 'roll', pull: [-0.02, 0.026, 0.14], hold: [-0.17, -0.1] }, minigun: { end: 'rev', hold: [-0.18, 0] },
-  sidearm: { how: 'pistol', end: 'flip', hold: [-0.155, 0.155] }, revolver: { how: 'wheel', end: 'flip' }, burst: { end: 'flip', pull: [-0.04, 0.02, 0.05], hold: [-0.18, -0.02] },
+  pump: { how: 'shells', end: 'flip' }, double: { how: 'break', end: 'flip' }, sweeper: { end: 'roll', pull: [-0.055, 0.026, -0.1], hold: [-0.195, -0.075] },
+  smg: { end: 'flip', pull: [-0.03, 0.029, 0.13], hold: [-0.19, -0.075] }, garand: { how: 'clip', end: 'roll' }, rifle: { end: 'roll', pull: [-0.05, 0.03, -0.13], hold: [-0.165, -0.085] }, minigun: { end: 'rev', hold: [-0.19, 0.005] },
+  sidearm: { how: 'pistol', end: 'flip', hold: [-0.155, 0.155] }, revolver: { how: 'wheel', end: 'flip' }, burst: { end: 'flip', pull: [-0.042, 0.02, 0.02], hold: [-0.18, -0.038] },
   rocket: { how: 'front', end: 'turn' }, grenade: { end: 'flip', hold: [-0.075, -0.06], whirl: true }, avalanche: { end: 'turn', hold: [-0.155, -0.03] }, flame: { end: 'roll', hold: [-0.135, 0] }, freeze: { end: 'turn', hold: [-0.135, -0.06] }, laser: { end: 'roll', hold: [-0.125, -0.055] },
   arc: { end: 'roll', hold: [-0.145, -0.05] }, hole: { end: 'turn', hold: [-0.14, -0.05] }, horn: { end: 'flip', hold: [-0.15, -0.02] }, goose: { end: 'roll', hold: [-0.155, -0.04] }, sat: { end: 'turn', hold: [-0.105, -0.03] }, lucky: { end: 'turn', hold: [-0.12, -0.04] }
 };
@@ -119,7 +119,7 @@ function fire() {
   if (me.climb) return;                                  // hands full
   const S = spec(), before = stats.shots;
   via = S; shoot(); via = null;
-  if (stats.shots !== before) me.kick = Math.min(0.12, me.kick + S.kick);      // recoil only once the shot has left
+  if (stats.shots !== before) recoil(S);         // only once the shot has left
 }
 function shoot() {
   if (gun.reload > 0 && HANDLING[slot().id].how === 'shells' && slot().ammo && gun.draw <= 0 && !gun.wheel) { gun.reload = 0; gun.todo = []; }        // a shotgun can stop loading and fire what it's got
@@ -129,6 +129,7 @@ function shoot() {
   if (S.spinUp && gun.spin < S.spinUp) return;
   const rising = S.cls === 'Sniper' && gun.want && gun.scope > 0.45 && !scoped(), quick = quickLeft() > 0 || rising, hip = gun.scope < 0.15;     // a hair early still counts
   A.ammo--; gun.bolt = S.rate; if (S.bolt) gun.mustRelease = true; stats.shots++; if (!S.spray) cycle(S, A);
+  if (W.mp) { fireAt(S, A, quick, hip); return; }          // the server says who it hit
   if (S.spray) { spray(S, o); return; }
   if (S.wonder) { flash = 1; wonder(S, o); return; }
   flash = 1; shake = Math.max(shake, S.kick * 4); sound.gun(S.snd);
@@ -307,6 +308,7 @@ function blast(x, y, z, S) {
   if (kills > 2) { medal('chainre'); pop(`${kills} at once +${earn(kills * 75)}`, 'gold'); }
 }
 function stepShells(dt) {
+  if (W.mp) { if (fighting() && net.blades) stepNetShells(dt); return; }
   for (const b of shells) {
     b.t += dt; b.vy -= b.S.fall * dt;
     if (b.kind === 'goose') {                            // each picks its own victim, then holds a grudge
@@ -395,6 +397,7 @@ function hitMark(kill, head) {
 
 /* ---------- Lightsaber ---------- */
 function throwSaber() {
+  if (W.mp) { if (!mpAlive() || saber.state === 'back') return; ask({ t: 'throw', yaw: aimYaw(), pitch: aimPitch() }); }
   if (saber.state === 'out') { comeBack(); return; }
   if (saber.state !== 'held') return;
   const d = facing(aimYaw(), aimPitch()), o = eyePos(), v = config.saberSpeed * THROWN[me.arms.Thrown.id].speed;

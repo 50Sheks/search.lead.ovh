@@ -45,23 +45,27 @@ ui.innerHTML = `
 <dl data-id="keys">
   <dt>W A S D</dt><dd>Move</dd>
   <dt>Shift</dt><dd>Sprint</dd>
-  <dt>Space</dt><dd>Jump, double jump</dd>
+  <dt>Space</dt><dd>Jump, hold in the air to boost</dd>
   <dt>Jump at a wall</dt><dd>Wall run or climb</dd>
   <dt>C</dt><dd>Slide</dd>
   <dt>Left click</dt><dd>Fire</dd>
   <dt>Right click</dt><dd>Aim</dd>
   <dt>R</dt><dd>Reload</dd>
-  <dt>Tab or 1-7</dt><dd>Weapons</dd>
-  <dt>Q</dt><dd>Grappling hook</dd>
+  <dt class="alone">Tab or 1-7</dt><dd class="alone">Weapons</dd>
+  <dt class="versus">1-7</dt><dd class="versus">Weapons</dd>
+  <dt class="versus">Tab</dt><dd class="versus">Scores</dd>
+  <dt class="alone">Q</dt><dd class="alone">Grappling hook</dd>
+  <dt class="versus">Q</dt><dd class="versus">Buy guns</dd>
   <dt>F</dt><dd>Throw lightsaber</dd>
-  <dt>E</dt><dd>Use, buy, get in or out</dd>
-  <dt>T</dt><dd>Re-roll effect (upgrade machine)</dd>
+  <dt class="alone">E</dt><dd class="alone">Use, buy, get in or out</dd>
+  <dt class="versus">Hold E</dt><dd class="versus">Plant or defuse</dd>
+  <dt class="alone">T</dt><dd class="alone">Re-roll effect (upgrade machine)</dd>
   <dt>V</dt><dd>Smoke</dd>
   <dt>B</dt><dd>Drink</dd>
   <dt>M</dt><dd>Mute</dd>
-  <dt>Shift in car</dt><dd>Nitrous</dd>
-  <dt>C in car</dt><dd>Handbrake</dd>
-  <dt>Space in car</dt><dd>Kickflip</dd>
+  <dt class="alone">Shift in car</dt><dd class="alone">Nitrous</dd>
+  <dt class="alone">C in car</dt><dd class="alone">Handbrake</dd>
+  <dt class="alone">Space in car</dt><dd class="alone">Kickflip</dd>
 </dl>
 <div class="btns"><button data-id="go"></button><button class="plain" data-id="quit">Back to search</button></div>
 </div>`;
