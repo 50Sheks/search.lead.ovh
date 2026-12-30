@@ -256,9 +256,9 @@ function makeWorld(query, only, plan) {
   };
   hide(1, 5, true, 18); hide(Math.round(A * A / 9000), 12, true, 45); hide(Math.round(A * A / 3400), 9, false, 22);
   for (let i = w.towns.length ? Math.round(A * A / 9000) + 3 : 0; i > 0; i--) w.loot.push({ porch: arm(0, 1) });         // and outside people's front doors, once the houses are up
-  // This search's own brands of smokes and booze
-  const v = on('vices'), label = cap([...(key.split(' ').filter(t => /[\p{L}\p{N}]/u.test(t)).sort((p, q) => q.length - p.length)[0] || 'Penguin')].slice(0, 14).join(''));
-  w.ciggies = `${label} ${v.pick(['Lights', 'Golds', 'Menthols', 'Kings', 'Reds', 'Superkings'])}`; w.booze = `${label} ${v.pick(['Vodka', 'Rum', 'Lager', 'Gin', 'Whisky', 'Cider', 'Moonshine'])}`;
+  // What smokes and booze you've got, different every time
+  const v = on('vices'), any = list => list[Math.floor(Math.random() * list.length)];
+  w.ciggies = any(['Lights', 'Golds', 'Menthols', 'Kings', 'Reds', 'Superkings']); w.booze = any(['Vodka', 'Rum', 'Lager', 'Gin', 'Whisky', 'Cider', 'Moonshine', 'Tequila', 'Brandy', 'Absinthe']);
   w.glass = hsl(v(0, 1), v(0.4, 0.8), v(0.3, 0.5)); w.packet = hsl(v(0, 1), 0.7, 0.45);
   // The garage: parked anywhere, and the more powerful the rarer. Any of them can be the one you start beside.
   const lot = on('garage'), newCar = () => painted({ id: rollCar(() => lot(0, 1), w.cars), paint: lot.pick(PAINTS) });

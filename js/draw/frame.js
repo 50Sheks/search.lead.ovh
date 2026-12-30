@@ -72,9 +72,9 @@ function render() {
     if (TYPES[f.type].body !== 'penguin') {
       const run = f.slide > 0 ? Math.sin(clock * 22) * 0.1 : 0;
       if (shown) { const M = trs(f.x, f.y, f.z, f.yaw, (f.tilt || 0) + run - (f.grab || 0) * 0.55, 0, f.scale); posed(f, seems, M, L, () => drawBeast(M, f.slide > 0 ? { ...f, phase: clock * 22 } : f, L)); }
-      if (f.aim > 0) {                                   // the laser: thin while it hunts, solid once it locks
+      if (f.aim > 0) {                                   // the laser: thin while it hunts, solid once it locks, and thicker until it fires
         const o = muzzle(f), v = [f.ax - o[0], f.ay - o[1], f.az - o[2]], l = hypot(...v), n = v.map(k => k / l), end = rayWorld(o, n, 130);
-        glow.cyl.add(between(o, o.map((k, i) => k + n[i] * end), f.locked ? 0.035 : 0.016), 1, 0.12, 0.1, f.locked ? 1 : 0.7);
+        glow.cyl.add(between(o, o.map((k, i) => k + n[i] * end), f.locked ? lerp(0.05, 0.02, clamp(f.aim / LOCK, 0, 1)) : 0.016), 1, 0.12, 0.1, f.locked ? 1 : 0.7);
         glow.sphere.add(trs(...o, 0, 0, 0, f.locked ? 0.4 : 0.16), 1, 0.25, 0.2, 1);
       }
       continue;

@@ -435,10 +435,11 @@ function stepGiant(f, T, dt, d, dx, dz) {
   apart();
 }
 
-// Foxes: a laser swings on to you, holds still for a moment, then fires. Move once it stops.
+// Foxes: a laser swings on to you, locks where you're standing, and fires along that line a second later. Move once it stops.
+const LOCK = 1;                                          // seconds to get out of the way
 const muzzle = f => [f.x + Math.sin(f.yaw) * 1.1 * f.scale, f.y + 0.93 * f.scale, f.z + Math.cos(f.yaw) * 1.1 * f.scale];
 function foxAim(f, T, dt) {
-  const LOCK = 0.3, lead = LOCK + 1 / 8;                 // aims where you'll be, so change direction when it goes solid
+  const lead = 1 / 8;                                    // makes up for how far the laser trails behind you, so it locks right on you
   f.aim -= dt;
   if (f.aim > LOCK) { const k = 1 - Math.exp(-8 * dt); f.ax += (me.x + me.vx * lead - f.ax) * k; f.ay += (me.y + 1.1 - f.ay) * k; f.az += (me.z + me.vz * lead - f.az) * k; }
   else if (!f.locked) { f.locked = true; sound.lock(); }
@@ -450,7 +451,7 @@ function foxAim(f, T, dt) {
   sound.crack(clamp(60 / l, 0.35, 1));
   if (hit) hurtMe(T.dmg, f.x, f.z); else puff(...o.map((q, i) => q + d[i] * end), 10, 3);
   f.aim = 0; f.locked = false;
-  if (Math.random() < 0.4 && (f.again = (f.again || 0) + 1) < 3) { f.aim = 0.75; f.load = f.loadFor = 0.62; f.jobs = 0; f.snap = true; } else { f.again = 0; f.cool = T.rest * rand(0.35, 0.65); f.dodge = 0.7; f.side = Math.random() < 0.5 ? -1 : 1; f.snap = false; loadUp(f, 1.9, 0.95); }     // follow-up shots, then a new spot
+  if (Math.random() < 0.4 && (f.again = (f.again || 0) + 1) < 3) { f.aim = LOCK + 0.45; f.load = f.loadFor = 0.62; f.jobs = 0; f.snap = true; } else { f.again = 0; f.cool = T.rest * rand(0.35, 0.65); f.dodge = 0.7; f.side = Math.random() < 0.5 ? -1 : 1; f.snap = false; loadUp(f, 1.9, 0.95); }     // follow-up shots, then a new spot
 }
 
 function stepFoes(real) {
@@ -535,7 +536,7 @@ function stepFoes(real) {
         if (f.aim > 0) { go = 0; side *= f.locked ? 0 : 0.35; foxAim(f, T, dt); }
         else if (f.cool <= 0 && d < 130) {               // a few lasers on you at once, more as the rounds go on
           const o = muzzle(f), v = [me.x - o[0], me.y + 1.1 - o[1], me.z - o[2]], l = hypot(...v);
-          if (l < 1.1 / W.haze && aiming < Math.min(5, 2 + (wave.n >> 1)) && rayWorld(o, v.map(q => q / l), l) >= l - 1) { aiming++; f.aim = 1.2; f.ax = me.x + rand(-6, 6); f.ay = me.y + rand(0, 3); f.az = me.z + rand(-6, 6); sound.aim(); }
+          if (l < 1.1 / W.haze && aiming < Math.min(5, 2 + (wave.n >> 1)) && rayWorld(o, v.map(q => q / l), l) >= l - 1) { aiming++; f.aim = LOCK + 0.9; f.ax = me.x + rand(-6, 6); f.ay = me.y + rand(0, 3); f.az = me.z + rand(-6, 6); sound.aim(); }
           else { f.cool = 0.3; f.dodge = 0.5; f.side = Math.random() < 0.5 ? -1 : 1; }
         }
       } else if (f.wind > 0) {                           // wind-up, then throw

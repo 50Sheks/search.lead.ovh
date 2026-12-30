@@ -38,6 +38,7 @@ ui.innerHTML = `
 <h2 data-id="ptitle"></h2><div class="final" data-id="final" hidden><span>Final score</span><b data-id="total"></b><span data-id="record"></span></div><div class="cabinet" data-id="cabinet" hidden></div><p data-id="ptext"></p><div class="brief" data-id="brief"></div>
 <div class="set" data-id="set" hidden>
   <label for="g-sens">Sensitivity</label><input id="g-sens" data-id="sens" type="range" min="0" max="1000"><span><input data-id="cm" type="number" min="1" max="1000" step="any" aria-label="Centimetres for a full turn"> cm/360</span>
+  <label for="g-aim">Aiming sensitivity</label><input id="g-aim" data-id="aimspeed" type="range" min="20" max="150" step="5"><span data-id="aimnote"></span>
   <label for="g-dpi">Mouse DPI</label><small data-id="rawnote"></small><span><input id="g-dpi" data-id="dpi" type="number" min="50" max="50000" step="any"> DPI</span>
   <label for="g-fov">Field of view</label><input id="g-fov" data-id="fov" type="range" min="70" max="125"><span data-id="fovnote"></span>
   <label for="g-vol">Volume</label><input id="g-vol" data-id="vol" type="range" min="0" max="100"><span data-id="volnote"></span>

@@ -5,10 +5,11 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..', 'js');
 const FILES = ['core/settings', 'data/maps', 'data/weapons', 'data/cars', 'data/arenas', 'data/modes', 'world/generate', 'world/buildings', 'world/landmarks', 'world/arenas', 'world/pieces', 'world/suburb', 'world/skatepark', 'world/smallmaps', 'world/outskirts', 'world/largemaps'];
 // The height of the ground, worked out once every half metre: many times quicker to look up than to work out for every bullet
-const bake = `function bake([w, d]) {
-  const real = terrain, M = 14, nx = Math.ceil((w + M) * 4) + 1, nz = Math.ceil((d + M) * 4) + 1, H = new Float32Array(nx * nz); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) H[j * nx + i] = real(i / 2 - w - M, j / 2 - d - M);
+// given: the heights, if they've been worked out already
+const bake = `function bake([w, d], given) {
+  const real = terrain, M = 14, nx = Math.ceil((w + M) * 4) + 1, nz = Math.ceil((d + M) * 4) + 1, H = given || new Float32Array(nx * nz); if (!given) for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) H[j * nx + i] = real(i / 2 - w - M, j / 2 - d - M);
   terrain = (x, z) => { const a = (x + w + M) * 2, b = (z + d + M) * 2, i = Math.floor(a), j = Math.floor(b); if (!(i >= 0 && j >= 0 && i < nx - 1 && j < nz - 1)) return real(x, z); const u = a - i, v = b - j, k = j * nx + i; return (H[k] * (1 - u) + H[k + 1] * u) * (1 - v) + (H[k + nx] * (1 - u) + H[k + nx + 1] * u) * v; };
-  tools.exact = real; tools.terrain = terrain;
+  tools.exact = real; tools.terrain = terrain; tools.heights = H;
 }
 var down = null, wasDown = 0;
 // Which props have been driven over. Every match on a map shares the map, so each one stands up its own before it looks at anything
@@ -20,16 +21,18 @@ function use(set, more) {
 const walled = (x, y, z) => around(x, z).some(s => !s.loose && y < s.h && !(y < s.lo) && (s.box ? Math.abs(x - s.x) < s.hx && Math.abs(z - s.z) < s.hz : hypot(x - s.x, z - s.z) < s.r)) || y < terrain(x, z);`;
 // All inside one function, as names shared across a whole context are slow to look up
 const code = new vm.Script('(function () {' + FILES.map(f => fs.readFileSync(path.join(ROOT, f + '.js'), 'utf8').replace("'use strict';", '')).join('\n')
-  + '\n;var me = null, clock = 0;' + bake + 'var tools = { ARENAS, SIZES, MODES, TEAMS, LIMITS, PAY, RULES, STORE, AMMO_PRICE, freeGuns, priceOf, refillOf, LADDER, FIND, GARAGE, TIERS, STOREY, MODELS, PAINTS, PROPS, rollCar, painted, limitOf, modesFor, timeOf, props, use, walled, pumpsAt, GUN_IDS, ARMS, THROWN, LEAD, EACH, TAIL, TAU, scatter, looseness, lethal, bodyOf, struck, flyBlade, flyShell, facing, config, readyArenas, load(id) { W = makeWorld(ARENAS[id].seed, null, { id, ...ARENAS[id] }); build(); scenery.length = 0; bake(ARENAS[id].edge); return W; }, terrain, floorAt, blocked, around, rayWorld }; window.tools = tools; })();', { filename: 'maps' });
+  + '\n;var me = null, clock = 0;' + bake + 'var tools = { ARENAS, SIZES, MODES, TEAMS, LIMITS, PAY, RULES, STORE, AMMO_PRICE, freeGuns, priceOf, refillOf, LADDER, FIND, GARAGE, TIERS, STOREY, MODELS, PAINTS, PROPS, rollCar, painted, limitOf, modesFor, timeOf, props, use, walled, pumpsAt, GUN_IDS, ARMS, THROWN, LEAD, EACH, TAIL, TAU, scatter, looseness, lethal, bodyOf, struck, flyBlade, flyShell, facing, config, readyArenas, load(id, bare) { W = makeWorld(ARENAS[id].seed, null, { id, ...ARENAS[id] }); build(); scenery.length = 0; if (!bare) bake(ARENAS[id].edge); return W; }, raise(H) { bake(ARENAS[W.mp.id].edge, H); }, terrain, floorAt, blocked, around, rayWorld }; window.tools = tools; })();', { filename: 'maps' });
 function fresh() {
   const room = { window: {}, matchMedia: () => ({ matches: false }), console };
   vm.createContext(room); code.runInContext(room); return room.window.tools;
 }
 const rules = fresh(), worlds = new Map();
-function worldOf(id) {
-  if (!worlds.has(id)) { const t = fresh(), W = t.load(id); worlds.set(id, { W, exact: t.exact, edge: rules.ARENAS[id].edge, terrain: t.terrain, floorAt: t.floorAt, blocked: t.blocked, rayWorld: t.rayWorld, around: t.around, props: t.props, use: t.use, walled: t.walled, pumpsAt: t.pumpsAt }); }
-  return worlds.get(id);
+// bare: leave the heights of the ground for later, as they take longest. Whoever asks for the map properly gets them done
+function worldOf(id, bare) {
+  if (!worlds.has(id)) { const t = fresh(), W = t.load(id, bare); worlds.set(id, { W, t, bare: !!bare, heights: t.heights, exact: t.exact, edge: rules.ARENAS[id].edge, terrain: t.terrain, floorAt: t.floorAt, blocked: t.blocked, rayWorld: t.rayWorld, around: t.around, props: t.props, use: t.use, walled: t.walled, pumpsAt: t.pumpsAt }); }
+  const w = worlds.get(id); if (w.bare && !bare) raise(w); return w;
 }
+function raise(w, heights) { w.t.raise(heights); w.bare = false; w.exact = w.t.exact; w.terrain = w.t.terrain; w.heights = w.t.heights; }
 
 /* Whether someone could have got from where they were to where they say they are. `p` keeps an allowance that fills up with time, so a
    late bunch of messages after a hiccup is fine but steadily going too fast is not */
@@ -47,4 +50,4 @@ function canMove(world, p, x, y, z, now) {
   if (near || y < p.y - 0.02) p.airAt = now; else if (now - p.airAt > 5000) return false;
   p.room = room - far; p.movedAt = now; return true;
 }
-module.exports = { rules, worldOf, canMove };
+module.exports = { rules, worldOf, worlds, raise, canMove };

@@ -12,12 +12,18 @@ function showDoor() {
   if (!door.open) door.showModal();
   if (!inside) (D.name.value ? D.lobbyname : D.name).focus();
 }
+// Changing sides shows at once, without waiting to hear back. The server's word is taken a moment later
+const sideOf = p => p.id === net.id && net.side && performance.now() < net.side.until ? net.side.team : p.team;
+function swapSide() {
+  const mine = net, p = net?.lobby?.players.find(p => p.id === net.id); if (!p || net.lobby.playing) return;
+  net.side = { team: 1 - sideOf(p), until: performance.now() + 1200 }; ask({ t: 'side' }); showLobby(); setTimeout(() => { if (net === mine && net.lobby && !D.lobby.hidden) showLobby(); }, 1250);
+}
 function showLobby() {
   const L = net.lobby, mine = L.host === net.id, here = readyArenas(L.size);
   setText(D.title, L.name); setText(D.count, `${L.players.filter(p => !p.bot).length} of ${L.most} players`); const me0 = L.players.find(p => p.id === net.id), M = MODES[L.mode];
   if (D.mode.dataset.size !== L.size) { D.mode.dataset.size = L.size; D.mode.replaceChildren(...modesFor(L.size).map(id => new Option(MODES[id].name, id))); } D.mode.value = L.mode; setText(D.about, M.does); D.bots.checked = L.bots; if (document.activeElement !== D.limit) D.limit.value = L.limit; D.limitbox.hidden = !!M.fixed;
-  D.side.hidden = !!M.solo || L.playing || !me0; if (me0) setText(D.side, `Join ${TEAMS[1 - me0.team].name}`);
-  D.who.replaceChildren(...L.players.map(p => { const li = document.createElement('li'); li.textContent = p.name + (p.id === net.id ? ' (you)' : ''); if (!MODES[L.mode].solo) li.style.boxShadow = `inset 4px 0 ${TEAMS[p.team].css}`; if (p.bot) { const b = document.createElement('small'); b.textContent = 'Bot'; li.append(b); } if (p.id === L.host) { const b = document.createElement('small'); b.textContent = 'Host'; li.append(b); } return li; }));
+  D.side.hidden = !!M.solo || L.playing || !me0; if (me0) setText(D.side, `Join ${TEAMS[1 - sideOf(me0)].name}`);
+  D.who.replaceChildren(...L.players.map(p => { const li = document.createElement('li'); li.textContent = p.name + (p.id === net.id ? ' (you)' : ''); if (!MODES[L.mode].solo) li.style.boxShadow = `inset 4px 0 ${TEAMS[sideOf(p)].css}`; if (p.bot) { const b = document.createElement('small'); b.textContent = 'Bot'; li.append(b); } if (p.id === L.host) { const b = document.createElement('small'); b.textContent = 'Host'; li.append(b); } return li; }));
   if (D.map.dataset.size !== L.size) { D.map.dataset.size = L.size; D.map.replaceChildren(...here.map(id => new Option(ARENAS[id].name, id))); }
   for (const o of D.size.options) o.disabled = !readyArenas(o.value).length;
   D.size.value = L.size; D.map.value = L.map; if (document.activeElement !== D.most) D.most.value = L.most; D.most.max = SIZES[L.size].most;
@@ -97,5 +103,5 @@ D.start.addEventListener('click', () => ask({ t: net?.lobby.playing ? 'enter' : 
 D.end.addEventListener('click', () => ask({ t: 'end' }));
 D.size.addEventListener('change', () => ask({ t: 'set', size: D.size.value })); D.map.addEventListener('change', () => ask({ t: 'set', map: D.map.value }));
 D.most.addEventListener('change', () => { const n = Math.round(+D.most.value); if (n) ask({ t: 'set', most: n }); D.most.blur(); });
-D.mode.addEventListener('change', () => ask({ t: 'set', mode: D.mode.value })); D.bots.addEventListener('change', () => ask({ t: 'set', bots: D.bots.checked })); D.side.addEventListener('click', () => ask({ t: 'side' }));
+D.mode.addEventListener('change', () => ask({ t: 'set', mode: D.mode.value })); D.bots.addEventListener('change', () => ask({ t: 'set', bots: D.bots.checked })); D.side.addEventListener('click', swapSide);
 D.limit.addEventListener('change', () => { const n = Math.round(+D.limit.value); if (n) ask({ t: 'set', limit: n }); D.limit.blur(); });

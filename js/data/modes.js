@@ -30,12 +30,12 @@ const GARAGE = { tough: 3, blast: 5, back: 30, left: 60, fuse: 2.2, reach: 7, dm
 /* What's for sale, cheapest first in each class. dmg: to a body, out of 100 health. head, legs: multiples of it. The rest of a gun is as it is in weapons.js.
    splash: metres its blast reaches. slow: seconds it slows people down for */
 const STORE = {
-  sidearm: { price: 0, dmg: 26, head: 2 }, burst: { price: 250, dmg: 14, head: 1.5 }, revolver: { price: 450, dmg: 55, head: 2 },
-  smg: { price: 500, dmg: 17, head: 1.5 }, garand: { price: 750, dmg: 45, head: 2 }, rifle: { price: 800, dmg: 24, head: 1.7 }, minigun: { price: 1800, dmg: 11, head: 1.3 },
-  pump: { price: 500, dmg: 13, head: 1.2 }, double: { price: 650, dmg: 10, head: 1.2 }, sweeper: { price: 1100, dmg: 8, head: 1.2 },
-  bolt: { price: 700, dmg: 100, head: 2, legs: 0.7 }, marksman: { price: 750, dmg: 52, head: 2 }, rail: { price: 1600, dmg: 130, head: 2 },
+  sidearm: { price: 0, dmg: 21, head: 2 }, burst: { price: 250, dmg: 11.5, head: 1.5 }, revolver: { price: 450, dmg: 55, head: 2 },
+  smg: { price: 500, dmg: 13.5, head: 1.5 }, garand: { price: 750, dmg: 34, head: 2.2 }, rifle: { price: 800, dmg: 19, head: 1.7 }, minigun: { price: 1800, dmg: 8.5, head: 1.3 },
+  pump: { price: 500, dmg: 11.5, head: 1.2 }, double: { price: 650, dmg: 8.5, head: 1.2 }, sweeper: { price: 1100, dmg: 6.5, head: 1.2 },
+  bolt: { price: 700, dmg: 100, head: 2, legs: 0.7 }, marksman: { price: 750, dmg: 45, head: 2.3 }, rail: { price: 1600, dmg: 130, head: 2 },
   grenade: { price: 1000, dmg: 95, splash: 4.5 }, avalanche: { price: 1200, dmg: 60, splash: 5, slow: 2.5 }, rocket: { price: 1500, dmg: 140, splash: 4.5 },
-  flame: { price: 900, dmg: 6, range: 10 }, freeze: { price: 900, dmg: 4, range: 18, slow: 1 }, laser: { price: 1300, dmg: 6, head: 1.5, range: 60 },
+  flame: { price: 900, dmg: 5, range: 10 }, freeze: { price: 900, dmg: 4, range: 18, slow: 1 }, laser: { price: 1300, dmg: 5, head: 1.5, range: 60 },
   saber: { price: 0, dmg: 75 }, katana: { price: 250, dmg: 70 }, bat: { price: 250, dmg: 90 }, axe: { price: 350, dmg: 120 }
 };
 const AMMO_PRICE = id => Math.max(50, STORE[id].price * COST.refill);

@@ -87,7 +87,7 @@ function panel(title, text, go, showKeys) {
 
 /* Settings. cm/360 is how far the mouse travels on the desk for one full turn (from the hip: aiming slows it down). A mouse sends
    DPI counts for every 2.54 cm, so cm = a full turn / radians per count / DPI x 2.54. Browsers can't see the DPI, so that's asked for */
-const set = { dpi: 800, exact: 0, volume: config.volume, sensitivity: config.sensitivity };            // exact: the cm/360 that was typed in, if that's how it was set
+const set = { dpi: 800, exact: 0, volume: config.volume, sensitivity: config.sensitivity, aim: config.aimSpeed };            // exact: the cm/360 that was typed in, if that's how it was set
 let raw = null;                                           // whether the mouse comes straight from the hardware. null: haven't tried yet
 const SLOW = 0.00004, FAST = 0.012;                       // the ends of the slider. It goes up by the same proportion all the way along
 const cmOf = k => TAU / k / set.dpi * 2.54, louder = () => { if (out) out.gain.value = muted ? 0 : config.volume; };
@@ -95,6 +95,7 @@ try {
   const old = JSON.parse(localStorage.getItem('grimsby-settings')) || {}, ok = (v, a, b) => typeof v === 'number' && v >= a && v <= b;
   if (ok(old.dpi, 50, 50000)) set.dpi = old.dpi; if (ok(old.exact, 1, 1000)) set.exact = old.exact;
   if (ok(old.volume, 0, 1)) config.volume = set.volume = old.volume; if (ok(old.sensitivity, 1e-6, 1)) config.sensitivity = set.sensitivity = old.sensitivity;
+  if (ok(old.aim, 0.2, 1.5)) config.aimSpeed = set.aim = old.aim;
   if (ok(old.fov, 40, 95)) config.fov = set.fov = old.fov;
 } catch { /* nothing saved, or no storage here */ }
 const across = f => Math.atan(Math.tan(f * Math.PI / 360) * 16 / 9) * 360 / Math.PI, upright = f => Math.atan(Math.tan(f * Math.PI / 360) * 9 / 16) * 360 / Math.PI;        // field of view: the slider is degrees across a 16:9 screen, as in most games
@@ -104,11 +105,13 @@ function showSettings(typing) {                          // typing: the box bein
   if (typing !== $.cm) $.cm.value = +cm.toFixed(set.exact ? 4 : 2); if (typing !== $.dpi) $.dpi.value = set.dpi;
   $.sens.setAttribute('aria-valuetext', `${cm.toFixed(2)} centimetres for a full turn`);
   if (typing !== $.vol) $.vol.value = Math.round(volume * 100); setText($.volnote, muted ? 'Muted (M)' : `${Math.round(volume * 100)}%`);
+  if (typing !== $.aimspeed) $.aimspeed.value = Math.round(config.aimSpeed * 100); setText($.aimnote, `${Math.round(config.aimSpeed * 100)}%`);
   if (typing !== $.fov) $.fov.value = Math.round(across(config.fov)); setText($.fovnote, `${Math.round(across(config.fov))}°`);
   setText($.rawnote, raw === false ? 'Set this to match your mouse. This browser gives no raw input, so for exact cm/360 turn off "Enhance pointer precision" in Windows' : 'Set this to match your mouse, or cm/360 will be wrong');
 }
 function changed(from) {
   if (from === $.sens) { config.sensitivity = SLOW * (FAST / SLOW) ** ($.sens.value / 1000); set.exact = 0; }
+  else if (from === $.aimspeed) config.aimSpeed = set.aim = $.aimspeed.value / 100;
   else if (from === $.fov) config.fov = set.fov = upright(+$.fov.value);
   else if (from === $.vol) { config.volume = $.vol.value / 100; muted = false; louder(); }
   else {
@@ -120,7 +123,7 @@ function changed(from) {
   try { localStorage.setItem('grimsby-settings', JSON.stringify(set)); } catch { /* lasts until the page is closed */ }
 }
 for (const el of [$.cm, $.dpi]) { el.addEventListener('focus', () => el.select()); el.addEventListener('keydown', e => { if (e.key === 'Enter') el.blur(); }); }
-for (const el of [$.sens, $.cm, $.dpi, $.fov, $.vol]) { el.addEventListener('input', () => changed(el)); el.addEventListener('change', () => { showSettings(); if (el === $.vol) tone('sine', 660, 880, 0.12, 0.3); }); }
+for (const el of [$.sens, $.aimspeed, $.cm, $.dpi, $.fov, $.vol]) { el.addEventListener('input', () => changed(el)); el.addEventListener('change', () => { showSettings(); if (el === $.vol) tone('sine', 660, 880, 0.12, 0.3); }); }
 
 let everLocked = false, freeLook = false;      // freeLook: the browser won't capture the mouse, so do without
 const FIREFOX = /firefox/i.test(navigator.userAgent);
@@ -253,7 +256,7 @@ addEventListener('mousemove', e => {
     return;
   }
   // Firefox counts in page pixels, which are bigger than one count if the page or the screen is scaled up. The limits catch the odd wild jump some browsers send
-  const unit = FIREFOX ? devicePixelRatio : 1, most = raw ? 5000 : 800, k = unit * config.sensitivity * lerp(1, Math.min(1, aimFov() / config.fov * 1.35), gun.scope);
+  const unit = FIREFOX ? devicePixelRatio : 1, most = raw ? 5000 : 800, k = unit * config.sensitivity * lerp(1, Math.min(1, aimFov() / config.fov * 1.35) * config.aimSpeed, gun.scope);
   if (Math.abs(e.movementX) + Math.abs(e.movementY) > 1) me.lookAt = clock;
   me.turnX -= clamp(e.movementX, -most, most) * k; me.turnY -= clamp(e.movementY, -most, most) * k;
 });

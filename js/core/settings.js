@@ -5,6 +5,7 @@ const hypot = (a, b = 0, c = 0, d = 0) => Math.sqrt(a * a + b * b + c * c + d * 
 
 /* ---------- Settings (also live at window.snearch.config) ---------- */
 const config = {
+  aimSpeed: 0.85,            // how quickly you turn while aiming, compared with what the zoom alone would give. Also in the pause menu
   sensitivity: 0.0022,       // radians turned per count from the mouse. The pause menu sets this and the volume, and remembers them
   fov: 80, scopeFov: 17,     // degrees
   scopeTime: 0.2,            // seconds to raise the scope, or the sights. Heavier guns take longer
