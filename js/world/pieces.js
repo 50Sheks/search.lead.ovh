@@ -35,6 +35,7 @@ function morePieces(raw, k, tall, fix = solid) {
   const RISE = 0.28, TREAD = 0.55, stairs = (x, z, dir, w, n, { y = 0, c = [0.55, 0.55, 0.53], e = -15, open = false } = {}) => {
     const [dx, dz] = [[0, 1], [1, 0], [0, -1], [-1, 0]][dir];
     for (let i = 0; i < n; i++) { const u = i * TREAD, v = u + TREAD, a = dz ? [x - w / 2, z + dz * u, x + w / 2, z + dz * v] : [x + dx * u, z - w / 2, x + dx * v, z + w / 2], top = y + (i + 1) * RISE; box(...a, open ? Math.max(y, top - 0.3) : y, top, dim(c, i % 2 ? 0.92 : 1), e); }
+    if (open) for (const s of [-1, 1]) { const l = n * TREAD, h = n * RISE; add('box', mul(trs(x + dx * l / 2, y + h / 2 - 0.06, z + dz * l / 2, Math.atan2(dx, dz)), trs(s * (w / 2 + 0.03), 0, 0, 0, -Math.atan2(h, l), 0, 0.09, 0.34, hypot(l, h) + 0.1)), ...dim(c, 0.7), -4); }       // what holds the steps up
     return { x: x + dx * n * TREAD, z: z + dz * n * TREAD, y: y + n * RISE };
   };
   // A platform. rails: any of 'nsew', as solid boards you can crouch behind. Leave out the side with the way up
@@ -70,7 +71,12 @@ function morePieces(raw, k, tall, fix = solid) {
     show('box', x, h / 2, z, hx * 2, h, hz * 2, c, -15); for (let y = 2.2; y < h - 1.5; y += 3.4) { show('box', x, y, z, hx * 2 + 0.12, 1.7, hz * 2 + 0.12, W.stars > 0.1 && (y * 7 + x | 0) % 3 ? [0.95, 0.75, 0.42] : [0.1, 0.14, 0.2], W.stars > 0.1 && (y * 7 + x | 0) % 3 ? 0.55 : -2); }
     for (let i = -2; i <= 2; i++) for (const s of [-1, 1]) { show('box', x + i * hx * 0.45, h / 2, z + s * (hz + 0.07), 0.35, h, 0.14, c, -15); show('box', x + s * (hx + 0.07), h / 2, z + i * hz * 0.45, 0.14, h, 0.35, c, -15); } show('box', x, h + 0.6, z, hx * 0.9, 1.6, hz * 0.8, dim(c, 0.7), -15); solid({ box: true, x, z, hx, hz, h, tall: true });
   };
-  const rock = (x, z, r, h, c = W.B.rock) => { for (let i = 0; i < 4; i++) show('rock', x + Math.sin(i * 2.4 + x) * r * 0.35, h * 0.32, z + Math.cos(i * 2.4 + z) * r * 0.35, r * (0.95 - i * 0.1), h * (0.75 - i * 0.08), r * (0.9 - i * 0.08), dim(c, 0.9 + i * 0.07), -18, i * 1.7 + x); solid({ x, z, r: r * 0.85, h: h * 0.85 }); };
+  // A crag, built up in layers. White on top if it's somewhere cold
+  const rock = (x, z, r, h, c = W.B.rock) => {
+    const cold = W.biome === 'arctic', n = cold ? 5 : 4, turn = Math.sin(x * 3.1 + z) * 3;
+    for (let j = 0; j < n; j++) { const f = j / n, w = r * (cold ? 1.15 - f * 0.95 : 1.05 - f * 0.28 + (j % 2) * 0.06), m = j > 2 && cold ? 3 : 6; for (let i = 0; i < m; i++) { const a = turn + i / m * TAU + j * 0.5, k = 0.86 + ((i * 7 + j * 5) % 6) * 0.05; show('rock', x + Math.cos(a) * w * 0.5, h * (f + 0.45 / n), z + Math.sin(a) * w * 0.5, w * 0.62, h / n * (cold ? 1.9 : 0.85), w * 0.58, cold && f > 0.5 ? [0.9 * k, 0.94 * k, 0.99 * k] : dim(c, k * (j % 2 ? 1.12 : 0.92)), -18, a * 1.7 + j); } }
+    solid({ x, z, r: r * 0.85, h: h * 0.85 });
+  };
   const sofa = (x, z, along, c) => { const a = along ? 1.1 : 0.45, b = along ? 0.45 : 1.1; box(x - a, z - b, x + a, z + b, 0, 0.45, c, -7); along ? box(x - a, z - b, x + a, z - b + 0.22, 0.45, 0.95, dim(c, 0.9), -7) : box(x - a, z - b, x - a + 0.22, z + b, 0.45, 0.95, dim(c, 0.9), -7); };
   const lamp = (x, y, z) => { show('cone', x, y + 0.14, z, 0.3, 0.2, 0.3, IRON, -4); show('sphere', x, y, z, 0.13, 0.1, 0.13, [1, 0.9, 0.7], 1); };
   // An invisible wall, for the edges of things you shouldn't fall off
@@ -92,12 +98,16 @@ function morePieces(raw, k, tall, fix = solid) {
     const y = lift || terrain(x, z), a = turn % 2 ? 0.1 : 1.3, b = turn % 2 ? 1.3 : 0.1, [dx, dz] = quarter(turn, 0, 1), was = lift; lift = y; box(x - a, z - b, x + a, z + b, 0, 2.3, [0.3, 0.33, 0.3], -11); show('box', x + dx * 0.3, 2.4, z + dz * 0.3, turn % 2 ? 1.1 : 2.9, 0.1, turn % 2 ? 2.9 : 1.1, [0.42, 0.2, 0.14], -12);
     for (const s of [-1, 1]) show('box', x + (turn % 2 ? 0 : s * 1.32), 1.2, z + (turn % 2 ? s * 1.32 : 0), 0.14, 2.4, 0.14, WOOD, -5); lift = was; W.racks.push({ x: x + dx * 0.12, y, z: z + dz * 0.12, yaw: Math.atan2(dx, dz) });
   };
-  /* A panel for running along, clear of the ground if y0 is above it. The lit arrows say you can. Straight along x or z */
-  const glide = (x0, z0, x1, z1, y0, y1, c = [0.86, 0.88, 0.9], glow = [0.15, 0.75, 0.95], base = 0) => {
-    const along = Math.abs(x1 - x0) > Math.abs(z1 - z0), a = along ? Math.min(x0, x1) : Math.min(z0, z1), b = along ? Math.max(x0, x1) : Math.max(z0, z1), q = along ? z0 : x0, at = (u, v, w, d, lo, hi, col, e, s) => along ? box(u, q - d, v, q + d, lo, hi, col, e, s) : box(q - d, u, q + d, v, lo, hi, col, e, s);
-    at(a, b, 0, 0.16, y0, y1, c, -12); for (const y of [y0, y1 - 0.14]) at(a - 0.04, b + 0.04, 0, 0.2, y, y + 0.14, dim(c, 0.45), -4, false);
-    for (let i = 0, n = Math.max(2, Math.round((b - a) / 2.2)); i < n; i++) { const u = a + (b - a) * (i + 0.5) / n, y = (y0 + y1) / 2; for (const s of [-1, 1]) for (const t of [-1, 1]) along ? show('box', u, y + t * 0.2, q + s * 0.17, 0.62, 0.13, 0.03, glow, 0.55, 0, 0, t * -0.7) : show('box', q + s * 0.17, y + t * 0.2, u, 0.03, 0.13, 0.62, glow, 0.55, 0, t * 0.7); }
-    if (y0 > base + 0.3) for (let i = 0, n = Math.max(1, Math.round((b - a) / 6)); i <= n; i++) { const u = a + 0.12 + (b - a - 0.24) * i / n, X = along ? u : q, Z = along ? q : u; show('box', X, (base + y0) / 2, Z, 0.2, y0 - base, 0.2, IRON, -4); solid({ x: X, z: Z, r: 0.12, h: y0, lo: base || -3 }); }
+  /* A wall for running along, straight along x or z: whatever that place would have, footed on the ground, or braced off the
+     buildings if it's up between them. base: the ground or roof it stands on */
+  const SKIN = { culdesac: [-10, [0.8, 0.74, 0.64], [0.52, 0.3, 0.24]], fishdock: [-12, [0.36, 0.5, 0.56], [0.2, 0.24, 0.28]], derrick: [-12, [0.52, 0.35, 0.24], [0.3, 0.2, 0.15]], departures: [-15, [0.68, 0.69, 0.7], [0.15, 0.3, 0.52]], scaffold: [-9, [0.52, 0.32, 0.26], [0.6, 0.58, 0.54]], marketday: [-10, [0.74, 0.58, 0.41], [0.58, 0.42, 0.28]], riflerange: [-11, [0.45, 0.33, 0.22], [0.3, 0.22, 0.15]], villa: [-10, [0.92, 0.88, 0.8], [0.66, 0.34, 0.22]], coldfront: [-12, [0.5, 0.6, 0.66], [0.9, 0.94, 0.98]], party: [-2, [0.93, 0.94, 0.95], [0.75, 0.6, 0.28]] };
+  const glide = (x0, z0, x1, z1, y0, y1, c, glow, base = 0) => {
+    const along = Math.abs(x1 - x0) > Math.abs(z1 - z0), a = along ? Math.min(x0, x1) : Math.min(z0, z1), b = along ? Math.max(x0, x1) : Math.max(z0, z1), q = along ? z0 : x0, at = (u, v, d, lo, hi, col, e, s = false) => along ? box(u, q - d, v, q + d, lo, hi, col, e, s) : box(q - d, u, q + d, v, lo, hi, col, e, s);
+    const [e, own, top] = SKIN[W.mp.id] || [-15, c, dim(c, 0.6)], up = y0 - base > 2, low = up ? y0 : base, n = Math.max(2, Math.round((b - a) / 3.4));
+    at(a, b, 0.16, low, y1, own, e, true); at(a - 0.08, b + 0.08, 0.27, y1 - 0.02, y1 + 0.12, top, e === -9 || e === -10 ? -18 : -4);        // and a coping
+    if (!up) at(a - 0.03, b + 0.03, 0.2, low, low + 0.42, dim(own, 0.68), e === -12 ? -15 : -18);
+    for (let i = 0; i <= n; i++) { const u = a + (b - a) * i / n; at(u - 0.17, u + 0.17, 0.23, low, y1, dim(own, 0.86), e === -12 || e === -11 ? -4 : e); if (up) for (const Y of [y0 + 0.3, y1 - 0.4]) at(u - 0.05, u + 0.05, 0.5, Y, Y + 0.1, IRON, -4); }
+    for (let i = 0; i < n * 2; i++) { const u = a + (b - a) * (i + 0.5) / (n * 2), y = low + (y1 - low) * (0.4 + (i * 5 % 3) * 0.05); at(u - 0.34, u + 0.34, 0.168, y, y + 0.05, dim(own, 0.6), 0); }        // scuffed by everybody who's run along it
   };
   // A bowl for skating in, let into a deck of height h. hx, hz: half the flat part at the bottom. rim: how wide the deck round it is
   const bowl = (x, z, hx, hz, h, c, rim = 2) => {

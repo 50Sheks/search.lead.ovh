@@ -3,6 +3,8 @@
    node server/testcoop.js rubbish    just that one */
 'use strict';
 const crypto = require('crypto'), { Client, serve, wait } = require('./testclient');
+// How far it is from the middle of the map a search makes to the glass, worked out here from the game's own scripts
+const arenaOf = seed => { const { FILES, read } = require('./world'); return require('vm').runInNewContext(`(() => { ${read(FILES)}\n; return makeWorld(seed).arena; })()`, { window: {}, document: {}, matchMedia: () => ({ matches: false }), me: null, clock: 0, seed, console }); };
 let bad = 0; const check = (what, ok, more = '') => { console.log(ok ? '  ok ' : 'FAIL ', what, more); if (!ok) bad++; };
 const has = f => o => o.t === 'lobby' && f(o);
 // Someone in a co-op match. Keeps still unless told otherwise, and doesn't mind being hit
@@ -36,7 +38,7 @@ const TESTS = {
     const f = a.snap.foes[0]; a.act(hit(f.n, 1)); await wait(200); check('a scratch isn\u2019t enough', a.snap.foes.some(g => g.n === f.n && g.hp <= f.hp) && a.snap.acks[a.id] === a.seq); a.act(hit(f.n, 1e6)); await wait(250);
     check('a big hit is, and everyone hears', !b.snap.foes.some(g => g.n === f.n) && b.fx.some(n => n[0] === 'd' && n[1] === f.n)); const left = a.snap.left; a.act(hit(f.n, 1e6), hit(65000, 1e6), hit(f.n, NaN), hit(f.n, -5, 200)); await wait(200); check('hitting nobody does nothing', a.snap.left === left && !S.dead);
     const g = a.snap.foes.find(g => !(g.flags & 16384)); a.act(mark(g.n, 0, 1e9), mark(g.n, 15, 1e9), mark(g.n, 99, 1), mark(g.n, 0, NaN)); await wait(200); const now = a.snap.foes.find(q => q.n === g.n); check('freezing one, but not flinging it off the map', now && now.flags & 128 && Math.hypot(now.x - g.x, now.z - g.z) < 5);
-    a.act(hurt(b.id, 100)); await wait(200); check('no friendly fire unless it\u2019s on', !b.said.some(o => o.t === 'ouch' && o.by)); const at = [a.x, a.z]; a.x = a.z = 511; await wait(250); const me = b.snap.people.find(p => p.id === a.id); check('nobody leaves the dome', Math.hypot(me.x, me.z) < 140 && Math.hypot(me.x, me.z) > 100, `(${Math.round(Math.hypot(me.x, me.z))} m out)`); [a.x, a.z] = at;
+    a.act(hurt(b.id, 100)); await wait(200); check('no friendly fire unless it\u2019s on', !b.said.some(o => o.t === 'ouch' && o.by)); const edge = arenaOf('penguin'), at = [a.x, a.z]; a.x = a.z = 511; await wait(250); const me = b.snap.people.find(p => p.id === a.id); check('nobody leaves the dome', Math.hypot(me.x, me.z) < edge + 3.5 && Math.hypot(me.x, me.z) > edge, `(${Math.round(Math.hypot(me.x, me.z))} m out)`); [a.x, a.z] = at;
     b.up = false; b.tell({ t: 'down' }); check('going down', !!await a.until(o => o.t === 'down' && o.id === b.id)); const c = await someone(S, 'Late', 'Playing'); c.tell({ t: 'enter' }); check('joining late', !!await c.until(o => o.t === 'back', 9000)); c.raw.destroy();
     // Clear the page, and whoever's down gets back up
     const e = Date.now() + 25000; while (Date.now() < e && !b.up) { a.act(...a.snap.foes.slice(0, 40).map(f => hit(f.n, 1e7))); await wait(60); } check('back for the next page', b.up && a.said.some(o => o.t === 'page' && o.n === 2)); a.tell({ t: 'down' }); a.up = false; await wait(100); check('not over while one\u2019s up', !a.said.some(o => o.t === 'over')); b.up = false; b.tell({ t: 'down' }); const over = await a.until(o => o.t === 'over'); check('over once everyone\u2019s down', over?.page >= 2, JSON.stringify(over?.table));

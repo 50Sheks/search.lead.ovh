@@ -146,8 +146,8 @@ function drawHud() {
   g.stroke(); g.fillStyle = 'rgb(214 226 245 / .3)';
   for (const p of W.pads) { const dx = p.x - me.x, dz = p.z - me.z; if (hypot(dx, dz) > 74) continue; g.save(); g.translate(110 + (dx * c - dz * s) * 1.25, 110 + (dx * s + dz * c) * 1.25); g.rotate(me.yaw); g.fillRect(-p.ex * 1.25, -p.ez * 1.25, p.ex * 2.5, p.ez * 2.5); g.restore(); }
   const turnS = s; for (const s of W.sites) {                             // landmarks: water and ice in blue, the rest as blocks
-    const dx = s.x - me.x, dz = s.z - me.z; if (hypot(dx, dz) > 82 || !(s.R || s.a)) continue; g.save(); g.beginPath(); g.arc(110, 110, 104, 0, TAU); g.clip(); g.translate(110 + (dx * c - dz * turnS) * 1.25, 110 + (dx * turnS + dz * c) * 1.25); g.rotate(me.yaw);
-    if (s.R) { g.fillStyle = s.frozen ? 'rgb(190 232 250 / .5)' : 'rgb(60 170 200 / .55)'; g.beginPath(); g.arc(0, 0, s.R * 1.25, 0, TAU); g.fill(); } else { g.fillStyle = 'rgb(255 214 150 / .34)'; g.fillRect(-s.ex * 1.25, -s.ez * 1.25, s.ex * 2.5, s.ez * 2.5); } g.restore();
+    const dx = s.x - me.x, dz = s.z - me.z; if ((s.grand ? siteGap(s, me.x, me.z) : hypot(dx, dz)) > 82 || !(s.R || s.a)) continue; g.save(); g.beginPath(); g.arc(110, 110, 104, 0, TAU); g.clip(); g.translate(110 + (dx * c - dz * turnS) * 1.25, 110 + (dx * turnS + dz * c) * 1.25); g.rotate(me.yaw);
+    if (s.R) { g.fillStyle = s.frozen ? 'rgb(190 232 250 / .5)' : 'rgb(60 170 200 / .55)'; g.beginPath(); g.arc(0, 0, s.R * 1.25, 0, TAU); g.fill(); } else { g.fillStyle = s.kind === 'glacier' ? 'rgb(170 225 250 / .5)' : s.kind === 'bigpark' ? 'rgb(120 200 110 / .4)' : 'rgb(255 214 150 / .34)'; g.fillRect(-s.ex * 1.25, -s.ez * 1.25, s.ex * 2.5, s.ez * 2.5); } g.restore();
   }
   const at = (x, z) => { const dx = x - me.x, dz = z - me.z, k = Math.min(1.25, 100 / (hypot(dx, dz) || 1)); return [110 + (dx * c - dz * s) * k, 110 + (dx * s + dz * c) * k]; };
   const mark = (color, r) => (x, z) => { const [X, Y] = at(x, z); g.fillStyle = color; g.beginPath(); g.moveTo(X, Y - r); g.lineTo(X + r, Y); g.lineTo(X, Y + r); g.lineTo(X - r, Y); g.fill(); };

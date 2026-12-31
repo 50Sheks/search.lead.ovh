@@ -8,7 +8,7 @@ const ROAD = 5.2;                                        // metres from the midd
 function layRoads(w, q, lab) {                              // lab: no tour, just a ring road, or the lines given
   const A = w.arena, dist = (a, b) => hypot(a[0] - b[0], a[1] - b[1]);
   // Somewhere to call at outside each building, by one of its doors. Not in the city, which has its own streets
-  let stops = [...w.sites.map(s => { const [x, z] = quarter(s.turn, 0, s.r + ROAD + 4); return [s.x + x, s.z + z, { x: s.x, z: s.z, a: s.r * 0.7, b: s.r * 0.7 }]; }), ...w.pads.map(p => { const [x, z] = quarter(p.turn, 0, q.pick([-1, 1]) * (p.b + 10)); return [p.x + x, p.z + z, p]; })];
+  let stops = [...w.sites.map(s => { const box = s.grand && !s.R, [x, z] = quarter(s.turn, 0, (box ? s.b : s.r) + ROAD + 4); return [s.x + x, s.z + z, ...(box ? [] : [{ x: s.x, z: s.z, a: s.r * 0.7, b: s.r * 0.7 }])]; }), ...w.pads.map(p => { const [x, z] = quarter(p.turn, 0, q.pick([-1, 1]) * (p.b + 10)); return [p.x + x, p.z + z, p]; })];
   stops.push([w.parked.x + Math.sin(w.parked.yaw) * 42, w.parked.z + Math.cos(w.parked.yaw) * 42]);
   while (stops.length < 5) { const a = q(0, TAU), d = q(0.4, 0.8) * A; stops.push([Math.cos(a) * d, Math.sin(a) * d]); }
   const tour = [stops.pop()];
@@ -41,7 +41,8 @@ function layRoads(w, q, lab) {                              // lab: no tour, jus
     const used = new Set(); let left = Math.max(1, Math.round(n / 3.5));
     for (const [l, i, j] of cuts.sort((a, b) => a[0] - b[0])) if (left && l > 40 && l < A && !used.has(i) && !used.has(j)) { used.add(i).add(j); left--; lines.push({ via: [...bends(tour[i], tour[j]), tour[j]] }); }
   }
-  const round = [[w.start.x, w.start.z, ROAD + 5], [w.parked.x, w.parked.z, ROAD + 4], ...[-9, 0, 9].map(x => [x, w.sign, ROAD + 5]), ...w.pads.map(p => [p.x, p.z, hypot(p.a, p.b) + ROAD + 3.5]), ...w.sites.map(s => [s.x, s.z, Math.max(s.r + 1.5, s.a ? hypot(s.a, s.b) + 3 : 0) + ROAD])];
+  const round = [[w.start.x, w.start.z, ROAD + 5], [w.parked.x, w.parked.z, ROAD + 4], ...[-9, 0, 9].map(x => [x, w.sign, ROAD + 5]), ...w.pads.map(p => [p.x, p.z, hypot(p.a, p.b) + ROAD + 3.5]), ...w.sites.filter(s => !s.grand || s.R).map(s => [s.x, s.z, Math.max(s.r + 1.5, s.a ? hypot(s.a, s.b) + 3 : 0) + ROAD + 4]), ...(w.peaks || NONE).map(p => [p.x, p.z, p.r * 0.56 + ROAD])];
+  const boxes = w.sites.filter(s => s.grand && !s.R).map(s => ({ x: s.x, z: s.z, X: s.ex + ROAD + 4, Z: s.ez + ROAD + 4 }));       // the long ones, which a circle would waste too much room on
   const count = round.length, RX = new Float64Array(round.map(p => p[0])), RZ = new Float64Array(round.map(p => p[1])), RR = new Float64Array(round.map(p => p[2]));
   for (const o of lab ? [] : lines) {
     if (!o.loop) for (const e of [0, o.via.length - 1]) o.via[e] = [...lines[0].P.reduce((a, b) => dist(b, o.via[e]) < dist(a, o.via[e]) ? b : a)];       // join on to the loop where it ended up
@@ -69,6 +70,14 @@ function layRoads(w, q, lab) {                              // lab: no tour, jus
         for (let k = i; k <= e; k++) { if (!o.loop && (k === 0 || k === N - 1)) continue; const p = P[k % N], t = clamp((p[0] - x) * ux + (p[1] - z) * uz, -r, r), h = Math.sqrt(r * r - t * t) * s; p[0] = x + ux * t - uz * h; p[1] = z + uz * t + ux * h; }
         i = e;
       }
+      if (pass % 40 === 0) for (const b of boxes) for (let i = 0; i < N; i++) {                   // the same for the long ones, by their corners
+        const into = i => { const p = P[(i + N) % N]; return Math.abs(p[0] - b.x) < b.X && Math.abs(p[1] - b.z) < b.Z; }; if (!into(i) || (i ? into(i - 1) : o.loop && into(-1))) continue;
+        let e = i; while (e - i < N - 2 && (o.loop || e < N - 1) && into(e + 1)) e++; if (e - i < 3) continue;
+        const all = 4 * (b.X + b.Z), along = p => { const u = clamp(p[0] - b.x, -b.X, b.X), v = clamp(p[1] - b.z, -b.Z, b.Z), l = b.X - Math.abs(u) < b.Z - Math.abs(v); return l ? u > 0 ? b.Z + v : 3 * b.Z + 2 * b.X - v : v > 0 ? 2 * b.Z + b.X - u : 4 * b.Z + 3 * b.X + u; };
+        const at = t => { t = (t % all + all) % all; if (t < 2 * b.Z) return [b.X, t - b.Z]; t -= 2 * b.Z; if (t < 2 * b.X) return [b.X - t, b.Z]; t -= 2 * b.X; if (t < 2 * b.Z) return [-b.X, b.Z - t]; return [t - 2 * b.Z - b.X, -b.Z]; };
+        const from = along(P[i]); let go = along(P[e % N]) - from; if (go > all / 2) go -= all; if (go < -all / 2) go += all;
+        for (let k = i; k <= e; k++) { if (!o.loop && (k === 0 || k === N - 1)) continue; const [u, v] = at(from + go * (k - i) / (e - i)), p = P[k % N]; p[0] = b.x + u; p[1] = b.z + v; } i = e;
+      }
       if (pass % 40 === 0 || pass % 40 === 39) clear = new Float64Array(N * 3);
       for (let i = 0; i < N; i++) {
         if (!o.loop && (i === 0 || i === N - 1)) continue;
@@ -77,7 +86,8 @@ function layRoads(w, q, lab) {                              // lab: no tour, jus
         let px = p[0], pz = p[1]; const ease = pass > 180 ? 2.3 : 0, c = i * 3;
         if ((px - clear[c]) ** 2 + (pz - clear[c + 1]) ** 2 >= clear[c + 2]) {
         for (let k = 0; k < count; k++) { const r = RR[k] - ease, dx = px - RX[k]; if (dx >= r || dx <= -r) continue; const dz = pz - RZ[k], d2 = dx * dx + dz * dz; if (d2 < r * r) { const d = Math.sqrt(d2) || 0.01; px = RX[k] + dx / d * r; pz = RZ[k] + dz / d * r; } }
-        let free = 1e9; for (let k = 0; k < count; k++) { const dx = px - RX[k], dz = pz - RZ[k]; free = Math.min(free, Math.sqrt(dx * dx + dz * dz) - RR[k]); }
+        for (const b of boxes) { const u = px - b.x, v = pz - b.z, X = b.X - ease, Z = b.Z - ease; if (Math.abs(u) < X && Math.abs(v) < Z) { if (X - Math.abs(u) < Z - Math.abs(v)) px = b.x + Math.sign(u) * X; else pz = b.z + Math.sign(v) * Z; } }
+        let free = 1e9; for (let k = 0; k < count; k++) { const dx = px - RX[k], dz = pz - RZ[k]; free = Math.min(free, Math.sqrt(dx * dx + dz * dz) - RR[k]); } for (const b of boxes) free = Math.min(free, Math.max(Math.abs(px - b.x) - b.X, Math.abs(pz - b.z) - b.Z));
         clear[c] = px; clear[c + 1] = pz; clear[c + 2] = free > 1e-6 ? free * free * 0.9999 : 0; p[0] = px; p[1] = pz;
         }
         const far = hypot(px, pz); if (far > A - 5.5) { p[0] *= (A - 5.5) / far; p[1] *= (A - 5.5) / far; }
@@ -131,12 +141,12 @@ function makeWorld(query, only, plan) {
   const biome = mixed ? 'mix' : only || plan?.biome || (lab ? 'arctic' : '') || said[0] || rolled, B = mixed ? MIXED : BIOMES[biome], native = biome !== 'arctic';
   const skyName = plan ? plan.sky : lab ? 'Midday' : a.pick(B.skies), k = SKIES[skyName], shade = a(0.94, 1.05);
   const turn = a(0, TAU), lift = a(0.3, 0.72);
-  // One roll decides how random the place is. The wilder it is, the bigger and the more mixed: 250 m across at 0, 900 m at 1
+  // One roll decides how random the place is. The wilder it is, the bigger and the more mixed: 330 m across at 0, 900 m at 1
   const chaos = lab || only || plan ? 0 : mixed ? 0.6 : on('size')(0, 1);
   const w = {
-    query, key, chaos, biome, B, city: (mixed || biome === 'city') && !plan?.plain ? { every: 46, half: 7, path: 3 } : null, dust: B.dust, arena: plan ? plan.arena : mixed ? CORNERS.arena : lab || only ? 150 : Math.round(125 + 325 * chaos), gravity: g(16, 22), layout: g.pick(Object.keys(LAYOUTS)),
+    query, key, chaos, biome, B, city: (mixed || biome === 'city') && !plan?.plain ? { every: 46, half: 7, path: 3 } : null, dust: B.dust, arena: plan ? plan.arena : mixed ? CORNERS.arena : lab || only ? 150 : Math.round(165 + 285 * chaos), gravity: g(16, 22), layout: g.pick(Object.keys(LAYOUTS)),
     skyName, fog: k[0].map(v => v * shade * 0.94), hor: k[1].map(v => v * shade), zen: k[2].map(v => v * 0.86), sunlight: k[3].map((v, i) => v * [1.5, 1.36, 1.2][i]), low: k[4].map((v, i) => v * [0.66, 0.7, 0.8][i]), high: k[5].map((v, i) => v * [0.74, 0.79, 0.88][i]), stars: k[6],       // strong warm sun, cool shadows
-    haze: 0.0095 * k[7] ** 0.6 * a(0.85, 1.18) * config.fog * (lab ? 0.5 : 1), mist: lab ? 0 : clamp(0.5 * k[7], 0.34, 0.7), clouds: clamp(0.35 + 0.35 * k[7], 0.5, 1), motes: Math.round(2600 * clamp(k[8] * a(0.6, 1.4), 0.1, 1)), wind: a(-3, 3),
+    haze: 0.0095 * k[7] ** 0.6 * a(0.85, 1.18) * config.fog * (lab ? 0.5 : plan ? 1 : 0.85), mist: lab ? 0 : clamp(0.5 * k[7], 0.34, 0.7), clouds: clamp(0.35 + 0.35 * k[7], 0.5, 1), motes: Math.round(2600 * clamp(k[8] * a(0.6, 1.4), 0.1, 1)), wind: a(-3, 3),
     sun: [Math.sin(turn) * Math.cos(lift), Math.sin(lift), Math.cos(turn) * Math.cos(lift)],
     aurora: hsl(a(0, 1), 0.65, 0.3).map(v => v * (k[6] ? a(0.3, 1.2) : 0)),
     tint: hsl(a(0, 1), 1, 0.965), block: hsl(g(0.47, 0.68), g(0.35, 0.7), g(0.55, 0.72)), leaf: hsl(g.chance(0.75) ? g(0.38, 0.55) : g(0, 1), 0.38, g(0.16, 0.26)),
@@ -170,18 +180,23 @@ function makeWorld(query, only, plan) {
   for (let u = 7; u <= 35; u += 7) keep.push({ x: w.parked.x + Math.sin(w.parked.yaw) * u, z: w.parked.z + Math.cos(w.parked.yaw) * u, r: 4.5 });     // room to pull away
   let gap = () => 99;                                    // metres to the middle of the nearest road
   const street0 = (x, z) => inTown(x, z, w), stray = (x, z, r) => mixed && (street0(x, z) !== (Math.max(Math.abs(x), Math.abs(z)) < CORNERS.city + r) || landAt(x, z, w) === 'coast' && seaward(x, z, w.mix) > CORNERS.front - 3);       // half in the city and half out, or on the seafront, which has its own plan
-  const clear = (x, z, r) => gap(x, z) > Math.min(19, r + ROAD + 0.8) && keep.every(q => hypot(q.x - x, q.z - z) > q.r + r);
+  const clear = (x, z, r) => gap(x, z) > Math.min(19, r + ROAD + 0.8) && keep.every(q => (q.ex ? hypot(Math.max(0, Math.abs(q.x - x) - q.ex), Math.max(0, Math.abs(q.z - z) - q.ez)) : hypot(q.x - x, q.z - z) - q.r) > r);
   const middle = [...keep], open = (x, z, r) => middle.every(q => hypot(q.x - x, q.z - z) > q.r + r);
   const spot = far => { const d = Math.sqrt(g(0, 1)) * far, q = g(0, TAU); return [Math.cos(q) * d, Math.sin(q) * d]; };
   w.loot = []; w.pads = [];
   if (mixed) { w.roads = layRoads(w, on('roads'), cornerRoads(w, on('ways'))); gap = w.roads.gap; }       // this one's roads come first, and everything else keeps off them
   // Buildings you can go inside, on levelled ground. a and b are half the width and depth, before turning.
-  const sights = on('landmarks'); if (!only && !lab && !plan && !w.city) planTowns(w, on('towns')); if (!only && !lab && !plan) w.sites = planSites(w, sights, inner);
-  for (const s of w.sites) { keep.push({ x: s.x, z: s.z, r: s.r }); w.loot.push(...siteLoot(s, sights)); }
+  const sights = on('landmarks'); if (!only && !lab && !plan) {
+    if (!mixed) w.sites = planGrand(w, on('grand')); if (!w.city) { planTowns(w, on('towns')); planPeaks(w, on('peaks')); } w.sites = [...w.sites, ...planSites(w, sights, inner)];
+    for (const p of w.peaks || NONE) { w.hills.push(p); keep.push({ x: p.x, z: p.z, r: p.r * 0.56 }); }
+  }
+  w.crag = { tropics: [0.27, 0.235, 0.22], desert: [0.52, 0.27, 0.17], forest: [0.4, 0.4, 0.39], arctic: [0.4, 0.44, 0.5] }[biome] || [0.42, 0.39, 0.35];       // the mountains' rock
+  w.tops = w.peaks?.length && !mixed ? { arctic: [0.3, 0.42], desert: [0.34, 9], tropics: [0.22, 9] }[biome]?.map(v => v * w.peaks[0].h) || [w.peaks[0].h * 0.42, w.peaks[0].h * 0.68] : [1e6, 1e6];       // how high up the bare rock starts, and the snow
+  for (const s of w.sites) { keep.push({ x: s.x, z: s.z, r: s.r, ...(s.grand && !s.R ? { ex: s.ex + 2, ez: s.ez + 2 } : {}) }); w.loot.push(...siteLoot(s, sights)); }
   const plot = on('blocks');
   for (let n = Math.max(4, Math.round(A * A / (w.city ? 6000 : 7000))), t = 0; n > 0 && t < 5000; t++) {
     const a = plot(6.6, 8.6), b = plot(6.4, 8), turn = plot.int(0, 3), R = hypot(a, b), home = w.towns.length && t < 4500 ? plot.pick(w.towns) : null, near = !home && !w.pads.length && t < 900, q = plot(0, TAU), d = home ? Math.sqrt(plot(0, 1)) * home.r * (t < 2500 ? 0.95 : 1.2) : near ? plot(26, 62) : Math.sqrt(plot(0, 1)) * (A - R - 17); let x = (home || (near ? w.start : { x: 0 })).x + Math.cos(q) * d, z = (home || (near ? w.start : { z: 0 })).z + Math.sin(q) * d; if (street0(x, z)) { x = inner(x); z = inner(z); }
-    if (hypot(x, z) > A - R - 17 || stray(x, z, R + 3) || !clear(x, z, R + 1) || w.pads.some(o => hypot(o.x - x, o.z - z) < R + 31) || (!street0(x, z) && w.sites.some(s => hypot(s.x - x, s.z - z) < Math.max(s.r, s.a ? hypot(s.a, s.b) : 0) + R + 18)) || (Math.abs(x) < R + 9 && z < w.start.z && z > w.sign - 12)) continue;
+    if (hypot(x, z) > A - R - 17 || stray(x, z, R + 3) || !clear(x, z, R + 1) || w.pads.some(o => hypot(o.x - x, o.z - z) < R + 31) || (!street0(x, z) && w.sites.some(s => s.grand ? siteGap(s, x, z) < R + 14 : hypot(s.x - x, s.z - z) < Math.max(s.r, s.a ? hypot(s.a, s.b) : 0) + R + 18)) || (Math.abs(x) < R + 9 && z < w.start.z && z > w.sign - 12)) continue;
     const pad = { x, z, a, b, turn, ex: turn % 2 ? b : a, ez: turn % 2 ? a : b, storeys: street0(x, z) ? plot.int(3, 5) : plot.int(2, 4), y: null, look: plot(0, 1) };
     w.pads.push(pad); keep.push({ x, z, r: R + 2 }); n--;
     // The higher you climb, the better the pickings
@@ -191,7 +206,7 @@ function makeWorld(query, only, plan) {
     }
   }
   // Once in a while a tight corner leaves a road clipping something, so it's laid again
-  const way = on('roads'), hit = p => { const a = p.ex || p.r, b = p.ez || p.r; if (p.R || !p.a) return w.roads.gap(p.x, p.z) < (p.R ? p.R * 1.16 : p.r) + ROAD; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) if (w.roads.gap(p.x + a * i / 4, p.z + b * j / 4) < ROAD + 0.6) return true; return false; };
+  const way = on('roads'), hit = p => { const a = p.ex || p.r, b = p.ez || p.r; if (p.R || !p.a) return w.roads.gap(p.x, p.z) < (p.R ? p.R * 1.16 : p.r) + ROAD; const n = Math.max(4, Math.ceil(a / 5)), m = Math.max(4, Math.ceil(b / 5)); for (let i = -n; i <= n; i++) for (let j = -m; j <= m; j++) if (w.roads.gap(p.x + a * i / n, p.z + b * j / m) < ROAD + 0.6) return true; return false; };
   for (let t = 0; t < 3 && !mixed; t++) { w.roads = layRoads(w, way, plan ? arenaRoads(plan.id) : lab); if (w.city || lab || plan || ![...w.pads, ...w.sites].some(hit)) break; }
   gap = w.roads.gap;
   // Districts, each with its own layout; the one you start in gives the map its name
@@ -228,24 +243,24 @@ function makeWorld(query, only, plan) {
     n--;
   }
   // The big ones stand together as mountains, spaced so that slopes don't pile up
-  for (const o of w.ranges) for (let n = 7, t = 0; n > 0 && t < 160; t++) {
+  for (const o of w.ranges) for (let n = w.peaks?.length ? 4 : 7, t = 0; n > 0 && t < 160; t++) {
     const h = g(5, 8 + 4 * chaos), R = h * g(6, 7.5) + 10, [a, b] = spot(o.r), x = o.x + a, z = o.z + b;
     if (mixed && stray(x, z, R * 0.8)) continue;
-    if (hypot(x, z) > A - 6 || !open(x, z, R * 0.9) || w.townAt(x, z, R * 0.7) || w.sites.some(s => hypot(s.x - x, s.z - z) < R * 0.8 + s.r) || w.hills.some(k => hypot(k.x - x, k.z - z) < (k.r + R) * 0.42)) continue;
+    if (hypot(x, z) > A - 6 || !open(x, z, R * 0.9) || w.townAt(x, z, R * 0.7) || w.sites.some(s => siteGap(s, x, z) < R * 0.8) || w.hills.some(k => hypot(k.x - x, k.z - z) < (k.r + R) * 0.42)) continue;
     w.hills.push({ x, z, h, r: R, up: true }); n--;
   }
   for (let n = w.city && !mixed ? 0 : Math.round(A * A / 3000 * vary(0.6, 1.4)), t = 0; n > 0 && t < 3000; t++) {
     const big = g.chance(0.25), h = big ? g(2.5, 5) : g(0.6, 1.8), R = big ? h * g(6.5, 9) + 12 : 5 + h * g(7, 9), [x, z] = spot(A - R * 0.6);
     if (mixed && (landAt(x, z, w) === 'coast' || street0(x, z) || stray(x, z, R) || seaward(x, z, w.mix) > 150)) continue;
     if (w.townAt(x, z, R * 0.7) || w.hills.some(o => o.up && hypot(o.x - x, o.z - z) < o.r * 0.7 + R * 0.4)) continue;
-    if (open(x, z, R) && w.sites.every(s => hypot(s.x - x, s.z - z) > R * 0.8 + s.r)) { w.hills.push({ x, z, h, r: R }); n--; }
+    if (open(x, z, R) && w.sites.every(s => siteGap(s, x, z) > R * 0.8)) { w.hills.push({ x, z, h, r: R }); n--; }
   }
   if (mixed) planSeafront(w, keep);
   w.clear = clear; w.offRoad = (x, z, hx, hz) => { for (let i = Math.ceil(hx / 2), u = -i; u <= i; u++) for (let j = Math.ceil(hz / 2), v = -j; v <= j; v++) if (gap(x + u / i * hx, z + v / j * hz) < ROAD + 0.8) return false; return true; };
-  w.fits = (x, z, hx, hz) => w.offRoad(x, z, hx, hz) && hypot(Math.abs(x) + hx, Math.abs(z) + hz) < A - 5 && keep.every(q => hypot(Math.max(0, Math.abs(q.x - x) - hx), Math.max(0, Math.abs(q.z - z) - hz)) > q.r);
+  w.fits = (x, z, hx, hz) => w.offRoad(x, z, hx, hz) && hypot(Math.abs(x) + hx, Math.abs(z) + hz) < A - 5 && keep.every(q => hypot(Math.max(0, Math.abs(q.x - x) - hx - (q.ex || 0)), Math.max(0, Math.abs(q.z - z) - hz - (q.ez || 0))) > (q.ex ? 0 : q.r));
   /* Chests go where you'd look for them: three unloaded behind the car you start with, then against the walls of buildings,
      on the doorstep of the locals, at the landmarks, and up on the mountain tops. */
-  const arm = on('guns'), peaks = w.hills.filter(h => h.up), S = Math.sin(w.parked.yaw), C = Math.cos(w.parked.yaw);
+  const arm = on('guns'), peaks = w.hills.filter(h => h.up && !h.crater), S = Math.sin(w.parked.yaw), C = Math.cos(w.parked.yaw);
   for (const i of [-1, 0, 1]) { const x = w.parked.x - S * 5.2 + C * i * 2.3, z = w.parked.z - C * 5.2 - S * i * 2.3; w.loot.push({ x, z }); keep.push({ x, z, r: 1.8 }); }
   const beside = (o, a, b, off) => { const side = arm.int(0, 3), u = arm(0.42, 0.85) * arm.pick([-1, 1]); return side < 2 ? [o.x + (side ? 1 : -1) * (a + off), o.z + u * b] : [o.x + u * a, o.z + (side - 2 ? 1 : -1) * (b + off)]; };
   const nook = {                                         // each gives a place to try
@@ -434,7 +449,7 @@ function ground(x, z) {
   const here = W.cells.get(Math.floor(x / 32) * 4096 + Math.floor(z / 32));
   if (here) for (const h of here.hills) {
     const q = ((x - h.x) ** 2 + (z - h.z) ** 2) / (h.r * h.r);
-    if (q < 1) y += h.h * (1 - q) * (1 - q);
+    if (q < 1) y += h.peak ? peakAt(h, x, z, q) : h.h * (1 - q) * (1 - q);
   }
   const k = hypot(x, z) - W.arena - 12;
   if (k > 0) {

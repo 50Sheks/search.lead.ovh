@@ -10,7 +10,7 @@ function planCorners(w, q) {
     M.lands[land] = { biome, B, tint, ground: B.ground.map((v, i) => v * tint[i]), alt: B.alt, block: q.pick(B.blocks), leaf: hsl(q(B.leaf[0], B.leaf[1]), B.leaf[2], B.leaf[3]), flora: land === 'coast' ? 'ferns' : q.pick(B.flora), city: null };
   }
   M.lands.coast.ground = [0.93, 0.83, 0.6]; M.lands.city.city = w.city; Object.assign(w, { leaf: M.lands.city.leaf, ground: M.lands.city.ground, flora: M.lands.city.flora, block: M.lands.city.block });
-  w.wet = -1.7; w.townMid = cornerSpot(w, -Math.PI / 2, 200); w.towns = [{ ...w.townMid, r: 47 }]; w.ranges = [{ ...cornerSpot(w, 1.95, 288), r: 52 }];
+  w.wet = -1.7; w.townMid = cornerSpot(w, -Math.PI / 2, 200); w.towns = [{ ...w.townMid, r: 47 }]; w.ranges = [{ ...cornerSpot(w, 1.95, 288), r: 52 }]; w.peaks = [{ ...cornerSpot(w, 1.95, 292), h: 17, r: 62, up: true, peak: true, n: 5, p: q(0, TAU) }];
 }
 // A place by its angle from the way to the sea (the forest's side is positive) and its distance out
 const cornerSpot = (w, a, d) => { const o = w.mix.way + a * w.mix.flip; return { x: Math.cos(o) * d, z: Math.sin(o) * d }; };

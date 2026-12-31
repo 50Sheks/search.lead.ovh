@@ -60,7 +60,7 @@ function streets(f, tx, tz) {
       if (!inX && !inZ) f.map = Math.abs(ox) < Math.abs(oz) ? [X * E, f.z] : [f.x, Z * E];              // out of the yard and on to the nearest street
       else {
         const ways = inX && inZ ? [[X + 1, Z], [X - 1, Z], [X, Z + 1], [X, Z - 1]] : inX ? [[X, Z], [X, Z + v]] : [[X, Z], [X + u, Z]]; let best = 1e9;
-        for (const [i, j] of ways) { const x = i * E, z = j * E, c = hypot(x - f.x, z - f.z) + Math.abs(x - tx) + Math.abs(z - tz) + (hypot(x, z) > W.arena - 6 || !inTown(x, z) ? 200 : 0) + (i !== X ? 0 : Math.sin(f.phase0 || 0)); if (c < best) { best = c; f.map = [x, z]; } }
+        for (const [i, j] of ways) { const x = i * E, z = j * E, c = hypot(x - f.x, z - f.z) + Math.abs(x - tx) + Math.abs(z - tz) + (hypot(x, z) > W.arena - 6 || !inTown(x, z) || grandGap(W, x, z) < 1 ? 200 : 0) + (i !== X ? 0 : Math.sin(f.phase0 || 0)); if (c < best) { best = c; f.map = [x, z]; } }
       }
     }
   }

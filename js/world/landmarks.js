@@ -5,7 +5,7 @@
 // Lakes have neither, and get their size from the map.
 const SITES = {
   plot: {}, lake: {}, oasis: {}, grove: { r: 24, a: 0, b: 0 }, bunker: { r: 15, a: 8.5, b: 13 }, station: { r: 25, a: 24, b: 8.5 }, petrol: { r: 14, a: 11, b: 9 }, temple: { r: 16, a: 11.5, b: 14 },
-  wreck: { r: 16, a: 13, b: 9 }, tower: { r: 9.5, a: 5, b: 8 }, castle: { r: 17, a: 13, b: 13 }, crane: { r: 13, a: 12, b: 12 }, carpark: { r: 13, a: 12, b: 12 }, court: { r: 13, a: 12, b: 12 }
+  wreck: { r: 24, a: 19, b: 13 }, tower: { r: 9.5, a: 5, b: 8 }, castle: { r: 26, a: 20, b: 20 }, crane: { r: 13, a: 12, b: 12 }, carpark: { r: 13, a: 12, b: 12 }, court: { r: 13, a: 12, b: 12 }
 };
 // Out in the country: the first is on every map of its kind and the rest are dealt out in any order. The city's all go on its blocks
 const SIGHTS = {
@@ -18,7 +18,7 @@ const CIVIC = { arctic: ['carpark', 'station', 'petrol'], desert: ['carpark', 'p
 const BESIDE = { tower: 'range', castle: 'grove', bunker: 'range', wreck: 'range', temple: 'grove', grove: 'lake', lake: 'range' };
 const DUG = 1.3, HALL = { x: 5, z: 6.5, way: 1.5, ramp: 4.2 };           // bunkers: how deep the floor is, half the size of the room, half the width of the way in, and its length
 
-/* Towns, and the mountains, come first: everything else is put in one or kept out of them. The main town is a short walk
+/* Towns come after the big things in wonders.js: everything else is put in one or kept out of them. The main town is a short walk
    from the start. */
 function planTowns(w, q) {
   const A = w.arena, n = A < 210 ? 1 : A < 340 ? 2 : 3, each = Math.max(4, Math.round(A * A / 7000)) / n;
@@ -26,29 +26,20 @@ function planTowns(w, q) {
     const r = clamp(Math.sqrt((each + (i ? 1.5 : 4)) * 2000 / Math.PI), 50, 96) * (i ? 0.92 : 1);
     for (let t = 0; t < 400; t++) {
       const o = q(0, TAU), d = i ? Math.sqrt(q(0, 1)) * A : r + q(4, 22), x = (i ? 0 : w.start.x) + Math.cos(o) * d, z = (i ? 0 : w.start.z) + Math.sin(o) * d;
-      if (hypot(x, z) > A - r * (t < 200 ? 0.95 : 0.7) || (!i && Math.abs(x) < r * 0.75 && z < w.start.z) || w.towns.some(p => hypot(p.x - x, p.z - z) < p.r + r + (t < 200 ? 60 : 25)) || (i && hypot(x - w.start.x, z - w.start.z) < r + 40)) continue;
+      if (hypot(x, z) > A - r * (t < 200 ? 0.95 : 0.7) || (!i && Math.abs(x) < r * 0.75 && z < w.start.z) || w.towns.some(p => hypot(p.x - x, p.z - z) < p.r + r + (t < 200 ? 60 : 25)) || grandGap(w, x, z) < r * (t < 200 ? 0.95 : 0.6) || (i && hypot(x - w.start.x, z - w.start.z) < r + 40)) continue;
       w.towns.push({ x, z, r }); break;
     }
-  }
-  // The mountains take up the emptiest ground going
-  for (let i = 0, m = A < 230 ? 1 : A < 360 ? 2 : 3; i < m; i++) {
-    const r = clamp(A * 0.24, 40, 82); let best = null, most = -1;
-    for (let t = 0; t < 160; t++) {
-      const x = q(-1, 1) * A, z = q(-1, 1) * A; if (hypot(x, z) > A - r * 0.7 || hypot(x - w.start.x, z - w.start.z) < r + 25) continue;
-      const room = [...w.towns, ...w.ranges].reduce((m, p) => Math.min(m, hypot(p.x - x, p.z - z) - p.r - r), 1e9); if (room > -r * 0.25 && room > most) { most = room; best = { x, z, r }; }
-    }
-    if (best) w.ranges.push(best);
   }
 }
 function planSites(w, q, inner) {
   if (w.mix) return cornerSites(w, q, inner);
-  const A = w.arena, list = SIGHTS[w.biome], bag = [list[0], ...shuffled(list.slice(1), q)], out = [], todo = [], n = clamp(Math.round(A * A / 13000) + 2, 3, 17);
+  const A = w.arena, list = SIGHTS[w.biome].filter(k => k !== 'lake' || !w.sites.some(s => s.R)), bag = [list[0], ...shuffled(list.slice(1), q)], out = [], todo = [], n = clamp(Math.round(A * A / 13000) + 2, 3, 17);
   if (!w.city) { const c = CIVIC[w.biome]; w.towns.forEach((t, i) => { for (const kind of i ? [c[1 + i % (c.length - 1)]] : A < 170 ? c.slice(0, 1) : c.slice(0, 2)) todo.push([kind, t]); }); }
   for (let i = 0, m = w.city ? n : Math.max(3, Math.round(n * 0.95)); i < m; i++) todo.push([bag[i % bag.length], null, i >= bag.length || !i]);
   for (const [kind, town, apart] of todo) {
     const K = SITES[kind], s = { kind, turn: q.int(0, 3), y: null, a: K.a || 0, b: K.b || 0, r: K.r, ease: 6, seed: q(0, TAU) };
     if (kind === 'lake' || kind === 'oasis') {           // the shore wanders, so R is only its average
-      s.R = kind === 'oasis' ? q(11, 14) : clamp(A * q(0.1, 0.13), 15, 34); s.flat = s.R * 1.16 + 2; s.r = s.flat + (kind === 'oasis' ? 5 : 3); s.ease = 9; s.frozen = w.biome === 'arctic'; s.deep = kind === 'oasis' ? 0.7 : 1;
+      s.R = kind === 'oasis' ? q(11, 14) : clamp(A * q(0.1, 0.13), 20, 40); s.flat = s.R * 1.16 + 2; s.r = s.flat + (kind === 'oasis' ? 5 : 3); s.ease = 9; s.frozen = w.biome === 'arctic'; s.deep = kind === 'oasis' ? 0.7 : 1;
     }
     if (w.city) { s.a = s.b = 12; s.r = 13; }
     s.ex = s.turn % 2 ? s.b : s.a; s.ez = s.turn % 2 ? s.a : s.b;
@@ -59,6 +50,7 @@ function planSites(w, q, inner) {
       if (hypot(x, z) > A - s.r - 16 || hypot(x - w.start.x, z - w.start.z) < s.r + 28 || hypot(x - w.parked.x, z - w.parked.z) < s.r + 26 || (Math.abs(x) < s.r + 10 && z < w.start.z && z > w.sign - s.r - 12)) continue;
       if (out.some(p => hypot(p.x - x, p.z - z) < p.r + s.r + (w.city ? 21 : p.kind === kind && t < 300 ? 60 : 22))) continue;
       if (!town && w.towns.some(p => hypot(p.x - x, p.z - z) < p.r + s.r + room)) continue;
+      if (grandGap(w, x, z) < s.r + (w.city ? 6 : 15) || (w.peaks || NONE).some(p => hypot(p.x - x, p.z - z) < p.r * 0.8 + s.r)) continue;
       const near = l => l.reduce((m, p) => Math.min(m, hypot(p.x - x, p.z - z) - p.r), 1e8), far = mates.length ? near(mates) : apart ? -near([...out, ...w.towns]) : 0; found++; if (!best || far < low) { best = { x, z }; low = far; }
     }
     if (best) out.push(Object.assign(s, best));
@@ -66,12 +58,13 @@ function planSites(w, q, inner) {
   return out;
 }
 // The same for the map with everything on it: so many of each, in their own part of it
-const CORNER_SITES = { city: ['carpark', 'station', 'crane', 'petrol', 'court'], forest: ['lake', 'grove', 'castle', 'tower', 'bunker'], desert: ['oasis', 'temple', 'wreck', 'petrol', 'bunker'] };
+const CORNER_SITES = { city: ['carpark', 'station', 'crane', 'petrol', 'court'], forest: ['greatlake', 'grove', 'castle', 'tower', 'bunker'], desert: ['mesas', 'oasis', 'temple', 'wreck', 'petrol', 'bunker'] };
 function cornerSites(w, q, inner) {
   const A = w.arena, out = [];
   for (const [land, kinds] of Object.entries(CORNER_SITES)) for (const kind of kinds) for (let t = 0; t < 900; t++) {
-    const K = SITES[kind], s = { kind, turn: q.int(0, 3), y: null, a: K.a || 0, b: K.b || 0, r: K.r, ease: 6, seed: q(0, TAU) }, o = q(0, TAU), d = Math.sqrt(q(0, 1)) * A; let x = Math.cos(o) * d, z = Math.sin(o) * d; if (landAt(x, z, w) !== land) continue;
+    const K = SITES[kind] || { r: 44, a: 30, b: 32 }, s = { kind, turn: q.int(0, 3), y: null, a: K.a || 0, b: K.b || 0, r: K.r, ease: 6, seed: q(0, TAU) }, o = q(0, TAU), d = Math.sqrt(q(0, 1)) * A; let x = Math.cos(o) * d, z = Math.sin(o) * d; if (landAt(x, z, w) !== land) continue;
     if (kind === 'lake' || kind === 'oasis') { s.R = kind === 'oasis' ? 13 : 24; s.flat = s.R * 1.16 + 2; s.r = s.flat + (kind === 'oasis' ? 5 : 3); s.ease = 9; s.deep = kind === 'oasis' ? 0.7 : 1; }
+    if (kind === 'greatlake') Object.assign(s, { R: 32, flat: 39.1, r: 43, a: 0, b: 0, ease: 10, deep: 1.25, isle: { x: 0, z: -9.6, r: 8.6 } }); if (GRAND[kind]) { s.grand = true; s.k = 0.62; }
     if (land === 'city') { x = inner(x); z = inner(z); if (landAt(x, z, w) !== 'city') continue; s.a = s.b = 12; s.r = 13; } else if (Math.max(Math.abs(x), Math.abs(z)) < CORNERS.city + s.r + 8 || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => landAt(x + a * (s.r + 8), z + b * (s.r + 8), w) !== land)) continue;
     if (hypot(x, z) > A - s.r - 14 || hypot(x - w.start.x, z - w.start.z) < s.r + 28 || hypot(x - w.parked.x, z - w.parked.z) < s.r + 26 || Math.abs(x) < s.r + 10 && z < w.start.z && z > w.sign - s.r - 12) continue;
     if (land !== 'city' && (w.roads.gap(x, z) < s.r + ROAD + 2 || w.towns.some(p => hypot(p.x - x, p.z - z) < p.r + s.r + 5) || w.ranges.some(p => hypot(p.x - x, p.z - z) < p.r * 0.6 + s.r)) || out.some(p => hypot(p.x - x, p.z - z) < p.r + s.r + (t < 500 ? 16 : 6))) continue;
@@ -83,8 +76,10 @@ function shuffled(list, q) { const bag = [...list], out = []; while (bag.length)
 // Something worth the trip at each: [across, along, golden]. Turned to match, and `up` puts it on a deck instead of the ground
 function siteLoot(s, q) {
   const at = { lake: s.frozen ? [[0, 0, true], [s.R * 0.55, 2]] : [[0, s.R * 1.16 + 2.4, true]], oasis: [[0, s.R * 1.16 + 3, true], [-(s.R * 1.16 + 3), 0]], grove: [[4.2, 0, true], [-9, 6]], bunker: [[3.6, 0, true], [-3.6, 3]], station: [[-s.a * 0.72, 5.4, true], [s.a * 0.6, 5.4]], petrol: [[-9, 6]], temple: [[0, 0, true, 'up']],
-    wreck: [[1.5, 5, true], [-7, -5]], tower: [[0, -1.6, true, 'up']], castle: [[0, 4, true], [6, -6]], crane: [[-3, -2, true, 'up'], [7, 9]], court: [[0, 0]], carpark: [[-8.5, 8.5, true, 'up'], [-3, 0]] }[s.kind];
-  if (at[0][3]) s.deck = { x: s.x, z: s.z, ex: 9, ez: 9, y: 0 };
+    airport: [[s.a * -0.42 + Math.min(19, s.a * 0.24) + 20.3, s.b - 9, true, 'up'], [s.a * 0.34 - 5, s.b - 14, true], [s.a * -0.42 - 4, s.b - 6], [s.a * 0.05, s.b - 14]], greatlake: s.frozen ? [[-s.R * 0.12 - 1, -s.R * 0.1 + 1.8, true, 'up'], [s.R * 0.5, s.R * 0.45], [-s.R * 0.4, s.R * 0.6]] : [[s.R * 0.13, -s.R * 0.22, true], [0, s.R * 1.16 + 2.4], [-(s.R * 1.16 + 2.4), 0]], glacier: [[1, s.b * 0.14, true], [s.a * 0.1, crevasse(s, 0, s.a * 0.1), true], [-s.a * 0.35, crevasse(s, 1, -s.a * 0.35)]],
+    mesas: [[-0.66 * (s.a - 6), -0.62 * (s.b - 6), true, 'up'], [0, 0, true], [s.a * 0.45, s.b * 0.05]], oilfield: [[-s.a * 0.34 - 3.4, s.b * 0.72 + 1.6, true], [s.a * 0.24, s.b * 0.8], [s.a * 0.72, -s.b * 0.35]], dishes: [[s.a * 0.2 - 7, s.b * 0.52, true], [-s.a * 0.32, -s.b * 0.1], [s.a * 0.72, s.b * 0.72]], stadium: [[0, 0, true], [-s.a + 7, s.b - 9], [s.a - 7, -s.b + 9]], bigpark: [[s.a * 0.62, -s.b * 0.6, true, 'up'], [-17, 0], [0, 17]],
+    wreck: [[2.2, 7.2, true], [-10, -7.2]], tower: [[0, -1.6, true, 'up']], castle: [[0, 6, true], [9, -9]], crane: [[-3, -2, true, 'up'], [7, 9]], court: [[0, 0]], carpark: [[-8.5, 8.5, true, 'up'], [-3, 0]] }[s.kind];
+  if (at[0][3]) { const [x, z] = s.grand ? quarter(s.turn, at[0][0], at[0][1]) : [0, 0]; s.deck = { x: s.x + x, z: s.z + z, ex: s.grand ? 3 : 9, ez: s.grand ? 3 : 9, y: 0 }; }
   return at.map(([a, b, golden, up]) => { const [x, z] = quarter(s.turn, a, b); return { x: s.x + x, z: s.z + z, golden, ...(up ? { pad: s.deck, level: 0 } : {}) }; });
 }
 
@@ -101,12 +96,13 @@ let fineLand = true;                                     // the coarse ground, f
 function siteGround(s, x, z, y) {                        // the height there, or null if it's none of this site's business
   if (s.R) {
     const d = hypot(x - s.x, z - s.z), t = (d - s.flat) / s.ease; if (t >= 1) return null;
-    const R0 = shoreOf(s, x, z), k = d / R0, h = k < 1 ? levelOf(s) - s.deep * (1 - k * k) : Math.min(s.y, levelOf(s) + (d - R0) * 0.14);
-    return t <= 0 ? h : lerp(s.y, y, t * t * (3 - 2 * t));
+    const R0 = shoreOf(s, x, z), k = d / R0, h = k < 1 ? levelOf(s) - s.deep * (1 - k * k) : Math.min(s.y, levelOf(s) + (d - R0) * 0.14); let h1 = h; if (s.isle) { const [u, v] = siteFrame(s, x, z), e = hypot(u - s.isle.x, v - s.isle.z) / s.isle.r; if (e < 1.5) h1 = Math.max(h, levelOf(s) + 1.5 * (1 - e * e)); }
+    return t <= 0 ? h1 : lerp(s.y, y, t * t * (3 - 2 * t));
   }
   if (!s.a) return null;                                 // woods grow on whatever's there
   const d = hypot(Math.max(0, Math.abs(x - s.x) - s.ex), Math.max(0, Math.abs(z - s.z) - s.ez)) / s.ease; if (d >= 1) return null;
   if (d > 0) return lerp(s.y, y, d * d * (3 - 2 * d));
+  if (s.kind === 'glacier') return s.y + iceAtop(s, ...siteFrame(s, x, z));
   return s.kind === 'bunker' && fineLand ? s.y - DUG * pitAt(s, ...siteFrame(s, x, z), 1.3) : s.y;
 }
 const sitesBy = (x, z) => { const here = W.cells.get(Math.floor(x / 32) * 4096 + Math.floor(z / 32)); return here ? here.sites : NONE; };
@@ -122,12 +118,12 @@ function siteFloor(x, z) {
 const lakeAt = (x, z) => sitesBy(x, z).find(s => s.R && hypot(x - s.x, z - s.z) < shoreOf(s, x, z));
 const iceAt = (x, z) => !!lakeAt(x, z)?.frozen;
 const wetAt = (x, z) => { const s = lakeAt(x, z); return s && !s.frozen ? levelOf(s) - ground(x, z) : 0; };         // metres of water
-const bareAt = (x, z) => { const m = W.mp && LAYOUT[W.mp.id]?.inside; return m && Math.abs(x) < m[0] && Math.abs(z) < m[1] || sitesBy(x, z).some(s => s.R ? hypot(x - s.x, z - s.z) < shoreOf(s, x, z) + 0.4 : s.a && Math.abs(x - s.x) < s.ex && Math.abs(z - s.z) < s.ez); };       // nothing grows here
+const bareAt = (x, z) => { const m = W.mp && LAYOUT[W.mp.id]?.inside; const G = W.mp?.grow || 1; return m && Math.abs(x) < m[0] * G && Math.abs(z) < m[1] * G || sitesBy(x, z).some(s => s.R ? hypot(x - s.x, z - s.z) < shoreOf(s, x, z) + 0.4 : s.a && Math.abs(x - s.x) < s.ex && Math.abs(z - s.z) < s.ez); };       // nothing grows here
 const pumpsAt = (x, z) => sitesBy(x, z).some(s => { if (s.kind !== 'petrol') return false; const [u, v] = siteFrame(s, x, z); return Math.abs(u) < 6.5 && Math.abs(v + 3.2) < 4.5; });
 function seatSites() {
   for (const s of W.sites) s.y = null;
   for (const s of W.sites) {
-    const h = [terrain(s.x, s.z)], reach = s.R ? s.flat + 4 : Math.max(4, s.a); for (let i = 0; i < 12; i++) h.push(terrain(s.x + Math.cos(i / 12 * TAU) * reach, s.z + Math.sin(i / 12 * TAU) * reach));
+    const h = [terrain(s.x, s.z)], reach = s.R ? s.flat + 4 : Math.max(4, s.grand ? Math.min(s.a, s.b) : s.a); for (let i = 0; i < 12; i++) h.push(terrain(s.x + Math.cos(i / 12 * TAU) * reach, s.z + Math.sin(i / 12 * TAU) * reach));
     s.y = Math.max(s.R ? Math.min(...h.slice(1)) : h.reduce((a, b) => a + b) / h.length, W.wet + 0.6);
   }
 }
@@ -193,18 +189,19 @@ function wayStairs(f, to3) {
 function buildSites(add, tall, crate) {
   const arctic = W.biome === 'arctic', night = W.stars > 0 ? 0.95 : 0.3, TOP = W.B.top.map((v, i) => v * W.tint[i]), STONE = W.B.rock.map(v => v * 1.1 + 0.08), IRON = [0.2, 0.21, 0.24], WOOD = [0.42, 0.29, 0.19], CEMENT = [0.55, 0.55, 0.53], RUST = [0.42, 0.24, 0.15], WHITE = [0.92, 0.92, 0.9], DARK = [0.05, 0.05, 0.06], LAMP = [1, 0.85, 0.55];
   for (const s of W.sites) {
-    const q = rngOf(`${W.key}|${s.kind} ${Math.round(s.x)},${Math.round(s.z)}`), base = trs(s.x, s.y, s.z, s.turn * Math.PI / 2), dim = (c, k) => c.map(v => v * k), shade = (c, a = 0.88, b = 1.1) => dim(c, q(a, b));
+    const q = rngOf(`${W.key}|${s.kind} ${Math.round(s.x)},${Math.round(s.z)}`), K = { castle: 1.5, wreck: 1.45 }[s.kind] || 1, base = trs(s.x, s.y, s.z, s.turn * Math.PI / 2, 0, 0, K),       // these two are laid out small, and built bigger
+      dim = (c, k) => c.map(v => v * k), shade = (c, a = 0.88, b = 1.1) => dim(c, q(a, b));
     const on = (mesh, m, c, e = 0) => add(mesh, mul(base, m), ...c, e);
     const bit = (x, y, z, w, h, d, c, e = 0, yaw = 0, pitch = 0, roll = 0) => on('soft', trs(x, y, z, yaw, pitch, roll, w, h, d), c, e);      // only for show. y: its middle
     const rod = (a, b, r, c, e = -4) => on('cyl', between(a, b, r), c, e);
-    const hard = (x, y, z, w, h, d) => { const [X, Z] = quarter(s.turn, x, z), t = s.turn % 2; return solid({ box: true, x: s.x + X, z: s.z + Z, hx: (t ? d : w) / 2, hz: (t ? w : d) / 2, h: s.y + y + h, lo: s.y + y - (y <= 0 ? 3 : 0) }); };
+    const hard = (x, y, z, w, h, d) => { x *= K; y *= K; z *= K; w *= K; h *= K; d *= K; const [X, Z] = quarter(s.turn, x, z), t = s.turn % 2; return solid({ box: true, x: s.x + X, z: s.z + Z, hx: (t ? d : w) / 2, hz: (t ? w : d) / 2, h: s.y + y + h, lo: s.y + y - (y <= 0 ? 3 : 0) }); };
     const put = (x, y, z, w, h, d, c, e = 0, mesh = 'box') => { on(mesh, trs(x, y + h / 2, z, 0, 0, 0, w, h, d), c, e); return hard(x, y, z, w, h, d); };        // solid. y: its underside
     const cap = (x, y, z, w, d) => { if (arctic) on('soft', trs(x, y + 0.06, z, 0, 0, 0, w, 0.16, d), TOP); };
-    const world = (x, z) => { const [X, Z] = quarter(s.turn, x, z); return [s.x + X, s.z + Z]; };
+    const world = (x, z) => { const [X, Z] = quarter(s.turn, x * K, z * K); return [s.x + X, s.z + Z]; };
     const drum = (x, y, z, r, h, c, e = 0) => on('cyl', trs(x, y + h / 2, z, 0, 0, 0, r, h, r), c, e);
     const loose = (kind, x, z, r, h, make) => { const [X, Z] = world(x, z), n0 = scenery.length; make(); prop(kind, n0, solid({ x: X, z: Z, r, h: s.y + h })); };       // something you can knock over
     const box = (x, z, k = 0.55, y = 0) => { const [X, Z] = world(x, z), n0 = scenery.length; crate(X, s.y + y, Z, k); prop('light', n0, solid({ box: true, x: X, z: Z, hx: k, hz: k, h: s.y + y + k * 2.05 }), s.y + y); };
-    const barrel = (x, z, c = [0.25, 0.4, 0.32]) => loose('light', x, z, 0.36, 1.05, () => { drum(x, 0, z, 0.34, 1.02, c, -4); for (const Y of [0.05, 0.36, 0.68, 0.98]) drum(x, Y - 0.03, z, 0.36, 0.06, dim(c, 0.7), -4); });
+    const barrel = (x, z, c = [0.25, 0.4, 0.32]) => loose('light', x, z, 0.36, 1.05, () => { drum(x, 0, z, 0.34 / K, 1.02 / K, c, -4); for (const Y of [0.05, 0.36, 0.68, 0.98]) drum(x, (Y - 0.03) / K, z, 0.36 / K, 0.06 / K, dim(c, 0.7), -4); });
     const bags = (x, z, n, along = true, rows = 3) => {  // a wall of sandbags
       const c = arctic ? [0.62, 0.6, 0.52] : [0.62, 0.52, 0.36]; for (let j = 0; j < rows; j++) for (let i = 0; i < n - (j & 1); i++) { const u = (i - (n - 1 - (j & 1)) / 2) * 0.62; on('sphere', trs(x + (along ? u : 0), 0.14 + j * 0.24, z + (along ? 0 : u), along ? 0 : Math.PI / 2, 0, 0, 0.36, 0.16, 0.24), shade(c), -7); }
       hard(x, 0, z, along ? n * 0.62 : 0.5, rows * 0.24 + 0.08, along ? 0.5 : n * 0.62);
@@ -221,15 +218,15 @@ function buildSites(add, tall, crate) {
       plot() {},                                         // a level bit of ground, for a multiplayer map to build on
       /* ---- water ---- */
       lake() {
-        const L = levelOf(s) - s.y, wide = s.flat * 1.06, ice = W.block.map((v, i) => lerp(v, [0.7, 0.82, 0.9][i], 0.75) * 0.86); on('cyl', trs(0, L - 0.1, 0, 0, 0, 0, wide, 0.2, wide), s.frozen ? ice : W.biome === 'tropics' ? [0.1, 0.6, 0.66] : W.biome === 'desert' ? [0.12, 0.5, 0.54] : [0.09, 0.3, 0.36], -2);
+        const L = levelOf(s) - s.y, wide = s.flat * 1.06, ice = W.block.map((v, i) => lerp(v, [0.42, 0.7, 0.86][i], 0.85) * 0.86); on('cyl', trs(0, L - 0.1, 0, 0, 0, 0, wide, 0.2, wide), s.frozen ? ice : W.biome === 'tropics' ? [0.1, 0.6, 0.66] : W.biome === 'desert' ? [0.12, 0.5, 0.54] : [0.09, 0.3, 0.36], -2);
         const shore = (a, more = 0) => { const [X, Z] = [Math.cos(a), Math.sin(a)], [wx, wz] = quarter(s.turn, X, Z), R0 = shoreOf(s, s.x + wx, s.z + wz) + more; return [X * R0, Z * R0]; };
         if (s.frozen) {
           for (let i = 0; i < 11; i++) {                 // cracks, wandering off across the ice
             let [x, z] = shore(q(0, TAU), -q(2, s.R * 0.7)), a = q(0, TAU); for (let k = q.int(3, 6); k > 0; k--) { const l = q(1, 2.8), X = x + Math.sin(a) * l, Z = z + Math.cos(a) * l; if (hypot(X, Z) > s.R * 0.84) break; on('box', trs((x + X) / 2, L + 0.004, (z + Z) / 2, a, 0, 0, q(0.03, 0.07), 0.014, l + 0.04), [0.95, 0.99, 1], 0.1); x = X; z = Z; a += q(-0.8, 0.8); }
           }
-          for (let i = 0; i < 16; i++) { const [x, z] = shore(q(0, TAU), -q(0, s.R * 0.4)), w = q(1, 3.2); on('sphere', trs(x, L, z, q(0, 3), 0, 0, w, q(0.05, 0.12), w * q(0.4, 0.8)), TOP); }
+          for (let i = 0; i < 16; i++) { const [x, z] = shore(q(0, TAU), -q(0, s.R * 0.4)), w = q(1.6, 4.2); for (let j = 0; j < 3; j++) on('sphere', trs(x + q(-1, 1) * w * 0.7, L - 0.01, z + q(-1, 1) * w * 0.4, 0.5 + q(-0.2, 0.2), 0, 0, w * q(0.5, 1), 0.04, w * q(0.16, 0.34)), TOP); }        // snow blown into long drifts
           // Somebody's marked out a hockey pitch
-          const hx = Math.min(11, s.R * 0.52), hz = hx * 0.5, line = (x, z, w, d, c) => on('box', trs(x, L + 0.004, z, 0, 0, 0, w, 0.012, d), c); for (const k of [-1, 1]) { line(0, k * hz, hx * 2, 0.1, [0.75, 0.12, 0.12]); line(k * hx, 0, 0.1, hz * 2, [0.75, 0.12, 0.12]); line(k * hx * 0.36, 0, 0.22, hz * 2, [0.14, 0.26, 0.7]); }
+          const hx = Math.min(14, s.R * 0.5), hz = hx * 0.5, line = (x, z, w, d, c) => on('box', trs(x, L + 0.004, z, 0, 0, 0, w, 0.012, d), c); for (const k of [-1, 1]) { line(0, k * hz, hx * 2, 0.1, [0.75, 0.12, 0.12]); line(k * hx, 0, 0.1, hz * 2, [0.75, 0.12, 0.12]); line(k * hx * 0.36, 0, 0.22, hz * 2, [0.14, 0.26, 0.7]); }
           line(0, 0, 0.16, hz * 2, [0.75, 0.12, 0.12]); on('torus', trs(0, L, 0, 0, Math.PI / 2, 0, 1.7, 1.7, 0.03), [0.14, 0.26, 0.7]);
           for (const k of [-1, 1]) loose('light', k * (hx - 0.6), 0, 0.7, 1, () => { const X = k * (hx - 0.6), c = [0.85, 0.12, 0.1]; for (const e of [-1, 1]) { rod([X, L, e * 0.95], [X, L + 1.25, e * 0.95], 0.05, c); rod([X, L + 1.25, e * 0.95], [X + k * 0.8, L + 0.05, e * 0.95], 0.03, c); for (let i = 0; i < 6; i++) rod([X, L + 1.25, e * i * 0.17], [X + k * 0.8, L, e * i * 0.17], 0.012, WHITE, 0); } rod([X, L + 1.25, -0.95], [X, L + 1.25, 0.95], 0.05, c); for (let i = 1; i < 5; i++) rod([X + k * i * 0.16, L + 1.25 - i * 0.25, -0.95], [X + k * i * 0.16, L + 1.25 - i * 0.25, 0.95], 0.012, WHITE, 0); });
           for (const [i, k] of [[0, -1], [1, 1]]) {      // fishing huts, each with its hole
@@ -377,13 +374,14 @@ function buildSites(add, tall, crate) {
         for (const k of [-1, 1]) for (const e of [-1, 1]) { block(e * 6.2, k * H, 6.6, 1.1, k < 0 ? 3.4 : q(1.6, 4)); block(k * H, e * 6.2, 1.1, 6.6, q(1.4, 4)); }
         for (const a of [-1, 1]) for (const b of [-1, 1]) {                  // corner towers, some of them half down
           const h = a > 0 && b < 0 ? 7.4 : q(3, 6), x = a * H, z = b * H; drum(x, 0, z, 2.1, h, c, -15); drum(x, 0, z, 2.35, 0.7, dim(c, 0.85), -18); drum(x, h - 0.3, z, 2.3, 0.4, dim(c, 1.12), -18); for (let i = 0; i < 9; i++) if (h > 7 || q.chance(0.55)) { const t = i / 9 * TAU; on('soft', trs(x + Math.sin(t) * 1.95, h + 0.4, z + Math.cos(t) * 1.95, t, 0, 0, 0.75, 0.75, 0.5), shade(c), -18); }
-          const [X, Z] = world(x, z); solid({ x: X, z: Z, r: 2.15, h: s.y + h + 0.1 }); for (let i = 0; i < 3; i++) { const t = Math.atan2(-a, -b) + (i - 1) * 0.9; on('soft', trs(x + Math.sin(t) * 2.08, h * 0.55, z + Math.cos(t) * 2.08, t, 0, 0, 0.22, 1, 0.12), DARK); } if (h > 7) { rod([x, h, z], [x, h + 3.4, z], 0.06, WOOD, -5); bit(x + 0.75, h + 2.9, z, 1.4, 0.8, 0.04, [0.6, 0.1, 0.12], -7); }
+          const [X, Z] = world(x, z); solid({ x: X, z: Z, r: 2.15 * K, h: s.y + (h + 0.1) * K }); for (let i = 0; i < 3; i++) { const t = Math.atan2(-a, -b) + (i - 1) * 0.9; on('soft', trs(x + Math.sin(t) * 2.08, h * 0.55, z + Math.cos(t) * 2.08, t, 0, 0, 0.22, 1, 0.12), DARK); } if (h > 7) { rod([x, h, z], [x, h + 3.4, z], 0.06, WOOD, -5); bit(x + 0.75, h + 2.9, z, 1.4, 0.8, 0.04, [0.6, 0.1, 0.12], -7); }
         }
         // Along the back wall, steps up to a walkway
-        for (const e of [-1, 1]) { put(e * 6.2, 2.3, -H + 1.25, 6.6, 0.28, 1.4, WOOD, -11); for (const u of [3.6, 6.2, 8.8]) put(e * u, 0, -H + 1.8, 0.24, 2.3, 0.24, WOOD, -5); } put(0, 2.3, -H + 1.25, 5.8, 0.28, 1.4, WOOD, -11); for (let i = 0; i < 8; i++) put(-2.6 - (7 - i) * 0.5 + 0.2, 0, -H + 2.7, 0.52, (i + 1) * 0.32, 1.3, shade(c), -18);
+        for (const e of [-1, 1]) { put(e * 6.2, 2.3, -H + 1.25, 6.6, 0.28, 1.4, WOOD, -11); for (const u of [3.6, 6.2, 8.8]) put(e * u, 0, -H + 1.8, 0.24, 2.3, 0.24, WOOD, -5); } put(0, 2.3, -H + 1.25, 5.8, 0.28, 1.4, WOOD, -11); for (let i = 0; i < 13; i++) put(-2.4 - (12 - i) * 0.34, 0, -H + 2.7, 0.36, (i + 1) * 0.198, 1.3, shade(c), -18);
+        block(0, -H, 5.8, 1.1, 3.4); block(-H, 0, 1.1, 5.8, 2.6); for (let i = 0; i < 9; i++) { const z = q(-2.8, 2.8), r = q(0.35, 0.75), x = H + q(-0.7, 0.7), [X, Z] = world(x, z); on('rock', trs(x, r * 0.3, z, i, 0, 0, r), shade(c), -18); solid({ x: X, z: Z, r: r * 0.8 * K, h: s.y + r * 0.95 * K }); }       // one side's come down altogether
         // Gate arch at the front, a well in the yard, fallen stones
         for (const e of [-1, 1]) put(e * 2.55, 0, H, 0.9, 4.3, 1.5, c, -15, 'soft'); put(0, 4.1, H, 6, 0.9, 1.4, dim(c, 1.05), -15, 'soft'); for (let i = -2; i <= 2; i++) if (i & 1 || !i) bit(i * 1.1, 5.25, H, 0.7, 0.6, 1.4, shade(c), -18); for (let i = -4; i <= 4; i++) on('coneFar', trs(i * 0.44, 3.7, H, 0, Math.PI, 0, 0.07, 0.8, 0.07), IRON, -4);
-        for (let i = 0; i < 12; i++) { const t = i / 12 * TAU; on('soft', trs(-4.5 + Math.sin(t) * 1.05, 0.4, 1 + Math.cos(t) * 1.05, t, 0, 0, 0.55, 0.85, 0.32), shade(c), -18); } drum(-4.5, 0.05, 1, 0.9, 0.3, [0.04, 0.1, 0.13], -2); for (const k of [-1, 1]) rod([-4.5 + k * 1.05, 0.7, 1], [-4.5 + k * 1.05, 2.1, 1], 0.06, WOOD, -5); for (const k of [-1, 1]) bit(-4.5, 2.35, 1 + k * 0.42, 2.7, 0.08, 1.05, dim(WOOD, 0.8), -16, 0, k * 0.55); { const [X, Z] = world(-4.5, 1); solid({ x: X, z: Z, r: 1.2, h: s.y + 0.85 }); }
+        for (let i = 0; i < 12; i++) { const t = i / 12 * TAU; on('soft', trs(-4.5 + Math.sin(t) * 1.05, 0.4, 1 + Math.cos(t) * 1.05, t, 0, 0, 0.55, 0.85, 0.32), shade(c), -18); } drum(-4.5, 0.05, 1, 0.9, 0.3, [0.04, 0.1, 0.13], -2); for (const k of [-1, 1]) rod([-4.5 + k * 1.05, 0.7, 1], [-4.5 + k * 1.05, 2.1, 1], 0.06, WOOD, -5); for (const k of [-1, 1]) bit(-4.5, 2.35, 1 + k * 0.42, 2.7, 0.08, 1.05, dim(WOOD, 0.8), -16, 0, k * 0.55); { const [X, Z] = world(-4.5, 1); solid({ x: X, z: Z, r: 1.2 * K, h: s.y + 0.85 * K }); }
         for (let i = 0; i < 14; i++) { const x = q(-9, 9), z = q(-7, 9); on('soft', trs(x, 0.1, z, q(0, 3), q(-0.3, 0.3), q(-0.3, 0.3), q(0.4, 0.9), q(0.3, 0.5), q(0.4, 0.7)), shade(c), -18); } for (let i = 0; i < 44; i++) on('grass', trs(q(-9.5, 9.5), -0.03, q(-7, 9.5), q(0, 6), 0, 0, 1, q(0.4, 0.8), 1), shade(W.leaf, 0.9, 1.4), -13); fire(5, 3.5);
       },
       /* ---- one careful owner ---- */
@@ -393,7 +391,7 @@ function buildSites(add, tall, crate) {
         const B1 = trs(-7.6, 1.3, 1.6, -0.35, 0, 0.13); tube(B1, 6, R0 * 0.94); on('spike', mul(B1, trs(-4.6, 0.25, 0, 0, 0, Math.PI / 2, R0 * 0.94, 3.4, R0 * 0.94)), c, -4); on('soft', mul(B1, trs(-5, 2.2, 0, 0, 0, 0.35, 1.6, 3.2, 0.16)), stripe, -4); on('soft', mul(B1, trs(-5.2, 0.8, 0, 0, 0, 0, 1.3, 0.12, 5.6)), c, -4); on('cyl', mul(B1, trs(3.02, 0, 0, 0, 0, Math.PI / 2, R0 * 0.88, 0.06, R0 * 0.88)), DARK);
         hard(5.6, 0, 0, 10.4, 2.5, 2.7); hard(-7.4, 0, 1.6, 6.6, 2.4, 3); hard(-11.6, 0, 3, 2.6, 2.2, 1.6);
         const wing = (M, l) => { on('soft', mul(M, trs(0, 0, 0, 0, 0, 0, 2.7, 0.3, l)), c, -4); on('soft', mul(M, trs(1.2, 0, 0, 0, 0, 0, 0.5, 0.36, l)), dim(c, 0.8), -4); on('soft', mul(M, trs(0, 0.02, l * 0.36, 0, 0, 0, 2.74, 0.32, 0.7)), stripe, -4); on('cyl', mul(M, trs(1.3, -0.15, 0.4, 0, 0, Math.PI / 2, 0.6, 2.2, 0.6)), dim(c, 0.9), -4); on('sphere', mul(M, trs(2.5, -0.15, 0.4, 0, 0, 0, 0.5, 0.35, 0.35)), stripe, -4); for (let i = 0; i < 3; i++) on('soft', mul(M, mul(trs(2.55, -0.15, 0.4, 0, i * TAU / 3), trs(0, 0.75, 0, 0.5, 0, i === 1 ? 0.7 : 0, 0.06, 1.4, 0.2))), IRON, -4); };
-        wing(trs(5, 0.75, 5, 0.06, 0.1, 0), 7); hard(5, 0, 5, 2.9, 0.95, 6.8); wing(mul(trs(-1.5, 0.9, -5.6, Math.PI + 0.5, -0.12, 0.1), trs(0, 0, 0)), 5.6); { const [X, Z] = world(-1.5, -5.6); solid({ x: X, z: Z, r: 1.9, h: s.y + 1.05 }); }
+        wing(trs(5, 0.75, 5, 0.06, 0.1, 0), 7); hard(5, 0, 5, 2.9, 0.95, 6.8); wing(mul(trs(-1.5, 0.9, -5.6, Math.PI + 0.5, -0.12, 0.1), trs(0, 0, 0)), 5.6); { const [X, Z] = world(-1.5, -5.6); solid({ x: X, z: Z, r: 1.9 * K, h: s.y + 1.05 * K }); }
         for (let i = 0; i < 16; i++) on('soft', trs(q(-10, 10), 0.06, q(-7, 7), q(0, 6), q(-0.3, 0.3), q(-0.3, 0.3), q(0.4, 1.3), 0.04, q(0.3, 0.9)), shade(c, 0.6, 1), -4); for (let i = 0; i < 5; i++) { const x = -4.6 + i * 1.5; on('sphere', trs(x, 0, 0.6, 0, 0, 0, 1.5, 0.07, 0.9), [0.16, 0.14, 0.13]); } for (const x of [-2.4, -1.4]) { bit(x, 0.45, 2.2, 0.5, 0.14, 0.5, [0.2, 0.32, 0.5], -7, x); bit(x - 0.24, 0.8, 2.2, 0.12, 0.8, 0.5, [0.2, 0.32, 0.5], -7, x); }
         box(-3, 3.8, 0.5); box(1, -3.4, 0.45); box(0, 6.8, 0.55); barrel(-4.4, -3.2, [0.7, 0.16, 0.1]); if (arctic) { for (const [x, y, z, w, d] of [[5.4, 2.75, 0, 3.6, 0.9], [-7.4, 2.7, 1.5, 2.8, 0.8], [5, 0.95, 5, 1.2, 2.8]]) on('sphere', trs(x, y, z, 0, 0, 0, w, 0.16, d), TOP); for (let i = 0; i < 8; i++) on('sphere', trs(q(-9, 10), 0, q(-1.8, 1.8), 0, 0, 0, q(1.2, 2.2), 0.35, q(1, 1.6)), TOP); } else for (let i = 0; i < 14; i++) on('grass', trs(q(-11, 11), -0.03, q(-7, 7), i, 0, 0, 1.1, 0.7, 1.1), W.biome === 'desert' ? [0.78, 0.62, 0.34] : shade(W.leaf, 0.9, 1.4), -13);
       },
@@ -463,6 +461,8 @@ function buildSites(add, tall, crate) {
         on('sphere', trs(2.4, 0.18, zc + 1.2, 0, 0, 0, 0.13), [0.9, 0.42, 0.12], -7);
       }
     };
+    if (s.grand && s.R) { const wide = s.flat * 1.06; on('cyl', trs(0, levelOf(s) - s.y - 0.1, 0, 0, 0, 0, wide, 0.2, wide), s.frozen ? W.block.map((v, i) => lerp(v, [0.42, 0.7, 0.86][i], 0.85) * 0.86) : W.biome === 'tropics' ? [0.1, 0.6, 0.66] : W.biome === 'desert' ? [0.12, 0.5, 0.54] : [0.09, 0.3, 0.36], -2); }
+    if (s.grand) Object.assign(make, buildGrand(s, q, { on, bit, rod, hard, put, cap, drum, world, dim, shade, loose, box, barrel, bags, lamp, tree, fire, solid, TOP, STONE, IRON, WOOD, CEMENT, RUST, WHITE, DARK, LAMP, night, arctic }));
     s.from = scenery.length; make[s.kind](); s.to = scenery.length;
   }
 }

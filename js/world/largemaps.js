@@ -12,7 +12,7 @@ const clearOf = (x, z, r) => W.clear(x, z, r) && around(x, z).every(s => hypot(M
 // A bit of cover behind every flag and in front of every base: sandbags, crates and barrels
 function outposts(k) {
   const q = rngOf(W.key + '|outposts');
-  for (const [i, s] of W.spawns.entries()) for (let j = 0, a = q(0, TAU); j < (i < 2 ? 4 : 6); j++, a += q(0.8, 1.4)) {
+  for (const [i, s] of W.spawns.entries()) for (let j = 0, a = q(0, TAU); j < (i < 2 ? 4 : 8); j++, a += q(0.8, 1.4)) {
     const d = i < 2 ? q(19, 25) : q(6.5, 12), x = s.x + Math.cos(a) * d, z = s.z + Math.sin(a) * d; if (hypot(x, z) > W.arena - 8 || W.roads.gap(x, z) < ROAD + 2 || around(x, z).some(o => hypot(Math.max(0, Math.abs(o.x - x) - (o.hx || o.r)), Math.max(0, Math.abs(o.z - z) - (o.hz || o.r))) < 2.6)) continue;
     const y = terrain(x, z); if (wetAt(x, z) > 0) continue; k.on({ x, z, y, turn: 0 }, () => { if (j % 3 === 2) k.barrel(x, z, q.pick([[0.7, 0.25, 0.12], [0.16, 0.32, 0.5], [0.3, 0.4, 0.25]])); else if (j % 3) k.bags(x, z, Math.abs(Math.sin(a)) > 0.7, 6, 4); }); if (!(j % 3)) k.crates(x, z, 1 + j % 2);
   }
@@ -29,7 +29,7 @@ Object.assign(LAYOUT, {
   /* A bent strip of land round a lagoon, with an airstrip along the bottom */
   horseshoe: {
     roads: () => [winding(true, [0, 160], [-82, 138], [-112, 78], [-116, 14], [-108, -46], [-66, -88], [0, -102], [66, -88], [108, -46], [116, 14], [112, 78], [82, 138]), straight(-66, -88, -76, -112), straight(66, -88, 76, -112)],
-    sites: [{ kind: 'lake', x: 0, z: 36, R: 76, deep: 1.1 }, { kind: 'plot', x: 0, z: -146, a: 58, b: 13 }, { kind: 'bunker', x: -118, z: -88, turn: 1 }, { kind: 'bunker', x: 118, z: -88, turn: 1 }, { kind: 'petrol', x: -141, z: 56, turn: 1 }, { kind: 'petrol', x: 141, z: 56, turn: 3 }],
+    sites: [{ kind: 'greatlake', grand: true, k: 1, x: 0, z: 36, R: 76, deep: 1.1, isle: { x: 0, z: -22, r: 21 } }, { kind: 'plot', x: 0, z: -146, a: 58, b: 13 }, { kind: 'bunker', x: -118, z: -88, turn: 1 }, { kind: 'bunker', x: 118, z: -88, turn: 1 }, { kind: 'petrol', x: -141, z: 56, turn: 1 }, { kind: 'petrol', x: 141, z: 56, turn: 3 }],
     hills: [[-150, -30, 5, 34], [150, -30, 5, 34], [-46, 172, 4, 30], [46, 172, 4, 30]],
     pads: [pad(-138, -4, 1, 2, 0.2), pad(138, -4, 3, 2, 0.7), pad(-98, 154, 2, 3, 0.55), pad(98, 154, 2, 3, 0.85), pad(-40, -122, 2, 2, 0.4), pad(40, -122, 2, 2, 0.1)],
     cars: [[-122, 100, 0], [122, 100, 0], [-112, 128, 0.5], [112, 128, -0.5], [-106, 114, 0.3], [106, 114, -0.3], [-125, 34, 0], [125, 34, 0], [-84, -84, 2], [84, -84, -2], [-14, -112, 1.6], [14, -112, -1.6]],

@@ -4,7 +4,9 @@
 // Obstacles are filed by 16 m square, so nothing ever has to look at all of them
 const squares = new Map(), NONE = [];
 const around = (x, z) => squares.get(Math.floor(x / 16) * 4096 + Math.floor(z / 16)) || NONE;
+let swell = null;                                        // while a multiplayer map's being stretched: [across, up]. See buildArena
 function solid(s) {
+  if (swell) { const [k, v] = swell; s.x *= k; s.z *= k; if (s.box) { s.hx *= k; s.hz *= k; } else s.r *= k; s.h *= v; if (s.lo > 0) s.lo *= v; }
   const rx = (s.box ? s.hx : s.r) + 4, rz = (s.box ? s.hz : s.r) + 4;
   solids.push(s);
   for (let i = Math.floor((s.x - rx) / 16); i <= Math.floor((s.x + rx) / 16); i++) for (let j = Math.floor((s.z - rz) / 16); j <= Math.floor((s.z + rz) / 16); j++) {
@@ -103,8 +105,10 @@ function dress(here) {
       const y = terrain(x, z) - 0.6; let h = 0; const n = rnd.int(4, 6);
       for (let i = 0; i < n; i++) {
         const t = rnd(0.5, 1) * s, w = (i === n - 1 ? 1.15 : 1.25 - i * 0.13) * s * rnd(0.85, 1.1), k = i % 2 ? 1.18 : 0.9;
-        add('cyl', trs(x + rnd(-0.1, 0.1) * s, y + h + t / 2, z + rnd(-0.1, 0.1) * s, rnd(0, 6), rnd(-0.06, 0.06), 0, w, t * 1.06, w * rnd(0.85, 1.1)), 0.66 * k, 0.35 * k, 0.21 * k, -18); if (i % 2) add('cyl', trs(x, y + h + t * 0.5, z, 0, 0, 0, w * 1.03, t * 0.22, w * 1.03), 0.84, 0.6, 0.42, -18); h += t;
+        const X = x + rnd(-0.1, 0.1) * s, Z = z + rnd(-0.1, 0.1) * s, turn = rnd(0, 6), lean = rnd(-0.06, 0.06), deep = w * rnd(0.85, 1.1);
+        add('rock', trs(X, y + h + t / 2, Z, turn, lean, 0, w * 1.12, t * 0.85, deep * 1.12), 0.66 * k, 0.35 * k, 0.21 * k, -18); if (i % 2) add('rock', trs(x, y + h + t * 0.4, z, turn + 1.3, 0, 0, w * 1.08, t * 0.5, w * 1.08), 0.8, 0.52, 0.34, -18); h += t;
       }
+      add('cyl', trs(x, y + h * 0.46, z, 0, 0, 0, s * 0.7, h * 0.92, s * 0.7), 0.56, 0.3, 0.18, -18);        // solid right through, however far off
       for (let i = 0; i < 4; i++) { const q = rnd(0, TAU), k = rnd(0.25, 0.6) * s; add('rock', trs(x + Math.cos(q) * 1.35 * s, y + 0.55, z + Math.sin(q) * 1.35 * s, q, 0, 0, k), 0.6, 0.33, 0.21, -18); }
       return { r: 1.05 * s, h: h - 0.6 };
     },
@@ -170,7 +174,7 @@ function dress(here) {
     }
   });
   for (const p of W.pads) block(p, add);
-  buildSites(add, tall, crate);
+  buildSites(add, tall, crate); buildPeaks(add, here);
   // The search box itself, as a monument
   if (!W.mp && here(0, W.sign)) {
   const by = terrain(0, W.sign), sz = W.sign;
@@ -476,7 +480,9 @@ function dress(here) {
     };
     for (let i = -n; i < n; i++) for (let j = -n; j < n; j++) {
       const x = (i + 0.5) * E, z = (j + 0.5) * E, far = hypot(x, z) / (W.mix ? 185 : A); if (far > 1.02) continue;
-      const kind = rnd(0, 1); if (!W.pads.some(p => p.x === x && p.z === z)) plots[kind < 0.36 ? 'tower' : kind < 0.76 ? 'row' : kind < 0.89 ? 'park' : 'yard'](x, z, far);
+      const kind = rnd(0, 1), on = W.sites.find(s => s.grand ? siteGap(s, x, z) < 0 : s.x === x && s.z === z), Y0 = on && terrain(x, z); if (on?.grand) continue;
+      if (on) { const mud = on.kind === 'crane', c = mud ? [0.4, 0.33, 0.25] : [0.44, 0.44, 0.43]; cube(x, Y0 - 1, z, L * 2, 1.05, L * 2, c, mud ? -18 : -15); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) cube(x + a * (L - 0.15), Y0 - 1, z + b * (L - 0.15), a ? 0.3 : L * 2, 1.13, a ? L * 2 : 0.3, [0.6, 0.6, 0.58], -15); }
+      else if (!W.pads.some(p => p.x === x && p.z === z)) plots[kind < 0.36 ? 'tower' : kind < 0.76 ? 'row' : kind < 0.89 ? 'park' : 'yard'](x, z, far);
       const R = L + path - 0.7;
       for (const s of [-1, 1]) {                          // street lamps on two corners, traffic lights on the others
         const X = x + s * R, Z = z + s * (R - 3), y = terrain(X, Z); if (!W.fits(X, Z, 0.2, 0.2)) continue;

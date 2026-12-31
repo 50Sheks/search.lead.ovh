@@ -206,6 +206,7 @@ function walk(dt) {
     if (me.vy < -9) puff(me.x, floor, me.z, 10, 2.5); if (me.vy < -3) sound.land(underfoot(me.x, floor, me.z), clamp(-me.vy / 16, 0.15, 1));
     me.y = floor; me.vy = 0; me.ground = true; me.hops = 1; me.wall = me.wallOff = null; me.wallAt = -9;
   } else me.ground = false;
+  if (me.ground && lavaAt(me.x, me.z) && me.y < terrain(me.x, me.z) + 1 && !(clock < me.burnAt)) { me.burnAt = clock + 0.35; hurtMe(18, me.x, me.z); puff(me.x, me.y + 0.3, me.z, 14, 4, [1, 0.45, 0.1], 0.6, 0.1); me.vy = 7; me.ground = false; }       // hot
   const v = hypot(me.vx, me.vz);
   if (me.ground && v > 1 && !me.slide) {
     const before = Math.floor(me.step); me.step += v * dt * lerp(0.42, 0.34, me.run);

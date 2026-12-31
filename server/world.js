@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 
 const ROOT = path.join(__dirname, '..', 'js');
-const FILES = ['core/settings', 'data/maps', 'data/weapons', 'data/cars', 'data/arenas', 'data/modes', 'world/generate', 'world/buildings', 'world/landmarks', 'world/regions', 'world/seafront', 'world/arenas', 'world/pieces', 'world/suburb', 'world/skatepark', 'world/smallmaps', 'world/outskirts', 'world/middles', 'world/largemaps'];
+const FILES = ['core/settings', 'data/maps', 'data/weapons', 'data/cars', 'data/arenas', 'data/modes', 'world/generate', 'world/buildings', 'world/landmarks', 'world/wonders', 'world/regions', 'world/seafront', 'world/arenas', 'world/pieces', 'world/suburb', 'world/skatepark', 'world/smallmaps', 'world/outskirts', 'world/middles', 'world/largemaps'];
 // The height of the ground, worked out once every half metre: many times quicker to look up than to work out for every bullet
 // given: the heights, if they've been worked out already
 const bake = `function bake([w, d], given) {

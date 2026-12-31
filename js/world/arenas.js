@@ -23,7 +23,7 @@ function layArena(w, plan) {
     const id = i * 4096 + j; if (!w.cells.has(id)) w.cells.set(id, { hills: [], ramps: [], pads: [], sites: [] }); w.cells.get(id).pads.push(p);
   }
   if (plan.big) return layBig(w, plan, L);
-  w.spawns = twice(L.spawns).map(([x, z, y = L.up]) => ({ x, z, y, yaw: Math.atan2(x, z) })); w.start = { ...w.spawns[0] };
+  const G = plan.grow || 1; w.spawns = twice(L.spawns).map(([x, z, y = L.up]) => ({ x: x * G, z: z * G, y: y && y * (plan.rise || 1), yaw: Math.atan2(x, z) })); w.start = { ...w.spawns[0] };
   return w;
 }
 /* The large ones have hills and landmarks too, given as [x, z, height, radius] and { kind, x, z, turn }. A plot is level ground to
@@ -31,7 +31,7 @@ function layArena(w, plan) {
 function layBig(w, plan, L) {
   const q = rngOf(w.key + '|big'), note = (o, r, list) => { for (let i = Math.floor((o.x - r) / 32); i <= Math.floor((o.x + r) / 32); i++) for (let j = Math.floor((o.z - r) / 32); j <= Math.floor((o.z + r) / 32); j++) { const id = i * 4096 + j; if (!w.cells.has(id)) w.cells.set(id, { hills: [], ramps: [], pads: [], sites: [] }); w.cells.get(id)[list].push(o); } };
   w.wave[0] = plan.flat ? 0 : plan.wave; w.wet = -1e6; w.hills = (L.hills || []).map(([x, z, h, r]) => ({ x, z, h, r })); for (const h of w.hills) note(h, h.r, 'hills');
-  w.sites = (L.sites || []).map(o => { const K = SITES[o.kind], s = { a: K.a || 0, b: K.b || 0, r: K.r, turn: 0, ease: 6, seed: q(0, TAU), y: null, ...o }; if (s.R) { s.flat = s.R * 1.16 + 2; s.r = s.flat + 3; s.ease = 9; s.frozen = w.biome === 'arctic'; s.deep ||= 1; } s.r ||= hypot(s.a, s.b); s.ex = s.turn % 2 ? s.b : s.a; s.ez = s.turn % 2 ? s.a : s.b; return s; });
+  w.sites = (L.sites || []).map(o => { const K = SITES[o.kind] || {}, s = { a: K.a || 0, b: K.b || 0, r: K.r, turn: 0, ease: 6, seed: q(0, TAU), y: null, ...o }; if (s.R) { s.flat = s.R * 1.16 + 2; s.r = s.flat + 3; s.ease = 9; s.frozen = w.biome === 'arctic'; s.deep ||= 1; } s.r ||= hypot(s.a, s.b); s.ex = s.turn % 2 ? s.b : s.a; s.ez = s.turn % 2 ? s.a : s.b; return s; });
   for (const s of w.sites) { note(s, (s.R ? s.r : hypot(s.a, s.b)) + s.ease + 2, 'sites'); if (s.kind !== 'plot') w.loot.push(...siteLoot(s, q)); }
   for (const p of w.pads) for (let k = 1; k <= p.storeys; k++) { const [x, z] = quarter(p.turn, q(0.5, p.a - 1.8), q(-p.b + 1.9, p.b - 1.9)); w.loot.push({ x: p.x + x, z: p.z + z, pad: p, level: k, golden: k === p.storeys }); }
   for (const [x, z, golden] of L.loot || []) w.loot.push({ x, z, golden: !!golden }); w.garage = L.cars.map(([x, z, yaw]) => ({ x, z, yaw })); w.racks = [];
@@ -40,8 +40,16 @@ function layBig(w, plan, L) {
   const keep = [...w.spawns.map((s, i) => [s.x, s.z, i < 2 ? 16 : 8]), ...w.garage.map(c => [c.x, c.z, 4.5]), ...w.sites.map(s => [s.x, s.z, s.a ? hypot(s.a, s.b) + 1 : s.r]), ...w.pads.map(p => [p.x, p.z, hypot(p.a, p.b) + 3]), ...(L.keep || [])];
   w.clear = (x, z, r) => w.roads.gap(x, z) > r + ROAD + 0.8 && keep.every(([a, b, R]) => hypot(a - x, b - z) > R + r); return w;
 }
-function buildArena(id, add, tools) {
-  const L = LAYOUT[id], [w, d] = ARENAS[id].edge; L.size ||= { w, d }; const kit = morePieces(add, arenaKit(add), tools.tall); L.build(kit, add, tools); L.middle?.(kit); L.more?.(kit);
+function buildArena(id, plain, tools) {
+  const { edge: [w, d], grow: G = 1, rise = 1 } = ARENAS[id], L = LAYOUT[id]; L.size ||= { w: w / G, d: d / G };
+  // On a map that's been stretched, everything is, except for what everybody knows the size of: that's only moved
+  const add = G === 1 ? plain : (mesh, m, ...c) => { if (swell) { m = [...m]; for (let i = 0; i < 16; i++) if (i % 4 < 3) m[i] *= i % 4 === 1 ? rise : G; } plain(mesh, m, ...c); };
+  const kit = morePieces(add, arenaKit(add), tools.tall);
+  if (G !== 1) {
+    swell = [G, rise]; for (const n of ['barrel', 'tree', 'dummy', 'lamp', 'postbox', 'crates', 'bus', 'lorry', 'wreck', 'sofa', 'stall', 'bags', 'table', 'wagon']) if (kit[n]) { const f = kit[n]; kit[n] = (x, z, ...more) => { const was = swell; swell = null; f(x * (was ? G : 1), z * (was ? G : 1), ...more); swell = was; }; }
+    const f = kit.litter; kit.litter = (from, to, n, room, make) => { swell = null; f(from * G, to * G, Math.round(n * G), room, make.map(m => (x, z, s) => { swell = [G, rise]; m(x / G, z / G, s); swell = null; })); swell = [G, rise]; };
+  }
+  L.build(kit, add, tools); L.middle?.(kit); L.more?.(kit); swell = null;
   if (!W.mp.big) {                                       // nobody starts inside a crate: shuffle along to the nearest clear spot
     const free = (x, z, y) => hypot(x, z) < W.arena - 1.5 && around(x, z).every(s => y + 0.4 > s.h || y + 2 < (s.lo ?? -1e9) || (s.box ? Math.abs(x - s.x) > s.hx + 0.9 || Math.abs(z - s.z) > s.hz + 0.9 : hypot(x - s.x, z - s.z) > s.r + 0.9));
     for (const s of W.spawns) for (let i = 0, x = s.x, z = s.z; i < 400; i++) { const a = i * 2.4, r = Math.sqrt(i) * 0.5; x = s.x + Math.cos(a) * r; z = s.z + Math.sin(a) * r; if (free(x, z, s.y ?? 0)) { s.x = x; s.z = z; break; } }

@@ -246,7 +246,7 @@ function drawChest(c, L, G, d) {
     if (c.golden) for (let i = 0; i < 5; i++) on('hex', trs((i - 2) * 0.13, 0.12, 0.81, 0, Math.PI / 2, 0, 0.035, 0.03, 0.035), [[0.9, 0.1, 0.15], [0.1, 0.5, 0.95], [0.2, 0.85, 0.35]][i % 3], 0.35);
   }
   if (c.state === 'shut') {
-    const C = c.golden ? [1, 0.75, 0.2] : [0.75, 0.85, 1]; G.sphereFar.add(trs(c.x, c.y + 0.06, c.z, 0, 0, 0, 1.15, 0.05, 1.15), ...C, c.golden ? 0.6 : 0.3);
+    const C = c.golden ? [1, 0.75, 0.2] : [0.75, 0.85, 1]; G.sphereFar.add(trs(c.x, c.y + 0.06, c.z, 0, 0, 0, c.golden ? 1.15 : 0.9, 0.05, c.golden ? 1.15 : 0.9), ...(c.golden ? C : [0.62, 0.5, 0.34]), c.golden ? 0.6 : 0.12);
     if (c.golden) G.cylFar.add(trs(c.x, c.y + 7, c.z, 0, 0, 0, 0.16, 14, 0.16), ...C, 0.6);
   } else if (c.state === 'rolling') {
     const id = c.reel[Math.max(0, c.tick)], C = tierOf(id).color, k = Math.min(1, c.t / ROLL); showItem(id, c.x, c.y + 0.6 + 0.55 * k, c.z, L, G);

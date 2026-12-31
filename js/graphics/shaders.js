@@ -36,7 +36,7 @@ precision highp float; precision highp sampler2DShadow;
 in vec3 vN, vL; in vec4 vP; flat in vec4 vC; flat in vec3 vK; out vec4 o; uniform mat4 LP;
 #define vW vP.xyz
 ${AIR}
-uniform vec3 eye, low, high; uniform float now, mist; uniform vec4 lp[2]; uniform vec3 lc[2]; uniform sampler2DShadow sm; uniform mediump sampler2D grains; uniform float grain, wet; uniform vec3 rock, alt, bounce; uniform vec4 city; uniform vec3 pave; uniform sampler2D lands; uniform sampler2D roads; uniform vec2 road; uniform samplerCube around; uniform float mirror;
+uniform vec3 eye, low, high; uniform float now, mist; uniform vec4 lp[2]; uniform vec3 lc[2]; uniform sampler2DShadow sm; uniform mediump sampler2D grains; uniform float grain, wet; uniform vec3 rock, alt, bounce; uniform vec2 tops; uniform vec3 crags; uniform vec4 city; uniform vec3 pave; uniform sampler2D lands; uniform sampler2D roads; uniform vec2 road; uniform samplerCube around; uniform float mirror;
 float hash(vec2 p) { p = fract(p * vec2(.1031, .1137)); p += dot(p, p.yx + 33.3); return fract((p.x + p.y) * p.x * 7.3); }
 float noise(vec2 p) { return textureLod(grains, p / 256., 0.).r; }        // a random height at every whole number, and smooth in between
 #ifndef QUICK
@@ -52,8 +52,8 @@ vec3 made(int mat, vec3 c, inout vec3 n, float dist, vec2 u, float px, inout flo
   vec3 q = vL, big = vK; vec4 h = how[mat]; float seenAt = dist * .0018;
   if (mat < 9 || mat == 13 || mat == 14 || mat > 16) {
     vec3 g = mat == 5 && big.x > max(big.y, big.z) ? q.yzx : big.z > big.y ? q : q.xzy;                // the long way is up
-    u = mat == 4 ? vec2(g.x + g.y, g.z) : mat == 5 ? vec2(g.x + g.y * .56, g.z) : mat == 13 ? vW.xz + vW.y * .74 : mat == 18 ? q.xz + q.y * .7 : vec2(atan(g.x, g.y) * .159155, g.z);
-    if (mat == 6) { vec3 a = abs(n); u = a.y > .6 ? q.xz : a.x > a.z ? q.zy : q.xy; }
+    u = mat == 4 ? vec2(g.x + g.y, g.z) : mat == 5 ? vec2(g.x + g.y * .56, g.z) : mat == 13 ? vW.xz + vW.y * .74 : vec2(atan(g.x, g.y) * .159155, g.z);
+    if (mat == 6 || mat == 18) { vec3 a = abs(n); u = a.y > .6 ? q.xz : a.x > a.z ? q.zy : q.xy; }
   } else { seenAt = px * .5; c *= .92 + .16 * noise(u * vec2(.7, .35)); }
   vec4 m = textureLod(skins, vec3(u * h.xy, float(mat)), log2(1. + seenAt * h.z));
   gl = m.b; c = c * (m.r * 2. + h.w * n.y - vec3(0., .12, .16) * m.a) + m.g;
@@ -84,7 +84,7 @@ void main() {
 #endif
 #ifdef QUICK
  #ifdef LAND
-  float px = fw.x + fw.z + .002; if (grain > 0.) base *= .8 + .4 * noise(vW.xz * .8); base = mix(rock, base, smoothstep(.42, .62, n.y)); base = mix(base, vec3(.12, .5, .6), step(vW.y, wet));
+  float px = fw.x + fw.z + .002; if (grain > 0.) base *= .8 + .4 * noise(vW.xz * .8); base = mix(rock, base, smoothstep(.42, .62, n.y)); base = mix(mix(base, crags, smoothstep(tops.x - 2.5, tops.x + 2.5, vW.y)), vec3(.9, .93, .97), smoothstep(tops.y - 1.5, tops.y + 1.5, vW.y)); base = mix(base, vec3(.12, .5, .6), step(vW.y, wet));
   #ifdef CITY
   vec2 q = abs(mod(vW.xz + city.x * .5, city.x) - city.x * .5); bool town = inTown(vW.xz); if (town && min(q.x, q.y) < city.y) base = rock;
   if (!town && city.z < 0.) base = texture(lands, vW.xz / 840. + .5).rgb * (.8 + .4 * noise(vW.xz * .8)); if (vW.y < wet) base = vec3(.12, .5, .6);
@@ -137,6 +137,10 @@ void main() {
   {                                                 // the ground: patches, texture, rock on steep slopes, water in the dips
     if (grain > 0.) base = mix(other, base, smoothstep(.32, .62, noise(vW.xz * .06) * .7 + noise(vW.xz * .23) * .3)) * (1. + grain * (noise(vW.xz * 1.6) + (dist < 90. ? noise(vW.xz * 6.) * exp(-dist * .05) : 0.) - 1.));
     base = mix(cliff, base, smoothstep(.42, .62, n.y));
+    if (vW.y > tops.x - 5.) {                       // up a mountain: bare rock, then snow wherever it's not too steep to lie
+      float f = vW.y + (noise(vW.xz * .13) - .5) * 7. + (noise(vW.xz * .9) - .5) * 2.4; vec3 crag = crags * (.62 + .5 * noise(vec2(vW.y * 1.3 + noise(vW.xz * .2) * 3., (vW.x + vW.z) * .12)) + .3 * noise(vW.xz * 2.3));
+      base = mix(base, crag, smoothstep(tops.x - 1.2, tops.x + 1.2, f)); base = mix(base, vec3(.9, .93, .97) * (.92 + .1 * noise(vW.xz * 1.7)), smoothstep(tops.y - .8, tops.y + .8, f + (n.y - .93) * 22.));
+    }
     float deep = wet - vW.y; if (deep > -.06) deep += (noise(vW.xz * .5) - .5) * .1;
     if (deep > 0.) { gloss = 1.; base = mix(vec3(.38, .78, .7), vec3(.03, .46, .58), min(1., deep * 3.)); n = normalize(vec3((noise(vW.xz * 2.2) - .5) * .09, 1., (noise(vW.zx * 2.2 + 9.) - .5) * .09)); }
   }
@@ -247,7 +251,7 @@ const DOME_FS = `#version 300 es
 precision highp float; in vec3 w, b; out vec4 o; uniform vec3 eye, size; ${AIR}
 void main() {
   vec3 e = b * size.z, px = fwidth(e) + 1e-4, n = normalize(w / vec3(size.x * size.x, size.y * size.y, size.x * size.x)), v = eye - w; float dist = length(v), far = exp(-pow(dist * haze * .5, 2.)); v /= dist; vec3 air = airAt(-v);
-  vec3 h = max(vec3(.17), px * .55), s = (1. - smoothstep(h, h + px, e)) * clamp(.5 + .4 / px, .3, 1.); float bar = max(s.x, max(s.y, s.z)), hub = 1. - smoothstep(.55, .55 + px.x, size.z - max(e.x, max(e.y, e.z))); bar = max(bar, hub);
+  vec3 h = max(vec3(size.z * .0055), px * .5), s = (1. - smoothstep(h, h + px, e)) * clamp(.5 + .4 / px, .3, 1.); float bar = max(s.x, max(s.y, s.z)), hub = 1. - smoothstep(.55, .55 + px.x, size.z - max(e.x, max(e.y, e.z))); bar = max(bar, hub);
   float edge = pow(1. - abs(dot(n, v)), 3.), glint = pow(max(dot(reflect(-v, -n), sun), 0.), 60.);
   vec3 steel = mix(air, vec3(.5, .55, .62) * (.45 + .55 * max(dot(n, sun), 0.)) + sunlight * .12, .35 + .5 * far), glass = air + .1 + sunlight * glint;
   float g = .045 + .3 * edge + .5 * glint, a = max(bar * (.1 + .7 * far), g * far);
