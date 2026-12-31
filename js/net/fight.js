@@ -23,7 +23,7 @@ function carry(o) {                                      // what the server says
 /* ---------- News from the server ---------- */
 const HEARD = {
   spawn(o) {
-    if (net.n || net.bornAt > 0) polish(); gun.heat = {}; net.strayed = false; net.home = [o.x, o.z]; net.epoch = o.epoch; me.driving = false; net.seat = -1; net.seed = o.seed; net.n = 0; net.alive = true; net.waiting = false; net.bornAt = clock; Object.assign(me, { hp: 100, hurtAt: -9, cigs: 5, drinks: 2, cig: 0, drunk: 0, sip: 0, low: 0, pitch: 0, slow: 0, numb: 0, alight: 0, ...STEADY }); saber.state = 'held'; putMe(o); carry({ ...o, fresh: true }); if ($.banner.textContent && clock > net.starts) bannerUntil = Math.min(bannerUntil, clock + 1.2); },
+    if (net.n || net.bornAt > 0) polish(); gun.heat = {}; net.strayed = false; net.home = [o.x, o.z]; net.epoch = o.epoch; me.driving = false; net.seat = -1; net.seed = o.seed; net.n = 0; net.alive = true; net.waiting = false; net.bornAt = clock; Object.assign(me, { hp: 100, hurtAt: -9, cigs: 5, drinks: 2, cig: 0, drunk: 0, sip: 0, low: 0, pitch: 0, slow: 0, numb: 0, alight: 0, ...STEADY }); saber.state = 'held'; saber.readyAt = 0; putMe(o); carry({ ...o, fresh: true }); if ($.banner.textContent && clock > net.starts) bannerUntil = Math.min(bannerUntil, clock + 1.2); },
   fix(o) { net.epoch = o.epoch; putMe(o); },
   kit(o) { carry(o); if (o.crate) pop(`${ARMS[o.bought].name}, ${Math.round((STREAKS.crate.boost - 1) * 100)}% more damage`, 'gold'); if (o.level) { net.level = o.level; pop(`Gun ${o.level + 1} of ${LADDER.length}: ${ARMS[o.best].name}`, 'gold'); sound.prize(1); } else { sound.till(); sound.part('home'); } fillShop(); },
   cash(o) { me.cash = o.cash; fillShop(); },
@@ -80,7 +80,7 @@ function fireAt(S, A, quick, hip) {
   const loose = looseness(S, aim, warm(gun.heat[A.id] ||= {}, A.id, S, at / 1000));
   for (let i = 0; i < (S.pellets || 1); i++) {
     const d = scatter(net.seed, net.n, i, yaw, pitch, loose, !!S.pellets), wall = rayWorld(o, d, 300), far = S.pierce ? wall : stopsAt(o, d, wall), end = o.map((v, k) => v + d[k] * far);
-    if (far === wall && wall < 299 && i < 5) puff(...end, S.cls === 'Sniper' ? 12 : 4, 3); if (i < 8) tracer(muzzleAt(o, d), end, S);
+    if (far === wall && wall < 299 && i < 5) puff(...end, S.cls === 'Sniper' ? 12 : 4, 3); if (i < 8) tracer(barrel(o, d), end, S);
   }
 }
 // Somebody else's shot: a bang, quieter the further off, and a trail
@@ -88,7 +88,7 @@ function heardGun(S, at) { const far = hypot(at.x - me.x, at.z - me.z); if (S.sn
 const panTo = (at, far) => far > 0.5 ? ((at.x - me.x) * Math.cos(me.yaw) - (at.z - me.z) * Math.sin(me.yaw)) / far : 0;        // -1 on your left, 1 on your right
 function theyFired(id, i, yaw, pitch, aim) {
   const p = net.others.get(id), S = ARMS[GUN_IDS[i]]; if (!p || p.x === undefined || !S) return; p.shotAt = clock; if (S.shell || S.wonder) return;
-  const f = facing(yaw, pitch), truck = p.flags & 16 && cars.find(c => c.gunBy === id), o = truck ? bedPivot(truck) : [p.x, p.y + 1.45, p.z], m = truck ? muzzleOf(truck, f) : [o[0] + f[0] * 0.8 + Math.cos(yaw) * 0.12, o[1] - 0.08 + f[1] * 0.8, o[2] + f[2] * 0.8 - Math.sin(yaw) * 0.12];
+  const f = facing(yaw, pitch), truck = p.flags & 16 && cars.find(c => c.gunBy === id), o = truck ? bedPivot(truck) : [p.x, p.y + 1.45, p.z], m = truck ? muzzleOf(truck, f) : p.tipAt > clock - 0.1 ? p.tip : [o[0] + f[0] * 0.8 + Math.cos(yaw) * 0.12, o[1] - 0.08 + f[1] * 0.8, o[2] + f[2] * 0.8 - Math.sin(yaw) * 0.12];
   if (S.spray) {
     if (S.spray === 'flame') { const far = hypot(p.x - me.x, p.z - me.z); sound.flame('theirs', 0.75 / (1 + (far / 9) ** 1.6), panTo(p, far)); } else if (clock - (p.hiss ?? -9) > 0.12) { p.hiss = clock; const v = clamp(1 - hypot(p.x - me.x, p.z - me.z) / 40, 0, 1) ** 2; if (v > 0.02) S.spray === 'laser' ? tone('sawtooth', 210, 190, 0.14, 0.08 * v) : hiss(6500, 4200, 0.2, 0.35 * v); }
     if (S.spray === 'laser') { const l = Math.min(STORE.laser.range, rayWorld(o, f, 80)); lase(m, o.map((v, k) => v + f[k] * l), l, false); return; }
@@ -226,7 +226,7 @@ function drawObjectives(L, glow, VP) {
       if (o.bomb) { const [x, y, z] = o.bomb, on = Math.sin(clock * 14) > 0; L.soft.add(trs(x, y + 0.16, z, 0.4, 0, 0, 0.55, 0.3, 0.38), 0.12, 0.14, 0.12, -2); for (let i = 0; i < 3; i++) L.cyl.add(trs(x - 0.14 + i * 0.14, y + 0.36, z, 0.4, Math.PI / 2, 0, 0.06, 0.34, 0.06), 0.75, 0.15, 0.1); glow.sphere.add(trs(x, y + 0.5, z, 0, 0, 0, on ? 0.16 : 0.06), 1, 0.15, 0.08, 1); if (o.phase === 'planted') sign('b', o.att === net.team ? 'Guard' : 'Defuse', '#ff8f6b', x, y + 1.6, z, VP); if (on && !net.beep) { const v = clamp(1 - hypot(x - me.x, z - me.z) / 45, 0.05, 1); tone('square', 1900, 1900, 0.05, 0.1 * v); } net.beep = on; }
     }
   }
-  for (const b of net.blades) { drawThrown(mul(trs(b.x, b.y, b.z, 0, 0.3, 0.2), mul(trs(0, 0, 0, b.spin, 0, 0, 1.9), trs(0, 0, -0.45, 0, Math.PI / 2, 0))), b.id, L, glow); }
+  drawBlades(L, glow);
   drawStreaks(L, glow);
   for (const [k, el] of marks) if (el.seen !== tick) { el.remove(); marks.delete(k); }
 }

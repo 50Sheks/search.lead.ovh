@@ -4,7 +4,7 @@
 /* The arsenal: one weapon of each class at a time.
    rate = seconds between shots, spread in radians, range = where shotgun-style damage starts to fade, zoom = field of view when aiming,
    look = [barrel length, barrel radius, barrels, body width, height, length, magazine style, stock?], tone = body colour */
-const CLASSES = ['Sniper', 'Shotgun', 'Automatic', 'Pistol', 'Launcher', 'Exotic', 'Wonder'];
+const CLASSES = ['Sniper', 'Shotgun', 'Automatic', 'Pistol', 'Special', 'Wonder'];
 // Guns nobody carries: the AC-130's, and an exhaust going off. snd: see gunshot() in synth.js, then the recording that goes over it and how fast to play that
 const BIGGUNS = { big: { snd: [0.3, 170, 55, 0.3, 1.8, 1] }, mid: { snd: [0.5, 260, 75, 0.14, 0.9, 0.9, 'sniper', 0.72] }, small: { snd: [0.7, 420, 100, 0.06, 0.4, 0.7, 'heavy', 0.92] }, bed: { snd: [0.85, 310, 80, 0.09, 0.95, 0.95, 'heavy', 0.8] }, exhaust: { snd: [0.7, 330, 95, 0.05, 0.25, 0.8, 'pistol', 0.72] } };
 const ARMS = {
@@ -24,33 +24,34 @@ const ARMS = {
   heavy: { cls: 'Pistol', name: 'Heavy pistol', does: 'fast, flat-shooting and hits hard', dmg: 52, head: 2.4, spread: 0.007, range: 48, rate: 0.2, mag: 20, reload: 1.25, spare: 120, kick: 0.027, snd: [0.85, 560, 135, 0.07, 0.6, 0.8, 'pistol', 0.86], tip: 0.17, eye: 0.0555, tone: [0.42, 0.34, 0.23] },
   revolver: { cls: 'Pistol', name: 'Big iron', does: 'slow and heavy when you aim, and hold the trigger from the hip to fan it', fan: { rate: 0.16, dmg: 0.55, kick: 0.45 }, dmg: 95, head: 2.6, spread: 0.006, range: 50, rate: 0.45, mag: 6, reload: 1.9, pierce: true, kick: 0.055, snd: [0.9, 430, 115, 0.1, 0.85, 0.95, 'magnum', 0.94], tip: 0.29, eye: 0.059, look: [0.2, 0.015, 1, 0.04, 0.055, 0.16, 'wheel', 0], tone: [0.66, 0.68, 0.72] },
   burst: { cls: 'Pistol', name: 'Chatterbox', does: 'machine pistol', dmg: 16, head: 1.8, spread: 0.034, range: 22, rate: 0.06, auto: true, mag: 22, reload: 1.2, spare: 176, kick: 0.009, snd: [0.75, 820, 175, 0.036, 0.3, 0.58, 'smg', 1.16], tip: 0.13, eye: 0.0535, look: [0.08, 0.011, 1, 0.036, 0.055, 0.2, 'long', 0], tone: [0.17, 0.175, 0.19] },
-  rocket: { cls: 'Launcher', name: 'Rocket launcher', does: 'mind the blast', shell: 'rocket', speed: 42, fall: 0, reach: 6.5, dmg: 420, rate: 0.9, mag: 1, reload: 1.7, spare: 10, kick: 0.06, snd: [0.25, 240, 75, 0.22, 1, 1.05, 'launch', 1], tip: 0.8, eye: 0.072, eyeX: -0.099, zoom: 38, look: [0.5, 0.05, 1, 0.07, 0.08, 0.34, 'none', 0], tone: [0.26, 0.33, 0.22] },
-  grenade: { cls: 'Launcher', name: 'Grenade launcher', does: 'bounces round corners', shell: 'grenade', speed: 26, fall: 15, reach: 5, dmg: 210, rate: 0.42, mag: 6, reload: 2.5, spare: 24, kick: 0.035, snd: [0.15, 260, 120, 0.07, 0.4, 0.8], tip: 0.42, eye: 0.13, look: [0.2, 0.034, 1, 0.06, 0.08, 0.28, 'drum', 1], tone: [0.33, 0.3, 0.22] },
-  foam: { cls: 'Launcher', name: 'Foam cannon', noAim: true, does: 'giant ball of quick-setting foam', shell: 'foam', speed: 30, fall: 9, reach: 5.5, dmg: 110, clog: 3, rate: 1.1, mag: 2, reload: 2, spare: 14, kick: 0.06, snd: [0.1, 200, 80, 0.16, 0.45, 0.9], tip: 0.55, look: [0.3, 0.07, 1, 0.09, 0.1, 0.3, 'tank', 0], tone: [0.75, 0.82, 0.92] },
-  flame: { cls: 'Exotic', name: 'Flamethrower', noAim: true, does: 'keeps them burning', spray: 'flame', dmg: 11, range: 13, rate: 0.05, auto: true, mag: 110, reload: 2.4, spare: 220, kick: 0.001, tip: 0.66, look: [0.36, 0.022, 1, 0.06, 0.08, 0.28, 'tank', 0], tone: [0.7, 0.25, 0.12] },
-  stasis: { cls: 'Exotic', name: 'Stasis ray', noAim: true, does: 'stopped enemies take double damage', spray: 'stasis', dmg: 4, range: 24, rate: 0.05, auto: true, mag: 100, reload: 2, spare: 200, kick: 0.001, tip: 0.56, look: [0.24, 0.03, 1, 0.07, 0.09, 0.28, 'cell', 0], tone: [0.5, 0.78, 0.95] },
-  laser: { cls: 'Exotic', name: 'Laser drill', noAim: true, does: 'melts what it touches', spray: 'laser', dmg: 18, range: 90, rate: 0.05, auto: true, mag: 80, reload: 2.2, spare: 160, kick: 0.001, tip: 0.5, look: [0.22, 0.02, 2, 0.07, 0.09, 0.32, 'cell', 0], tone: [0.16, 0.16, 0.18], glow: [1, 0.12, 0.06] },
+  rocket: { cls: 'Special', name: 'Rocket launcher', does: 'mind the blast', shell: 'rocket', speed: 42, fall: 0, reach: 6.5, dmg: 420, rate: 0.9, mag: 1, reload: 1.7, spare: 10, kick: 0.06, snd: [0.25, 240, 75, 0.22, 1, 1.05, 'launch', 1], tip: 0.8, eye: 0.072, eyeX: -0.099, zoom: 38, look: [0.5, 0.05, 1, 0.07, 0.08, 0.34, 'none', 0], tone: [0.26, 0.33, 0.22] },
+  grenade: { cls: 'Special', name: 'Grenade launcher', does: 'bounces round corners', shell: 'grenade', speed: 26, fall: 15, reach: 5, dmg: 210, rate: 0.42, mag: 6, reload: 2.5, spare: 24, kick: 0.035, snd: [0.15, 260, 120, 0.07, 0.4, 0.8], tip: 0.42, eye: 0.13, look: [0.2, 0.034, 1, 0.06, 0.08, 0.28, 'drum', 1], tone: [0.33, 0.3, 0.22] },
+  foam: { cls: 'Special', name: 'Foam cannon', noAim: true, does: 'giant ball of quick-setting foam', shell: 'foam', speed: 30, fall: 9, reach: 5.5, dmg: 110, clog: 3, rate: 1.1, mag: 2, reload: 2, spare: 14, kick: 0.06, snd: [0.1, 200, 80, 0.16, 0.45, 0.9], tip: 0.55, look: [0.3, 0.07, 1, 0.09, 0.1, 0.3, 'tank', 0], tone: [0.75, 0.82, 0.92] },
+  flame: { cls: 'Special', name: 'Flamethrower', noAim: true, does: 'keeps them burning', spray: 'flame', dmg: 11, range: 13, rate: 0.05, auto: true, mag: 110, reload: 2.4, spare: 220, kick: 0.001, tip: 0.66, look: [0.36, 0.022, 1, 0.06, 0.08, 0.28, 'tank', 0], tone: [0.7, 0.25, 0.12] },
+  stasis: { cls: 'Special', name: 'Stasis ray', noAim: true, does: 'stopped enemies take double damage', spray: 'stasis', dmg: 4, range: 24, rate: 0.05, auto: true, mag: 100, reload: 2, spare: 200, kick: 0.001, tip: 0.56, look: [0.24, 0.03, 1, 0.07, 0.09, 0.28, 'cell', 0], tone: [0.5, 0.78, 0.95] },
+  laser: { cls: 'Special', name: 'Laser drill', eye: 0.066, does: 'melts what it touches', spray: 'laser', dmg: 18, range: 90, rate: 0.05, auto: true, mag: 80, reload: 2.2, spare: 160, kick: 0.001, tip: 0.5, look: [0.22, 0.02, 2, 0.07, 0.09, 0.32, 'cell', 0], tone: [0.16, 0.16, 0.18], glow: [1, 0.12, 0.06] },
   arc: { cls: 'Wonder', name: 'Tesla cannon', noAim: true, does: 'leaves live nodes that join into a fence', wonder: 'arc', dmg: 340, rate: 0.75, mag: 8, reload: 2, spare: 32, kick: 0.03, tip: 0.52, look: [0.3, 0.02, 3, 0.08, 0.09, 0.32, 'cell', 0], tone: [0.13, 0.15, 0.17], glow: [0.4, 0.8, 1] },
   hole: { cls: 'Wonder', name: 'Singularity', noAim: true, does: 'drags a crowd in and crushes it. Two merge', wonder: 'shell', shell: 'hole', speed: 24, fall: 6, reach: 8, dmg: 520, safe: true, rate: 0.9, mag: 2, reload: 2.2, spare: 8, kick: 0.05, snd: [0.1, 180, 60, 0.25, 0.8, 0.9], tip: 0.5, look: [0.28, 0.065, 1, 0.09, 0.1, 0.3, 'cell', 0], tone: [0.09, 0.08, 0.13], glow: [0.6, 0.2, 1] },
   sonic: { cls: 'Wonder', name: 'Resonator', noAim: true, does: 'the first pulse primes, the second shatters', wonder: 'sonic', dmg: 380, range: 28, rate: 0.9, mag: 6, reload: 2, spare: 24, kick: 0.07, tip: 0.5, look: [0.26, 0.085, 1, 0.08, 0.09, 0.26, 'tank', 0], tone: [0.16, 0.15, 0.14], glow: [1, 0.55, 0.16] },
   swarm: { cls: 'Wonder', name: 'Hunter swarm', noAim: true, does: 'five drones, all on one big target or spread out', wonder: 'swarm', shell: 'drone', speed: 28, fall: 0, reach: 3.4, dmg: 220, safe: true, rate: 0.8, mag: 3, reload: 2.4, spare: 12, kick: 0.05, snd: [0.4, 300, 90, 0.1, 0.6, 0.8], tip: 0.42, look: [0.26, 0.075, 1, 0.1, 0.12, 0.34, 'drum', 1], tone: [0.17, 0.18, 0.16], glow: [1, 0.16, 0.08] },
   lance: { cls: 'Wonder', name: 'Orbital lance', noAim: true, does: 'a beam from orbit that burns where it\u2019s been', wonder: 'beam', safe: true, gentle: true, dmg: 60, reach: 3.2, life: 4.5, rate: 4.2, mag: 1, reload: 2.4, spare: 6, kick: 0.01, tip: 0.42, look: [0.16, 0.05, 1, 0.12, 0.08, 0.26, 'cell', 0], tone: [0.2, 0.2, 0.21], glow: [1, 0.35, 0.25] },
-  still: { cls: 'Wonder', name: 'Zero hour', noAim: true, does: 'stops time. All the harm done lands when it starts again', wonder: 'still', dmg: 220, reach: 7.5, life: 4, rate: 1.2, mag: 2, reload: 2.4, spare: 8, kick: 0.03, tip: 0.44, look: [0.2, 0.06, 1, 0.1, 0.12, 0.28, 'wheel', 0], tone: [0.15, 0.16, 0.2], glow: [1, 0.82, 0.5] }
+  grav: { cls: 'Wonder', name: 'Downfall', noAim: true, does: 'lifts everything near it, then slams it all back down', wonder: 'grav', gentle: true, dmg: 900, reach: 10, life: 1.95, rate: 1.4, mag: 2, reload: 2.4, spare: 8, kick: 0.06, tip: 0.44, look: [0.2, 0.06, 1, 0.1, 0.12, 0.28, 'cell', 0], tone: [0.16, 0.16, 0.18], glow: [1, 0.62, 0.2] }
 };
 /* How each gun handles, kept in the proportions Black Ops 3 has them in. aim: seconds to raise the sights. out: seconds from sprinting to
    being able to fire. draw: seconds to swap to it. move: how fast you get about with it, and slow: the same while aiming */
 const GRIPS = {
   Pistol: { aim: 0.12, out: 0.2, draw: 0.3, move: 1, slow: 0.84 }, Automatic: { aim: 0.25, out: 0.3, draw: 0.45, move: 0.96, slow: 0.48 }, Shotgun: { aim: 0.22, out: 0.25, draw: 0.4, move: 1, slow: 0.8 },
-  Sniper: { aim: 0.3, out: 0.3, draw: 0.48, move: 0.96, slow: 0.42 }, Launcher: { aim: 0.4, out: 0.35, draw: 0.55, move: 0.92, slow: 0.45 }, Exotic: { aim: 0.28, out: 0.3, draw: 0.45, move: 0.96, slow: 0.6 }, Wonder: { aim: 0.28, out: 0.3, draw: 0.45, move: 0.96, slow: 0.6 }
+  Sniper: { aim: 0.3, out: 0.3, draw: 0.48, move: 0.96, slow: 0.42 }, Special: { aim: 0.28, out: 0.3, draw: 0.45, move: 0.96, slow: 0.6 }, Wonder: { aim: 0.28, out: 0.3, draw: 0.45, move: 0.96, slow: 0.6 }
 };
-const OWN_GRIP = { smg: { aim: 0.2, out: 0.25, draw: 0.38, move: 1, slow: 0.78 }, minigun: { aim: 0.35, out: 0.35, draw: 0.6, move: 0.9, slow: 0.4 }, burst: { aim: 0.15 }, sidearm: { aim: 0.08, out: 0.12, draw: 0.19, slow: 0.95 }, heavy: { aim: 0.14, draw: 0.33 }, enfield: { aim: 0.25, out: 0.27, draw: 0.42, slow: 0.5 }, revolver: { aim: 0.16, draw: 0.34 }, rail: { aim: 0.36 } };
+const OWN_GRIP = { rocket: { aim: 0.4, out: 0.35, draw: 0.55, move: 0.92, slow: 0.45 }, grenade: { aim: 0.4, out: 0.35, draw: 0.55, move: 0.92, slow: 0.45 }, foam: { out: 0.35, draw: 0.55, move: 0.92, slow: 0.45 }, smg: { aim: 0.2, out: 0.25, draw: 0.38, move: 1, slow: 0.78 }, minigun: { aim: 0.35, out: 0.35, draw: 0.6, move: 0.9, slow: 0.4 }, burst: { aim: 0.15 }, sidearm: { aim: 0.08, out: 0.12, draw: 0.19, slow: 0.95 }, heavy: { aim: 0.14, draw: 0.33 }, enfield: { aim: 0.25, out: 0.27, draw: 0.42, slow: 0.5 }, revolver: { aim: 0.16, draw: 0.34 }, rail: { aim: 0.36 } };
 for (const id in ARMS) ARMS[id].grip = { ...GRIPS[ARMS[id].cls], ...OWN_GRIP[id] };
 // Things you throw with F. These come back.
+// What each does when it's thrown is in stepSaber, and bladeHit in server/match.js. rest: how long after catching it before it can go again
 const THROWN = {
-  saber: { cls: 'Thrown', name: 'Lightsaber', does: 'cuts clean through', dmg: 180, reach: 1, speed: 1, time: 1, verb: 'Sliced' },
-  axe: { cls: 'Thrown', name: 'Climbing axe', does: 'slow, brutal', dmg: 340, reach: 0.8, speed: 0.8, time: 0.9, verb: 'Chopped' },
-katana: { cls: 'Thrown', name: 'Katana', does: 'quick, with a long reach', dmg: 150, reach: 1.5, speed: 1.4, time: 1, verb: 'Carved' },
-  bat: { cls: 'Thrown', name: 'Spiked bat', does: 'knocks them flying', dmg: 240, reach: 1.1, speed: 0.95, time: 1.1, verb: 'Batted' }
+  saber: { cls: 'Thrown', name: 'Lightsaber', does: 'hangs in the air, cutting whatever\u2019s near', rest: 5, dmg: 180, reach: 1, speed: 1, time: 1, verb: 'Sliced' },
+  axe: { cls: 'Thrown', name: 'Climbing axe', does: 'splits armour, so everything hurts them more', rest: 6, dmg: 340, reach: 0.8, speed: 0.8, time: 0.9, verb: 'Chopped' },
+katana: { cls: 'Thrown', name: 'Katana', does: 'cuts everyone it hit again when you catch it', rest: 5, dmg: 150, reach: 1.5, speed: 1.4, time: 1, verb: 'Carved' },
+  bat: { cls: 'Thrown', name: 'Spiked bat', does: 'launches one into the rest', rest: 6, dmg: 240, reach: 1.1, speed: 0.95, time: 1.1, verb: 'Batted' }
 };
 // Power-ups from chests. `odds` is each one's share of 100; those with a `time` run for that many seconds.
 const POWERS = {
@@ -95,7 +96,7 @@ const TIERS = [
   { name: 'Uncommon', odds: 29, golden: 30, color: [0.35, 0.95, 0.4], arms: ['revolver', 'heavy', 'double', 'tactical', 'enfield', 'rifle', 'garand', 'grenade', 'axe', 'katana', 'bat', 'saber'] },
   { name: 'Rare', odds: 15, golden: 38, color: [0.3, 0.6, 1], arms: ['sweeper', 'flame', 'stasis', 'foam'] },
   { name: 'Epic', odds: 6, golden: 21, color: [0.75, 0.35, 1], arms: ['minigun', 'rocket', 'rail', 'laser'] },
-  { name: 'Legendary', odds: 2, golden: 11, color: [1, 0.7, 0.12], arms: ['arc', 'hole', 'sonic', 'swarm', 'lance', 'still'] }
+  { name: 'Legendary', odds: 2, golden: 11, color: [1, 0.7, 0.12], arms: ['arc', 'hole', 'sonic', 'swarm', 'lance', 'grav'] }
 ];
 const POWER_TIER = { name: 'Power-up', color: [1, 0.35, 0.75] };
 const tierOf = id => TIERS.find(t => t.arms.includes(id)) || (POWERS[id] ? POWER_TIER : TIERS[0]);

@@ -4,7 +4,7 @@
 const eyePos = () => [me.x, me.eyeY + me.dip + 1.65 - me.low, me.z];
 // The flying-camera feel: look eases in, the view leans into turns and strafes, and widens with speed.
 // How much each kind of gun weighs in your hands. Where you look follows the mouse at once; the weight's all in how the gun swings after it
-const HEFT = { Pistol: 0.75, Automatic: 1, Shotgun: 1.1, Sniper: 1.2, Launcher: 1.45, Exotic: 1.25, Wonder: 1.25 }, heft = () => config.heft * (HEFT[spec().cls] || 1) * (spec().light || 1);
+const HEFT = { Pistol: 0.75, Automatic: 1, Shotgun: 1.1, Sniper: 1.2, Special: 1.3, Wonder: 1.25 }, heft = () => config.heft * (HEFT[spec().cls] || 1) * (spec().light || 1);
 // Rolling and zooming happen around the crosshair, so shots still go exactly where it points.
 function glide(dt) {
   if (!(dt > 0)) return;                                 // two frames can share a timestamp

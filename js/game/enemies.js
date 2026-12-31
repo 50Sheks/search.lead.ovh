@@ -27,7 +27,7 @@ function arrival() {
 }
 // Animals arrive in herds, which wander about together until one of them spots you
 const herdAt = o => ({ x: o.x, z: o.z, gx: o.x, gz: o.z, rest: rand(0, 2), t: -1, moved: -9, hunt: -9, tired: -9, aimAt: 0 });
-let hunt = { wait: 0, calm: 0, lonely: false, peace: -9 };
+let hunt = { wait: 0, calm: 0, peace: -9 };
 const sightOf = T => config.sight * foeDial.sight * (T.roam ? T.sight : T.kind === 'fox' ? 55 : T.heavy ? 45 : T.flies ? 36 : T.gun ? 34 : T.wary ? 19 : 26);
 let muffle = 1;                                          // how loud things are that don't already allow for how far off they are
 function lockOn(f, T = TYPES[f.type]) {
@@ -73,7 +73,7 @@ function streets(f, tx, tz) {
   return f.map ? go(...f.map) : null;
 }
 /* Keeps you under threat. Herds still roam, spot you for themselves and lose you if you get away. But when too few are
-   after you, the nearest herd picks up your trail and comes looking. After a clean getaway you're owed a few seconds' peace. */
+   after you, the nearest herd picks up your trail and comes looking, from beyond the haze if need be (see garrison.js). After a clean getaway you're owed a few seconds' peace. */
 function direct(dt) {
   if ((hunt.wait -= dt) > 0 || me.on.camo > 0) return; hunt.wait = 0.5;
   let after = 0, near = 0, total = 0; const herds = new Map(), v = hypot(me.vx, me.vz), go = me.driving ? [car.vx, car.vz] : [me.vx, me.vz], pace = hypot(...go) || 1;
@@ -84,22 +84,23 @@ function direct(dt) {
     if (f.on || isSniper(f.type) || clock < f.herd.hunt || clock < f.herd.tired) continue;
     const cost = d - (pace > 6 ? 30 * (dx * go[0] + dz * go[1]) / (d || 1) / pace : 0); if (d < 175 && !(herds.get(f.herd) <= cost)) herds.set(f.herd, cost);       // ones up ahead first
   }
-  hunt.lonely = near < 11;
-  const want = Math.min(total, Math.round((4 + Math.min(6, wave.n * 0.8)) * config.pressure * foeDial.keen));
+  for (const m of faraway) if (!m.loose) { total += m.men.length; if (clock < m.hunt && m.after === me) after += m.men.length; }        // already on their way
+  if (near < 15 && (hunt.quiet = (hunt.quiet || 0) + 0.5) > 1) { hunt.quiet = 0; gather(); }
+  const want = Math.min(total, Math.round((4 + Math.min(6, wave.n * 0.8)) * config.pressure * foeDial.keen * (wave.rush ? 1.6 : 1)));
   if (after >= want) { hunt.calm = 0; return; }
   if ((hunt.calm += 0.5) < (after ? 1.5 : 3.5) / Math.max(0.2, config.pressure * foeDial.keen)) return;
-  const next = [...herds].sort((a, b) => a[1] - b[1])[0]; if (!next) return;
+  const next = [...herds].sort((a, b) => a[1] - b[1])[0]; if (!next || next[1] > 95 && Math.random() < 0.5) { if (summon() || !next) { hunt.calm = 0; return; } }
   next[0].hunt = clock + (W.city ? 18 : 11); next[0].aimAt = 0; hunt.calm = 0;
 }
 function wander(h, dt) {
   if (h.t === clock || W.lab) return;                             // once a frame, whoever asks first
   h.t = clock; const hunting = clock < h.hunt;
-  const x = h.gx - h.x, z = h.gz - h.z, l = hypot(x, z);
-  if (l > 1 && !(hunting && !inTown(h.x, h.z) && clock > h.aimAt)) { const v = (hunting ? 12 : TYPES[h.kind]?.kind === 'wheels' ? 7 : 2.4) * dt; h.x += x / l * Math.min(l, v); h.z += z / l * Math.min(l, v); return; }
+  const x = h.gx - h.x, z = h.gz - h.z, l = hypot(x, z), called = clock < h.called;
+  if (l > 1 && !(hunting && !inTown(h.x, h.z) && clock > h.aimAt)) { const v = (hunting ? 12 : TYPES[h.kind]?.kind === 'wheels' ? 7 : called ? 5.5 : 2.4) * dt; h.x += x / l * Math.min(l, v); h.z += z / l * Math.min(l, v); return; }
   if (!hunting && (h.rest -= dt) > 0) return;
   h.aimAt = clock + 0.7;
   // Mostly anywhere nearby, sometimes over towards you. The last few of a round come looking.
-  const few = !wave.queue.length && foes.length < 9, near = hunting || few || Math.random() < 0.35, a = rand(0, TAU), q = hunting ? rand(0, 8) : near ? rand(10, few ? 22 : 45) : rand(20, 55);
+  const few = wave.left < 9, near = hunting || few || called || Math.random() < 0.35, a = rand(0, TAU), q = hunting ? rand(0, 8) : near ? rand(10, few ? 22 : 45) : rand(20, 55);
   const lead = hunting ? 2 : 0, by = me.driving ? car : me;                  // hunters head you off rather than follow you round
   let gx = (near ? me.x + by.vx * lead : h.x) + Math.cos(a) * q, gz = (near ? me.z + by.vz * lead : h.z) + Math.sin(a) * q; const out = hypot(gx, gz) / (W.arena - 12);
   if (out > 1) { gx /= out; gz /= out; } else if (!near && h.kind) [gx, gz] = stroll(h);
@@ -126,17 +127,16 @@ function spawn(type, home = arrival(), herd = herdAt(home)) {
   if (T.flies) f.air = 13;
   f.y = terrain(f.x, f.z) + f.air;
   foes.push(f);
-  if (!T.still && !T.roam) puff(f.x, f.y + 0.3, f.z, 14, 3);
-  if (T.brings && !W.lab) { const [id, n] = T.brings; for (let i = 0; i < n && TYPES[id]; i++) { spawn(id, home, herd); foes[foes.length - 1].boss = f; } foes.push(foes.splice(foes.indexOf(f), 1)[0]); }
+  if (!T.still && !T.roam && !hushed) puff(f.x, f.y + 0.3, f.z, 14, 3);
+  if (T.brings && !W.lab && !veterans) { const [id, n] = T.brings; for (let i = 0; i < n && TYPES[id]; i++) { spawn(id, home, herd); foes[foes.length - 1].boss = f; } foes.push(foes.splice(foes.indexOf(f), 1)[0]); }
 }
 
 function nextWave() { polish();
   if (wave.n && !stats.hit && stats.kills > stats.pageKills + 9) medal('flawless'); stats.hit = false; stats.pageKills = stats.kills;
-  const q = W.round(++wave.n); const had = q.list.length, want = Math.round(had * more(0.6) * foeDial.many / Math.sqrt(tougher())); q.gap /= foeDial.many;
+  const q = W.round(++wave.n); const had = q.list.length, want = Math.round(had * more(0.6) * foeDial.many / Math.sqrt(tougher()));
   for (let i = 0; had + i < want; i++) if (!TYPES[q.list[i % had]].boss) q.list.push(q.list[i % had]);
   for (let i = q.list.length - 1; i >= 0 && q.list.length > want; i -= 2) if (!TYPES[q.list[i]].boss) q.list.splice(i, 1);
-  const n = wave.size = q.list.length;
-  wave.queue = q.list; wave.next = 0; wave.gap = q.gap;
+  const n = wave.size = wave.left = q.list.length; wave.spare = headcount(); wave.rush = q.gap < 0.3; billet(q.list);
   if (wave.n > 1) { me.cigs += 2; me.drinks++; pop('Two smokes and a drink, on the house'); }
   banner(`Page ${wave.n}`, `About ${n} results (${q.seconds} seconds)${q.note ? '. ' + q.note : ''}`);
   sound.wave();
@@ -468,12 +468,6 @@ function turnOf(f, T, dt) {
   }
   if (T.kind === 'swims') { if (W.lab) f.y = terrain(f.x, f.z) + 1; else stepSwimmer(f, T, dt, d, dx, dz); return; }
   if (!victim) track(f, T, d);
-  if (!W.lab && !victim && !f.on && !T.roam && !f.loose && d > (hunt.lonely ? me.driving ? 120 : 105 : me.driving ? 210 : 165)) {           // a long way off and calm: the herd turns up somewhere else, still minding its own business
-    const h = f.herd; if (clock - h.moved > 4) { const a = haunt(TYPES[h.kind]); Object.assign(h, { x: a.x, z: a.z, gx: a.x, gz: a.z, rest: rand(0, 2), moved: clock }); }
-    for (let t = 0; t < 8; t++) { f.x = h.x + rand(-2, 2); f.z = h.z + rand(-2, 2); if (!blocked(f.x, terrain(f.x, f.z) + 0.6, f.z)) break; }
-    f.base = undefined; f.y = terrain(f.x, f.z) + f.air; f.slide = f.aim = f.dive = f.shots = 0; f.locked = false; f.post = null; puff(f.x, f.y + 0.3, f.z, 14, 3);
-    return;
-  }
   if (f.held > 0) { f.held -= dt; if (f.held <= 0) f.air = Math.max(0, T.flies ? f.y - terrain(f.x, f.z) : 0); return; }      // caught in a vortex
   if (f.shove > 0.3) { f.x += f.sx * f.shove * dt; f.z += f.sz * f.shove * dt; f.shove *= Math.exp(-3.5 * dt); }
   if (T.kind === 'wheels') { stepWheels(f, T, dt, d, dx, dz); return; }
@@ -563,8 +557,8 @@ function turnOf(f, T, dt) {
 function damage(f, amount, how, dir) {
   if (f.hp <= 0 || (f.turned > 0 && how !== 'nuke')) return false;
   if (how === 'saber' || how === 'bat' || how === 'car') amount *= extra(f);
+  if (clock < f.split) amount *= 1.75;                   // split by the climbing axe: see smash
   if (me?.cig > 0 && (how === 'shot' || how === 'blast')) amount *= config.rush.hurt;
-  if (f.owed !== undefined && !(f.stalled > 0)) delete f.owed; if (f.owed !== undefined && how !== 'nuke') { f.owed += amount * (how === 'shot' && blow?.part === 0 && TYPES[f.type].weak || 1); f.hurt = 0.6; return false; }        // time's stopped for them, so it waits: see stepFields
   const S = via, big = S && S.tier > 4, kind = proc(S, f); via = null;       // whatever the effect does mustn't set off another
   if (kind) announce(kind, f, big);
   if (kind === 'mutiny') { turnCoat(f, big); via = S; return false; }
@@ -609,7 +603,7 @@ function wound(f, amount, how, dir, dealt) {
   if (corpses.length > 45) corpses.splice(corpses.findIndex(c => !c.wreck), 1);
   if (mode === 'playing') {                              // every kill keeps you going a little longer
     me.hp = Math.min(100, me.hp + 2);
-    for (const c of CLASSES) { const A = me.arms[c], G = A && ARMS[A.id]; if (G && G.spare && c !== 'Wonder' && c === gun.cls) A.spare = Math.min(G.spare, A.spare + Math.ceil(G.mag * 0.1 * foeDial.scrap)); }
+    for (const c of CLASSES) { const A = me.arms[c], G = A && ARMS[A.id]; if (G && G.spare && c !== 'Wonder' && c === gun.cls && A.spare !== Infinity) A.spare = Math.min(G.spare, A.spare + Math.ceil(G.mag * 0.1 * foeDial.scrap)); }
   }
   if (!giant && !T.still && Math.random() < 0.04) dropChest(f.x + 0.8, f.z, false);
   stats.combo = clock - stats.comboAt < 4 ? Math.min(config.combo, stats.combo + 1) : 1; stats.comboAt = clock;
@@ -645,23 +639,9 @@ function clearOut() {
   for (const s of W.sites) if (/airport|bunker/.test(s.kind) && n < 4) for (let i = 0; i < 24; i++) { const a = i * 2.4, r = Math.max(s.ex || 6, s.ez || 6) * (0.75 + i * 0.03), x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r; if (blocked(x, terrain(x, z) + 1, z) || denAt(x, z) || hypot(x, z) > W.arena - 6) continue; spawn('siren', { x, z }); foes[foes.length - 1].loose = true; n++; break; }
 }
 function stepWave(dt) {
-  stepMedals(); if (W.lab) { stepLab(dt); return; } if (!wave.set) { wave.set = true; clearOut(); } stepVolcano(dt);
+  stepMedals(); if (W.lab) { stepLab(dt); return; } if (!wave.set) { wave.set = true; clearOut(); moveIn(); } stepVolcano(dt); stepMarks(dt);
   if (grave.length && foes.length < W.most) rise(); if (happening && clock > happening.at) happen(happening.what);
-  const small = foes.reduce((n, f) => n + tallied(f), 0);       // mutineers, giants and wildlife don't hold a round up
-  if (!small && !wave.queue.length) {
-    if ((wave.rest -= dt) <= 0) { nextWave(); wave.rest = 3.2; }
-    return;
-  }
-  direct(dt);
-  // Don't make anyone mop up an empty map: once it's down to the last few of the round, the next page loads on top of what's left
-  if (!wave.queue.length && small <= Math.min(Math.round((16 + Math.min(8, wave.n)) * config.pressure * more(0.4)), Math.max(3, Math.round((wave.size || 0) * 0.13)))) { if ((wave.soon = (wave.soon || 0) + dt) > 4) { wave.soon = 0; nextWave(); } } else wave.soon = 0;
-  wave.next -= dt;
-  if (wave.queue.length && wave.next <= 0 && clock > hunt.peace && small < Math.min(W.most, (36 + wave.n * 6) * foeDial.many) * more(0.3)) {
-    const home = haunt(TYPES[wave.queue[0]]), herd = herdAt(home);         // a clump at a time, all out of the same hole
-    for (let i = Math.min(wave.queue.length, 3 + Math.floor(rand(0, 5))); i > 0 && wave.queue.length; i--) {
-      const scarce = q => TYPES[q].few, id = nextUp(home), most = fewOf(TYPES[id], home.x, home.z);
-      if (most && wave.queue.some(q => !scarce(q)) && (isSniper(id) ? sniping() >= config.snipers : foes.reduce((n, f) => n + (f.type === id), 0) >= most)) wave.queue.push(id); else spawn(id, home, herd);
-    }
-    wave.next = wave.gap * rand(0.7, 1.3);
-  }
+  // The map always has more on it than the round asks for, so nobody has to hunt for the last few: any that many of them will do
+  if ((wave.left = wave.n ? Math.max(0, headcount() - wave.spare) : 0) <= 0) { if ((wave.rest -= dt) <= 0) { nextWave(); wave.rest = 3.2; } return; }
+  if (clock > hunt.peace) direct(dt);
 }

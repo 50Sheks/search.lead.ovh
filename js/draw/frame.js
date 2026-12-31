@@ -35,6 +35,10 @@ function keepPace() {
 function polish() { if (better) { setLevel(level - 1); rising = true; } }
 
 // Shots, however far off, are never thinner than about a pixel. glow adds light, so a streak is a white-hot middle inside a soft coloured one
+// What's in your hands is drawn through a lens of its own, so anything out in the world that should line up with it has to allow for that.
+// Where something held at M looks to be, for drawing through the world's lens. narrow: how much bigger the hands' lens is
+let narrow = 1;
+function asSeen(cam, M) { const m = mul(rigidInverse(cam), M); for (let i = 0; i < 16; i += 4) { m[i] /= narrow; m[i + 1] /= narrow; } return mul(cam, m); }
 function drawShot(t, eye, G, L) {
   const at = q => t.a.map((v, i) => lerp(v, t.b[i], q)), thick = (p, r) => Math.max(r, hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]) * 0.0011), old = clamp(t.t / t.life, 0, 1);
   if (t.v) {
@@ -43,9 +47,10 @@ function drawShot(t, eye, G, L) {
   } else if (t.wisp) {                                   // thins out from the gun's end first
     const n = 6, k = (1 - old) ** 2; for (let i = 0; i < n; i++) { const p = at(i / n), q = at((i + 1) / n), up = old * 0.1; p[1] += up; q[1] += up; G.cylFar.add(between(p, q, thick(q, 0.008 + old * 0.02)), 0.72, 0.8, 0.9, 0.17 * k * (0.5 + 0.5 * (i + 1) / n)); }
   } else if (t.laser) {
-    let a = t.a, b = t.b; if (t.own) { const o = eyePos(), d = facing(aimYaw(), aimPitch()); a = muzzleAt(o, d); b = o.map((v, i) => v + d[i] * t.far); }
+    let a = t.a, b = t.b; if (t.own) { const o = eyePos(), d = facing(aimYaw(), aimPitch()); a = gun.out ? spotOn(gun.out, 0, 0.008, -0.486) : muzzleAt(o, d); b = o.map((v, i) => v + d[i] * t.far); if (t.far < hypot(a[0] - o[0], a[1] - o[1], a[2] - o[2])) a = b.map((v, i) => v - d[i] * 0.01); }
     const buzz = 0.85 + 0.15 * Math.sin(clock * 70), m = a.map((v, i) => lerp(v, b[i], 0.5)), r = Math.max(0.011, Math.min(thick(m, 0), 0.03));
-    L.cylFar.add(between(a, b, r), 1, 0.05, 0.03, 1); G.cyl.add(between(a, b, r * 0.45), 1, 0.72, 0.62, 0.8); G.cyl.add(between(a, b, r * 1.5), 1, 0.08, 0.04, 0.95 * buzz); G.cyl.add(between(a, b, r * 4), 1, 0.05, 0.02, 0.2 * buzz);
+    const l = hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), far = t.own && gun.scope > 0.3 ? a.map((v, i) => lerp(v, b[i], Math.min(0.9, 9 / (l || 1)))) : a;       // aiming, you look straight down it: up close the glow would cover the sight
+    L.cylFar.add(between(a, b, r), 1, 0.05, 0.03, 1); G.cyl.add(between(a, b, r * 0.45), 1, 0.72, 0.62, 0.8); G.cyl.add(between(far, b, r * 1.5), 1, 0.08, 0.04, 0.95 * buzz); G.cyl.add(between(far, b, r * 4), 1, 0.05, 0.02, 0.2 * buzz);
     G.sphere.add(trs(...b, 0, 0, 0, 0.09 * buzz + r), 1, 0.45, 0.3, 1); G.sphere.add(trs(...b, 0, 0, 0, 0.3 * buzz), 1, 0.1, 0.05, 0.35); glim(...b, 3.5 * buzz, [1, 0.15, 0.08]);
   } else { const k = 1 - old; G.cyl.add(between(t.a, t.b, 0.014 + 0.012 * k), 0.9, 0.97, 1, k); G.cyl.add(between(t.a, t.b, 0.05 * t.wide * (0.5 + old)), ...t.color, 0.5 * k); }
 }
@@ -89,15 +94,15 @@ function render() {
     const first = P.at < 0; if (gap) P.take(M, draw); else { P.n = 0; draw(); }
     P.at = first ? clock - Math.random() * gap : clock; P.L = L; P.type = f.type; P.lead = f.lead; P.hurt = f.hurt > 0;       // they start out of step, so they aren't all posed in the same frame
   };
-  let leads = 0; const queue = foes.map(f => [f, hypot(f.x - eye[0], f.z - eye[2])]).sort((a, b) => a[1] - b[1]);
+  let leads = 0, sharpen = scoped() ? 12 : 0; const queue = foes.map(f => [f, hypot(f.x - eye[0], f.z - eye[2])]).sort((a, b) => a[1] - b[1]);
   for (const [f, away] of queue) {
     const seems = away * Batch.eye[3] / f.scale;
     if (TYPES[f.type].roam) {
       if (f.air < -2.4 || !inView(f.x, f.y + 5 * f.scale, f.z, 14 * f.scale)) continue;       // deep under the ground, or behind you
       drawFoe(trs(f.x, f.y, f.z, f.yaw, f.tilt || 0, f.bank || 0, f.scale), f, hypot(f.x - me.x, f.z - me.z) > 90 && !scoped() ? simple : moving); continue;
     }
-    const L = hypot(f.x - me.x, f.z - me.z) > (foes.length > 30 ? 15 : 24) * f.scale / rough && !scoped() ? simple : moving;
     const shown = inView(f.x, f.y + f.scale, f.z, 2.2 * f.scale + (f.air > 0 ? f.air : 0));
+    const L = hypot(f.x - me.x, f.z - me.z) > (foes.length > 30 ? 15 : 24) * f.scale / rough && !(shown && sharpen-- > 0) ? simple : moving;       // through a scope, the nearest dozen in view get everything
     if (shown) f.lead = leads++ < 4;
       const run = f.slide > 0 ? Math.sin(clock * 22) * 0.1 : 0;
       if (shown) { const M = trs(f.x, f.y, f.z, f.yaw, (f.tilt || 0) + run - (f.grab || 0) * 0.55, 0, f.scale); posed(f, seems, M, L, () => drawFoe(M, f.slide > 0 ? { ...f, phase: clock * 22 } : f, L)); }
@@ -117,6 +122,10 @@ function render() {
     glow.cylFar.add(trs(o.x, o.y + 1.5, o.z, 0, 0, 0, 0.06, 3.4, 0.06), ...C, 0.4); if (!o.chest) glow.sphereFar.add(trs(o.x, o.y + 0.08, o.z, 0, 0, 0, 0.8, 0.05, 0.8), ...C, 0.5);
   }
   for (const q of rings) {
+    if (q.color && !q.dmg) {                             // only for show: a bright line along the ground, with a faint wall of light behind it
+      const k = 1 - q.r / q.max, n = clamp(Math.ceil(q.r * 5), 14, 72), l = q.r * TAU / n, wall = 0.25 + 0.55 * k; for (let i = 0; i < n; i++) { const a = i / n * TAU, x = q.x + Math.cos(a) * q.r, z = q.z + Math.sin(a) * q.r, y = terrain(x, z); glow.box.add(trs(x, y + 0.05, z, -a, 0, 0, 0.1 + 0.12 * k, 0.03, l * 1.02), ...q.color, 0.3 + 0.7 * k); glow.box.add(trs(x, y + wall / 2, z, -a, 0, 0, 0.02, wall, l), ...q.color, 0.28 * k); }
+      continue;
+    }
     const n = Math.min(90, Math.ceil(q.r * 5)), h = 0.75 * (1 - q.r / q.max) + 0.15;
     for (let i = 0; i < n; i++) { const a = i / n * TAU, x = q.x + Math.cos(a) * q.r, z = q.z + Math.sin(a) * q.r; moving.sphereFar.add(trs(x, terrain(x, z), z, -a, 0, 0, 0.45, h, 0.8), ...(q.color || (q.spiked ? [0.6, 0.9, 1] : W.dust)), q.color ? 0.85 : 0.25); }
   }
@@ -136,16 +145,14 @@ function render() {
     } else if (q.kind === 'scorch') {                    // glowing cracks, cooling
       const k = clamp((q.life - q.t) / q.life, 0, 1); moving.cylFar.add(trs(q.x, q.y + 0.02, q.z, 0, 0, 0, 2.1 * Math.min(1, k * 4), 0.03, 2.1 * Math.min(1, k * 4)), 0.07, 0.05, 0.05, 0); glow.cylFar.add(trs(q.x, q.y + 0.05, q.z, 0, 0, 0, 2.3, 0.02, 2.3), 1, 0.2, 0.04, 0.3 * k);
       for (let i = 0; i < 7; i++) { const a = q.turn + i * 0.9, l = 0.9 + (i * 37 % 10) / 10; glow.box.add(trs(q.x + Math.cos(a) * l * 0.6, q.y + 0.08, q.z + Math.sin(a) * l * 0.6, -a + (i % 3 - 1) * 0.5, 0, 0, l * 1.1, 0.02, 0.07), 1, 0.45 * k + 0.1, 0.08, k); }
-    } else if (q.kind === 'still') {                     // a dome with a clock face on the floor. The hand sweeps round to when it all starts again
-      const u = clamp(q.t / q.life, 0, 1), k = Math.min(1, q.t * 5), C = q.S.glow, R1 = q.S.reach * k * (1 + (1 - Math.min(1, q.t * 3)) * 0.1), y = q.y + 0.07; glim(q.x, q.y + 2, q.z, 5 * k, C);
-      glow.sphere.add(trs(q.x, q.y, q.z, 0, 0, 0, R1), ...C, 0.07); glow.torus.add(trs(q.x, y, q.z, 0, 0, 0, R1, 0.02, R1), ...C, 0.12);
-      // Thin hoops, one flat on the ground and three upright that click round with the hand
-      const hoop = (M, r, n, w, ...c) => { for (let i = 0; i < n; i++) { const a = i / n * TAU; moving.box.add(mul(M, trs(Math.cos(a) * r, 0, Math.sin(a) * r, -a, 0, 0, w, w, r * TAU / n * 1.03)), ...c); } };
-      hoop(trs(q.x, y, q.z), R1, 48, 0.09, 0.1, 0.1, 0.12, -4); hoop(trs(q.x, y, q.z), R1 * 0.76, 40, 0.05, 0.1, 0.1, 0.12, -4);
-      const click = Math.floor(q.t * 2) + Math.min(1, q.t * 2 % 1 * 5); for (let s = 0; s < 3; s++) hoop(trs(q.x, q.y, q.z, s * 1.05 + click * 0.13 * (s % 2 ? -1 : 1), Math.PI / 2), R1 * (1 - s * 0.03), 48, 0.055, ...(s ? [0.16, 0.16, 0.19] : C), s ? -4 : 0.8);
-      for (let i = 0; i < 60; i++) { const a = i / 60 * TAU, big = i % 5 === 0; if (i / 60 < u) continue; moving.box.add(trs(q.x + Math.sin(a) * R1 * (big ? 0.82 : 0.86), y, q.z - Math.cos(a) * R1 * (big ? 0.82 : 0.86), -a, 0, 0, big ? 0.09 : 0.035, 0.02, R1 * (big ? 0.13 : 0.05)), ...(big ? [1, 0.82, 0.5] : [0.12, 0.12, 0.14]), big ? 0.9 : 0); }
-      const a = u * TAU; moving.box.add(trs(q.x + Math.sin(a) * R1 * 0.36, y + 0.03, q.z - Math.cos(a) * R1 * 0.36, -a, 0, 0, 0.14, 0.04, R1 * 0.72), 1, 0.6, 0.2, 0.9);
-      for (let i = 0; i < 40; i++) { const b = i * 2.4, l = R1 * (0.25 + 0.7 * ((i * 53 % 40) / 40)); moving.box.add(trs(q.x + Math.cos(b) * l, q.y + 0.4 + (i * 29 % 40) / 40 * R1 * 0.6, q.z + Math.sin(b) * l, b, i, 0, 0.07, 0.07, 0.07), 1, 0.82, 0.5, 0.7); }       // dust, hanging where it was
+    } else if (q.kind === 'grav') {                      // a ring that marks how far it reaches, and the ground coming up in lumps
+      const C = q.S.glow, k = Math.min(1, q.t * 5), r = q.far * k, up = lifted(q.t, 0), on = (x, z) => Math.max(terrain(x, z), q.y - 1.5); glim(q.x, q.y + 2, q.z, 7 * k, C);
+      for (let i = 0; i < 56; i++) { const a = i / 56 * TAU, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r; moving.box.add(trs(x, on(x, z) + 0.05, z, -a, 0, 0, 0.1, 0.05, r * TAU / 54), ...C, 0.9); }
+      for (let i = 0; i < 70; i++) { const a = i * 2.4, l = r * Math.sqrt((i * 37 % 70 + 0.5) / 70), x = q.x + Math.cos(a) * l, z = q.z + Math.sin(a) * l, s = 0.1 + (i * 53 % 17) / 17 * 0.34, h = up * (0.8 + (i * 29 % 23) / 23 * 4.6); moving.box.add(trs(x, on(x, z) + h - s * 0.4 * (1 - up), z, i + q.t * 0.7, i * 2 + q.t * (0.5 + i % 3 * 0.4), i, s, s * 0.75, s * 0.9), ...(i % 4 ? W.dust.map(v => v * 0.55) : [0.2, 0.19, 0.19]), 0); }
+    } else if (q.kind === 'crack') {                     // what it did to the ground, glowing at first
+      const k = clamp(q.life - q.t, 0, 1), hot = Math.max(0, 1 - q.t / 1.6), C = q.S.glow, out = Math.min(1, q.t * 14);
+      for (let i = 0; i < 13; i++) { let a = q.turn + i / 13 * TAU, x = q.x, z = q.z; const n = 4 + i % 3; for (let j = 0; j < n; j++) { if (j / n > out) break; const l = q.far * (0.13 + (i * 7 + j * 5) % 6 * 0.012), b = a + ((i * 13 + j * 17) % 7 - 3) * 0.13, x1 = x + Math.cos(b) * l, z1 = z + Math.sin(b) * l, mx = (x + x1) / 2, mz = (z + z1) / 2, y0 = Math.max(terrain(x, z), q.y - 1.5), y1 = Math.max(terrain(x1, z1), q.y - 1.5), w = 0.5 * (1 - j / n) * k + 0.04, tip = Math.atan2(y1 - y0, l);
+        moving.box.add(mul(trs(mx, (y0 + y1) / 2 + 0.02, mz, -b), trs(0, 0, 0, 0, 0, tip, l * 1.05, 0.03, w)), 0.04, 0.035, 0.035, 0); if (hot > 0) glow.box.add(mul(trs(mx, (y0 + y1) / 2 + 0.05, mz, -b), trs(0, 0, 0, 0, 0, tip, l * 1.05, 0.02, w * 0.6)), ...C, hot); x = x1; z = z1; a = b * 0.5 + a * 0.5; } }
     } else {
       const y = terrain(q.x, q.z), k = q.t < 0 ? 0.06 : Math.min(1, (q.life - q.t) * 3) * (0.92 + Math.sin(clock * 50) * 0.08) * (q.wide || 1);
       for (const [w, a] of [[1, 0.9], [2, 0.35], [3.2, 0.18]]) glow.cyl.add(trs(q.x, y + 90, q.z, 0, 0, 0, w * k, 180, w * k), 1, 0.5 + 0.35 / w, 0.3, a);
@@ -168,8 +175,8 @@ function render() {
     const F = TYPES[f.type], h = heart(f), w = F.girth * f.scale * 1.25, k = 0.45 + 0.35 * Math.sin(clock * 22 + f.phase0); if (!inView(...h, 4)) continue;
     for (const s of [-1, 1]) glow.torus.add(trs(h[0], h[1] + s * Math.max(0.3, F.mid * 0.45) * f.scale * Math.sin(clock * 5 + f.phase0), h[2], 0, 0, 0, w, 0.12, w), ...ARMS.sonic.glow, k);
   }
-  const halts = fields.filter(q => q.kind === 'still');
-  for (const f of foes) if (f.stalled > 0 && !halts.some(q => hypot(f.x - q.x, f.z - q.z) < q.S.reach + 2)) {
+  const halts = fields.filter(q => q.kind === 'grav');
+  for (const f of foes) if (f.stalled > 0 && !halts.some(q => hypot(f.x - q.x, f.z - q.z) < q.far + 4)) {
     const F = TYPES[f.type], h = Math.max(1.5, F.mid * 2) * f.scale;
     glow.box.add(trs(f.x, F.mid ? f.y + h / 2 : f.y, f.z, f.yaw, 0, 0, F.girth * 2.5 * f.scale, F.mid ? h : f.scale, F.girth * 2.5 * f.scale + (F.nose > 0.8 ? f.scale * 1.4 : 0)), 0.02, 0.2, 0.4, 0.5);
   }
@@ -198,8 +205,9 @@ function render() {
     const tilt = trs(saber.x, saber.y, saber.z, me.yaw, 0.5, 0.2);
     drawThrown(mul(tilt, mul(trs(0, 0, 0, saber.spin, 0, 0, 1.9), trs(0, 0, -0.45, 0, Math.PI / 2, 0))), me.arms.Thrown.id, moving, glow);
     if (me.arms.Thrown.id === 'saber') for (const [r, a] of [[1.25, 0.3], [1, 0.25]]) glow.sphere.add(mul(tilt, trs(0, 0, 0, 0, 0, 0, r, 0.09, r)), ...W.saber, a);
+    if (saber.state === 'spin') { const w = SPIN.reach * Math.min(1, saber.t * 8); for (const [r, a] of [[w, 0.4], [w * 0.8, 0.3]]) glow.sphere.add(trs(saber.x, saber.y, saber.z, 0, 0, 0, r, 0.1, r), ...W.saber, a); }
   }
-  for (const t of trails) { if (t.v || t.wisp || t.laser || t.ray) { drawShot(t, eye, glow, moving); continue; } const k = (1 - t.t / (t.life || 0.35)) * (t.life ? 0.6 + 0.4 * Math.sin(clock * 90 + t.a[0] * 9) : 1); if (t.core) moving.cylFar.add(between(t.a, t.b, 0.045 * k), t.color[0] * 0.4, t.color[1] * 0.75, t.color[2] * 0.9, 0.8); glow.cyl.add(between(t.a, t.b, 0.035 * k * (t.wide || 1)), ...(t.color ? t.color : t.red ? [1, 0.25, 0.2] : t.gold ? [1, 0.75, 0.3] : [0.7, 0.85, 1]), 0.8 * k); }
+  for (const t of trails) { if (t.own) continue; if (t.v || t.wisp || t.laser || t.ray) { drawShot(t, eye, glow, moving); continue; } const k = (1 - t.t / (t.life || 0.35)) * (t.life ? 0.6 + 0.4 * Math.sin(clock * 90 + t.a[0] * 9) : 1); if (t.core) moving.cylFar.add(between(t.a, t.b, 0.045 * k), t.color[0] * 0.4, t.color[1] * 0.75, t.color[2] * 0.9, 0.8); glow.cyl.add(between(t.a, t.b, 0.035 * k * (t.wide || 1)), ...(t.color ? t.color : t.red ? [1, 0.25, 0.2] : t.gold ? [1, 0.75, 0.3] : [0.7, 0.85, 1]), 0.8 * k); }
   // The world's glow goes in first; the weapon's glow is drawn on its own pass.
   const worldGlow = {}; for (const k in glow) worldGlow[k] = glow[k].n;
   const armed = !ship && mode !== 'dead' && !me.driving && mpAlive();
@@ -208,7 +216,8 @@ function render() {
     moving.cylFar.add(between(h, e, 0.022), 0.16, 0.17, 0.2, 0); moving.sphere.add(trs(...e, 0, 0, 0, 0.13), 0.75, 0.78, 0.82, 0.1);
     for (let i = 0; i < 3; i++) moving.box.add(trs(...e, i * 2.1, 0.7, 0, 0.05, 0.05, 0.5), 0.75, 0.78, 0.82, 0.1);
   }
-  if (armed) { drawHands(cam, hands, glow); drawReticle(cam, glow, Math.tan(lerp(62, slim(62), 0.4) * Math.PI / 360) / Math.tan(lens * Math.PI / 360)); }
+  narrow = Math.tan(lerp(62, slim(62), 0.4) * Math.PI / 360) / Math.tan(lens * Math.PI / 360); gun.out = null; if (armed) { drawHands(cam, hands, glow); drawReticle(cam, glow, narrow); }
+  for (const t of trails) if (t.own) drawShot(t, eye, glow, moving);        // your own beam comes out of the gun, wherever that's just been drawn
   for (const l of [moving, hands, glow]) for (const k in l) l[k].upload();
   const drawAll = l => { for (const k in l) if (!/Glass$/.test(k)) l[k].draw(); }, N = canvases(w, h);        // see-through glass comes later
 

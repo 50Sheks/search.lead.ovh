@@ -10,17 +10,8 @@ function inLake(s, lo = 0.35, hi = 0.8) {
   return null;
 }
 const homely = (T, x, z) => { if (!T.where) return true; const site = lakeAt(x, z); if (T.where.includes('greatlake') && !W.mix) return true; if (!W.mix) return T.where.includes(W.biome) || !!site && T.where.includes(site.kind); return T.where.includes(W.mix.lands[landAt(x, z)]?.biome); };
-// Keeps a few packs of whatever lives here wandering about. They're nothing to do with the round
-function stepWild() {
-  if (clock < wildAt || !W.fauna?.length) return; wildAt = clock + 2.5;
-  let n = 0; for (const f of [...foes]) if (f.loose && !TYPES[f.type].still && !TYPES[f.type].roam) { if (hypot(f.x - me.x, f.z - me.z) > 175 && !f.on && people < 2) foes.splice(foes.indexOf(f), 1); else n++; }
-  if (n >= W.herds || foes.length > W.most + W.herds) return;
-  for (let tries = 0; tries < 6; tries++) {
-    const list = W.fauna.filter(o => o.from <= Math.max(1, wave.n) && !(o.few && foes.reduce((n, f) => n + (f.type === o.id), 0) >= o.few)), all = list.reduce((n, o) => n + o.share / (o.pack || 1) ** 0.6, 0); let at = Math.random() * all; const T = list.find(o => (at -= o.share / (o.pack || 1) ** 0.6) <= 0); if (!T) return;
-    let home; if (T.wet) { const s = lakes()[0]; home = s && inLake(s); } else { const a = rand(0, TAU), d = wave.n < 2 && n < 6 ? rand(48, 95) : rand(65, 125), x = me.x + Math.cos(a) * d, z = me.z + Math.sin(a) * d; if (hypot(x, z) < W.arena - 8 && !blocked(x, terrain(x, z) + 0.6, z) && !(wetAt(x, z) > 0.3) && !padAt(x, z)) home = { x, z }; }
-    if (!home || !homely(T, home.x, home.z) || Math.random() > taste(T, home.x, home.z)) continue; turnUp(T.id, home, Math.min(T.pack || 1, W.herds + 2 - n)); return;
-  }
-}
+// Whatever lives here is about from the start (see garrison.js), and more wander in from out of sight to replace any that are gone. They're nothing to do with the round
+function stepWild() { if (clock < wildAt || !W.fauna?.length) return; wildAt = clock + 2.5; if (wildlife() < wildRoom()) graze(); }
 // A pack of something, together
 function turnUp(id, home, n = 1) { const herd = herdAt(home), pack = []; for (let i = 0; i < n; i++) { spawn(id, home, herd); const f = foes[foes.length - 1]; f.loose = true; pack.push(f); } return pack; }
 

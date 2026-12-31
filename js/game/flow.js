@@ -89,7 +89,7 @@ function frame(now) {
 
 function panel(title, text, go, showKeys) {
   setText($.ptitle, title); setText($.quit, net?.play ? 'Back to lobby' : 'Back to search'); setText($.ptext, text); setText($.go, go);
-  $.keys.hidden = !showKeys; $.keys.classList.toggle('versus', !!W?.mp); $.set.hidden = title !== 'Paused'; if (!$.set.hidden) showSettings(); $.panel.scrollTop = 0; $.quit.hidden = false; $.brief.hidden = title === 'Paused' || mode === 'dead'; $.ptext.hidden = !text; $.final.hidden = $.cabinet.hidden = true; $.panel.hidden = false; $.scope.hidden = true; $.banner.hidden = true;
+  $.keys.hidden = !showKeys; $.keys.classList.toggle('versus', !!W?.mp); $.set.hidden = title !== 'Paused'; if (!$.set.hidden) showSettings(); $.panel.scrollTop = 0; $.quit.hidden = false; $.brief.hidden = title === 'Paused' || mode === 'dead'; $.ptext.hidden = !text; $.final.hidden = $.cabinet.hidden = true; $.panel.hidden = false; $.scope.classList.remove('on'); $.banner.hidden = true;
 }
 
 /* Settings. cm/360 is how far the mouse travels on the desk for one full turn (from the hip: aiming slows it down). A mouse sends

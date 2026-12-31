@@ -23,17 +23,11 @@
 #game .aim i:nth-child(1) { --way: 0deg; } #game .aim i:nth-child(2) { --way: 90deg; } #game .aim i:nth-child(3) { --way: 180deg; } #game .aim i:nth-child(4) { --way: 270deg; } #game .aim.plain i { display: none; }
 #game .hit { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; opacity: 0; color: #fff; overflow: visible; }
 #game .hit path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; } #game .hit path:first-child { stroke: rgb(5 8 14 / .75); stroke-width: 6; }
-/* The scope: a clear picture 92% of the window's height across, a slim housing, and everything outside it out of focus */
-#game .scope { animation: g-scope .13s cubic-bezier(.2, .8, .3, 1); }
-#game .scope div { position: absolute; inset: 0; }
-#game .scope .blur { background: rgb(6 9 14 / .3); -webkit-backdrop-filter: blur(16px) saturate(.85); backdrop-filter: blur(16px) saturate(.85);
-  -webkit-mask: radial-gradient(circle at center, transparent 45.8vmin, #000 46.4vmin); mask: radial-gradient(circle at center, transparent 45.8vmin, #000 46.4vmin); }
-#game .scope .body { background: radial-gradient(circle at center, transparent 45.9vmin, #04060a 46.2vmin, #1b2028 46.9vmin, #0b0e13 47.6vmin, rgb(6 8 12 / .85) 48.4vmin, rgb(6 8 12 / .35) 50.5vmin, transparent 54vmin); }
-#game .scope .body::before, #game .scope .body::after { content: ''; position: absolute; background: #0b0e13; border-radius: 1.2vmin; filter: blur(.7vmin); }
-#game .scope .body::before { left: calc(50% + 47.5vmin); top: calc(50% - 7vmin); width: 9vmin; height: 14vmin; }
-#game .scope .body::after { left: calc(50% - 53vmin); top: calc(50% - 5vmin); width: 6vmin; height: 10vmin; }
-#game .scope .shade { background: radial-gradient(circle at calc(50% + var(--sx, 0) * 1vmin) calc(50% + var(--sy, 0) * 1vmin), transparent 36vmin, rgb(3 5 9 / .28) 42vmin, rgb(3 5 9 / .8) 46.5vmin); -webkit-mask: radial-gradient(circle at center, #000 46vmin, transparent 46.4vmin); mask: radial-gradient(circle at center, #000 46vmin, transparent 46.4vmin); }
-#game .scope .glass { background: linear-gradient(200deg, rgb(150 190 255 / .1), transparent 28% 76%, rgb(190 150 255 / .06)); -webkit-mask: radial-gradient(circle at center, #000 46vmin, transparent 46.4vmin); mask: radial-gradient(circle at center, #000 46vmin, transparent 46.4vmin); }
+/* The scope: a clear picture 92% of the window's height across, a slim housing, and shade outside it. The housing and the eye-shadow are
+   pictures, drawn once by scopeArt in js/draw/hud.js: filters and masks here had to be worked out again every frame, and froze the game */
+#game .scope { opacity: 0; will-change: opacity, transform; } #game .scope.on { opacity: 1; animation: g-scope .13s cubic-bezier(.2, .8, .3, 1); }        /* see-through rather than hidden, so it's ready the moment it's wanted */
+#game .scope canvas { position: absolute; pointer-events: none; } #game .scope .tube { inset: 0; width: 100%; height: 100%; }
+#game .scope .shade { left: calc(50% - 60vmin); top: calc(50% - 60vmin); width: 120vmin; height: 120vmin; will-change: transform; }
 #game .scope svg { position: absolute; left: 50%; top: 50%; width: 92vmin; height: 92vmin; transform: translate(-50%, -50%); }
 @keyframes g-scope { from { transform: scale(1.22); opacity: .2; } }
 #game .pops { position: absolute; left: 0; right: 0; top: 60%; display: flex; flex-direction: column; align-items: center; gap: 2px; }

@@ -184,7 +184,7 @@ function dress(here) {
   solid({ box: true, x: 0, z: sz, hx: 11.3, hz: 0.8, h: by + 3 });
   }
   if (W.lab) {                                           // the test map: walls for the guns and nothing else
-    for (const [x, z, hx, hz] of [[0, -0.28, 14.6, 0.25], [-17.28, 12, 0.25, 7.6], [17.28, 12, 0.25, 11.2]]) {
+    for (const [x, z, hx, hz] of W.lab.walls) {
       const y = terrain(x, z); add('box', trs(x, y + 1.3, z, 0, 0, 0, hx * 2, 2.8, hz * 2), 0.46, 0.49, 0.55, -15); add('box', trs(x, y + 2.75, z, 0, 0, 0, hx * 2 + 0.16, 0.12, hz * 2 + 0.16), 0.2, 0.22, 0.26);
       solid({ box: true, x, z, hx, hz, h: y + 2.8 });
     }

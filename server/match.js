@@ -2,7 +2,7 @@
    checked and decided here */
 'use strict';
 const { rules, worldOf, canMove } = require('./world'), { think, outfit, navOf } = require('./bots'), { MODE } = require('./modes'), { Cars, SIZE } = require('./cars'), { Goods } = require('./goods'), { Streaks } = require('./streaks');
-const { fanned, ARENAS, MODES, PAY, RULES, STORE, LADDER, GUN_IDS, HOLDS, holdOf, ARMS, THROWN, LEAD, EACH, TAIL, LOADED, TAU, config, scatter, looseness, warm, bodyOf, runOf, struck, flyBlade, flyShell, facing } = rules;
+const { fanned, ARENAS, MODES, PAY, RULES, STORE, SPIN, LADDER, GUN_IDS, HOLDS, holdOf, ARMS, THROWN, LEAD, EACH, TAIL, LOADED, TAU, config, scatter, looseness, warm, bodyOf, runOf, struck, flyBlade, flyShell, facing } = rules;
 
 const TICK = 50, REWIND = 450, KEEP = 14, BURN = 250;    // milliseconds: between updates, the furthest back a shot can be judged; how many updates are remembered; and between burns
 const finite = (v, or) => typeof v === 'number' && Number.isFinite(v) ? v : or;
@@ -59,7 +59,7 @@ class Match {
   spawn(p) {
     const s = this.spot(p), now = this.now();
     Object.assign(p, { alive: true, car: null, hp: 100, x: s.x, z: s.z, y: this.floorOf(s), yaw: s.yaw, pitch: 0, flags: 1, room: 4, movedAt: now, airAt: now, epoch: (p.epoch + 1) & 255, bornAt: now, safe: now + RULES.safe * 1000, hurtAt: 0, nextShot: 0, drawn: now, loading: null, aimAt: 0,
-      cigs: 5, drinks: 2, cig: 0, sip: 0, mend: false, drunk: 0, slowed: 0, numbed: 0, fire: null, seed: Math.floor(Math.random() * 2 ** 32), n: 0, held: false, home: s, strayed: false });
+      cigs: 5, drinks: 2, cig: 0, sip: 0, mend: false, drunk: 0, slowed: 0, numbed: 0, split: 0, bladeAt: 0, fire: null, seed: Math.floor(Math.random() * 2 ** 32), n: 0, held: false, home: s, strayed: false });
     if (!this.M.shop) { this.arm(p, LADDER[Math.min(p.level, LADDER.length - 1)], true); p.thrown = 'saber'; }
     else if (!p.arms) { p.arms = {}; this.arm(p, 'sidearm'); p.thrown = 'saber'; }
     else if (this.keeps) this.handIn(p);
@@ -193,15 +193,27 @@ class Match {
   }
   throw(p, yaw, pitch) {
     const mine = this.blades.find(b => b.by === p); if (mine) { if (!mine.back) { mine.back = true; mine.t = 0; mine.cut.clear(); } return; }
-    if (this.now() < (this.o.starts || 0) || Math.abs(pitch) > 1.6 || Math.abs(yaw) > 1e5) return;
+    if (this.now() < (this.o.starts || 0) || this.now() < p.bladeAt || Math.abs(pitch) > 1.6 || Math.abs(yaw) > 1e5) return;
     const d = facing(yaw, pitch), v = config.saberSpeed * THROWN[p.thrown].speed; p.safe = 0; this.blades.push({ by: p, id: p.thrown, x: p.x + d[0] * 0.8, y: p.y + 1.4 + d[1] * 0.8, z: p.z + d[2] * 0.8, vx: d[0] * v, vy: d[1] * v, vz: d[2] * v, t: 0, back: false, cut: new Set() });
     this.tell({ t: 'blade', by: p.id, id: p.thrown, yaw, pitch });
   }
 
   /* ---------- Getting hurt ---------- */
+  // Cut by a thrown blade. Each has its own way of making it worse
+  bladeHit(b, v) {
+    const by = b.by, how = { gun: b.id }, spun = b.id === 'saber' && b.hover > 0 && !b.back; this.hurt(v, spun ? SPIN.dmg : STORE[b.id].dmg, by, how); if (this.over) return;
+    if (b.id === 'axe' && v.alive && this.now() >= v.safe) { v.split = this.now() + 5000; this.tell({ t: 'act', id: v.id, k: 'split', s: 5 }); }
+    if (b.id === 'katana' && v.alive) (b.marked ||= new Set()).add(v);
+    if (b.id === 'bat') { if (v.alive) this.slow(v, 1.4, true); for (const o of this.live) if (o !== v && this.foes(by, o) && !b.cut.has(o) && Math.hypot(o.x - v.x, o.y - v.y, o.z - v.z) < 4) { b.cut.add(o); this.hurt(o, 45, by, how); if (this.over) return; if (o.alive) this.slow(o, 1.2, true); } }
+  }
+  // Back in the hand. It rests from here: a little less than it says, as the news takes time to travel
+  bladeBack(b) {
+    b.gone = true; b.by.bladeAt = this.now() + THROWN[b.id].rest * 1000 - 400;
+    for (const v of b.marked || []) if (v.alive && v.in && this.foes(b.by, v)) { this.hurt(v, 45, b.by, { gun: b.id }); if (this.over) return; }
+  }
   hurt(v, dmg, by, how) {
     if (v.car) { this.cars.hit(v.car, dmg, by); return; }        // the car takes it instead
-    const now = this.now(); if (!v.alive || this.over || now < v.safe || !(dmg > 0)) return; dmg *= 1 - 0.4 * v.drunk; if (by !== v && by.cig > 0 && ARMS[how.gun]) dmg *= config.rush.hurt;
+    const now = this.now(); if (!v.alive || this.over || now < v.safe || !(dmg > 0)) return; dmg *= 1 - 0.4 * v.drunk; if (by !== v && by.cig > 0 && ARMS[how.gun]) dmg *= config.rush.hurt; if (now < v.split && by !== v) dmg *= 1.4;
     dmg = Math.min(dmg, v.hp); v.hp -= dmg; v.hurtAt = now; v.mend = false; if (!how.burn && now - (v.jerkAt || 0) > 250) { v.jerkAt = now; this.tell({ t: 'act', id: v.id, k: 'hurt' }); } if (by !== v) { v.hurtBy.set(by, (v.hurtBy.get(by) || 0) + dmg); v.seen = by; }
     const [x, z] = how.from || [by.x, by.z], dead = v.hp <= 0.01; v.socket?.tell({ t: 'hurt', dmg: Math.round(dmg), x: +x.toFixed(1), z: +z.toFixed(1), burn: how.burn });
     if (by !== v) by.socket?.tell({ t: 'hit', id: v.id, head: how.head, dead, dmg: Math.round(dmg) }); if (dead) this.kill(v, by, how);
@@ -242,8 +254,8 @@ class Match {
     for (const s of this.shells) for (let i = 0; i < 5 && !s.gone; i++) if (flyShell(s, ARMS[s.id], dt / 5, blocked, terrain) || this.cars?.out.some(c => (s.t > 0.25 || c.by !== s.by) && Math.hypot(c.x - s.x, c.y + 0.6 - s.y, c.z - s.z) < 1.5) || this.live.some(v => (v !== s.by || s.t > 0.4) && (v === s.by || this.foes(s.by, v)) && bodyOf(v.x, v.y, v.z, v.yaw, v.flags & 2 ? 1 : 0, 0, ducked(v)).some(b => Math.hypot(b[0] - s.x, b[1] - s.y, b[2] - s.z) < b[3] + 0.3))) this.boom(s);
     this.shells = this.shells.filter(s => !s.gone);
     for (const b of this.blades) for (let i = 0; i < 4 && !b.gone; i++) {
-      if (flyBlade(b, dt / 4, b.by, blocked)) { b.gone = true; break; }
-      for (const v of this.live) if (this.foes(b.by, v) && !b.cut.has(v) && Math.hypot(v.x - b.x, v.z - b.z) < THROWN[b.id].reach * 0.6 + 0.35 && b.y > v.y - 0.3 && b.y < v.y + 2) { b.cut.add(v); this.hurt(v, STORE[b.id].dmg, b.by, { gun: b.id }); }
+      if (flyBlade(b, dt / 4, b.by, blocked)) { this.bladeBack(b); break; } const wide = b.hover > 0 && !b.back, reach = wide ? SPIN.reach : THROWN[b.id].reach * 0.6 + 0.35;
+      for (const v of this.live) if (this.foes(b.by, v) && !b.cut.has(v) && Math.hypot(v.x - b.x, v.z - b.z) < reach && b.y > v.y - 0.3 && b.y < v.y + (wide ? 2.6 : 2)) { b.cut.add(v); this.bladeHit(b, v); if (this.over) { this.send(now); return; } }
     }
     this.blades = this.blades.filter(b => !b.gone && b.by.alive);
     if (!this.M.rounds && now < this.o.starts) {          // waits a while for anybody whose map is still loading

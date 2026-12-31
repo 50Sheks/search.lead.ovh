@@ -118,6 +118,9 @@ function march(f, T, dt, d, dx, dz) {
     f.air -= 4.8 * dt; f.yaw = Math.atan2(dx, dz); f.gunup = sees(f); gunfire(f, T, dt, gunAt(f), d < 45);
     if (f.air <= 0) { f.air = 0; f.chute = false; puff(f.x, terrain(f.x, f.z) + 0.1, f.z, 14, 3); sound.flump(0.5); } return [Math.sin(clock * 0.7 + f.phase0) * 1.2, Math.cos(clock * 0.6 + f.phase0) * 1.2];
   }
+  if (f.air > 0 && K !== 'jet' && !T.roam) {             // knocked off its feet: up, over and down
+    f.rise = (f.rise || 0) - 16 * dt; f.air += f.rise * dt; f.phase += dt * 9; f.aim = f.shots = 0; if (f.air <= 0) { f.air = 0; f.rise = 0; f.held = Math.max(f.held || 0, 0.7); puff(f.x, f.y + 0.1, f.z, 14, 4); sound.flump(0.5); } return [(f.dx || 0) * (f.hopV || 0), (f.dz || 0) * (f.hopV || 0)];
+  }
   if (T.hides && !f.sprung) { if (d < T.hides || f.hp < f.max) { f.sprung = true; f.noticed = clock + 0.35; } else { f.duck = true; return [0, 0]; } }
   if (K === 'defector' && surrender(f, T, dt)) return [0, 0];
   const clear = sees(f), hasty = K === 'baton' || K === 'flamer' || near < 3;

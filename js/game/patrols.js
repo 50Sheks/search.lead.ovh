@@ -23,7 +23,7 @@ function haunt(T) {
   for (let i = 0; i < 5; i++) { const at = arrival(); let v = taste(T, at.x, at.z) ** 1.5 + 0.04; if (T.kind === 'wheels') v *= (at.hx !== undefined ? 0.1 : 1) * (W.roads.gap(at.x, at.z) < 6 ? 2.5 : 1); spots.push([at, v]); all += v; }
   let r = Math.random() * all; return (spots.find(q => (r -= q[1]) <= 0) || spots[0])[0];
 }
-const countOf = id => foes.reduce((n, f) => n + (f.type === id), 0), fewOf = (T, x, z) => T.kind === 'wheels' && !W.city && builtUp(x, z) < 0.5 ? T.few * 2 : T.few;
+const countOf = id => foes.reduce((n, f) => n + (f.type === id), 0) + faraway.reduce((n, m) => n + m.men.reduce((k, q) => k + (q.type === id), 0), 0), fewOf = (T, x, z) => T.kind === 'wheels' && !W.city && builtUp(x, z) < 0.5 ? T.few * 2 : T.few;
 // The next of the round to turn up here: whoever's due if they suit the place, or somebody further down the list, or else a local instead of them
 function nextUp(home) {
   const Q = wave.queue, fits = id => Math.random() < taste(TYPES[id], home.x, home.z) * 1.1; if (TYPES[Q[0]].boss || fits(Q[0])) return Q.shift();

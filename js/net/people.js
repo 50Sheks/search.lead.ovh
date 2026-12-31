@@ -12,7 +12,7 @@ function crook(a, b, one, two, px, py, pz) {
 }
 function heardAct(o) {
   if (o.id === net.id && o.k === 'burn') me.alight = o.s; const p = net.others.get(o.id); if (!p) return;
-  if (o.k === 'burn') p.alight = clock + o.s; else if (o.k === 'numb') p.numb = clock + o.s; else if (o.k === 'hurt') { p.hurtAt = clock; p.jerk = Math.random() < 0.5 ? -1 : 1; } else if (Object.hasOwn(WORKS, o.k)) { p.work = o.k; p.workAt = clock; if (o.k === 'smoke') p.litAt = clock; }
+  if (o.k === 'burn') p.alight = clock + o.s; else if (o.k === 'split') p.split = clock + o.s; else if (o.k === 'numb') p.numb = clock + o.s; else if (o.k === 'hurt') { p.hurtAt = clock; p.jerk = Math.random() < 0.5 ? -1 : 1; } else if (Object.hasOwn(WORKS, o.k)) { p.work = o.k; p.workAt = clock; if (o.k === 'smoke') p.litAt = clock; }
 }
 /* What somebody's body is doing, from one frame to the next. Whether they're on a wall or climbing isn't sent: it's plain enough from how they're moving
    and what's next to them */
@@ -43,7 +43,7 @@ function limber(p, dt, vy) {
 const SUITS = [[0.16, 0.34, 0.62], [0.7, 0.16, 0.14], [0.16, 0.46, 0.3], [0.78, 0.5, 0.1], [0.45, 0.24, 0.6], [0.12, 0.5, 0.55], [0.72, 0.3, 0.46], [0.42, 0.34, 0.22], [0.3, 0.34, 0.4], [0.55, 0.62, 0.16], [0.2, 0.22, 0.5], [0.5, 0.14, 0.24]];
 const VEST = [0.13, 0.14, 0.16], POUCH = VEST.map(k => k * 1.7), SKINS = [[0.86, 0.66, 0.53], [0.55, 0.36, 0.25], [0.72, 0.5, 0.36], [0.36, 0.23, 0.16]], BOOT = [0.07, 0.07, 0.08], STRIPE = [0.9, 0.9, 0.88], MITT = [0.62, 0.05, 0.05];
 // A gun from too far off to make out: a dark body, a barrel and a stock, as long as the real one
-const LONG = { Pistol: 0.26, Automatic: 0.62, Shotgun: 0.8, Sniper: 1, Launcher: 0.85, Exotic: 0.7, Wonder: 0.7 };
+const LONG = { Pistol: 0.26, Automatic: 0.62, Shotgun: 0.8, Sniper: 1, Special: 0.75, Wonder: 0.7 };
 function roughGun(G, id, L) { const l = LONG[ARMS[id].cls] || 0.6, put = (m, c) => L.box.add(mul(G, m), c, c, c * 1.1, -4); put(trs(0, 0, -l * 0.25, 0, 0, 0, 0.055, 0.085, l * 0.55), 0.13); if (l > 0.3) { put(trs(0, 0.01, -l * 0.7, 0, 0, 0, 0.028, 0.03, l * 0.5), 0.09); put(trs(0, -0.03, l * 0.12, 0, 0, 0, 0.045, 0.1, l * 0.24), 0.16); } }
 // Where the left hand goes to change a magazine: [how far through, where]. g: on the gun, b: on the body
 const RELOAD = [[0, 'g', 0, -0.1, -0.12], [0.14, 'g', 0, -0.24, -0.1], [0.3, 'b', -0.24, 0.12, -0.1], [0.42, 'b', -0.2, 0.08, -0.14], [0.6, 'g', 0, -0.26, -0.1], [0.68, 'g', 0, -0.11, -0.12], [0.8, 'g', -0.04, 0.05, 0], [0.9, 'g', -0.05, 0.06, 0.13], [1, 'g', -0.01, -0.04, -0.27]];
@@ -128,5 +128,6 @@ function drawPerson(p, L, near, tiny) {
   const shown = swap && since('swapAt') < 0.17 && ARMS[GUN_IDS[p.old]] ? GUN_IDS[p.old] : id; if (!shown || dead > 5) return;
   // Let go of, it drops where it was, spinning a bit
   const W_ = p.fell ? trs(p.x + Math.cos(p.yaw) * 0.35 * Math.min(1, dead * 2), p.y + Math.max(0.05, 1.15 + 0.6 * dead - 7 * dead * dead) - Math.max(0, dead - 3.2) * 0.6, p.z - Math.sin(p.yaw) * 0.35 * Math.min(1, dead * 2), p.yaw + 0.5 * easeIn(dead * 2) * (p.way || 1), 0, 1.5 * easeIn(dead * 2.4), p.size || 1) : mul(M, G);
+  p.tip = spotOn(W_, 0, 0.01, -ARMS[shown].tip); p.tipAt = clock;        // where their shots are drawn from
   if (near) drawGun(W_, shown, L, p.tier > 1 ? { ammo: 9, tier: p.tier, fx: p.fx } : { ammo: 9 }); else roughGun(W_, shown, L);
 }

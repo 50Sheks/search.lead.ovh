@@ -318,14 +318,16 @@ function testMap(w) {
   rows(all.filter(o => little(o) && o.side !== 'wild' && !o.flies && !o.heavy && !o.dino), -29, 0, 11, 5, Math.PI / 2); rows(all.filter(o => o.flies || o.heavy), -29, 46, 6, 6, Math.PI / 2); rows(all.filter(o => little(o) && !o.flies && (o.side === 'wild' || o.dino)), -48, -2, 11, 6, Math.PI / 2);
   const huge = all.filter(o => o.roam), line = (list, z, gap, yaw) => list.forEach((T, i) => posts.push({ type: T.id, x: (i - (list.length - 1) / 2) * gap, z, yaw }));
   line(huge.filter(o => o.dino && !o.war), -56, 15, 0); line(huge.filter(o => o.dino && o.war), -84, 16, 0); line(huge.filter(o => !o.dino && o.body !== 'soldier' && !o.air), 62, 13, Math.PI); line(huge.filter(o => o.body === 'soldier' || o.air), 88, 9, Math.PI);
-  // Guns on three walls round where you start, a class at a time
-  const guns = [], row = (ids, x, z, dx, dz, yaw) => ids.forEach((id, i) => { const u = (i - (ids.length - 1) / 2) * 2.35; guns.push({ id, x: x + dx * u, z: z + dz * u, yaw }); }), of = (...c) => Object.keys(ARMS).filter(id => c.includes(ARMS[id].cls));
-  row(of('Sniper', 'Shotgun', 'Automatic', 'Pistol'), 0, 0, 1, 0, 0); row(of('Launcher', 'Exotic'), -17, 12, 0, 1, Math.PI / 2); row([...of('Wonder'), ...Object.keys(THROWN)], 17, 12, 0, 1, -Math.PI / 2);
+  // Guns on three walls round where you start, a class at a time. The walls are as long as what's on them, and the side ones stand clear of the back one's ends
+  const GAP = 2.35, guns = [], row = (ids, x, z, dx, dz, yaw) => ids.forEach((id, i) => { const u = (i - (ids.length - 1) / 2) * GAP; guns.push({ id, x: x + dx * u, z: z + dz * u, yaw }); }), of = (...c) => Object.keys(ARMS).filter(id => c.includes(ARMS[id].cls));
+  const back = of('Sniper', 'Shotgun', 'Automatic', 'Pistol'), left = of('Special'), right = [...of('Wonder'), ...Object.keys(THROWN)], half = l => l.length * GAP / 2 + 0.4, side = half(back) + 1.6;
+  row(back, 0, 0, 1, 0, 0); row(left, -side, 12, 0, 1, Math.PI / 2); row(right, side, 12, 0, 1, -Math.PI / 2);
+  const walls = [[0, -0.28, half(back), 0.25], [-side - 0.28, 12, 0.25, half(left)], [side + 0.28, 12, 0.25, half(right)]];
   w.start = { x: 0, z: 18 }; w.sign = -14;
   w.cars = Object.keys(MODELS).sort((a, b) => ['rally', 'tuner', 'muscle', 'super'].indexOf(MODELS[a].cls) - ['rally', 'tuner', 'muscle', 'super'].indexOf(MODELS[b].cls)).map((id, i) => ({ ...painted({ id, paint: PAINTS[i % PAINTS.length] }), slot: i, x: 34 + (i % 3) * 12, z: Math.floor(i / 3) * 5.2 - 28, yaw: -Math.PI / 2 }));
   w.parked = w.cars[0]; w.paint = w.parked.paint;
   w.loot = [{ x: -6, z: 7 }, { x: 6, z: 7, golden: true }];
-  w.lab = { posts, guns, machine: { x: 0, z: 6 }, powers: Object.keys(POWERS).map((id, i) => ({ id, x: (i - 3) * 3.2, z: 29 })) };
+  w.lab = { posts, guns, walls, machine: { x: 0, z: 6 }, powers: Object.keys(POWERS).map((id, i) => ({ id, x: (i - 3) * 3.2, z: 29 })) };
   Object.assign(w, { hills: [], ramps: [], pads: [], dens: [], zones: [], cells: new Map(), motes: 0, wind: 0, layout: 'scatter' }); w.wave[0] = 0;
   return w;
 }

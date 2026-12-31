@@ -31,6 +31,7 @@
 #door.full .shot p { color: #dbe1e9; font-size: calc(17 * var(--u)); line-height: 1.4; }
 #door.full .shot .what { color: var(--blue); font-size: calc(21 * var(--u)); font-weight: 600; }
 #door.full .facts { display: flex; flex-wrap: wrap; gap: 4px calc(22 * var(--u)); margin-top: 4px; color: var(--dim); font-size: calc(16 * var(--u)); }
+#d-first { font-size: calc(17 * var(--u)); } #door.full #d-first button { flex: 1; }
 .now { display: flex; flex-direction: column; gap: calc(16 * var(--u)); min-width: 0; min-height: 0; } .now.pickable .shot { cursor: pointer; } .now.pickable .shot:hover { box-shadow: 0 0 0 3px var(--blue), 0 18px 60px rgb(0 0 0 / .5); }
 #door.full #d-seedbox { margin: 0; font-size: calc(17 * var(--u)); } #door.full #d-seed { height: calc(52 * var(--u)); border-radius: 3px; font-size: calc(20 * var(--u)); }
 

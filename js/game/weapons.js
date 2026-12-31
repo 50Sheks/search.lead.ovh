@@ -45,7 +45,7 @@ const HANDLING = {
   smg: { end: 'flip', pull: [-0.03, 0.029, 0.13], hold: [-0.19, -0.075] }, garand: { how: 'clip', end: 'roll' }, rifle: { end: 'roll', pull: [-0.05, 0.03, -0.13], hold: [-0.165, -0.085] }, minigun: { end: 'rev', hold: [-0.19, 0.005] },
   sidearm: { how: 'pistol', end: 'flip', hold: [-0.155, 0.155] }, revolver: { how: 'wheel', end: 'flip' }, burst: { how: 'pistol', end: 'flip', hold: [-0.205, 0.172] },
   rocket: { how: 'front', end: 'turn' }, grenade: { end: 'flip', hold: [-0.075, -0.06], whirl: true }, foam: { end: 'turn', hold: [-0.155, -0.03] }, flame: { end: 'roll', hold: [-0.135, 0] }, stasis: { end: 'turn', hold: [-0.135, -0.06] }, laser: { end: 'roll', hold: [-0.125, -0.055] },
-  arc: { end: 'roll', hold: [-0.145, -0.05] }, hole: { end: 'turn', hold: [-0.14, -0.05] }, sonic: { end: 'flip', hold: [-0.15, -0.02] }, swarm: { end: 'roll', hold: [-0.155, -0.04] }, lance: { end: 'turn', hold: [-0.105, -0.03] }, still: { end: 'turn', hold: [-0.12, -0.04] }
+  arc: { end: 'roll', hold: [-0.145, -0.05] }, hole: { end: 'turn', hold: [-0.14, -0.05] }, sonic: { end: 'flip', hold: [-0.15, -0.02] }, swarm: { end: 'roll', hold: [-0.155, -0.04] }, lance: { end: 'turn', hold: [-0.105, -0.03] }, grav: { end: 'turn', hold: [-0.12, -0.04] }
 };
 // Throw a spent case out of the gun. at and v are in the gun's own directions: right, up, back
 function eject(what, at, v, life = 1.6) {
@@ -74,7 +74,7 @@ function swag(S, p) {
     case 'Shotgun': return [0.03 * arc, 0.1 * up, far, 0, TAU * ease(0.25, 0.95), 0.35 * arc * way];                                                                // flip-cocked
     case 'Automatic': return [-0.08 * arc, 0.06 * arc, -0.05 * arc, 0.45 * Math.sin(ease(0, 0.6) * Math.PI), 0.3 * arc, -0.95 * Math.sin(ease(0, 0.65) * Math.PI) + TAU * ease(0.62, 1) * way];
     case 'Pistol': return [0, 0.05 * arc, -up * 0.16, 0, TAU * 2 * more * ease(0.08, 0.92), 0.25 * arc * way];                                                     // round the trigger finger
-    case 'Launcher': return [0.05 * arc, 0.24 * up, far * 0.9, TAU * ease(0.1, 0.9) * way, 0.25 * arc, 0.5 * arc];                                                     // helicoptered overhead
+    case 'Special': if (!S.shell) break; return [0.05 * arc, 0.24 * up, far * 0.9, TAU * ease(0.1, 0.9) * way, 0.25 * arc, 0.5 * arc];                                                     // helicoptered overhead
   }
   return [-0.09 * arc, 0.13 * arc + Math.sin(p * 18) * 0.012 * arc, far * 0.8, TAU * ease(0.1, 0.9) * way, 0.35 * arc, TAU * ease(0.05, 0.95) * more];                    // floats and gyrates
 }
@@ -156,7 +156,7 @@ function shoot() {
     const far = hits.length && !S.pierce ? hits[0].t : wall;
     shootCars(o, d, far, S.dmg);
     if (far === wall && wall < 419 && (i < 4)) puff(o[0] + d[0] * wall, o[1] + d[1] * wall, o[2] + d[2] * wall, 4, 3);
-    if (i < 8) tracer(muzzleAt(o, d), o.map((v, k) => v + d[k] * Math.min(far, 220)), S, S.fx && FX[S.fx].color);
+    if (i < 8) tracer(barrel(o, d), o.map((v, k) => v + d[k] * Math.min(far, 220)), S, S.fx && FX[S.fx].color);
   }
   for (const [f, q] of took) {
     blow = { cls: S.cls, head: q.head, part: q.part, vest: q.vest, last: !A.ammo && S.mag > 2 }; const dead = damage(f, q.dmg, 'shot', q.d); blow = null; hitMark(dead, q.head);
@@ -193,9 +193,11 @@ function snipe(S, o, quick, hip) {
   shootCars(o, d, wall, quick ? 400 : S.dmg);
   const end = o.map((v, k) => v + d[k] * wall);
   if (wall < 419) puff(...end, 14, 4);
-  tracer(muzzleAt(o, d), end, S, S.fx && FX[S.fx].color);
+  tracer(barrel(o, d), end, S, S.fx && FX[S.fx].color);
 }
 
+// The end of the barrel, where it looks to be. Only for drawing from: what's really fired starts nearer your eye
+function barrel(o, d) { return gun.out && !scoped() ? spotOn(gun.out, 0, 0.012, -spec().tip) : muzzleAt(o, d); }
 // The laser drill's beam, from one tick to the next. Your own follows your aim in between, and is only ever drawn once
 function lase(a, b, far, own) {
   if (own) trails = trails.filter(t => !t.own); trails.push({ a, b, t: 0, laser: true, own, far, life: own ? 0.09 : 0.075 });
@@ -203,7 +205,7 @@ function lase(a, b, far, own) {
 }
 // Flames, stasis and lasers: held down, many small ticks
 function spray(S, o) {
-  const d = facing(aimYaw(), aimPitch()), m = muzzleAt(o, d);
+  const d = facing(aimYaw(), aimPitch()), m = barrel(o, d);
   if (S.spray === 'flame') sound.flame('mine', 0.85); else if (clock - gun.hiss > 0.11) { gun.hiss = clock; if (S.spray === 'stasis') hiss(6500, 4200, 0.18, 0.2, 'bandpass'); else { tone('sawtooth', 210, 190, 0.14, 0.1); tone('sine', 1320, 1280, 0.13, 0.035); } }
   if (S.spray === 'laser') {
     const { wall, hits } = lineUp(o, d, 1.15), hit = hits[0], far = Math.min(hit ? hit.t : wall, S.range), end = o.map((v, k) => v + d[k] * far);
@@ -271,11 +273,11 @@ function wonder(S, o) {
     // Something big in the sights gets all five. Otherwise each finds its own
     let prey = null, most = 0.985; for (const f of foes) { const T = TYPES[f.type]; if (!(T.boss || T.roam) || f.hp <= 0 || f.turned > 0 || (T.roam && f.air < -1.2)) continue; const h = heart(f), v = h.map((k, i) => k - o[i]), l = hypot(...v) || 1, a = (v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / l + Math.min(0.1, T.girth * f.scale / l * 0.1); if (l < 90 && a > most) { most = a; prey = f; } }
     for (let i = 0; i < 5; i++) { const q = facing(aimYaw() + (i - 2) * 0.22, clamp(aimPitch() + 0.18, -1.4, 1.4)); shells.push({ kind: 'drone', S, x: m[0], y: m[1], z: m[2], vx: q[0] * S.speed, vy: q[1] * S.speed, vz: q[2] * S.speed, t: 0, n: i, left: 3, prey, all: !!prey }); }
-  } else if (S.wonder === 'still') {
+  } else if (S.wonder === 'grav') {
     let l = Math.max(0, Math.min(45, rayWorld(o, d)) - 0.3);
     for (const f of foes) { if (f.hp <= 0 || f.turned > 0) continue; const h = heart(f), v = h.map((k, i) => k - o[i]), a = v[0] * d[0] + v[1] * d[1] + v[2] * d[2]; if (a > 1 && a < l && hypot(v[0] - d[0] * a, v[1] - d[1] * a, v[2] - d[2] * a) < 2 + TYPES[f.type].girth * f.scale) l = a; }        // stops by the first one it passes near
     const e = o.map((k, i) => k + d[i] * l), y = Math.max(terrain(e[0], e[2]), floorAt(e[0], e[2], e[1] + 0.5));
-    sound.halt(); shake = Math.max(shake, 0.4); fields.push({ kind: 'still', S, x: e[0], y, z: e[2], t: 0, life: S.life, list: new Set() });
+    shake = Math.max(shake, 0.4); fields.push({ kind: 'grav', S, x: e[0], y, z: e[2], t: 0, life: S.life, far: S.reach, list: new Map(), cars: new Map() }); sound.lift(1);
   } else if (S.wonder === 'beam') {
     tone('sine', 300, 1500, 0.8, 0.25); const l = Math.min(120, rayWorld(o, d));
     fields.push({ kind: 'beam', S, x: o[0] + d[0] * l, z: o[2] + d[2] * l, t: -0.5, life: S.life, tick: 0 });
@@ -287,9 +289,11 @@ function shatterAt(f, S, k) {
   fields.push({ kind: 'shatter', S, x: h[0], y: h[1], z: h[2], t: 0, life: 0.13, told: true });
   const dead = damage(f, S.dmg * k, 'sonic', [0, 0, 0]); hitMark(dead); if (dead) award(T.worth + 60, 'Shattered'); return dead;
 }
+// How far up the Downfall has something, from 0 to 1: a quick start, a moment hanging there, then straight down
+const lifted = (t, from) => t > 1.8 ? Math.max(0, 1 - ((t - 1.8) / 0.14) ** 2) : 1 - (1 - clamp((t - from) / 1.35, 0, 1)) ** 2.4;
 // How far a spot is from the line between two others, across the ground
 const offLine = (x, z, a, b) => { const u = b.x - a.x, w = b.z - a.z, k = clamp(((x - a.x) * u + (z - a.z) * w) / (u * u + w * w || 1), 0, 1); return [hypot(x - a.x - u * k, z - a.z - w * k), k]; };
-const JOIN = 18, still = f => f.owed !== undefined;           // how far apart two nodes can be and still join up
+const JOIN = 18;           // how far apart two nodes can be and still join up
 // Black holes, pulses, stopped time and beams from orbit
 function stepFields(dt) {
   for (const q of fields) {
@@ -317,17 +321,34 @@ function stepFields(dt) {
       if (Math.random() < dt * 14) puff(q.x + rand(-1.6, 1.6), q.y + 0.15, q.z + rand(-1.6, 1.6), 1, 2.4, [1, rand(0.25, 0.5), 0.1], 1, 0.09);
       if (q.ghost || (q.tick -= dt) > 0) continue; q.tick = 0.3;
       for (const f of [...foes]) { const T = TYPES[f.type]; if (f.hp <= 0 || f.turned > 0 || f.air > 1 || f.air < -1.2 || Math.abs(f.y - q.y) > 2 || hypot(f.x - q.x, f.z - q.z) > 2.4 + T.girth * f.scale || clock < f.singed) continue; f.singed = clock + 0.28; f.burn = 2; const dead = damage(f, q.S.dmg * 0.5, 'blast', [0, 0, 0]); hitMark(dead); if (dead) award(T.worth + 40, 'Burnt out'); }
-    } else if (q.kind === 'still') {                     // nothing in it moves. What's done to them waits: see damage()
-      if (Math.floor(q.t) !== Math.floor(q.t - dt) && q.t < q.life) sound.beat(q.t / q.life);
-      if (q.ghost) { if (q.t >= q.life) { shock(q.x, q.z, 10, q.S.glow, 24); sound.resume(); } continue; }
-      if (q.t < q.life) {
-        for (const f of foes) { const T = TYPES[f.type]; if (f.hp <= 0 || f.turned > 0 || T.still || (T.roam && f.air < -1.2)) continue; if (!q.list.has(f)) { const h = heart(f); if (still(f) || hypot(h[0] - q.x, h[1] - q.y, h[2] - q.z) > q.S.reach + T.girth * f.scale * 0.5) continue; q.list.add(f); f.owed = 0; f.burn = 0; f.fuse = 0; } if (!(f.stalled > 0.05)) f.stalled = q.life - q.t + 0.15; }
-        if (!guest) for (const b of balls) if (hypot(b.x - q.x, b.y - q.y, b.z - q.z) < q.S.reach) { b.x -= (b.vx || 0) * dt; b.y -= (b.vy || 0) * dt; b.z -= (b.vz || 0) * dt; }
-      } else {
-        let kills = 0; sound.resume(); shake = Math.max(shake, 0.7); shock(q.x, q.z, 11, q.S.glow, 26);
-        for (const f of q.list) { const owed = f.owed || 0, T = TYPES[f.type]; delete f.owed; if (f.hp <= 0 || !foes.includes(f)) continue; const h = heart(f), l = hypot(h[0] - q.x, h[2] - q.z) || 1; f.stalled = 0.06; puff(...h, 14, 6, q.S.glow, 1, 0.08); const dead = damage(f, (q.S.dmg + owed) * 0.75, 'blast', [(h[0] - q.x) / l, 0, (h[2] - q.z) / l]); hitMark(dead); if (dead) { kills++; award(T.worth + 50, 'Out of time'); } }
-        if (kills > 2) pop(`${kills} out of time +${earn(kills * 75)}`, 'gold');
+    } else if (q.kind === 'grav') {                      // up they go, and then down
+      const near = clamp(1.2 - hypot(q.x - me.x, q.z - me.z) / 70, 0, 1), over = q.t >= q.life; shake = Math.max(shake, near * 0.12 * Math.min(1, q.t));
+      for (const c of cars) {                            // whoever fired it, everyone sees the cars go up
+        const mine = c === car && me.driving, l = hypot(c.x - q.x, c.z - q.z); if (mine || c.by || c.wreck || l > q.far + 0.5 || Math.abs(c.y - q.y) > 8) continue; const h = lifted(q.t, 0) * (3.2 + (c.x * 7 % 1 + 1) * 0.6);
+        if (guest) { c.y += h; if (over && !q.ghost) hurtCar(c, 420, q.x, q.z); continue; }
+        if (!q.cars.has(c)) q.cars.set(c, c.y); c.y = q.cars.get(c) + h; c.vy = 0; c.ground = false; if (over) { c.vy = -14; hurtCar(c, 420, q.x, q.z, rand(0.4, 0.9)); }
       }
+      if (over) { sound.slam(near); shake = Math.max(shake, near * 1.1); shock(q.x, q.z, q.far + 7, q.S.glow, 34); puff(q.x, q.y + 0.3, q.z, 60, 13, W.dust, 0, 0.24); puff(q.x, q.y + 0.3, q.z, 30, 9, q.S.glow, 1, 0.09); fields.push({ kind: 'crack', S: q.S, x: q.x, y: q.y, z: q.z, far: q.far, t: 0, life: 6, told: true, turn: rand(0, TAU) }); }
+      if (q.ghost) continue;
+      if (!over) {
+        for (const f of foes) {
+          const T = TYPES[f.type]; if (f.hp <= 0 || f.turned > 0 || T.still || (T.roam && f.air < -1.2)) continue; let u = q.list.get(f);
+          if (!u) { if (q.t > 1.5 || hypot(f.x - q.x, f.z - q.z) > q.far + T.girth * f.scale * 0.5 || Math.abs(f.y - q.y) > (T.air ? 14 : 8)) continue; q.list.set(f, u = { at: q.t, y: f.y, now: 0, most: rand(4, 6.2) / Math.max(1, f.scale * 0.7) }); f.fuse = 0; if (!T.roam) f.stalled = 0; }
+          if (T.roam) { f.stalled = Math.max(f.stalled || 0, 0.15); continue; }       // far too heavy to go up, but it's going nowhere
+          const h = lifted(q.t, u.at) * u.most; if (h < u.now || !blocked(f.x, u.y + h + T.mid * 2 * f.scale, f.z)) u.now = h;        // as far as the ceiling, indoors
+          f.held = 0.12; f.shove = 0; f.aim = f.fuse = f.slide = f.dive = 0; f.locked = false; f.y = u.y + u.now + Math.sin(clock * 3 + f.phase0) * 0.12 * Math.min(1, u.now); f.yaw += dt * 1.1 * (f.phase0 % 1 > 0.5 ? 1 : -1); f.phase += dt * 11; f.flap = 1.8;
+        }
+        for (const b of balls) if (hypot(b.x - q.x, b.y - q.y, b.z - q.z) < q.far) b.gone = true;       // nothing thrown gets through it
+        continue;
+      }
+      let kills = 0; const all = [...foes]; via = q.S.fx ? q.S : null;
+      for (const f of all) {
+        const T = TYPES[f.type], u = q.list.get(f), dx = f.x - q.x, dz = f.z - q.z, l = hypot(dx, dz) || 1; if (f.hp <= 0 || f.turned > 0 || !foes.includes(f)) continue;
+        if (u) { if (!T.roam) { f.y = u.y; f.held = 0.02; } f.stalled = 0; puff(f.x, f.y + 0.2, f.z, 16, 6, W.dust, 0, 0.13); }
+        else if (T.still || T.air || T.roam && f.air < -1.2 || l > q.far + 7 || Math.abs(f.y - q.y) > 4) continue;       // only caught by the wave going out
+        const dead = damage(f, u ? q.S.dmg + (T.roam || T.boss ? f.max * 0.06 : 0) : q.S.dmg * 0.35, 'blast', [dx / l, 0, dz / l]); hitMark(dead); if (dead) { kills++; award(T.worth + 50, 'Brought down'); } else if (!T.roam) { f.shove = u ? 6 : 16; f.sx = dx / l; f.sz = dz / l; }
+      }
+      via = null; if (kills > 2) pop(`${kills} brought down +${earn(kills * 75)}`, 'gold');
     } else if (q.kind === 'hole') {
       // Two of somebody's near each other become one bigger one
       if (!q.C && q.t < q.life) for (const p of fields) if (p !== q && p.kind === 'hole' && !p.C && p.by === q.by && p.t < q.t && p.t < p.life && hypot(p.x - q.x, p.y - q.y, p.z - q.z) < 15) { q.x = (q.x + p.x) / 2; q.y = Math.max(q.y, p.y); q.z = (q.z + p.z) / 2; q.base = Math.min(2, (q.base || 1) + 0.5); q.size = q.base; q.far = 24; q.ate = (q.ate || 0) + (p.ate || 0) + 4; q.t = Math.min(q.t, 0.6); p.t = 99; p.merged = true; shock(q.x, q.z, 12, [0.6, 0.25, 1], 20); tone('sine', 160, 26, 1.1, 0.6); shake = Math.max(shake, 0.6); break; }
@@ -479,21 +500,43 @@ function hitMark(kill, head) {
 
 /* ---------- Lightsaber ---------- */
 function throwSaber() {
+  if (saber.state === 'held' && clock < saber.readyAt) return;
   if (W.mp) { if (!mpAlive() || saber.state === 'back') return; ask({ t: 'throw', yaw: aimYaw(), pitch: aimPitch() }); }
-  if (saber.state === 'out') { comeBack(); return; }
+  if (saber.state === 'out' || saber.state === 'spin') { comeBack(); return; }
   if (saber.state !== 'held') return; if (guest) ask({ t: 'throw', id: me.arms.Thrown.id, yaw: aimYaw(), pitch: aimPitch() });
   const d = facing(aimYaw(), aimPitch()), o = eyePos(), v = config.saberSpeed * THROWN[me.arms.Thrown.id].speed;
   Object.assign(saber, { state: 'out', t: 0, x: o[0] + d[0] * 0.8, y: o[1] - 0.25 + d[1] * 0.8, z: o[2] + d[2] * 0.8,
     vx: d[0] * v, vy: d[1] * v, vz: d[2] * v });
-  saber.cut.clear();
+  saber.cut.clear(); saber.marked = new Set();
   if (me.arms.Thrown.id === 'saber') sound.saber(); else hiss(500, 1800, 0.22, 0.35, 'bandpass');
 }
 function comeBack() { saber.state = 'back'; saber.t = 0; saber.cut.clear(); }   // it cuts again on the way home
+// As far as it goes: the lightsaber stays there a while first. See flyBlade too
+function farEnd() { if (me.arms.Thrown.id !== 'saber') { comeBack(); return; } Object.assign(saber, { state: 'spin', t: 0, beat: 0 }); saber.cut.clear(); }
+function caught() {
+  saber.state = 'held'; saber.readyAt = clock + THROWN[me.arms.Thrown.id].rest; sound.catch(); const S = THROWN.katana, C = [1, 0.25, 0.2]; let n = 0;
+  for (const f of saber.marked || []) {                  // the katana's cuts all open at once
+    if (f.hp <= 0 || !foes.includes(f)) continue; const h = heart(f), w = 0.7 + TYPES[f.type].girth * f.scale, x = f.x - me.x, z = f.z - me.z, l = hypot(x, z) || 1; n++;
+    for (const s of [1, -1]) trails.push({ a: [h[0] - z / l * w, h[1] + w * 0.7 * s, h[2] + x / l * w], b: [h[0] + z / l * w, h[1] - w * 0.7 * s, h[2] - x / l * w], t: 0, color: C, wide: 2, core: true, life: 0.25 }); puff(...h, 18, 6, C, 0.6, 0.06);
+    const dead = damage(f, S.dmg * 2.5, 'saber', [x / l, 0, z / l]); hitMark(dead); if (dead) award(TYPES[f.type].worth + 100, 'Final cut', 'green');
+  }
+  if (n) { sound.slice(); tone('triangle', 2400, 900, 0.3, 0.14); shake = Math.max(shake, 0.25); } saber.marked = null;
+}
+// What the bat and the axe do besides hurting
+function smash(f, S, x, z) {
+  const T = TYPES[f.type], h = heart(f);
+  if (S === THROWN.bat) {                                // up and away with this one, and everyone near it goes down
+    shock(f.x, f.z, 5.5, [1, 0.8, 0.45], 26); tone('sine', 120, 34, 0.35, 0.6); shake = Math.max(shake, 0.3);
+    if (f.hp > 0 && !T.roam) { stun(f, 0.1); f.sx = x; f.sz = z; if (T.boss || T.flies || T.kind === 'wheels') f.shove = 16; else Object.assign(f, { held: 0, air: Math.max(0.1, f.y - terrain(f.x, f.z)), rise: 7, dx: x, dz: z, hopV: 15 }); }
+    for (const g of [...foes]) { const a = g.x - f.x, b = g.z - f.z, l = hypot(a, b) || 1; if (g === f || g.hp <= 0 || g.turned > 0 || saber.cut.has(g) || l > 4.8 + TYPES[g.type].girth * g.scale || Math.abs(g.y - f.y) > 3) continue; const dead = damage(g, S.dmg * 0.6, 'bat', [a / l, 0, b / l]); hitMark(dead); if (dead) award(TYPES[g.type].worth + 60, 'Bowled over', 'green'); else if (!TYPES[g.type].roam) { stun(g, 1.4); g.shove = 12; g.sx = a / l; g.sz = b / l; } }
+  } else if (S === THROWN.axe) { f.split = clock + 7; puff(...h, 22, 7, [1, 0.6, 0.2], 1, 0.06); shock(f.x, f.z, 3, [1, 0.5, 0.15], 16); sound.crash(0.6); shake = Math.max(shake, 0.2); }
+}
 
 function stepSaber(dt) {
   if (saber.state === 'held') return;
   const S = THROWN[me.arms.Thrown.id], isSaber = me.arms.Thrown.id === 'saber';
-  saber.t += dt; saber.spin += dt * (isSaber ? 26 : 17);
+  saber.t += dt; saber.spin += dt * (saber.state === 'spin' ? 44 : isSaber ? 26 : 17);
+  if (saber.state === 'spin') { if (saber.t > SPIN.time) comeBack(); else if ((saber.beat -= dt) <= 0) { saber.beat = SPIN.beat; saber.cut.clear(); hiss(700, 2600, 0.16, 0.25, 'bandpass'); tone('sawtooth', 150, 210, 0.15, 0.08); } }
   const steps = 3, h = dt / steps;
   for (let s = 0; s < steps; s++) {
     if (saber.state === 'out') {
@@ -501,29 +544,30 @@ function stepSaber(dt) {
       saber.x += saber.vx * h; saber.y += saber.vy * h; saber.z += saber.vz * h;
       if (blocked(saber.x, saber.y, saber.z)) {          // sparks, then home
         saber.x = px; saber.y = py; saber.z = pz;
-        puff(px, py, pz, 14, 5, isSaber ? W.saber : [0.9, 0.95, 1], isSaber ? 1 : 0, 0.05); hiss(4200, 900, 0.18, 0.4, 'bandpass'); comeBack();
-      } else if (saber.t > config.saberTime * S.time) comeBack();
-    } else {
+        puff(px, py, pz, 14, 5, isSaber ? W.saber : [0.9, 0.95, 1], isSaber ? 1 : 0, 0.05); hiss(4200, 900, 0.18, 0.4, 'bandpass'); farEnd(); break;
+      } else if (saber.t > config.saberTime * S.time) { farEnd(); break; }
+    } else if (saber.state === 'back') {
       const tx = me.x - saber.x, ty = me.y + 1.3 - saber.y, tz = me.z - saber.z, d = hypot(tx, ty, tz) || 0.01;
       const v = Math.min(config.saberSpeed * (0.35 + saber.t * 2.2), 46);
-      if (d < 1.1 + v * h) { saber.state = 'held'; sound.catch(); return; }
+      if (d < 1.1 + v * h) { caught(); return; }
       saber.x += tx / d * v * h; saber.y += ty / d * v * h; saber.z += tz / d * v * h;
     }
+    const wide = saber.state === 'spin', reach = wide ? SPIN.reach : S.reach;
     for (const f of [...foes]) {
       const T = TYPES[f.type], m = T.mid * f.scale;
-      if (saber.cut.has(f) || hypot(f.x - saber.x, f.z - saber.z) > S.reach + T.girth * f.scale || Math.abs(f.y + m - saber.y) > Math.max(m, 0.4) + 0.3 + S.reach * 0.2) continue;
+      if (saber.cut.has(f) || hypot(f.x - saber.x, f.z - saber.z) > reach + T.girth * f.scale || Math.abs(f.y + m - saber.y) > Math.max(m, 0.4) + 0.3 + reach * 0.4) continue;
       saber.cut.add(f);
-      const l = hypot(saber.vx, saber.vz) || 1;
+      const l = wide ? hypot(f.x - saber.x, f.z - saber.z) || 1 : hypot(saber.vx, saber.vz) || 1, away = wide ? [(f.x - saber.x) / l, 0, (f.z - saber.z) / l] : [saber.vx / l, 0, saber.vz / l];
       const bat = S === THROWN.bat; if (bat) { sound.flump(1); tone('square', 520, 210, 0.07, 0.25); } else sound.slice();
       puff(f.x, f.y + m, f.z, 10, 4, isSaber ? [1, 0.6, 0.2] : [0.9, 0.95, 1], isSaber ? 1 : 0, 0.05);
-      const dead = damage(f, S.dmg, bat ? 'bat' : 'saber', [saber.vx / l, 0, saber.vz / l]); if (bat && !dead) stun(f, 0.8);
+      const dead = damage(f, S.dmg * (wide ? 0.5 : 1), bat ? 'bat' : 'saber', away); smash(f, S, away[0], away[2]); if (!dead && S === THROWN.katana) saber.marked.add(f);
       hitMark(dead);
       if (dead && saber.state === 'back') medal('back');
       if (dead) award(TYPES[f.type].worth + 75, saber.state === 'back' ? `${S.verb} on the return` : S.verb, 'green');
     }
-    if (guest && W.coop.friendly) for (const p of net.others.values()) if (p.x !== undefined && !(p.flags & 16) && !saber.cut.has(p) && hypot(p.x - saber.x, p.y + 1 - saber.y, p.z - saber.z) < S.reach + 0.5) { saber.cut.add(p); hitMark(false); tellFriend(p.id, STORE[me.arms.Thrown.id].dmg); }
+    if (guest && W.coop.friendly) for (const p of net.others.values()) if (p.x !== undefined && !(p.flags & 16) && !saber.cut.has(p) && hypot(p.x - saber.x, p.y + 1 - saber.y, p.z - saber.z) < reach + 0.5) { saber.cut.add(p); hitMark(false); tellFriend(p.id, wide ? SPIN.dmg : STORE[me.arms.Thrown.id].dmg); }
     for (const b of balls) {
-      if (!b.gone && hypot(b.x - saber.x, b.y - saber.y, b.z - saber.z) < 1.3) { b.gone = true; puff(b.x, b.y, b.z, 16, 4); pop(`Shot sliced +${earn(25)}`, 'green'); sound.slice(); }
+      if (!b.gone && hypot(b.x - saber.x, b.y - saber.y, b.z - saber.z) < (wide ? SPIN.reach : 1.3)) { b.gone = true; puff(b.x, b.y, b.z, 16, 4); pop(`Shot sliced +${earn(25)}`, 'green'); sound.slice(); }
     }
   }
 }

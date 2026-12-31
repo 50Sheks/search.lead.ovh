@@ -10,7 +10,7 @@ const post = (id, data) => parentPort.postMessage([id, data]);        // id 0: e
 const say = (p, o) => post(p.id, JSON.stringify(o)), now = () => Date.now(), num = (v, or = 0) => typeof v === 'number' && Number.isFinite(v) ? v : or;
 
 const room = { window: {}, matchMedia: () => ({ matches: false }), console, setTimeout, document: {} }; vm.createContext(room);
-new vm.Script(`(function () {${read([...FILES.slice(0, 6), 'core/state', ...FILES.slice(6), 'game/weapons', 'game/effects', 'game/enemies', 'game/troops', 'game/wild', 'game/patrols', 'game/heavy', 'game/cars'])}\n;${bake}\n${fs.readFileSync(path.join(__dirname, 'horde.inside.js'), 'utf8')}\n})();`, { filename: 'horde' }).runInContext(room);
+new vm.Script(`(function () {${read([...FILES.slice(0, 6), 'core/state', ...FILES.slice(6), 'game/weapons', 'game/effects', 'game/enemies', 'game/troops', 'game/wild', 'game/patrols', 'game/garrison', 'game/heavy', 'game/cars'])}\n;${bake}\n${fs.readFileSync(path.join(__dirname, 'horde.inside.js'), 'utf8')}\n})();`, { filename: 'horde' }).runInContext(room);
 const game = room.window.inside, map = game.begin(workerData.seed, workerData.difficulty), friendly = !!workerData.friendly;
 if (!map) { parentPort.postMessage([0, null, 'That one\u2019s for playing on your own']); return; }
 
@@ -40,7 +40,7 @@ function enter(p) {                                      // their map's up
   if (p.in) return; p.ready = p.in = true; for (const c of cars.list) say(p, cars.news(c)); say(p, { t: 'felled', list: [...cars.felled] }); back(p); say(p, { t: 'where', n: game.page });
 }
 function back(p) {
-  const [x, y, z] = game.spot(p); p.epoch = (p.epoch + 1) & 255; Object.assign(p, { alive: true, x, y, z, hp: 100, car: null }); Object.assign(p.me, { x, y, z, vx: 0, vz: 0, hp: 100 });
+  const [x, y, z] = game.spot(p); p.epoch = (p.epoch + 1) & 255; Object.assign(p, { alive: true, x, y, z, hp: 100, car: null, bladeAt: 0 }); Object.assign(p.me, { x, y, z, vx: 0, vz: 0, hp: 100 });
   say(p, { t: 'back', x, y, z, epoch: p.epoch }); tell({ t: 'team', table: table() });
 }
 function down(p) {
@@ -82,12 +82,12 @@ function hear(p, o) {
   else if (o.t === 'car' && p.alive) { if (Number.isInteger(o.n)) cars.use(p, o.n, o.gun); }
   else if (o.t === 'fell') { if (p.car) cars.fell(p, o.i); }
   else if (o.t === 'dent' && p.alive) { const c = o.c === undefined ? p.car : cars.list[o.c], n = num(o.n); if (c && !c.gone && n > 0) cars.hit(c, Math.min(n, 2000), p); }
-  else if (o.t === 'throw' && p.alive) { for (const q of players.values()) if (q !== p && q.in) say(q, { t: 'blade', by: p.id, id: ['saber', 'katana', 'bat', 'axe'].includes(o.id) ? o.id : 'saber', yaw: num(o.yaw), pitch: Math.max(-1.6, Math.min(1.6, num(o.pitch))) }); }
+  else if (o.t === 'throw' && p.alive) { if (now() < (p.bladeAt || 0)) return; const id = ['saber', 'katana', 'bat', 'axe'].includes(o.id) ? o.id : 'saber'; p.bladeAt = now() + rules.THROWN[id].rest * 1000 - 400; p.bladeTill = now() + 9000; for (const q of players.values()) if (q !== p && q.in) say(q, { t: 'blade', by: p.id, id, yaw: num(o.yaw), pitch: Math.max(-1.6, Math.min(1.6, num(o.pitch))) }); }
   else if (o.t === 'act' && p.alive && ['smoke', 'drink'].includes(o.k)) { for (const q of players.values()) if (q !== p && q.in) say(q, { t: 'act', id: p.id, k: o.k }); }
   // Something for the others to see: a rocket, a black hole, a bolt of lightning. It's only a picture of it, and only numbers and known names get through
   else if (o.t === 'show' && p.alive && Object.hasOwn(SHOWN, o.k)) {
     const q = { t: 'show', k: o.k, by: p.id }; for (const k of SHOWN[o.k]) q[k] = Math.max(-1000, Math.min(1000, num(o[k])));
-    if (o.k === 'shell' || o.k === 'field') { if (typeof o.id !== 'string' || !Object.hasOwn(rules.ARMS, o.id)) return; q.id = o.id; } if (['hole', 'pulse', 'still', 'beam', 'storm', 'fire', 'spikes', 'sith', 'inferno', 'star', 'mutiny', 'lock'].includes(o.kind)) q.kind = o.kind; if (Array.isArray(o.color) && o.color.length === 3) q.color = o.color.map(v => Math.max(0, Math.min(2, num(v)))); if (o.big === true) q.big = true;
+    if (o.k === 'shell' || o.k === 'field') { if (typeof o.id !== 'string' || !Object.hasOwn(rules.ARMS, o.id)) return; q.id = o.id; } if (['hole', 'pulse', 'grav', 'beam', 'storm', 'fire', 'spikes', 'sith', 'inferno', 'star', 'mutiny', 'lock'].includes(o.kind)) q.kind = o.kind; if (Array.isArray(o.color) && o.color.length === 3) q.color = o.color.map(v => Math.max(0, Math.min(2, num(v)))); if (o.big === true) q.big = true;
     for (const r of players.values()) if (r !== p && r.in) say(r, q);
   }
 }

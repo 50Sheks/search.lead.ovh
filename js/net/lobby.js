@@ -43,7 +43,7 @@ function showRoom(L, M, coop, host, me0, spot) {
   setText(D.mapname, coop ? '' : ARENAS[L.map].name); setText(D.modename, M.name); D.now.classList.toggle('pickable', host && !coop);
   picture(D.pic, spot, true); setText(D.what, coop ? 'Co-op' : M.name); setText(D.where, coop ? L.seed || 'Surprise map' : ARENAS[L.map].name); setText(D.about, coop ? 'Together against the enemies' : M.does);
   factsIn(D.facts, coop ? [DIFFICULTY[L.difficulty].name, L.friendly && 'Friendly fire'] : [goal(L.mode, L.limit), L.bots ? `Bots: ${DIFFICULTY[L.difficulty].name}` : 'No bots', hasStreaks(L.mode) && (L.streaks ? 'Killstreaks' : 'No killstreaks')]);
-  D.seedbox.hidden = !coop || !host; if (document.activeElement !== D.seed) D.seed.value = L.seed;
+  D.first.hidden = !coop; D.seedbox.hidden = !coop || !host; if (document.activeElement !== D.seed) D.seed.value = L.seed;
   // Everyone here, by team when there are teams
   const row = p => { const li = document.createElement('li'); li.append(elt('span', p.name)); if (p.id === net.id) li.className = 'me'; const tag = p.bot ? 'Bot' : p.id === L.host ? 'Host' : ''; if (tag) li.append(elt('small', tag)); return li; };
   const group = (name, who, css) => { const box = document.createElement('div'), h = elt('h3', name), ul = document.createElement('ul'); h.append(elt('small', who.length)); if (css) h.style.setProperty('--side', css); ul.append(...who.map(row)); box.append(h, ul); return box; };

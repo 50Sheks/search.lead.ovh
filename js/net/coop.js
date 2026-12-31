@@ -5,7 +5,7 @@
 
 const HOWS = ['shot', 'blast', 'saber', 'bat', 'sonic', 'nuke', 'car', 'rival'];
 // What can be done to an enemy, and what giants get up to, each sent as its place in the list. In the same order as in server/horde.inside.js
-const MARKS = ['stalled', 'burn', 'slow', 'slowBy', 'held', 'shove', 'sx', 'sz', 'spikes', 'volts', 'air', 'rise', 'hopV', 'dx', 'dz', 'x', 'y', 'z', 'turned', 'torch'];
+const MARKS = ['stalled', 'burn', 'slow', 'slowBy', 'held', 'shove', 'sx', 'sz', 'spikes', 'volts', 'air', 'rise', 'hopV', 'dx', 'dz', 'x', 'y', 'z', 'turned', 'torch', 'split'];
 const STATES = ['walk', 'truck', 'stand', 'stomp', 'spew', 'bite', 'charge', 'ready', 'roar', 'howl', 'swipe', 'tail', 'pounce', 'gore', 'shell', 'salvo', 'fire', 'call', 'harpoon', 'reel', 'breach', 'warn', 'slam', 'throw', 'leapfish', 'spit', 'bombs', 'fuel', 'open', 'dig', 'spared', 'beached', 'crash'];
 const together = () => !!(W?.coop && net?.play);
 
@@ -18,7 +18,7 @@ async function openCoop(o) {
 const openPlay = o => o.coop === undefined ? openArena(o) : openCoop(o);
 function startCoop(o) {
   Object.assign(net, { mode: null, team: 0, alive: false, waiting: true, rounds: true, diedAt: -9, killer: 0, voting: null, shop: false, seat: -1, dent: 0, epoch: 0, lag: undefined, fallen: [], blades: [], table: [], left: 0, foes: new Map(), gone: new Map(), hits: [], sent: [], shots: [], seq: 0, actAt: 0 });
-  net.others.clear(); clearTags(); W.coop = { friendly: !!o.friendly }; guest = true; foes = []; cars = []; car = undefined; me.driving = false; wave = { n: 0, queue: [], next: 0, rest: 0, soon: 0 };
+  net.others.clear(); clearTags(); W.coop = { friendly: !!o.friendly }; guest = true; foes = []; cars = []; car = undefined; me.driving = false; wave = { n: 0, queue: [], left: 0, spare: 0, rest: 0 };
   $.quit.textContent = 'Back to lobby';
 }
 function endCoop() { guest = false; if (W) W.coop = null; if (F.top) F.top.hidden = true; }
@@ -43,7 +43,7 @@ function sendActs() {
   // Anything of an enemy's that isn't as it was left when they were last put in their places was done by something here
   const acts = net.sent; net.sent = [];
   for (const q of net.hits) if (q.seq === undefined) acts.push([1, q]);
-  for (const f of foes) { if (!f.base) continue; for (let i = 0; i < MARKS.length; i++) { const k = MARKS[i], v = +f[k] || 0; if (Math.abs(v - f.base[k]) < 0.01) continue; f.base[k] = v; f.hold[k] = clock + 0.45; acts.push([2, f.n, i, k === 'volts' ? Math.max(0, v - clock) : v]); } }
+  for (const f of foes) { if (!f.base) continue; for (let i = 0; i < MARKS.length; i++) { const k = MARKS[i], v = +f[k] || 0; if (Math.abs(v - f.base[k]) < 0.01) continue; f.base[k] = v; f.hold[k] = clock + 0.45; acts.push([2, f.n, i, k === 'volts' || k === 'split' ? Math.max(0, v - clock) : v]); } }
   for (const s of net.shots.splice(0)) acts.push([3, s]);
   const b = actBytes; let o = 0; const start = () => { net.seq = net.seq + 1 & 65535; b.setUint8(0, 5); b.setUint16(1, net.seq, true); o = 3; }, send = () => { if (o > 3 && net.ws.readyState === 1) net.ws.send(b.buffer.slice(0, o)); }, tight = v => Math.round(clamp(v || 0, -1, 1) * 127);
   if (acts.length) start();
@@ -72,7 +72,7 @@ function sendTail(b, o) {
 /* ---------- What the server says ---------- */
 const COOP = {
   back(o) {
-    net.epoch = o.epoch; net.alive = true; net.waiting = false; me.driving = false; net.seat = -1; Object.assign(me, { hp: 100, hurtAt: -9, cig: 0, drunk: 0, sip: 0, low: 0, pitch: 0, safe: clock + 2, ...STEADY }); saber.state = 'held'; gun.scope = 0; putMe(o);
+    net.epoch = o.epoch; net.alive = true; net.waiting = false; me.driving = false; net.seat = -1; Object.assign(me, { hp: 100, hurtAt: -9, cig: 0, drunk: 0, sip: 0, low: 0, pitch: 0, safe: clock + 2, ...STEADY }); saber.state = 'held'; saber.readyAt = 0; gun.scope = 0; putMe(o);
     const x = o.x - W.start.x, z = o.z - W.start.z; me.yaw = hypot(x, z) > 6 ? Math.atan2(x, z) : 0;
   },
   page(o) {
@@ -95,7 +95,7 @@ const COOP = {
   show(o) {
     const S = o.id && Object.assign(Object.create(ARMS[o.id]), { ghost: true, safe: true }), told = { ghost: true, told: true };
     if (o.k === 'shell') { if (!S.shell) return; shells.push({ kind: S.shell, S, x: o.x, y: o.y, z: o.z, vx: o.vx, vy: o.vy, vz: o.vz, t: 0, n: 0, left: 3, ...told }); heardGun(S, o); }
-    else if (o.k === 'field') { if (o.kind === 'hole') S.reach = o.reach; fields.push({ kind: o.kind, S, x: o.x, y: o.y, z: o.z, d: [o.vx, o.vy, o.vz], t: o.kind === 'beam' ? -0.4 : 0, life: clamp(o.life, 0, 6), range: ARMS.sonic.range, spark: 0, far: o.far, size: o.size || undefined, C: o.color, fling: o.fling, tick: 0, by: o.by, ...told }); if (hypot(o.x - me.x, o.z - me.z) < 60) { if (o.kind === 'pulse') sound.pulse(); else if (o.kind === 'still') sound.halt(); } }
+    else if (o.k === 'field') { if (o.kind === 'hole') S.reach = o.reach; fields.push({ kind: o.kind, S, x: o.x, y: o.y, z: o.z, d: [o.vx, o.vy, o.vz], t: o.kind === 'beam' ? -0.4 : 0, life: clamp(o.life, 0, 6), range: ARMS.sonic.range, spark: 0, far: o.far, size: o.size || undefined, C: o.color, fling: o.fling, tick: 0, by: o.by, ...told }); if (hypot(o.x - me.x, o.z - me.z) < 60) { if (o.kind === 'pulse') sound.pulse(); else if (o.kind === 'grav') sound.lift(clamp(1.2 - hypot(o.x - me.x, o.z - me.z) / 70, 0, 1)); } }
     else if (o.k === 'beam') { const q = fields.find(q => q.kind === 'beam' && q.by === o.by); if (q) { q.x = o.x; q.z = o.z; } }
     else if (o.k === 'spell') { const f = net.foes.get(o.n) || { hp: 0 }; spells.push(o.kind === 'fire' ? { kind: 'fire', f, x: o.x, y: o.y, z: o.z, t: 0, life: 4, tick: 0, ...told } : { kind: 'spikes', x: o.x, z: o.z, list: [], next: 0.2, n: 0, t: 0, life: 10, ...told }); }
     else if (o.k === 'zap') { net.quiet = true; zap([o.a, o.b, o.c], [o.d, o.e, o.f], o.color || [1, 1, 1], clamp(o.w, 0, 4), clamp(o.life, 0, 1)); net.quiet = false; }
@@ -162,7 +162,7 @@ function placeFoes(dt) {
     if (!bird) f.flap = f.fuse > 0 ? 2.2 : f.wind > 0 ? 2.4 : air > 0 ? 1.8 : lerp(f.flap, moved > 0.002 ? 0.35 : 0.1, soft);
     // Anything done to it here holds for as long as the news takes to go there and back. After that it's as the server says
     const H = f.hold, B = f.base, mark = (key, v, runs) => { if (H[key] > clock) { if (runs && f[key] > 0) f[key] = Math.max(0.001, f[key] - dt); } else f[key] = v; B[key] = +f[key]; };
-    mark('stalled', flag(128) ? 1 : 0, true); mark('spikes', flag(256) ? 1 : 0); mark('burn', flag(512) ? 1 : 0, true); mark('slow', flag(1024) ? 1 : 0, true); mark('slowBy', 0.6); mark('turned', flag(2048) ? 1 : 0); mark('torch', flag(4096) ? 1 : 0); mark('volts', flag(8192) ? clock + 0.2 : 0); mark('held', flag(32768) ? 0.1 : 0, true);
+    mark('stalled', flag(128) ? 1 : 0, true); mark('spikes', flag(256) ? 1 : 0); mark('burn', flag(512) ? 1 : 0, true); mark('slow', flag(1024) ? 1 : 0, true); mark('slowBy', 0.6); mark('turned', flag(2048) ? 1 : 0); mark('torch', flag(4096) ? 1 : 0); mark('volts', flag(8192) ? clock + 0.2 : 0); mark('split', flag(134217728) ? clock + 0.2 : 0); mark('held', flag(32768) ? 0.1 : 0, true);
     mark('air', air); for (const key of ['shove', 'sx', 'sz', 'rise', 'hopV', 'dx', 'dz']) mark(key, 0); B.x = f.x; B.y = f.y; B.z = f.z;
     if (big && net.alive && !me.driving) { const px = me.x - f.x, pz = me.z - f.z, l = hypot(px, pz) || 0.01, room = T.girth * f.scale * 0.9 + 0.4; if (T.kind === 'tank' ? (roomFor(f, T, f.scale), false) : !T.wet && l < room && Math.abs(f.air) < 1.5 && me.y - f.y < T.mid * 2 * f.scale) { me.x += px / l * (room - l); me.z += pz / l * (room - l); } }        // you can't stand inside one
   }
@@ -186,4 +186,4 @@ function hitFriends(S, id, o, reach = 300) {
   if (best) { hitMark(false, best.part === 'head'); tellFriend(best.p.id, (P ? P.dmg * (best.part === 'head' ? P.head || 1 : 1) : 30) * (S.pellets ? S.pellets * 0.6 * faded(S, best.t, 0.35) : 1)); }
 }
 function blastFriends(x, y, z, S) { if (!W.coop.friendly) return; for (const p of net.others.values()) { if (p.x === undefined || p.flags & 16) continue; const l = hypot(p.x - x, p.y + 0.8 - y, p.z - z); if (l < S.reach) tellFriend(p.id, (S.hurt || 45) * 1.4 * (1 - l / S.reach)); } }
-function drawBlades(L, glow) { for (const b of net.blades) drawThrown(mul(trs(b.x, b.y, b.z, 0, 0.3, 0.2), mul(trs(0, 0, 0, b.spin || 0, 0, 0, 1.9), trs(0, 0, -0.45, 0, Math.PI / 2, 0))), b.id, L, glow); }
+function drawBlades(L, glow) { for (const b of net.blades) { if (b.hover > 0) glow.sphere.add(trs(b.x, b.y, b.z, 0, 0, 0, SPIN.reach, 0.12, SPIN.reach), ...W.saber, 0.28); drawThrown(mul(trs(b.x, b.y, b.z, 0, 0.3, 0.2), mul(trs(0, 0, 0, b.spin || 0, 0, 0, 1.9), trs(0, 0, -0.45, 0, Math.PI / 2, 0))), b.id, L, glow); } }

@@ -10,8 +10,8 @@ ui.innerHTML = `
 <canvas></canvas>
 <canvas data-id="ghost" style="pointer-events:none" hidden></canvas>
 <div class="layer edge"></div><div class="layer perk" data-id="perk"></div><div class="layer hurt" data-id="hurt"></div><div class="layer lit" data-id="lit"></div><div class="layer numb" data-id="numb"></div><div class="sores" data-id="sores"><i hidden></i><i hidden></i><i hidden></i><i hidden></i><i hidden></i></div><div class="layer aura" data-id="aura"></div><div class="layer camo" data-id="camo" hidden></div>
-<div class="layer scope" data-id="scope" hidden>
-<div class="blur"></div><div class="glass"></div><div class="shade" data-id="shade"></div><div class="body"></div>
+<div class="layer scope" data-id="scope">
+<canvas class="shade" data-id="shade"></canvas><canvas class="tube" data-id="tube"></canvas>
 <svg viewBox="-100 -100 200 200" fill="none" stroke="#05080d">
   <path stroke-width="1.7" d="M-99 0H-52M52 0H99M0 52V99"/><path stroke-width=".32" d="M-52 0H-3M3 0H52M0-99V-3M0 3V52"/>
   <path stroke-width=".4" d="M-40-2V2M-30-2V2M-20-2V2M-10-2V2M10-2V2M20-2V2M30-2V2M40-2V2M-35-1V1M-25-1V1M-15-1V1M-5-1V1M5-1V1M15-1V1M25-1V1M35-1V1M-6 10H6M-5 20H5M-4 30H4M-3 40H3M-2-10H2M-2-20H2M-2 5H2M-2 15H2M-2 25H2M-2 35H2"/>
@@ -58,7 +58,7 @@ ui.innerHTML = `
   <dt class="alone">Q</dt><dd class="alone">Grappling hook</dd>
   <dt class="versus">G</dt><dd class="versus">Killstreak</dd>
   <dt class="versus">Q</dt><dd class="versus">Choose guns</dd>
-  <dt>F</dt><dd>Throw lightsaber</dd>
+  <dt>F</dt><dd>Throw melee weapon</dd>
   <dt class="alone">E</dt><dd class="alone">Use, buy, get in or out</dd>
   <dt class="versus">Hold E</dt><dd class="versus">Plant or defuse</dd>
   <dt class="alone">T</dt><dd class="alone">Re-roll effect (upgrade machine)</dd>

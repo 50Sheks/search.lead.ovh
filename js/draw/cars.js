@@ -7,7 +7,8 @@ function drawCars(L, G, simple, inView) {
   // In a crowd of cars, only the nearest eight keep all their detail as far as they usually would
   const seen = []; for (const o of cars) { const d = o === car && me.driving ? 0 : hypot(o.x - me.x, o.z - me.z); if (d < 260 && inView(o.x, o.y + 0.6, o.z, 5)) seen.push([o, d]); }
   const crowd = seen.length > 8 ? Math.max(16, seen.map(q => q[1]).sort((a, b) => a - b)[7]) : 36;
-  for (const [o, d] of seen) parkedCar(o, L, G, d > Math.min(36, crowd) && !scoped() ? simple : L, d > 120 && !scoped(), d);
+  const close = scoped() ? new Set(seen.slice().sort((a, b) => a[1] - b[1]).slice(0, 5).map(q => q[0])) : null;       // through a scope, the five nearest of those in view
+  for (const [o, d] of seen) { const plain = close ? !close.has(o) : d > Math.min(36, crowd); parkedCar(o, L, G, plain ? simple : L, d > 120 && (!close || plain), d); }
   for (const t of tracks) if (inView(t.x, t.y, t.z, 0)) L.box.add(trs(t.x, t.y + 0.004, t.z, t.yaw, t.pitch, 0, 0.23, 0.012, t.l + 0.09), ...(t.hard ? [0.045, 0.045, 0.05] : W.B.track));
 }
 // Most cars are parked, and look the same as they did a frame ago. They're only worked out again once something about them has

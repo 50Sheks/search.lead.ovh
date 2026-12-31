@@ -60,6 +60,18 @@ function drawWheel() {
   g.fillStyle = '#f2f7ff'; font(25); g.fillText(mine && mine.fx ? FX[mine.fx].name : S ? S.does : hot ? 'Go and find one' : 'Push the mouse', 520, 512, 350); g.fillText(`F throws: ${T.name}`, 520, 580, 350);
 }
 
+let primed = 30;                                         // the scope's really on screen for the first few frames, all but invisibly: browsers stall the first time they draw something that big
+// What the scope looks like from inside. Only drawn again when the window changes size
+function scopeArt() {
+  const w = ui.clientWidth, h = ui.clientHeight; if (!w || !h || $.tube.width === w && $.tube.height === h) return; $.tube.width = w; $.tube.height = h;
+  const g = $.tube.getContext('2d'), v = Math.min(w, h) / 100, x = w / 2, y = h / 2, fade = (c, r, ...stops) => { const q = c.createRadialGradient(r, r, 0, r, r, r); for (const [at, color] of stops) q.addColorStop(at, color); return q; };
+  g.fillStyle = 'rgb(6 9 14 / .66)'; g.fillRect(0, 0, w, h); g.fillStyle = '#0b0e13'; g.shadowColor = '#0b0e13'; g.shadowBlur = v * 1.4;
+  for (const [a, b, c, d] of [[47.5, -7, 9, 14], [-53, -5, 6, 10]]) { g.beginPath(); g.roundRect(x + a * v, y + b * v, c * v, d * v, v * 1.2); g.fill(); } g.shadowBlur = 0;
+  const R1 = 54 * v, ring = g.createRadialGradient(x, y, 0, x, y, R1); for (const [at, c] of [[45.9, 'rgb(4 6 10 / 0)'], [46.2, '#04060a'], [46.9, '#1b2028'], [47.6, '#0b0e13'], [48.4, 'rgb(6 8 12 / .85)'], [50.5, 'rgb(6 8 12 / .35)'], [54, 'rgb(6 8 12 / 0)']]) ring.addColorStop(at / 54, c);
+  const hole = () => { g.beginPath(); g.arc(x, y, 46.1 * v, 0, TAU); }; hole(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fill(); g.globalCompositeOperation = 'source-over'; g.fillStyle = ring; g.beginPath(); g.arc(x, y, R1, 0, TAU); g.fill();
+  const sheen = g.createLinearGradient(x + 16 * v, y - 44 * v, x - 16 * v, y + 44 * v); sheen.addColorStop(0, 'rgb(150 190 255 / .1)'); sheen.addColorStop(0.28, 'rgb(150 190 255 / 0)'); sheen.addColorStop(0.76, 'rgb(190 150 255 / 0)'); sheen.addColorStop(1, 'rgb(190 150 255 / .06)'); hole(); g.fillStyle = sheen; g.fill();
+  const s = $.shade.width = $.shade.height = 512, c = $.shade.getContext('2d'); c.fillStyle = fade(c, s / 2, [0, 'rgb(3 5 9 / 0)'], [0.6, 'rgb(3 5 9 / 0)'], [0.7, 'rgb(3 5 9 / .28)'], [0.775, 'rgb(3 5 9 / .8)'], [0.88, 'rgb(3 5 9 / .8)'], [1, 'rgb(3 5 9 / 0)']); c.fillRect(0, 0, s, s);
+}
 const radar = $.radar.getContext('2d'); radar.scale(360 / 220, 360 / 220);       // drawn as if it were 220 across
 
 /* What's marked on the minimap. Things fade in once you can see them, and fade out from where you last did */
@@ -90,7 +102,7 @@ function drawSights(g) {
 let tick = 0;
 function drawWords() {
   setText($.cash, `${me.cash.toLocaleString()} points`); $.score.hidden = !!W.mp; setText($.score, `Best ${Math.max(best, W.lab ? 0 : me.cash).toLocaleString()}`); $.camo.hidden = !(me.on.camo > 0);
-  setText($.wave, W.mp ? W.mp.name : W.lab ? 'Test map' : wave.n ? `Page ${wave.n}, ${guest ? net.left : foes.filter(f => !TYPES[f.type].roam && !(f.turned > 0)).length + wave.queue.length} left` : '');
+  setText($.wave, W.mp ? W.mp.name : W.lab ? 'Test map' : wave.n ? `Page ${wave.n}, ${guest ? net.left : wave.left} left` : '');
   setText($.hp, Math.ceil(me.hp));
   setText($.stash, `${W.ciggies} ${me.cigs} (V), ${W.booze} ${me.drinks} (B)`);
   setText($.vice, [...Object.keys(me.on).filter(k => me.on[k] > 0).map(k => `${POWERS[k].name} ${Math.ceil(me.on[k])}s`), me.cig > 0 ? `Nicotine rush ${Math.ceil(me.cig)}s` : '', drunkLevel() ? atWheel() ? `Drink driving: points x${tipsy()}` : DRUNK[drunkLevel()] : ''].filter(Boolean).join(', '));
@@ -109,16 +121,16 @@ function drawWords() {
   $.carbox.hidden = !me.driving; if (me.driving) { const k = car.hp / (MODELS[car.id].hp * config.carHealth); $.carbar.style.transform = `scaleX(${k})`; $.carbar.style.background = k < 0.25 ? '#ff6b5e' : k < 0.55 ? '#ffc861' : '#7fe0a0'; }
   $.gun.classList.toggle('num', me.driving); $.gun.classList.toggle('small', !me.driving); $.rounds.hidden = me.driving;
   if (!fighting()) setText($.prompt, guest && !net.alive ? net.waiting || mode === 'dead' ? '' : 'You\u2019re back on the next page' : me.driving && car.fuse ? 'Press E to bail out!' : clock - (me.satAt ?? -9) < 5 && otherSeat() ? `Press R to ${me.gunner ? 'drive' : 'use the gun'}` : nearLoot ? `Press E to swap your ${ITEM(me.arms[ITEM(nearLoot.id).cls].id).name} for the ${ARMS[nearLoot.id] ? title(nearLoot) : ITEM(nearLoot.id).name}` : nearMachine || nearWall ? offer() : nearChest ? `Press E to open the ${nearChest.golden ? 'golden ' : ''}chest (${price(nearChest.golden ? COST.golden : COST.chest)})` : nearCar() && seatBy() === 'gun' ? `Press E to use the gun on the ${MODELS[car.id].name}` : nearCar() ? `Press E to drive the ${MODELS[car.id].name} (${CAR_TIERS[MODELS[car.id].tier].name}, ${MODELS[car.id].bhp} hp, ${MODELS[car.id].drive} ${{ super: 'supercar', muscle: 'muscle car', rally: 'rally car' }[MODELS[car.id].cls] || MODELS[car.id].cls}${kitName(car) ? `, ${kitName(car)} kit` : ''})${W.lab && kitsFor(car.id).length > 1 ? '. T to change the kit' : ''}` : W.lab ? spy() : '');
-  setText($.saber, saber.state === 'held' ? `${THROWN[me.arms.Thrown.id].name} ready (F)` : saber.state === 'out' ? `${THROWN[me.arms.Thrown.id].name} out (F to recall)` : `${THROWN[me.arms.Thrown.id].name} returning`);
+  setText($.saber, saber.state === 'held' && clock < saber.readyAt ? `${THROWN[me.arms.Thrown.id].name} in ${Math.ceil(saber.readyAt - clock)}` : saber.state === 'held' ? `${THROWN[me.arms.Thrown.id].name} ready (F)` : saber.state !== 'back' ? `${THROWN[me.arms.Thrown.id].name} out (F to recall)` : `${THROWN[me.arms.Thrown.id].name} returning`);
   $.hook.hidden = me.driving || W.mp && !streakLabel(); setText($.hook, W.mp ? streakLabel() : `Grapple ${'\u25CF'.repeat(Math.floor(me.hooks))}${'\u25CB'.repeat(HOOK.charges - Math.floor(me.hooks))}${me.hooks < HOOK.charges ? ` ${Math.ceil((1 - me.hooks % 1) * HOOK.recharge)}s` : ''} (Q)`);
 }
 function drawHud() {
   drawWheel(); if (tick % 2 === 0) drawWords();           // words and radar take turns, a frame each
   if (clock - (me.gauge ?? -9) > 0.08 || clock < me.gauge) { me.gauge = clock; $.aim.style.boxShadow = !me.driving && !W.mp && me.hooks >= 1 && reachable() ? '0 0 0 4px rgb(127 224 160 / .55)' : ''; }        // green halo: the hook would reach
-  $.scope.hidden = !scoped(); $.aim.hidden = gun.wheel || !!net?.ship || !mpAlive() || (!me.driving && (gun.scope > 0.2 || gun.want && !gun.mustRelease && gun.reload <= 0));        // down the sights, the sights do the job
+  $.scope.classList.toggle('on', !!scoped()); if (primed >= 0) $.scope.style.opacity = primed-- > 0 ? 0.004 : ''; $.aim.hidden = gun.wheel || !!net?.ship || !mpAlive() || (!me.driving && (gun.scope > 0.2 || gun.want && !gun.mustRelease && gun.reload <= 0));        // down the sights, the sights do the job
   // The gap in the crosshair is where a shot from the hip can go. It opens up as you hold the trigger
   if (!$.aim.hidden) { const S = spec(), plain = me.driving || !!(S.spray || S.shell || S.wonder), wide = plain ? 0 : Math.round(Math.max(4, Math.tan(looseness(S, gun.scope, heatNow(S, slot().id))) / Math.tan((config.fov + me.wide) * Math.PI / 360) * ui.clientHeight / 2)); if (wide !== $.aim.wide) { $.aim.wide = wide; $.aim.classList.toggle('plain', plain); $.aim.style.setProperty('--wide', `${wide}px`); } }
-  if (scoped()) { $.shade.style.setProperty('--sx', clamp(-me.lagX * 60, -5, 5).toFixed(2)); $.shade.style.setProperty('--sy', clamp(me.lagY * 60, -5, 5).toFixed(2)); }     // the eye-shadow slides as you swing it
+  scopeArt(); if (scoped()) $.shade.style.transform = `translate(${clamp(-me.lagX * 60, -5, 5).toFixed(2)}vmin, ${clamp(me.lagY * 60, -5, 5).toFixed(2)}vmin)`;     // the eye-shadow slides as you swing it
   $.ring.style.strokeDashoffset = 1 - quickLeft(); $.ring.style.opacity = quickLeft() > 0 ? 1 : 0;
   $.aura.style.opacity = clamp(aura, 0, 0.8);
   // Blood round the edge: a splash with every hit, and more of it the less you've got left, beating once you're nearly done

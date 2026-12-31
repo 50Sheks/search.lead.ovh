@@ -99,10 +99,13 @@ function struck(o, d, body, wide = 1) {
   }
   return best;
 }
+// The lightsaber at the far end of a throw. dmg is what each cut does to another player
+const SPIN = { time: 1.3, beat: 0.26, reach: 2.6, dmg: 26 };
 /* A thrown blade: out in a line, then back to whoever threw it. to: where they are now. Says whether it's been caught */
 function flyBlade(b, dt, to, stops) {
   const T = THROWN[b.id]; b.t += dt; b.spin = (b.spin || 0) + dt * 22;
-  if (!b.back) { const x = b.x + b.vx * dt, y = b.y + b.vy * dt, z = b.z + b.vz * dt; if (stops(x, y, z) || b.t > config.saberTime * T.time) { b.back = true; b.t = 0; b.cut?.clear(); } else { b.x = x; b.y = y; b.z = z; } return false; }
+  if (!b.back && b.hover > 0) { b.hover -= dt; b.spin += dt * 22; if ((b.beat = (b.beat || 0) - dt) <= 0) { b.beat = SPIN.beat; b.cut?.clear(); } if (b.hover <= 0) { b.back = true; b.t = 0; b.cut?.clear(); } return false; }
+  if (!b.back) { const x = b.x + b.vx * dt, y = b.y + b.vy * dt, z = b.z + b.vz * dt; if (stops(x, y, z) || b.t > config.saberTime * T.time) { if (b.id === 'saber') b.hover = SPIN.time; else { b.back = true; b.t = 0; } b.cut?.clear(); } else { b.x = x; b.y = y; b.z = z; } return false; }
   const x = to.x - b.x, y = to.y + 1.3 - b.y, z = to.z - b.z, l = hypot(x, y, z) || 0.01, v = Math.min(config.saberSpeed * (0.35 + b.t * 2.2), 46);
   if (l < 1.1 + v * dt || b.t > 4) return true; b.x += x / l * v * dt; b.y += y / l * v * dt; b.z += z / l * v * dt; return false;
 }
