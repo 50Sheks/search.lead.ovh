@@ -89,7 +89,7 @@ function frame(now) {
 
 function panel(title, text, go, showKeys) {
   setText($.ptitle, title); setText($.quit, net?.play ? 'Back to lobby' : 'Back to search'); setText($.ptext, text); setText($.go, go);
-  $.keys.hidden = !showKeys; $.keys.classList.toggle('versus', !!W?.mp); $.set.hidden = title !== 'Paused'; if (!$.set.hidden) showSettings(); $.panel.scrollTop = 0; $.quit.hidden = false; $.brief.hidden = title === 'Paused' || mode === 'dead'; $.ptext.hidden = !text; $.final.hidden = $.cabinet.hidden = true; $.panel.hidden = false; $.scope.classList.remove('on'); $.banner.hidden = true;
+  $.keys.hidden = !showKeys; $.keys.classList.toggle('versus', !!W?.mp); $.set.hidden = title !== 'Paused'; if (!$.set.hidden) showSettings(); $.panel.scrollTop = 0; $.quit.hidden = false; $.brief.hidden = title === 'Paused' || mode === 'dead'; $.ptext.hidden = !text; $.final.hidden = $.cabinet.hidden = true; $.first.hidden = true; $.panel.hidden = false; $.scope.classList.remove('on'); $.banner.hidden = true;
 }
 
 /* Settings. cm/360 is how far the mouse travels on the desk for one full turn (from the hip: aiming slows it down). A mouse sends
@@ -211,12 +211,13 @@ async function openMap(query, plan, hard = themeDial()) {        // plan: a mult
     if (mine !== search) return;
     console.error(e); quit(); status.textContent = `The game can't start: ${e.message}`; return;
   }
-  $.go.disabled = false; panel(plan ? query : `Results for "${W.query}"`, '', 'Start');
+  $.go.disabled = false; panel(plan ? query : `Results for "${W.query}"`, '', 'Start'); choosing = !W.mp; $.first.hidden = !choosing; showFirst();
   requestAnimationFrame(frame);
   $.go.focus();
 }
+let choosing = false;                                     // before the start, when you can still change what you start with
 function go() {
-  if (mode === 'loading') return;
+  if (mode === 'loading') return; choosing = false;
   initAudio();
   if (mode === 'dead' && net?.play) { quit(); return; } if (mode === 'dead') reset();
   $.panel.hidden = true; $.banner.hidden = false; $.go.blur(); keys.clear(); gun.want = gun.trigger = gun.wheel = false;
@@ -238,7 +239,7 @@ function ending(title, text, button) {
   setTimeout(() => {
     if (mode !== 'dead') return;
     document.exitPointerLock?.();
-    panel(title, text, button, false); $.quit.hidden = !!net?.play;
+    panel(title, text, button, false); $.quit.hidden = !!net?.play; $.first.hidden = !!net?.play; showFirst();
     $.final.hidden = false; setText($.record, stats.record ? 'New high score!' : `High score ${best.toLocaleString()}`); $.record.style.color = stats.record ? '#7fe0a0' : ''; showMedals();
     const from = performance.now(), count = () => { if (mode !== 'dead') return; const k = calm ? 1 : Math.min(1, (performance.now() - from) / 1400); setText($.total, Math.round(me.cash * (1 - (1 - k) ** 3)).toLocaleString()); if (k < 1) requestAnimationFrame(count); }; count();
   }, 1100);

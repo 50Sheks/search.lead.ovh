@@ -70,6 +70,7 @@ ui.innerHTML = `
   <dt class="alone">R in gun truck</dt><dd class="alone">Swap between wheel and gun</dd>
   <dt class="alone">Space in car</dt><dd class="alone">Kickflip</dd>
 </dl>
+<div data-id="first" hidden><span>Starting weapon</span><div class="firsts" role="group" aria-label="Starting weapon"></div></div>
 <div class="btns"><button data-id="go"></button><button class="plain" data-id="quit">Back to search</button></div>
 </div>`;
 document.documentElement.append(ui);
