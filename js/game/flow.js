@@ -156,7 +156,7 @@ function describe() {
     line('Map:', `${W.skyName} ${W.B.title.toLowerCase()}, ${W.arena * 2} m across`);
     line('Enemies:', W.mix ? 'whatever lives in each part of it' : W.species.map(o => o.name).join(', '));
     line('First boss:', `${W.bosses[0].name}, round ${W.bossEvery}`);
-    line('Difficulty:', foeDial.name);
+    line('Difficulty:', foeDial.doom);
   }
   line('Esc:', 'controls and settings');
 }

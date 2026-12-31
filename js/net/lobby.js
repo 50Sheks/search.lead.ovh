@@ -42,7 +42,7 @@ function showRoom(L, M, coop, host, me0, spot) {
   D.tomap.hidden = D.tomode.hidden = !host || coop; D.tosetup.hidden = !host; D.side.hidden = coop || !!M.solo || L.playing || !me0; if (me0) setText(D.side, `Join ${TEAMS[1 - sideOf(me0)].name}`);
   setText(D.mapname, coop ? '' : ARENAS[L.map].name); setText(D.modename, M.name); D.now.classList.toggle('pickable', host && !coop);
   picture(D.pic, spot, true); setText(D.what, coop ? 'Co-op' : M.name); setText(D.where, coop ? L.seed || 'Surprise map' : ARENAS[L.map].name); setText(D.about, coop ? 'Together against the enemies' : M.does);
-  factsIn(D.facts, coop ? [DIFFICULTY[L.difficulty].name, L.friendly && 'Friendly fire'] : [goal(L.mode, L.limit), L.bots ? `${DIFFICULTY[L.difficulty].name} bots` : 'No bots', hasStreaks(L.mode) && (L.streaks ? 'Killstreaks' : 'No killstreaks')]);
+  factsIn(D.facts, coop ? [DIFFICULTY[L.difficulty].doom, L.friendly && 'Friendly fire'] : [goal(L.mode, L.limit), L.bots ? `${DIFFICULTY[L.difficulty].name} bots` : 'No bots', hasStreaks(L.mode) && (L.streaks ? 'Killstreaks' : 'No killstreaks')]);
   D.seedbox.hidden = !coop || !host; if (document.activeElement !== D.seed) D.seed.value = L.seed;
   // Everyone here, by team when there are teams
   const row = p => { const li = document.createElement('li'); li.append(elt('span', p.name)); if (p.id === net.id) li.className = 'me'; const tag = p.bot ? 'Bot' : p.id === L.host ? 'Host' : ''; if (tag) li.append(elt('small', tag)); return li; };
@@ -63,7 +63,7 @@ function showSetup(L, M, coop) {
   const put = (e, v) => { if (document.activeElement !== e) e.value = v; };
   put(D.most, L.most); D.most.max = coop ? 4 : SIZES[L.size].most; D.most.min = coop ? 1 : 2;
   D.limitbox.hidden = coop || !!M.fixed; put(D.limit, L.limit); if (!coop) D.limit.max = mostOf(L.mode, L.size); setText(D.to, `${M.to[0].toUpperCase()}${M.to.slice(1)} to win`);
-  D.difficultybox.hidden = !coop && !L.bots; setText(D.hard, coop ? 'Difficulty' : 'Bot difficulty'); D.difficulty.value = L.difficulty;
+  D.difficultybox.hidden = !coop && !L.bots; setText(D.hard, coop ? 'Difficulty' : 'Bot difficulty'); for (const o of D.difficulty.options) setText(o, DIFFICULTY[o.value][coop ? 'doom' : 'name']); D.difficulty.value = L.difficulty;
   D.botsbox.hidden = coop; D.bots.checked = L.bots; D.streaksbox.hidden = coop || !hasStreaks(L.mode); D.streaks.checked = L.streaks; D.friendlybox.hidden = !coop; D.friendly.checked = L.friendly;
 }
 

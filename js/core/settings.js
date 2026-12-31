@@ -48,16 +48,20 @@ const config = {
 };
 window.snearch = { config };
 
-/* How hard the enemies are. hurt: how much harder they hit. rate: how much more often. tough: how much more it takes to kill them.
-   Multiplied together, that's how much harder it is overall: 0.8 for easy and 1.5 for hard. On your own, the search page's light,
-   dark and darkest switch picks it. A lobby has a list to pick from. wits: how much longer bots take to notice you and get their aim in */
+/* How hard the enemies are, after Doom: I'm Too Young to Die, Hurt Me Plenty and Nightmare. As there, it never changes how much it
+   takes to kill one. The search page's light, dark and darkest switch picks it on your own, and the lobby does in co-op.
+   All multiples of normal unless it says. hurt: how hard they hit. rate: how often. feet: how fast they get about. toss: how fast what they
+   throw comes at you. many: how many there are. sight: how far off they notice you. keen: how hard the map works to keep them on you.
+   lock: seconds between a sniper settling on you and firing. hone: seconds before that spent finding you. scrap: ammo from each kill.
+   rise: how many of the dead get up again, once each, a while later.
+   Bots in matches have levels of their own, by the same names, in server/bots.js */
 const DIFFICULTY = {
-  easy: { name: 'Easy', hurt: 0.9, rate: 0.93, tough: 0.95, wits: 1.2 },
-  normal: { name: 'Normal', hurt: 1, rate: 1, tough: 1, wits: 1 },
-  hard: { name: 'Hard', hurt: 1.2, rate: 1.12, tough: 1.12, wits: 0.81 }
+  easy: { name: 'Easy', doom: 'I\u2019m too young to die', hurt: 0.5, rate: 0.75, feet: 0.88, toss: 0.85, many: 0.7, sight: 0.85, keen: 0.7, lock: 1.3, hone: 0.7, scrap: 2, rise: 0 },
+  normal: { name: 'Normal', doom: 'Hurt me plenty', hurt: 1, rate: 1, feet: 1, toss: 1, many: 1, sight: 1, keen: 1, lock: 1, hone: 0.9, scrap: 1, rise: 0 },
+  hard: { name: 'Hard', doom: 'Nightmare', hurt: 1, rate: 2, feet: 1.6, toss: 1.7, many: 1.3, sight: 1.4, keen: 1.7, lock: 1, hone: 0.5, scrap: 2, rise: 0.5 }
 };
 let foeDial = DIFFICULTY.normal;                         // the one being played
-function setDial(types, id) { foeDial = DIFFICULTY[id]; for (const T of new Set(Object.values(types))) { T.hp = Math.max(1, Math.round(T.hp * foeDial.tough)); T.dmg *= foeDial.hurt; } }        // types: of a map that's just been made
+function setDial(types, id) { foeDial = DIFFICULTY[id]; for (const T of new Set(Object.values(types))) T.dmg *= foeDial.hurt; }        // types: of a map that's just been made
 
 const TAU = Math.PI * 2;
 const rand = (a, b) => a + Math.random() * (b - a);

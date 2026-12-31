@@ -23,7 +23,7 @@ function arrival() {
 // Animals arrive in herds, which wander about together until one of them spots you
 const herdAt = o => ({ x: o.x, z: o.z, gx: o.x, gz: o.z, rest: rand(0, 2), t: -1, moved: -9, hunt: -9, tired: -9, aimAt: 0 });
 let hunt = { wait: 0, calm: 0, lonely: false, peace: -9 };
-const sightOf = T => config.sight * (T.boss ? 42 : { fox: 55, seal: 50, lob: 32 }[T.kind] || (T.body === 'owl' ? 36 : 26));
+const sightOf = T => config.sight * foeDial.sight * (T.boss ? 42 : { fox: 55, seal: 50, lob: 32 }[T.kind] || (T.body === 'owl' ? 36 : 26));
 function lockOn(f, T = TYPES[f.type]) {
   if (f.on || T.roam || f.turned > 0 || me.on.camo > 0 || W.lab) return;
   f.on = true; f.lostAt = clock; f.cool = Math.max(f.cool, rand(0.4, 1.1));
@@ -79,9 +79,9 @@ function direct(dt) {
     const cost = d - (pace > 6 ? 30 * (dx * go[0] + dz * go[1]) / (d || 1) / pace : 0); if (d < 175 && !(herds.get(f.herd) <= cost)) herds.set(f.herd, cost);       // ones up ahead first
   }
   hunt.lonely = near < 11;
-  const want = Math.min(total, Math.round((4 + Math.min(6, wave.n * 0.8)) * config.pressure));
+  const want = Math.min(total, Math.round((4 + Math.min(6, wave.n * 0.8)) * config.pressure * foeDial.keen));
   if (after >= want) { hunt.calm = 0; return; }
-  if ((hunt.calm += 0.5) < (after ? 1.5 : 3.5) / Math.max(0.2, config.pressure)) return;
+  if ((hunt.calm += 0.5) < (after ? 1.5 : 3.5) / Math.max(0.2, config.pressure * foeDial.keen)) return;
   const next = [...herds].sort((a, b) => a[1] - b[1])[0]; if (!next) return;
   next[0].hunt = clock + (W.city ? 18 : 11); next[0].aimAt = 0; hunt.calm = 0;
 }
@@ -112,7 +112,7 @@ function spawn(type, home = arrival(), herd = herdAt(home)) {
   // Never more than a couple of snipers: any others are swapped for something ordinary, so rounds stay the same size
   if (!W.lab && isSniper(type) && sniping() >= config.snipers) type = pick(W.species.filter(o => !isSniper(o.id) && !o.few && !FEW[o.id] && o.from <= Math.max(1, wave.n))).id;
   type = localTo(type, home, herd); const T = TYPES[type];
-  const f = { type, herd, on: false, x: home.x + rand(-1.6, 1.6), z: home.z + rand(-1.6, 1.6), y: 0, hp: T.hp, scale: T.scale, yaw: rand(0, TAU), speed: T.speed * (T.body === 'owl' ? 1 : (T.boss ? 1.25 : 1.4) * config.enemyPace) * rand(0.85, 1.15) * (1 + Math.min(10, wave.n) * 0.03),
+  const f = { type, herd, on: false, x: home.x + rand(-1.6, 1.6), z: home.z + rand(-1.6, 1.6), y: 0, hp: T.hp, scale: T.scale, yaw: rand(0, TAU), speed: T.speed * (T.body === 'owl' ? 1 : (T.boss ? 1.25 : 1.4) * config.enemyPace) * foeDial.feet * rand(0.85, 1.15) * (1 + Math.min(10, wave.n) * 0.03),
     phase: rand(0, TAU), hurt: 0, slide: 0, phase0: T.body === 'owl' ? undefined : rand(0, TAU), cool: T.boss ? 1.5 : rand(2, 4), callAt: 0, aim: 0, ax: 0, ay: 0, az: 0, dive: 0, wind: 0, air: 0, rise: 0, hopV: 0, fuse: 0, dodge: 0, side: 1, peck: 0, atk: 0, load: 0, loadFor: 1, jobs: 0, grab: 0, flap: 0, dx: 0, dz: 0, lx: 0, lz: 0 };
   for (let t = 0; t < 8 && blocked(f.x, terrain(f.x, f.z) + 0.6, f.z); t++) { f.x = home.x + rand(-1.6, 1.6); f.z = home.z + rand(-1.6, 1.6); }
   if (T.body === 'owl') f.air = 13;
@@ -123,7 +123,9 @@ function spawn(type, home = arrival(), herd = herdAt(home)) {
 
 function nextWave() { polish();
   if (wave.n && !stats.hit && stats.kills > stats.pageKills + 9) medal('flawless'); stats.hit = false; stats.pageKills = stats.kills;
-  const q = W.round(++wave.n); for (let i = 0, had = q.list.length, want = Math.round(had * more(0.6)); had + i < want; i++) if (!TYPES[q.list[i % had]].boss) q.list.push(q.list[i % had]);
+  const q = W.round(++wave.n); const had = q.list.length, want = Math.round(had * more(0.6) * foeDial.many); q.gap /= foeDial.many;
+  for (let i = 0; had + i < want; i++) if (!TYPES[q.list[i % had]].boss) q.list.push(q.list[i % had]);
+  for (let i = q.list.length - 1; i >= 0 && q.list.length > want; i -= 2) if (!TYPES[q.list[i]].boss) q.list.splice(i, 1);
   const n = q.list.length;
   wave.queue = q.list; wave.next = 0; wave.gap = q.gap;
   if (wave.n > 1) { me.cigs += 2; me.drinks++; pop('Two smokes and a drink, on the house'); }
@@ -159,7 +161,7 @@ function arrive(id) {
 // A close-up attack: drawn back, landed after BLOW seconds, over after BLOW_END. Get out of reach in time and it misses
 const BLOW = 0.17, BLOW_END = 0.52;
 // Ranged animals reload while they wait for their next shot, so it never slows them down
-function loadUp(f, most, share = 0.88) { f.load = f.loadFor = Math.max(0.3, Math.min(most, f.cool * share)); f.jobs = 0; }
+function loadUp(f, most, share = 0.88) { f.load = f.loadFor = Math.max(0.3, Math.min(most, f.cool * share / Math.max(1, config.temper * foeDial.rate))); f.jobs = 0; }
 function stepLoad(f, T, dt, d) {
   if (!(f.load > 0)) return;
   f.load -= dt; const p = 1 - f.load / f.loadFor, due = T.kind === 'fox' ? f.snap ? [0.3, 0.6] : [0.2, 0.56, 0.8] : T.kind === 'seal' ? [0.8] : T.body === 'penguin' || T.body === 'snowman' ? [] : [0.5];
@@ -170,7 +172,7 @@ function stepLoad(f, T, dt, d) {
 }
 // In a crowd only so many can get a bite in
 function bite(amount, f) {
-  if (clock - (me.bitAt ?? -9) < 0.22) return false;
+  if (clock - (me.bitAt ?? -9) < 0.22 / Math.sqrt(foeDial.rate)) return false;
   me.bitAt = clock; hurtMe(amount, f.x, f.z); return true;
 }
 function hurtMe(amount, fx, fz) {
@@ -235,7 +237,7 @@ function cry(T, g) {
   }
 }
 function throwBall(f, spread) {
-  const T = TYPES[f.type], x = f.x, y = f.y + 1.3 * f.scale, z = f.z, speed = 17;
+  const T = TYPES[f.type], x = f.x, y = f.y + 1.3 * f.scale, z = f.z, speed = 17 * foeDial.toss;
   let tx = me.x, tz = me.z;
   const t = hypot(tx - x, tz - z) / speed;
   tx += me.vx * t * 0.6 + rand(-spread, spread); tz += me.vz * t * 0.6 + rand(-spread, spread);
@@ -282,7 +284,7 @@ function explode(f) {
 
 // Seals sit back and drop shells where you're heading; the ring on the ground shows where
 function mortar(f, T) {
-  const time = 1.9, x = clamp(me.x + me.vx * time * 0.55 + rand(-2, 2), -W.arena, W.arena), z = clamp(me.z + me.vz * time * 0.55 + rand(-2, 2), -W.arena, W.arena), y0 = f.y + 1.2 * f.scale;
+  const time = Math.max(1.3, 1.9 / foeDial.toss), x = clamp(me.x + me.vx * time * 0.55 + rand(-2, 2), -W.arena, W.arena), z = clamp(me.z + me.vz * time * 0.55 + rand(-2, 2), -W.arena, W.arena), y0 = f.y + 1.2 * f.scale;
   balls.push({ x: f.x, y: y0, z: f.z, vx: (x - f.x) / time, vz: (z - f.z) / time, vy: (terrain(x, z) - y0) / time + 4.5 * time, r: 0.3, dmg: T.dmg, t: 0, color: [1, 0.5, 0.2], bomb: { x, z, time } });
   tone('sine', 200, 60, 0.25, 0.5); hiss(700, 200, 0.2, 0.4); puff(f.x, y0 + 0.4, f.z, 10, 4);
 }
@@ -331,7 +333,7 @@ function stepRings(dt) {
   }
   rings = rings.filter(q => q.r < q.max);
 }
-function lob(x, y, z, spread, speed, size, dmg, color) {
+function lob(x, y, z, spread, speed, size, dmg, color) { speed *= foeDial.toss;
   const far = hypot(me.x - x, me.z - z) / speed, tx = me.x + me.vx * far * 0.7 + rand(-spread, spread), tz = me.z + me.vz * far * 0.7 + rand(-spread, spread), time = Math.max(0.3, hypot(tx - x, tz - z) / speed);
   balls.push({ x, y, z, vx: (tx - x) / time, vz: (tz - z) / time, vy: (me.y + 0.8 - y) / time + 4.5 * time, r: size, dmg, t: 0, color });
 }
@@ -444,13 +446,12 @@ function stepGiant(f, T, dt, d, dx, dz) {
   apart();
 }
 
-// Foxes: a laser swings on to you, locks where you're standing, and fires along that line a second later. Move once it stops.
-const LOCK = 1;                                          // seconds to get out of the way
+// Foxes: a laser swings on to you, locks where you're standing, and fires along that line a second later (`lock` in DIFFICULTY). Move once it stops.
 const muzzle = f => [f.x + Math.sin(f.yaw) * 1.1 * f.scale, f.y + 0.93 * f.scale, f.z + Math.cos(f.yaw) * 1.1 * f.scale];
 function foxAim(f, T, dt) {
   const lead = 1 / 8;                                    // makes up for how far the laser trails behind you, so it locks right on you
   f.aim -= dt;
-  if (f.aim > LOCK) { const k = 1 - Math.exp(-8 * dt); f.ax += (me.x + me.vx * lead - f.ax) * k; f.ay += (me.y + chest() - f.ay) * k; f.az += (me.z + me.vz * lead - f.az) * k; }
+  if (f.aim > foeDial.lock) { const k = 1 - Math.exp(-8 * dt); f.ax += (me.x + me.vx * lead - f.ax) * k; f.ay += (me.y + chest() - f.ay) * k; f.az += (me.z + me.vz * lead - f.az) * k; }
   else if (!f.locked) { f.locked = true; sound.lock(); }
   if (f.aim > 0) return;
   const o = muzzle(f), v = [f.ax - o[0], f.ay - o[1], f.az - o[2]], l = hypot(...v), d = v.map(q => q / l), wall = rayWorld(o, d, 220);
@@ -460,7 +461,7 @@ function foxAim(f, T, dt) {
   sound.crack(clamp(60 / l, 0.35, 1));
   if (hit) hurtMe(T.dmg, f.x, f.z); else puff(...o.map((q, i) => q + d[i] * end), 10, 3);
   f.aim = 0; f.locked = false;
-  if (Math.random() < 0.4 && (f.again = (f.again || 0) + 1) < 3) { f.aim = LOCK + 0.45; f.load = f.loadFor = 0.62; f.jobs = 0; f.snap = true; } else { f.again = 0; f.cool = T.rest * rand(0.35, 0.65); f.dodge = 0.7; f.side = Math.random() < 0.5 ? -1 : 1; f.snap = false; loadUp(f, 1.9, 0.95); }     // follow-up shots, then a new spot
+  if (Math.random() < 0.4 && (f.again = (f.again || 0) + 1) < 3) { f.aim = foeDial.lock + foeDial.hone / 2; f.load = f.loadFor = 0.62; f.jobs = 0; f.snap = true; } else { f.again = 0; f.cool = T.rest * rand(0.35, 0.65); f.dodge = 0.7; f.side = Math.random() < 0.5 ? -1 : 1; f.snap = false; loadUp(f, 1.9, 0.95); }     // follow-up shots, then a new spot
 }
 
 function stepFoes(real) {
@@ -505,7 +506,7 @@ function stepFoes(real) {
       f.fuse -= dt; f.hurt = Math.sin(f.fuse * 40) > 0 ? 1 : 0; f.flap = 2.2;
       if (f.fuse <= 0) { f.hp = 0; foes.splice(foes.indexOf(f), 1); explode(f); continue; }
     } else if (f.slide > 0) {                            // belly slide: fast and straight
-      const dash = T.body === 'bear' ? 11.5 : 13;
+      const dash = (T.body === 'bear' ? 11.5 : 13) * Math.min(1.25, foeDial.feet);
       f.slide -= dt; vx = f.dx * dash; vz = f.dz * dash;
       if (Math.random() < 0.5) puff(f.x, f.y + 0.1, f.z, 1, 2);
       if (d < (me.driving ? 1.6 : 0.8) + T.nose * f.scale && me.y - f.y < 0.9 * f.scale && me.y - f.y > -1.5) { hurtMe(Math.round(T.dmg * 1.5), f.x, f.z); f.slide = 0; f.cool = T.rest + 1; f.atk = BLOW; f.struck = true; }
@@ -546,7 +547,7 @@ function stepFoes(real) {
         if (f.aim > 0) { go = 0; side *= f.locked ? 0 : 0.35; foxAim(f, T, dt); }
         else if (f.cool <= 0 && d < 130) {               // a few lasers on you at once, more as the rounds go on
           const o = muzzle(f), v = [me.x - o[0], me.y + chest() - o[1], me.z - o[2]], l = hypot(...v);
-          if (l < 1.1 / W.haze && aiming < Math.min(5, 2 + (wave.n >> 1)) && rayWorld(o, v.map(q => q / l), l) >= l - 1) { aiming++; f.aim = LOCK + 0.9; f.ax = me.x + rand(-6, 6); f.ay = me.y + rand(0, 3); f.az = me.z + rand(-6, 6); sound.aim(); }
+          if (l < 1.1 / W.haze && aiming < Math.min(5, 2 + (wave.n >> 1)) && rayWorld(o, v.map(q => q / l), l) >= l - 1) { aiming++; f.aim = foeDial.lock + foeDial.hone; f.ax = me.x + rand(-6, 6); f.ay = me.y + rand(0, 3); f.az = me.z + rand(-6, 6); sound.aim(); }
           else { f.cool = 0.3; f.dodge = 0.5; f.side = Math.random() < 0.5 ? -1 : 1; }
         }
       } else if (f.wind > 0) {                           // wind-up, then throw
@@ -621,12 +622,12 @@ function wound(f, amount, how, dir, dealt) {
   puff(f.x, f.y + 0.8 * f.scale, f.z, 8, 3.5, TYPES[f.type].coat);
   if (f.hp > 0 && giant) { if (clock - (f.yelpAt ?? -9) > 0.25) { f.yelpAt = clock; if (voice === 'robot') sound.clank(); else sound.growl(0.4); } return false; }
   if (f.hp > 0) { if (voice === 'bear') sound.growl(0.5); else cry(TYPES[f.type], 0.6); return false; }
-  felled(f, how, dir);
+  felled(f, how, dir); if (!guest && !giant && !f.risen && !TYPES[f.type].boss && !W.lab && Math.random() < foeDial.rise) grave.push({ type: f.type, x: f.x, z: f.z, at: clock + rand(12, 25) });
   stats.kills++; if (mode === 'playing' && how !== 'nuke') decorate(f, how); if (f.spiked && f.stalled > 0) shatter(f.x, f.y, f.z, 5, false);
   if (corpses.length > 45) corpses.splice(corpses.findIndex(c => !c.wreck), 1);
   if (mode === 'playing') {                              // every kill keeps you going a little longer
     me.hp = Math.min(100, me.hp + 2);
-    for (const c of CLASSES) { const A = me.arms[c], G = A && ARMS[A.id]; if (G && G.spare && c !== 'Wonder' && c === gun.cls) A.spare = Math.min(G.spare, A.spare + Math.ceil(G.mag * 0.1)); }
+    for (const c of CLASSES) { const A = me.arms[c], G = A && ARMS[A.id]; if (G && G.spare && c !== 'Wonder' && c === gun.cls) A.spare = Math.min(G.spare, A.spare + Math.ceil(G.mag * 0.1 * foeDial.scrap)); }
   }
   for (let i = 0; i < (!guest && TYPES[f.type].splits || 0); i++) spawn('snowkid', { x: f.x, z: f.z });
   if (TYPES[f.type].boss || Math.random() < 0.04) dropChest(f.x + 0.8, f.z, !!TYPES[f.type].boss);
@@ -643,8 +644,15 @@ function topple(f) {
   for (let i = 0; i < 2; i++) dropChest(f.x + rand(-4, 4), f.z + rand(-4, 4), true);
 }
 
+// Nightmare only: back up where they fell. Not right on top of anybody, and never the same one twice
+let grave = [];
+function rise() {
+  const i = grave.findIndex(g => clock > g.at && hypot(g.x - me.x, g.z - me.z) > 9); if (i < 0) return;
+  const [g] = grave.splice(i, 1); if (isSniper(g.type) && sniping() >= config.snipers) return; spawn(g.type, g); foes[foes.length - 1].risen = true;
+}
 function stepWave(dt) {
   stepMedals(); if (W.lab) { stepLab(dt); return; }
+  if (grave.length && foes.length < W.most) rise();
   const small = foes.reduce((n, f) => n + !(TYPES[f.type].roam || f.turned > 0), 0);       // mutineers and giants don't hold a round up
   if (!small && !wave.queue.length) {
     if ((wave.rest -= dt) <= 0) { nextWave(); wave.rest = 3.2; }
@@ -654,7 +662,7 @@ function stepWave(dt) {
   // Don't make anyone mop up an empty map: once it thins out, the next page loads on top of what's left
   if (!wave.queue.length && small <= Math.round((16 + Math.min(8, wave.n)) * config.pressure * more(0.4))) { if ((wave.soon = (wave.soon || 0) + dt) > 4) { wave.soon = 0; nextWave(); } } else wave.soon = 0;
   wave.next -= dt;
-  if (wave.queue.length && wave.next <= 0 && clock > hunt.peace && small < Math.min(W.most, 36 + wave.n * 6) * more(0.3)) {
+  if (wave.queue.length && wave.next <= 0 && clock > hunt.peace && small < Math.min(W.most, (36 + wave.n * 6) * foeDial.many) * more(0.3)) {
     const home = arrival(), herd = herdAt(home);         // a clump at a time, all out of the same hole
     for (let i = Math.min(wave.queue.length, 3 + Math.floor(rand(0, 5))); i > 0; i--) {
       const scarce = q => TYPES[q].few || FEW[q], id = wave.queue.shift(), most = scarce(id);

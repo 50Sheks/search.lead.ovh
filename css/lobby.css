@@ -52,7 +52,7 @@
 .setup { flex: 1; min-height: 0; width: min(calc(720 * var(--u)), 100%); overflow: auto; } 
 #door.full .setup label { display: flex; align-items: center; justify-content: space-between; gap: calc(20 * var(--u)); min-height: calc(60 * var(--u)); margin: 0 0 6px; padding: calc(8 * var(--u)) calc(18 * var(--u)); background: rgb(10 14 20 / .72); font-size: calc(20 * var(--u)); font-weight: 600; box-shadow: inset 4px 0 rgb(255 255 255 / .18); }
 #door.full .setup label:hover, #door.full .setup label:focus-within { box-shadow: inset 4px 0 var(--blue); background: rgb(24 30 40 / .9); }
-#door.full .setup input, #door.full .setup select { width: calc(180 * var(--u)); height: calc(42 * var(--u)); margin: 0; border-radius: 3px; font-size: calc(18 * var(--u)); } #door.full .setup input[type=checkbox] { width: calc(26 * var(--u)); height: calc(26 * var(--u)); accent-color: var(--blue); }
+#door.full .setup input, #door.full .setup select { width: calc(250 * var(--u)); height: calc(42 * var(--u)); margin: 0; border-radius: 3px; font-size: calc(18 * var(--u)); } #door.full .setup input[type=checkbox] { width: calc(26 * var(--u)); height: calc(26 * var(--u)); accent-color: var(--blue); }
 #door.full #d-return { align-self: flex-start; padding: calc(13 * var(--u)) calc(34 * var(--u)); background: rgb(10 14 20 / .8); color: var(--ink); font-size: calc(19 * var(--u)); box-shadow: inset 4px 0 rgb(255 255 255 / .18); } #door.full #d-return:hover, #door.full #d-return:focus-visible { background: var(--blue); color: var(--on); outline: 0; }
 #door.full #d-said { position: absolute; left: max(3.2vw, 20px); bottom: 1vh; } #door.full #d-said:empty { display: none; }
 

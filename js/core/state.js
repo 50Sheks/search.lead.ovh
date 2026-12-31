@@ -18,7 +18,7 @@ function reset() {
   me.arms = { Sniper: { id: 'bolt', ammo: config.magazine, spare: Infinity }, Thrown: { id: 'saber' } };
   chests = placeChests(); openShops(); spells = []; via = null; shells = []; rings = []; fields = []; nearLoot = null;
   saber = { state: 'held', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, spin: 0, cut: new Set() };
-  foes = []; balls = []; bits = []; corpses = []; trails = []; bursts = []; $.aura.style.opacity = 0; aura = 0;
+  foes = []; grave = []; balls = []; bits = []; corpses = []; trails = []; bursts = []; $.aura.style.opacity = 0; aura = 0;
   wave = { n: 0, queue: [], next: 0, rest: 2.2, soon: 0 }; Object.assign(hunt, { wait: 0, calm: 0, lonely: false, peace: -9 });
   stats = { score: 0, kills: 0, quick: 0, combo: 0, comboAt: -9, start: clock, shots: 0, medals: {}, multi: 0, multiAt: -9, multiDone: 0, clean: 0, heads: 0, road: 0, roadAt: -9, hit: false, pageKills: 0 }; blow = null;
   keys.clear(); flash = shake = 0;
