@@ -309,9 +309,10 @@ function* tailor() {
     gl.bindFramebuffer(gl.FRAMEBUFFER, R.roundFbo); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, R.roundZ); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     R.face = 0; R.roundOf = null;
   }
+  { const x = gl.getExtension('EXT_texture_filter_anisotropic'); if (x) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D_ARRAY, R.skins); gl.texParameterf(gl.TEXTURE_2D_ARRAY, x.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(Math.max(1, looks.slant), gl.getParameter(x.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); gl.activeTexture(gl.TEXTURE0); } }
   R.lawn.of = null; if (looks.grass > 1) { const [a, b] = looks.grass > 2 ? [12000, 48000] : [3500, 16000]; if (R.lawn.sets[1].cap < b) { R.lawn.sets[0].grow(a); R.lawn.sets[1].grow(b); } }
   const wants = {
-    sky: [SKY_VS, SKY_FS, looks.sky ? '#define FINE\n' : ''], nook: [FULL_VS, NOOK_FS, looks.nooks > 1 ? `#define TAPS ${looks.nooks > 2 ? 24 : 14}\n${looks.nooks > 2 ? '#define WHOLE\n' : ''}` : ''], even: [FULL_VS, EVEN_FS, ''],
+    sky: [SKY_VS, SKY_FS, looks.sky > 1 ? '#define FINE\n#define DEEP\n' : looks.sky ? '#define FINE\n' : ''], nook: [FULL_VS, NOOK_FS, looks.nooks > 1 ? `#define TAPS ${looks.nooks > 2 ? 24 : 14}\n${looks.nooks > 2 ? '#define WHOLE\n' : ''}` : ''], even: [FULL_VS, EVEN_FS, ''],
     ...(looks.shafts > 1 && { airy: [FULL_VS, AIRY_FS, `#define STEPS ${looks.shafts > 2 ? 48 : 24}\n${looks.reach ? '#define FARSHADE\n' : ''}`], calm: [FULL_VS, EVEN_FS, '#define AIRY\n'] }), ...(looks.focus && { focus: [FULL_VS, FOCUS_FS, ''] }), ...(looks.blur && { blur: [FULL_VS, BLUR_FS, ''] })
   }, fresh = {}; R.as ||= {};
   for (const k in wants) { const [vs, fs, more] = wants[k]; if (R.as[k] !== more) fresh[k] = program(vs, withDefines(fs, more)); }
@@ -375,7 +376,7 @@ function finish(N, glare, sun, lens) {
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = G.length - 1; i > 0; i--) pass(G[i].x, G[i].w, G[i].h, G[i - 1], -1); gl.disable(gl.BLEND);
   }
   if (sun && !air) { const v = R.rays.u; gl.bindFramebuffer(gl.FRAMEBUFFER, N.raysOn); gl.viewport(0, 0, Math.max(1, N.w >> 3), Math.max(1, N.h >> 3)); gl.useProgram(R.rays.p); gl.uniform1i(v.far, 0); gl.uniform3f(v.sun, sun[0], sun[1], N.w / N.h); gl.bindTexture(gl.TEXTURE_2D, N.far); cover(); }
-  const q = R.last.u; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, view.width, view.height); gl.useProgram(R.last.p); gl.uniform3f(q.px, N.w, N.h, Math.max(sharp < 1 ? 0.18 : 0, looks.crisp)); gl.uniform3f(q.taste, looks.corners ? 0.2 : 0, looks.grain ? 0.055 : 0, (performance.now() / 41 | 0) % 97); gl.uniform1i(q.a, 0); gl.uniform1i(q.b, 1); gl.uniform1f(q.glare, glare); gl.uniform1i(q.rays, 2); gl.uniform3fv(q.beam, W.sunlight.map(v => sun ? v * sun[2] : 0)); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, air || N.rays);
+  const q = R.last.u; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, view.width, view.height); gl.useProgram(R.last.p); gl.uniform3f(q.px, N.w, N.h, Math.max(sharp < 1 ? 0.18 : 0, looks.crisp)); gl.uniform3f(q.taste, looks.corners ? 0.2 : 0, looks.grain ? 0.055 : 0, (performance.now() / 41 | 0) % 97); gl.uniform1f(q.film, looks.tone); gl.uniform1i(q.a, 0); gl.uniform1i(q.b, 1); gl.uniform1f(q.glare, glare); gl.uniform1i(q.rays, 2); gl.uniform3fv(q.beam, W.sunlight.map(v => sun ? v * sun[2] : 0)); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, air || N.rays);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G[0].x); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shown); cover();
   gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
 }

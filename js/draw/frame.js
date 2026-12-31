@@ -243,14 +243,14 @@ function render() {
   const beam = car && [car.x + Math.sin(car.yaw) * 4.2, car.y + 1, car.z + Math.cos(car.yaw) * 4.2, 0.28], lamps = [...lit, ...(me.driving ? beam : [eye[0] + fw[0], eye[1], eye[2] + fw[2], flash * 1.6])];
   for (const i of [away ? -1 : 0, me.driving || flash > 0.05 ? -1 : 1]) { const q = i < 0 ? null : glims.shift(); if (q) { for (let j = 0; j < 4; j++) lamps[i * 4 + j] = q[j]; for (let j = 0; j < 3; j++) lc[i * 3 + j] = q[4][j]; } }
   for (let i = 2; i < looks.lamps; i++) { const q = glims.shift(); lamps.push(...(q ? q.slice(0, 4) : [0, 0, 0, 0])); lc.push(...(q ? q[4] : [0, 0, 0])); }
-  glims.length = 0;
+  glims.length = 0; const lanterns = looks.lanterns ? lanternsNear(eye[0], eye[2]) : null;
   const air = u => { gl.uniform3fv(u.fog, W.fog); gl.uniform3fv(u.hor, W.hor); gl.uniform3fv(u.zen, W.zen); gl.uniform3fv(u.sun, W.sun); gl.uniform3fv(u.sunlight, W.sunlight); gl.uniform1f(u.haze, W.haze); };
   const use = ({ p, u }, VP1 = VP, eye1 = eye, mirror = R.roundOf === W ? 1 : 0) => {
     gl.useProgram(p); gl.uniform1i(u.sm, 0); gl.uniform1i(u.roads, 1); gl.uniform1i(u.grains, 2); gl.uniform1i(u.skins, 3); gl.uniform1i(u.around, 4); gl.uniform1i(u.lands, 5); gl.uniform1i(u.before, 6); gl.uniform1i(u.beforeFar, 7); gl.uniform1i(u.bare, 8); gl.uniform1i(u.sm2, 9); if (LP2) gl.uniformMatrix4fv(u.LP2, false, LP2); if (u.was) { gl.uniformMatrix4fv(u.was, false, N.was || VP); gl.uniform1f(u.had, mirror && N.was ? 1 : 0); } gl.uniform3fv(u.pave, W.ground); gl.uniform1f(u.mirror, mirror); gl.uniform4fv(u.how, R.how); gl.uniform2f(u.road, W.roads.size, ROAD);
     air(u); gl.uniform1f(u.now, clock); gl.uniform1f(u.mist, W.mist); gl.uniform3fv(u.low, W.low); gl.uniform3fv(u.high, W.high);
     gl.uniform3fv(u.rock, W.B.rock); gl.uniform3fv(u.alt, W.alt); gl.uniform3fv(u.bounce, W.B.bounce); gl.uniform1f(u.grain, W.B.grain); gl.uniform1f(u.wet, W.wet); gl.uniform2f(u.tops, ...W.tops); gl.uniform3fv(u.crags, W.crag); { const p = volcano(); if (p) { gl.uniform4f(u.cone, p.x, p.z, p.r, p.crater); gl.uniform4f(u.vent, p.lake ??= terrain(p.x, p.z), p.p, fury, p.run); } else gl.uniform4f(u.cone, 0, 0, 0, 0); } gl.uniform4f(u.city, W.city ? W.city.every : 0, W.city ? W.city.half : 0, W.mix ? -CORNERS.city : W.arena, W.stars > 0.3 ? 0.45 : W.stars > 0 ? 0.25 : 0.05);
     gl.uniformMatrix4fv(u.VP, false, VP1); gl.uniformMatrix4fv(u.LP, false, LP); gl.uniform3fv(u.eye, eye1);
-    gl.uniform4fv(u.lp, lamps); gl.uniform3fv(u.lc, lc);
+    gl.uniform4fv(u.lp, lamps); gl.uniform3fv(u.lc, lc); if (lanterns && u.posts) { gl.uniform4fv(u.posts, lanterns.posts); gl.uniform3fv(u.shines, lanterns.shines); }
   };
   gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, R.wide.x); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, R.depth); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, N.far || null); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, N.flat);
   gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, R.landTex); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D_ARRAY, R.skins); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, R.grains); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, R.roadTex); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R.depth);

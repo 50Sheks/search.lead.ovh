@@ -64,7 +64,11 @@ vec3 made(int mat, vec3 c, inout vec3 n, float dist, vec2 u, float px, inout flo
     u = mat == 4 ? vec2(g.x + g.y, g.z) : mat == 5 ? vec2(g.x + g.y * .56, g.z) : mat == 13 ? vW.xz + vW.y * .74 : vec2(atan(g.x, g.y) * .159155, g.z);
     if (mat == 6 || mat == 18) { vec3 a = abs(n); u = a.y > .6 ? q.xz : a.x > a.z ? q.zy : q.xy; }
   } else { seenAt = px * .5; c *= .92 + .16 * noise(u * vec2(.7, .35)); }
-  vec4 m = textureLod(skins, vec3(u * h.xy, float(mat)), log2(1. + seenAt * h.z));
+#ifdef SLANT
+  vec2 at = u * h.xy; vec4 m = mat > 8 && mat < 13 || mat == 15 || mat == 16 ? textureGrad(skins, vec3(at, float(mat)), dFdx(at), dFdy(at)) : textureLod(skins, vec3(at, float(mat)), log2(.55 + seenAt * h.z));       // walls and roofs stay sharp seen from the side
+#else
+  vec4 m = textureLod(skins, vec3(u * h.xy, float(mat)), log2(.55 + seenAt * h.z));
+#endif
   gl = m.b; c = c * (m.r * 2. + h.w * n.y - vec3(0., .12, .16) * m.a) + m.g;
   n = relief(n, m.r, (mat == 4 ? .0006 : mat == 6 ? .0008 : mat == 5 ? .006 : mat == 7 ? .0035 : mat < 9 || mat == 17 ? .008 : mat == 12 ? .09 : mat == 9 ? .03 : .045) * exp(-dist * .045)); return c;
 }
@@ -110,6 +114,18 @@ vec4 echo(vec3 p, vec3 q) {
   return vec4(0.);
 }
 #endif
+#ifdef LANTERNS
+uniform vec4 posts[LANTERNS]; uniform vec3 shines[LANTERNS];
+// Street lamps, signs and lit shop fronts: whichever are nearest. They fade out by 24 m, so most can be passed over at once
+vec3 lanternsAt(vec3 n) {
+  vec3 t = vec3(0.);
+  for (int i = 0; i < LANTERNS; i++) {
+    vec3 d = posts[i].xyz - vW; float q = dot(d, d); if (posts[i].w <= 0. || q > 576.) continue;
+    float k = 1. - q / 576., a = posts[i].w * k * k / (1. + q * .35); t += shines[i] * a / (1. + a * .45) * (max(dot(n, d) * inversesqrt(q + .01), 0.) * .92 + .08);
+  }
+  return t / (1. + dot(t, vec3(.12)));       // several together level off as well
+}
+#endif
 vec3 lampAt(vec4 p, vec3 c, vec3 n) {
   vec3 d = p.xyz - vW; float q = dot(d, d), a = p.w / (1. + q * .35);
   return c * a / (1. + a * .45) * (max(dot(n, d) * inversesqrt(q), 0.) * .8 + .2);       // levels off, so nothing bleaches out
@@ -151,7 +167,13 @@ void main() {
   int stuff = windows ? (kind == 1. || kind == 2. || kind == 5. ? 9 : kind == 4. ? 15 : 10) : mat > 3 && seen > .22 ? mat : 0;
   if (stuff > 0) wall = made(stuff, base, n, dist, wu, wpx, gloss);
   if (!windows) base = wall; else {                         // rows of windows, some with the lights on
-      vec2 u = vec2(abs(n.x) > .5 ? vW.z : vW.x, vW.y - .3) / vec2(2.4, 3.2), f = fract(u); vec4 k = textureLod(skins, vec3(u, 19. + kind), log2(1. + wpx * 90.));       // the whole window, its panes, its sill
+      vec2 u = vec2(abs(n.x) > .5 ? vW.z : vW.x, vW.y - .3) / vec2(2.4, 3.2), f = fract(u);
+#ifdef SLANT
+      vec4 k = textureGrad(skins, vec3(u, 19. + kind), dFdx(u), dFdy(u));
+#else
+      vec4 k = textureLod(skins, vec3(u, 19. + kind), log2(.55 + wpx * 90.));
+#endif
+            // the whole window, its panes, its sill
       float blur = clamp(wpx * .8 - .5, 0., 1.), z = noise(floor(u) + floor(id * 3.7)); vec3 luck = fract(z * vec3(7.31, 31.7, 91.1));
       float on = mix(step(1. - city.w, z), city.w, blur), blind = step(.55, luck.x) * step(.84 - .48 * luck.y, f.y) * (1. - blur);                              // some blinds are down
       base = mix(mix(wall, wall * .45 + .1, k.r), vec3(.62, .61, .58), k.b * .8) * (1. - .12 * k.a);
@@ -263,6 +285,9 @@ void main() {
 #if LIGHTS > 2
   for (int i = 2; i < LIGHTS; i++) if (lp[i].w > 0.) light += lampAt(lp[i], lc[i], n);
 #endif
+#ifdef LANTERNS
+  light += lanternsAt(n);
+#endif
 #ifdef FINE
   if (mirror > 0.) { vec3 a = textureLod(around, n, 5. + MORE).rgb; light *= mix(vec3(1.), a / (dot(a, vec3(.33)) + .04), .1); }        // light takes on the colour of what it has bounced off
   if (mat == 13) light += sunlight * sh * vec3(.5, .56, .2) * (max(-dot(n, sun), 0.) * .8 + pow(max(-dot(v, sun), 0.), 5.) * .9);        // and comes through leaves
@@ -323,6 +348,29 @@ const SKY_FS = `#version 300 es
 precision highp float; in vec3 d; out vec4 o; uniform float t, stars, clouds; uniform vec3 aurora; uniform mediump sampler2D grains; ${AIR}
 float noise(vec2 p) { return textureLod(grains, p / 256., 0.).r; }
 float h(vec3 p) { return fract(sin(dot(p, vec3(12.99, 78.23, 37.72))) * 43758.55); }
+#ifdef DEEP
+// Clouds with some depth to them. The noise is flat, so slices of it are stacked up and blended to give it a height
+float solid(vec3 p) { float i = floor(p.y), f = p.y - i; f *= f * (3. - 2. * f); return mix(noise(p.xz + i * vec2(37.3, 17.7)), noise(p.xz + (i + 1.) * vec2(37.3, 17.7)), f); }
+// p.y: 0 at the bottom of the layer, 1 at the top. Flat underneath, heaped up on top
+float cloudAt(vec3 p, bool fine) {
+  float heap = noise(p.xz * .62 + 3.) * .6 + noise(p.xz * 1.7 + 7.) * .4, body = heap - (.73 - clouds * .30) - .34 * p.y * p.y; if (body < -.12) return 0.;
+  float k = solid(p * vec3(4.2, 3.4, 4.2)) * .55 + (fine ? solid(p * vec3(10.3, 8., 10.3) + 5.) * .28 + solid(p * vec3(27., 17., 27.) + 9.) * .17 : .225);
+  return clamp((body - (k - .42) * .42) * 5.5, 0., 1.) * smoothstep(0., .1, p.y) * smoothstep(1., .8, p.y);
+}
+// Follows the view up through the layer. a: how much of the sky behind it hides
+vec4 cloudsAlong(vec3 v, float m) {
+  const int N = 26; vec2 way = v.xz / (v.y + .13) * 1.5, drift = t * vec2(.011, .006); float left = 1., j = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584))));
+  float each = length(vec3(way * .5, .5)) / float(N); vec3 sum = vec3(0.), to = normalize(sun + vec3(0., .25, 0.)) * vec3(.13, .26, .13);
+  float ahead = .55 + 1.5 * pow(max(m, 0.), 10.) + .35 * m * m; vec3 dim = mix(zen, fog, .5);
+  for (int i = 0; i < N; i++) {
+    float up = (float(i) + j) / float(N); vec3 p = vec3(way * (1. + up * .5) + drift, up).xzy; float a = cloudAt(p, true); if (a < .01) continue;
+    float over = 0.; for (int k = 1; k < 5; k++) over += cloudAt(p + to * float(k) * .8, false) * .8; 
+    float thin = 1. - exp(-a * each * 34.); vec3 lit = dim * (.78 + .4 * up) + sunlight * (exp(-over * 1.5) * ahead + .16 * exp(-over * .3)) * (1. - .35 * exp(-a * 5.));
+    sum += lit * thin * left; left *= 1. - thin; if (left < .02) break;
+  }
+  return vec4(sum, 1. - left);
+}
+#endif
 void main() {
   vec3 v = normalize(d); float y = max(v.y, 0.);
   vec3 c = airAt(v);
@@ -331,6 +379,9 @@ void main() {
   c += aurora * band * (.55 + .45 * sin(a * 9. + t * .5)) * .7;
   float m = dot(v, sun), over = 0.;
   if (y > .05) {                                         // clouds, lit through from behind near the sun
+#ifdef DEEP
+    vec4 q = cloudsAlong(v, m); float fade = smoothstep(.05, .22, y); over = q.a * fade; c = mix(c, q.rgb / max(q.a, .001), over);
+#else
     vec2 p = v.xz / (y + .16) * 1.6 + t * vec2(.011, .006); 
 #ifdef FINE
     p += (vec2(noise(p * 1.7 + 5.), noise(p * 1.7 + 11.)) - .5) * .35;
@@ -342,6 +393,7 @@ void main() {
     float d = noise(p) * .54 + noise(p * 2.1 + 7.) * .29 + noise(p * 4.6 + 3.) * .17;
     over = smoothstep(.72 - clouds * .3, .92 - clouds * .12, d) * smoothstep(.05, .24, y) * .8;
     c = mix(c, mix(zen, fog, .45) * (.72 + .3 * d) + sunlight * (.12 + .5 * pow(max(m, 0.), 6.)) * (1.15 - d), over);
+#endif
 #endif
   }
   vec3 g = floor(v * 170.); c += (1. - over) * step(.9982, h(g)) * smoothstep(.12, .4, y) * .75 * stars;
@@ -379,14 +431,27 @@ precision highp float; in vec2 u; out vec4 o; uniform highp sampler2D z, wide; u
 vec2 U;       // the middle of a dot. u itself falls on the join between two, where rounding could pick either
 float deep(vec2 p) { float d = textureLod(z, p, 0.).r * 2. - 1.; return 2. * k.z * k.w / (k.w + k.z - d * (k.w - k.z)); }
 vec3 at(vec2 p) { float d = deep(p); return vec3((p * 2. - 1.) * k.xy * d, -d); }
+#if TAPS == 8
+// The same from the half-size picture, whose dots are every other one of the full one's. Far less to read
+vec3 near(int x, int y) { ivec2 i = clamp(ivec2(gl_FragCoord.xy) + ivec2(x, y), ivec2(0), textureSize(wide, 0) - 1); float d = texelFetch(wide, i, 0).r; return vec3(((vec2(i * 2) + .5) * px * 2. - 1.) * k.xy * d, -d); }
+#endif
 float one(vec3 c, vec3 n, vec2 q, float r) { vec2 p = U + q; float w = textureLod(wide, p, 0.).r; vec3 v = vec3((p * 2. - 1.) * k.xy * w, -w) - c; float d = dot(v, v); return max(dot(v, n) - .012 * -c.z * .12 - .01, 0.) / (d + .02) * max(0., 1. - d / (r * r)); }
 void main() {
   U = u - px * .5;
 #ifdef WHOLE
   U = u;
 #endif
-  vec3 c = at(U); float far = -c.z; if (far > 50. || far < .123) { o = vec4(1., far, 0., 1.); return; }
+#if TAPS > 8
+  vec3 c = at(U);
+#else
+  vec3 c = near(0, 0);
+#endif
+  float far = -c.z; if (far > 50. || far < .123) { o = vec4(1., far, 0., 1.); return; }
+#if TAPS > 8
   vec3 l = c - at(U - vec2(px.x, 0.)), m = at(U + vec2(px.x, 0.)) - c, b = c - at(U - vec2(0., px.y)), t = at(U + vec2(0., px.y)) - c;
+#else
+  vec3 l = c - near(-1, 0), m = near(1, 0) - c, b = c - near(0, -1), t = near(0, 1) - c;
+#endif
   vec3 n = normalize(cross(abs(l.z) < abs(m.z) ? l : m, abs(b.z) < abs(t.z) ? b : t));
   float r = .85, a = (mod(gl_FragCoord.x, 4.) * 5. + mod(gl_FragCoord.y, 4.) * 7.) * .0982; vec2 s = min(vec2(r / far) / k.xy * .5, .16);
   vec2 e = vec2(cos(a), sin(a)), f = vec2(-e.y, e.x), g = (e + f) * .7071, h = (e - f) * .7071;
@@ -472,7 +537,7 @@ void main() {
   float j = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))), n = 1.; for (int i = 0; i < 12; i++) { vec2 q = u + v * ((float(i) + j) / 12. - .5); float w = textureLod(far, q, 0.).r < 1.3 ? 0. : 1.; c += textureLod(a, q, 0.).rgb * w; n += w; } o = vec4(c / n, 1.);
 }`;
 const LAST_FS = `#version 300 es
-precision highp float; in vec2 u; out vec4 o; uniform sampler2D a, b, rays; uniform float glare; uniform vec3 beam; uniform vec3 px; uniform vec3 taste;       // px.z: sharpening. taste: darker corners, grain, and the time
+precision highp float; in vec2 u; out vec4 o; uniform sampler2D a, b, rays; uniform float glare; uniform vec3 beam; uniform vec3 px; uniform vec3 taste; uniform float film;       // px.z: sharpening. taste: darker corners, grain, and the time
 // The picture is often made smaller than the screen and stretched by the browser, so it's sharpened a touch first. Never brighter or darker than what's around, so no halos
 vec3 crisp() {
   vec2 i = 1. / px.xy; vec3 k = textureLod(a, u, 0.).rgb, A = textureLod(a, u + vec2(i.x, 0.), 0.).rgb, B = textureLod(a, u - vec2(i.x, 0.), 0.).rgb, C = textureLod(a, u + vec2(0., i.y), 0.).rgb, D = textureLod(a, u - vec2(0., i.y), 0.).rgb;
@@ -480,7 +545,9 @@ vec3 crisp() {
 }
 void main() {
   vec3 c = (px.z > 0. ? crisp() : textureLod(a, u, 0.).rgb) + textureLod(b, u, 0.).rgb * glare; c = c * 1.05 + beam * textureLod(rays, u, 0.).r;
-  c = mix(c, .72 + .28 * (1. - exp(-(c - .72) * 2.6)), step(.72, c));                 // highlights roll off instead of clipping
+  if (film > 0.) {                                    // by the brightest of the three, so bright colours keep their hue, and only the very brightest go white
+    float m = max(c.r, max(c.g, c.b)), k = m > .6 ? .6 + .4 * (1. - exp(-(m - .6) * 1.7)) : m; c *= k / max(m, .001); c = mix(c, vec3(k), .7 * smoothstep(1.1, 4., m));
+  } else c = mix(c, .72 + .28 * (1. - exp(-(c - .72) * 2.6)), step(.72, c));                 // highlights roll off instead of clipping
   c = clamp(c, 0., 1.); c = mix(c, c * c * (3. - 2. * c), .4); c = max(mix(vec3(dot(c, vec3(.3, .59, .11))), c, 1.2), 0.);
   vec2 q = u - .5; c *= 1. - dot(q, q) * taste.x;
   if (taste.y > 0.) c += (fract(sin(dot(floor(u * px.xy), vec2(12.99, 78.23)) + taste.z) * 43758.55) - .5) * taste.y;

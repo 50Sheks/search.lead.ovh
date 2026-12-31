@@ -126,6 +126,27 @@ function packScenery() {                                 // everything in flat a
   const sight = Math.min(430 * Math.max(1, looks.far), THICK * looks.far / W.haze), tuft = MESHES.indexOf('grass'), bloom = MESHES.indexOf('daisy');
   for (let i = 0; i < n; i++) { const s = seen[i] / 0.0135 * looks.far; P.data[i * 20 + 3] = P.reach[i] = clamp(s < 80 ? s : Math.max(80, seen[i] / 0.021 * looks.far), 20, P.kind[i] === tuft || P.kind[i] === bloom ? 64 * Math.max(1, looks.far) : sight); }
 }
+/* Whatever glows in the scenery and is big or bright enough to light up what's round it: street lamps, signs, shop fronts. Parts of
+   the same colour close together count as one. Each goes by its brightest part, so a lamp post that's knocked over takes its light with it */
+function findLanterns() {
+  const P = R.pack, D = P.data, spots = new Map();
+  for (let i = 0; i < P.n; i++) {
+    const o = i * 20, e = D[o + 19]; if (e < 0.4 || e > 4) continue;
+    const c = [D[o + 16], D[o + 17], D[o + 18]], most = Math.max(...c); if (most < 0.3) continue;
+    const x = D[o + 12], y = D[o + 13], z = D[o + 14], high = clamp((y - terrain(x, z)) / 2.4, 1, 2), power = Math.min(e, 1) * clamp(1.6 + 3.6 * P.see[i], 1.6, 6) * high;
+    const key = [Math.round(x / 5), Math.round(y / 4), Math.round(z / 5), ...c.map(v => Math.round(v / most * 2))].join(), was = spots.get(key);
+    if (!was) spots.set(key, { i, power, top: power, c: c.map(v => 0.25 + 0.6 * v / most) }); else { if (power > was.top) { was.i = i; was.top = power; } was.power = Math.min(9, Math.max(was.power, power) + 0.15 * Math.min(was.power, power)); }
+  }
+  R.lanterns = [...spots.values()]; R.lanternsOf = W;
+}
+// The nearest of them, for the shaders. The furthest are faded out, so none are seen to switch on or off
+function lanternsNear(x, z) {
+  const many = looks.lanterns, posts = new Float32Array(many * 4), shines = new Float32Array(many * 3), P = R.pack, D = P.data, near = []; if (R.lanternsOf !== W) findLanterns();
+  const FAR2 = 75 * 75; for (const l of R.lanterns) { const dx = P.x[l.i] - x, dz = P.z[l.i] - z, d = dx * dx + dz * dz; if (d < FAR2 && !P.gone[l.i]) near.push([d, l]); }
+  near.sort((a, b) => a[0] - b[0]); const end = near.length > many ? Math.sqrt(near[many][0]) : 75, night = 0.25 + 0.75 * Math.min(1, W.stars * 1.7);
+  for (let k = 0; k < Math.min(many, near.length); k++) { const [d, l] = near[k], o = l.i * 20; posts.set([D[o + 12], D[o + 13], D[o + 14], l.power * night * clamp((end - Math.sqrt(d)) / (end * 0.25), 0, 1)], k * 4); shines.set(l.c, k * 3); }
+  return { posts, shines };
+}
 // It is worked out a bit at a time into a spare set of batches, which is swapped in once it's all there, so no frame has to wait
 let stocking = null;
 function stock(x, z) { stocking = null; for (const _ of fill(x, z)); }
