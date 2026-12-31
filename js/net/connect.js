@@ -53,7 +53,7 @@ function leftMatch() { clearTags(); endFight(); endCoop(); if (!net) return; net
 const SENDS = 1000 / 30, out13 = new DataView(new ArrayBuffer(13));
 function sendMe(now13) {                                   // now13: don't wait for the next turn
   if (!net?.alive || net.ws.readyState !== 1) return;
-  const now = performance.now(); if (!now13 && now - net.at < SENDS) return; net.at = now; if (me.driving) { sendCar(); return; } fillMove(out13, 1); if (guest) sendTail(out13, 13); else net.ws.send(out13.buffer);
+  const now = performance.now(); if (!now13 && now - net.at < SENDS) return; net.at = now; if (atWheel()) { sendCar(); return; } fillMove(out13, 1); if (guest) sendTail(out13, 13); else net.ws.send(out13.buffer);
 }
 function fillMove(b, kind) {
   const cm = v => Math.round(clamp(v, -511, 511) * 64);

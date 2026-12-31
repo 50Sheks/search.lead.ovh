@@ -3,10 +3,10 @@
    would on your own. What that did is passed on to the server, and its word on who's still standing comes back a moment later */
 'use strict';
 
-const HOWS = ['shot', 'blast', 'saber', 'bat', 'horn', 'nuke', 'car'];
+const HOWS = ['shot', 'blast', 'saber', 'bat', 'horn', 'nuke', 'car', 'rival'];
 // What can be done to an enemy, and what giants get up to, each sent as its place in the list. In the same order as in server/horde.inside.js
 const MARKS = ['stalled', 'burn', 'slow', 'slowBy', 'held', 'shove', 'sx', 'sz', 'spikes', 'volts', 'air', 'rise', 'hopV', 'dx', 'dz', 'x', 'y', 'z', 'turned', 'torch'];
-const STATES = ['truck', 'stand', 'stomp', 'spew', 'walk', 'paw', 'charge', 'rear', 'point', 'fling', 'slam', 'leap', 'heave', 'swipe', 'dig', 'warn', 'breach', 'beached'];
+const STATES = ['walk', 'truck', 'stand', 'stomp', 'spew', 'bite', 'charge', 'ready', 'roar', 'howl', 'swipe', 'tail', 'pounce', 'gore', 'shell', 'salvo', 'fire', 'call', 'harpoon', 'reel', 'breach', 'warn', 'slam', 'throw', 'leapfish', 'spit', 'bombs', 'fuel', 'open', 'dig', 'spared', 'beached', 'crash'];
 const together = () => !!(W?.coop && net?.play);
 
 async function openCoop(o) {
@@ -23,10 +23,14 @@ function startCoop(o) {
 }
 function endCoop() { guest = false; if (W) W.coop = null; if (F.top) F.top.hidden = true; }
 
+// A gun truck somebody can now have isn't a wreck as well
+function tidyTrucks() { corpses = corpses.filter(c => !TYPES[c.type]?.steals || !cars.some(o => MODELS[o.id].army && !o.wreck && hypot(o.x - c.x, o.z - c.z) < 5)); }
+
 /* ---------- Telling the server ---------- */
 // Called as something is hurt here, for whatever it comes to
-function tellHit(f, n, how, dir) {
-  const last = net.hits[net.hits.length - 1], h = HOWS.indexOf(how); let q = last && last.seq === undefined && last.f === f && last.how === h ? last : null;
+// weak: it was the head, or the driver
+function tellHit(f, n, how, dir, weak) {
+  const last = net.hits[net.hits.length - 1], h = HOWS.indexOf(how) + (weak ? 128 : 0); let q = last && last.seq === undefined && last.f === f && last.how === h ? last : null;
   if (q) q.n += n; else net.hits.push(q = { f, n, how: h, dx: dir[0], dz: dir[2] }); if (f.hp - n <= 0) net.gone.set(f.n, q);
 }
 function tellFriend(id, n) { const q = net.sent.find(q => q[0] === 4 && q[1] === id); if (q) q[2] += n; else net.sent.push([4, id, n]); }
@@ -78,7 +82,7 @@ const COOP = {
   },
   where(o) { if (o.n) wave.n = o.n; },
   felled(o) { for (const i of o.list) fellNow(props[i]); },
-  ouch(o) { if (net.alive) hurtMe(o.n, o.x, o.z); },
+  ouch(o) { if (net.alive && !me.driving) hurtMe(o.n, o.x, o.z); },
   act(o) { heardAct(o); },
   down(o) { const p = net.others.get(o.id); if (o.id === net.id) return; if (p && p.x !== undefined) { net.fallen.push({ ...p, past: null, fell: clock, way: Math.random() < 0.5 ? -1 : 1 }); net.others.delete(o.id); } pop(`${nameOf(o.id)} is down`); },
   team(o) { net.table = o.table; },
@@ -104,16 +108,16 @@ const SEEN = {
   p(x, y, z, n, v, color, glow, size) { puff(x, y, z, n, v, color || W.dust, glow, size); },
   o(text, style, color) { pop(text, style, color); }, b(text, sub) { banner(text, sub); }, w(n, label, style) { award(n, label, style); },
   k(type, how, x, y, z) { if (!TYPES[type]) return; stats.kills++; decorate({ type, x, y, z, scale: 1 }, how); },
-  d(n, how, dx, dz) { const f = net.foes.get(n); if (!f) return; net.foes.delete(n); if (!foes.includes(f)) return; f.hp = 0; if (TYPES[f.type].boss && !TYPES[f.type].roam) dropChest(f.x + 0.8, f.z, true); felled(f, HOWS[how], [dx, 0, dz]); },
+  d(n, how, dx, dz) { const f = net.foes.get(n); if (!f) return; net.foes.delete(n); if (!foes.includes(f)) return; f.hp = 0; if (TYPES[f.type].boss && !TYPES[f.type].roam) dropChest(f.x + 0.8, f.z, true); felled(f, HOWS[how], [dx, 0, dz]); if (TYPES[f.type].steals) tidyTrucks(); },
   x(type, x, y, z) { if (TYPES[type]) explode({ type, x, y, z, scale: TYPES[type].scale, hp: 0 }); },
-  f(x, y, z, vx, vy, vz, r, dmg, color, bomb) { balls.push({ x, y, z, vx, vy, vz, r, dmg, t: 0, color: color || undefined, bomb: bomb ? { x: bomb[0], z: bomb[1], time: bomb[2] } : undefined }); },
-  r(x, z, most, dmg) { ring(x, z, most, dmg); },
+  f(x, y, z, vx, vy, vz, r, dmg, color, bomb) { balls.push({ x, y, z, vx, vy, vz, r, dmg, t: 0, color: color || undefined, bomb: bomb ? { x: bomb[0], z: bomb[1], time: bomb[2], gas: bomb[3] > 0 } : undefined }); },
+  r(x, z, most, dmg) { ring(x, z, most, dmg); }, y(x, z) { if (net.alive) yank({ x, z }); },
   l(...v) { trails.push({ a: v.slice(0, 3), b: v.slice(3), t: 0, red: true }); }
 };
 
 /* ---------- Where everything is, twenty times a second ---------- */
 function newCopy(n, type, x, y, z) {
-  const T = TYPES[type], f = { n, type, scale: T.scale, herd: {}, x, y, z, yaw: 0, hp: T.hp, past: [], base: {}, hold: {}, mine: -9, phase: rand(0, TAU), phase0: T.body === 'owl' ? n % 2 ? 1 : -1 : n * 2.4 % TAU, hurt: 0, slide: 0, dive: 0, air: 0, fuse: 0, aim: 0, ax: 0, ay: 0, az: 0, wind: 0, atk: 0, load: 0, loadFor: 1, flap: 0, grab: 0, beat: 0, tilt: 0, cool: 9, peck: 9, dodge: 0, st: 0, morph: 0, state: 'walk', wide: T.girth * T.scale };
+  const T = TYPES[type], f = { n, type, scale: T.scale, herd: {}, x, y, z, yaw: 0, hp: T.hp, max: T.hp, past: [], base: {}, hold: {}, mine: -9, phase: rand(0, TAU), phase0: T.flies ? n % 2 ? 1 : -1 : n * 2.4 % TAU, hurt: 0, slide: 0, dive: 0, air: 0, fuse: 0, aim: 0, ax: 0, ay: 0, az: 0, wind: 0, atk: 0, load: 0, loadFor: 1, flap: 0, grab: 0, beat: 0, tilt: 0, cool: 9, peck: 9, dodge: 0, st: 0, morph: 0, state: 'walk', wide: T.girth * T.scale };
   for (const k of MARKS) { f[k] ??= 0; f.base[k] = +f[k]; } net.foes.set(n, f); foes.push(f); return f;
 }
 function heardHorde(buffer) {
@@ -143,22 +147,24 @@ const near2 = (a, b, k) => a + (b - a) * k;
 function placeFoes(dt) {
   const t = seenAt(), soft = Math.min(1, dt * 6);
   for (const f of foes) {
-    const h = f.past; if (!h.length) continue; let i = h.length - 1; while (i > 0 && h[i].t > t) i--; const a = h[i], b = h[i + 1] || a, k = b === a ? 0 : clamp((t - a.t) / (b.t - a.t), 0, 1), T = TYPES[f.type], flag = n => (a.flags & n) > 0, x = f.x, y = f.y, z = f.z, big = T.roam, bird = T.body === 'owl';
+    const h = f.past; if (!h.length) continue; let i = h.length - 1; while (i > 0 && h[i].t > t) i--; const a = h[i], b = h[i + 1] || a, k = b === a ? 0 : clamp((t - a.t) / (b.t - a.t), 0, 1), T = TYPES[f.type], flag = n => (a.flags & n) > 0, x = f.x, y = f.y, z = f.z, big = T.roam, bird = T.flies;
     if (!(f.mine > clock)) { if (hypot(b.x - a.x, b.z - a.z) > 6) { f.x = b.x; f.y = b.y; f.z = b.z; } else { f.x = near2(a.x, b.x, k); f.y = near2(a.y, b.y, k); f.z = near2(a.z, b.z, k); } f.yaw = a.yaw + Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw)) * k; }
-    const moved = Math.min(1, hypot(f.x - x, f.z - z)); f.phase += big ? moved / f.scale * (T.body === 'robot' ? 0.55 : 1) : moved * 4.2 / f.scale;
+    const moved = Math.min(1, hypot(f.x - x, f.z - z)); f.phase += moved * (big && !soldierly(T) || T.dino ? strideOf(T) : T.kind === 'wheels' ? 2.2 : 4.2) / f.scale; if (dt > 0) { f.pace = lerp(f.pace || 0, clamp(moved / dt / (big ? (T.run || 8) * 0.55 : Math.max(3, T.speed)), 0, 1), soft); f.vx = (f.x - x) / dt; f.vz = (f.z - z) / dt; }
     f.on = f.awake = flag(1); f.slide = flag(2) ? 1 : 0; f.dive = flag(4) ? 1 : 0; f.locked = flag(32); f.snap = flag(64);
-    const up = f.y - terrain(f.x, f.z), air = bird || T.body === 'narwhal' ? up : flag(8) ? Math.max(0.01, up) : 0;
+    f.duck = flag(65536); f.gunup = flag(131072); f.jets = flag(262144); f.team = flag(1048576) ? 'wild' : undefined; f.chute = flag(4194304); f.rider = !flag(8388608); f.tailless = flag(16777216); f.threw = flag(33554432) ? Math.max(0.01, (f.threw || 0.7) - dt) : 0; f.flash = Math.max(0, (f.flash || 0) - dt * 14); f.boomed = Math.max(0, (f.boomed || 0) - dt * 2.5);
+    if (flag(2097152) && !(clock < f.fired)) { f.fired = clock + 0.09; f.shotAt = clock; f.flash = 1; if (T.shells) f.boomed ||= f.state === 'shell' ? 1 : 0; } if (!big) f.state = flag(524288) ? 'call' : 'walk';
+    const up = f.y - terrain(f.x, f.z), air = bird || T.air || T.kind === 'mole' || T.wet ? up : flag(8) ? Math.max(0.01, up) : 0;
     if (flag(16)) { f.fuse = f.fuse > 0 ? Math.max(0.01, f.fuse - dt) : T.fuse || 0.7; f.hurt = Math.sin(f.fuse * 40) > 0 ? 1 : 0; } else { f.fuse = 0; f.hurt = Math.max(0, f.hurt - dt * (big ? 3 : 4)); }
     f.atk = b.atk >= a.atk ? near2(a.atk, b.atk, k) : a.atk; f.wind = b.wind && b.wind <= a.wind ? near2(a.wind, b.wind, k) : a.wind; f.load = a.load ? 1 - near2(a.load, b.load >= a.load ? b.load : a.load, k) / 256 : 0;
     if (a.aim) { const c = b.aim ? b : a; f.aim = Math.max(0.01, near2(a.aim, c.aim, k)); f.ax = near2(a.ax, c.ax, k); f.ay = near2(a.ay, c.ay, k); f.az = near2(a.az, c.az, k); } else f.aim = 0;
-    if (big) { f.state = a.state; f.st = b.state === a.state ? near2(a.st, b.st, k) : a.st; f.morph = near2(a.morph, b.morph, k); f.tilt = near2(a.tilt, b.tilt, k); }
+    if (big) { f.state = a.state; f.st = b.state === a.state ? near2(a.st, b.st, k) : a.st; f.morph = near2(a.morph, b.morph, k); if (T.kind === 'kraken') f.arm = Math.round(a.morph * 255); else if (T.kind === 'mech') f.lame = f.morph; else if (T.kind === 'bomber') f.wheels = f.morph; f.tilt = near2(a.tilt, b.tilt, k); }
     else if (bird) { f.beat += dt * (f.dive ? 3 : 9); f.grab += ((f.dive || f.atk ? 1 : 0) - f.grab) * soft; f.tilt += (clamp((y - f.y) / (dt || 1) * 0.06, -0.4, 0.9) - f.tilt) * soft; }
     if (!bird) f.flap = f.fuse > 0 ? 2.2 : f.wind > 0 ? 2.4 : air > 0 ? 1.8 : lerp(f.flap, moved > 0.002 ? 0.35 : 0.1, soft);
     // Anything done to it here holds for as long as the news takes to go there and back. After that it's as the server says
     const H = f.hold, B = f.base, mark = (key, v, runs) => { if (H[key] > clock) { if (runs && f[key] > 0) f[key] = Math.max(0.001, f[key] - dt); } else f[key] = v; B[key] = +f[key]; };
     mark('stalled', flag(128) ? 1 : 0, true); mark('spikes', flag(256) ? 1 : 0); mark('burn', flag(512) ? 1 : 0, true); mark('slow', flag(1024) ? 1 : 0, true); mark('slowBy', 0.6); mark('turned', flag(2048) ? 1 : 0); mark('torch', flag(4096) ? 1 : 0); mark('volts', flag(8192) ? clock + 0.2 : 0); mark('held', flag(32768) ? 0.1 : 0, true);
     mark('air', air); for (const key of ['shove', 'sx', 'sz', 'rise', 'hopV', 'dx', 'dz']) mark(key, 0); B.x = f.x; B.y = f.y; B.z = f.z;
-    if (big && net.alive && !me.driving) { const px = me.x - f.x, pz = me.z - f.z, l = hypot(px, pz) || 0.01, room = T.girth * f.scale * 0.9 + 0.4; if (l < room && Math.abs(f.air) < 1.5 && me.y - f.y < T.mid * 2 * f.scale) { me.x += px / l * (room - l); me.z += pz / l * (room - l); } }        // you can't stand inside one
+    if (big && net.alive && !me.driving) { const px = me.x - f.x, pz = me.z - f.z, l = hypot(px, pz) || 0.01, room = T.girth * f.scale * 0.9 + 0.4; if (T.kind === 'tank' ? (roomFor(f, T, f.scale), false) : !T.wet && l < room && Math.abs(f.air) < 1.5 && me.y - f.y < T.mid * 2 * f.scale) { me.x += px / l * (room - l); me.z += pz / l * (room - l); } }        // you can't stand inside one
   }
 }
 // Something here has got hold of an enemy, so for a moment it's moved from here

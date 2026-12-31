@@ -307,106 +307,17 @@ function makeWorld(query, only, plan) {
   for (const p of w.pads) note(p, p.x, p.z, Math.max(p.a, p.b) + 9, 'pads');
   for (const s of w.sites) note(s, s.x, s.z, (s.R ? s.flat : Math.max(s.a, s.b)) + s.ease, 'sites');
 
-  /* Who lives here */
-  const e = on('penguins'), types = {}, moods = [...MOODS], kinds = Object.keys(KINDS), species = [];
-  const look = big => ({ coat: e.chance(0.6) ? hsl(e(0.55, 0.7), 0.35, e(0.1, 0.17)) : hsl(e(0, 1), e(0.35, 0.6), e(0.16, 0.34)), belly: hsl(e(0, 1), 0.7, e(0.9, 0.98)),
-    scarf: hsl(e(0, 1), 0.8, e(0.45, 0.6)), hat: big ? 'crown' : e.pick(HATS) });
-  const count = lab ? 5 : e.int(3, 6);
-  if (!native) for (let i = 0; i < count; i++) {
-    const kind = lab ? kinds[i] : i < 2 ? e.pick(kinds) : e.pick(kinds.filter(q => species.filter(o => o.kind === q).length < 2)), K = KINDS[kind], scale = e(0.7, 1.4);
-    const sp = { id: 's' + i, kind, body: 'penguin', ...FRAME.penguin, does: K.does, name: `${e.take(moods)} ${K.noun}`, scale, hp: Math.round(100 * scale ** 1.4 * e(0.85, 1.15)), speed: K.speed * (1.25 - scale * 0.25) * e(0.85, 1.2),
-      dmg: Math.round(11 * (0.6 + scale * 0.4) * e(0.8, 1.2)), worth: Math.round(K.worth * (0.6 + scale * 0.4) / 5) * 5, moves: K.moves, boom: kind === 'boom',
-      shots: e.chance(0.3) ? e.int(2, 3) : 1, ball: e(0.13, 0.24), rest: e(1.8, 3.6), from: i < 2 ? 1 : i, share: e(0.5, 1.6), ...look(false) };
-    species.push(sp); types[sp.id] = sp;
-  }
-  const unlock = [1, 1, 2, 3];                              // foxes, bears and owls live everywhere, but turn up in a different order
-  for (const kind of native ? [] : Object.keys(WILD)) {
-    const K = WILD[kind], scale = e(...K.scale), big = (scale / K.scale[0]) ** 1.2;
-    const sp = { ...look(false), id: kind, kind, body: K.body, ...FRAME[K.body], does: K.does, wild: true, boom: K.boom, trigger: K.trigger, reach: K.reach, fuse: K.fuse, name: K.title || `${e.take(moods)} ${K.noun}`, scale, hp: Math.round(K.hp * big * e(0.9, 1.15)), speed: K.speed * e(0.88, 1.15),
-      dmg: Math.round(K.dmg * e(0.85, 1.15)), worth: K.worth, moves: K.moves, shots: 1, ball: 0.2, drops: e.chance(0.4), rest: e(...K.rest), from: e.take(unlock), share: e(...K.share),
-      coat: hsl(e(0, 1), e(0, 0.3), e(0.86, 0.95)), belly: hsl(e(0.05, 0.12), 0.25, 0.8), hat: 'none' };
-    species.push(sp); types[sp.id] = sp;
-  }
-  const nu = on('newcomers'), turnUp = [1, 1, 1, 2, 2, 3];
-  for (const kind of native ? [] : Object.keys(PACK)) {
-    const K = PACK[kind], scale = nu(...K.scale), sp = { ...FRAME[K.body], id: kind, kind, body: K.body, does: K.does, wild: true, pack: K.pack, splits: K.splits, armour: K.armour, name: `${nu.pick(MOODS)} ${K.noun}`, scale, hp: Math.round(K.hp * nu(0.85, 1.2)), speed: K.speed * nu(0.9, 1.12),
-      dmg: Math.round(K.dmg * nu(0.85, 1.15)), worth: K.worth, moves: K.moves, shots: 1, ball: 0.2, rest: nu(...K.rest), from: nu.take(turnUp), share: nu(...K.share),
-      coat: K.coat || (kind === 'crab' ? hsl(nu(0, 1), 0.7, 0.42) : hsl(nu(0, 1), nu(0, 0.25), kind === 'seal' ? 0.45 : nu(0.5, 0.92))), belly: [0.93, 0.94, 0.96], scarf: hsl(nu(0, 1), 0.85, 0.55), hat: 'none' };
-    species.push(sp); types[kind] = sp;
-  }
-  if (native) {
-    const nat = on('natives'), names = [...MOODS], order = [1, 1, 2, 2, 3], list = { ...NATIVES[biome], postie: { ...WILD.postie, few: 3 } }; for (const m of mixed ? HATS : []) names.push(cap(m === 'none' ? 'windswept' : m === 'top' ? 'local' : m));
-    for (const [id, K] of Object.entries(list)) {
-      const scale = nat(...K.scale), shade = nat(0.85, 1.15), old = nat.take(names), sp = { ...FRAME[K.body], ...K, id, kind: K.kind || id, wild: !K.common, name: K.title || `${old} ${K.noun}`, scale, hp: Math.round(K.hp * nat(0.85, 1.2)), speed: K.speed * nat(0.9, 1.12), dmg: Math.round(K.dmg * nat(0.85, 1.15)),
-        shots: 1, ball: 0.17, drops: K.drops || K.body === 'owl' && !K.skin && nat.chance(0.4), rest: nat(...K.rest), from: K.common ? 1 : nat.take(order) ?? 2, share: nat(...K.share), coat: (K.coat || [0.5, 0.4, 0.3]).map(v => Math.min(1, v * shade)), belly: K.belly || [0.8, 0.8, 0.8], scarf: hsl(nat(0, 1), 0.85, 0.55), hat: 'none' };
-      species.push(sp); types[id] = sp;
-    }
-  } else types.snowkid = { ...types.snowman, id: 'snowkid', kind: 'snowkid', name: 'Little Snowman', scale: types.snowman.scale * 0.5, hp: 35, speed: 7, dmg: 5, worth: 50, moves: [], splits: 0 };
-  const words = key.split(' ').filter(t => /[\p{L}\p{N}]/u.test(t)).sort((p, q) => q.length - p.length), ranks = [...RANKS], bosses = [];
-  for (let i = 0, n = only ? B.bosses.length : lab ? 2 : e.int(2, 4); i < n; i++) {
-    const moves = ['throw', 'slide', 'hop', 'summon'], mine = [e.take(moves), e.take(moves)], scale = e(2, 3.1);
-    const body = (lab ? i : e.chance(0.35)) ? 'bear' : 'penguin', b = { id: 'b' + i, boss: true, body, ...FRAME[body], name: `${e.take(ranks)} ${cap([...(words[i % Math.max(1, words.length)] || 'Nobody')].slice(0, 18).join(''))}`, scale, hp: Math.round(e(280, 420) * scale / 10) * 10, speed: e(2.2, 3.4), dmg: Math.round(e(17, 26)),
-      worth: 1000, moves: mine, shots: e.int(3, 7), ball: e(0.25, 0.38), rest: e(2, 3.4), ...look(true) };
-    if (body === 'bear') { b.scale *= 0.85; b.coat = hsl(e(0, 1), e(0, 0.3), e(0.8, 0.94)); b.belly = [0.8, 0.76, 0.68]; }
-    if (native) {                                        // an oversized local
-      const q = on('boss ' + i), shape = B.bosses[(i + (only ? 0 : q.int(0, 2))) % B.bosses.length], kin = Object.values(types).find(o => o.body === shape), size = { gator: 0.62, cat: 0.8, bear: 0.85, turtle: 0.8 }[shape] || 0.95;
-      Object.assign(b, { crown: undefined }, FRAME[shape], { body: shape, skin: kin.skin, coat: kin.coat.map(v => Math.min(1, v * q(0.8, 1.25))), belly: kin.belly, armour: undefined, scale: scale * size });
-    }
-    bosses.push(b); types[b.id] = b;
-  }
-  const wild = on('giants'), roamChance = wild(0.13, 0.26), giants = Object.entries(GIANTS).map(([id, plain]) => {
-    const G = { ...plain, ...(B.giants?.[id] || {}) };
-    const { title, odds, ...rest } = G, t = { ...rest, id, boss: true, roam: true, moves: [], shots: 1, ball: 0.3, rest: wild(2.6, 3.8), speed: 1, hat: 'none', belly: [0.8, 0.8, 0.8], scale: wild(0.88, 1.18), odds: odds * wild(0.6, 1.5), name: title(cap([...(words[0] || 'Big')].slice(0, 14).join(''))) };
-    t.hp = Math.round(G.hp * t.scale * wild(0.9, 1.1) / 50) * 50; types[id] = t; return t;
-  });
-  // Each round has a small chance of a giant wandering in, and a smaller one of two. The same giant can come back.
-  const baronAt = on('baron').int(2, 4);                 // he always makes one entrance early on, and may be back
-  w.roam = n => {
-    const q = on('roam ' + n), out = n === baronAt ? ['baron'] : [], total = giants.reduce((t, o) => t + o.odds, 0);
-    for (const p of [roamChance, roamChance * 0.3]) if (n > 1 && q.chance(p)) { let at = q(0, total); out.push((giants.find(o => (at -= o.odds) <= 0) || giants[0]).id); }
-    return out;
-  };
-  Object.assign(w, { giants, roamChance, types, species, bosses, bossEvery: e.int(2, 5), most: Math.round(56 + (e.int(18, 28) - 18) * 1.8) });
-
-  /* How each round goes: its own stream, so round 7 is always the same round 7 */
-  const LEAST = 30, base = e(LEAST, 40), growth = e(3, 8);
-  // Now and then a round belongs to one kind. They take turns in a shuffled order, so nobody gets two in a row
-  const STARS = on('stars'), stars = species.filter(o => !o.few && !FEW[o.id] && !o.boom).map(o => [STARS(0, 1), o]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
-  const MOST = 0.22, GANG = 0.32, STAR = 0.4;             // the biggest part of a round one kind can be: normally, little ones that come in gangs, and when it's their turn
-  const slim = o => (o.pack || 1) ** (o.pack > 3 ? 0.2 : 0.6);
-  w.round = n => {
-    const q = on('round ' + n), open = species.filter(o => o.from <= n), boss = n % w.bossEvery === 0;
-    const twist = n === 1 ? '' : q.pick(['', '', '', 'swarm', 'mostly', 'rush']);
-    let size = (base * 2.3 + growth * 3.2 * (n - 1)) * q(0.88, 1.1);
-    if (twist === 'swarm') size *= 1.3;
-    let star = null; if (twist === 'swarm' || twist === 'mostly') for (let i = 0; i < stars.length && !star; i++) { const o = stars[(n + i) % stars.length]; if (open.includes(o)) star = o; }
-    // Packs turn up several at once, so they're picked less often to make up for it
-    const list = [], many = clamp(Math.round(size), LEAST, 340), left = new Map(open.map(o => [o, Math.max(2, Math.ceil(many * (o === star ? STAR : Math.max(o.pack > 3 ? GANG : MOST, 1.3 / open.length))))])), odds = o => left.get(o) > 0 ? o === star ? 0 : o.share / slim(o) : 0;
-    while (list.length < many) {
-      const total = open.reduce((t, o) => t + odds(o), 0); let pickAt = q(0, total);
-      const o = star && left.get(star) > 0 && q.chance(STAR / (star.pack || 1) ** 0.6 * 1.6) ? star : total > 0 ? open.find(o => odds(o) > 0 && (pickAt -= odds(o)) <= 0) || open[0] : star || q.pick(open);
-      for (let i = Math.min(many - list.length, o.pack || 1); i > 0; i--) { list.push(o.id); left.set(o, left.get(o) - 1); }
-    }
-    const here = [];
-    if (boss) for (let i = 0; i < 1 + Math.floor(n / (w.bossEvery * 3)); i++) here.push(bosses[(n / w.bossEvery - 1 + i) % bosses.length]);
-    for (const b of here) list.splice(q.int(0, Math.min(2, list.length)), 0, b.id);
-    return { list, gap: twist === 'rush' ? 0.15 : twist === 'swarm' ? 0.25 : q(0.35, 0.7), seconds: q(0.1, 0.9).toFixed(2),
-      note: here.length ? `Sponsored: ${here.map(b => b.name).join(' and ')}` : { swarm: star && `Swarm of ${star.name}s`, mostly: star && `Mostly ${star.name}s`, rush: 'All at once' }[twist] || '' };
-  };
+  muster(w, on, key, lab);
   return plan ? layArena(w, plan) : lab ? testMap(w) : w;
 }
 /* The test map: flat and empty, with one of everything set out in rows and a tarmac loop round the edge. Nothing in it
    attacks you, and whatever you use up, blow up or drive off in comes back. */
 function testMap(w) {
-  const homes = ['desert', 'forest', 'tropics', 'city'].map(b => makeWorld('test', b)), locals = [...w.species], bosses = [...w.bosses];
-  for (const h of homes) {
-    for (const T of h.species) if (!w.types[T.id]) { w.types[T.id] = T; locals.push(T); }
-    for (const T of h.bosses) { T.id = `${h.biome} ${T.id}`; w.types[T.id] = T; bosses.push(T); }
-  }
-  const flies = T => T.body === 'owl', herd = locals.filter(T => !flies(T)).concat(locals.filter(flies)), posts = [];
-  herd.forEach((T, i) => posts.push({ type: T.id, x: -29 - 7 * Math.floor(i / 9), z: -28 + 7 * (i % 9), yaw: Math.PI / 2 }));
-  bosses.forEach((T, i) => posts.push({ type: T.id, x: (i % 7 - 3) * 10, z: i < 7 ? -46 : -58, yaw: 0 }));
-  w.giants.forEach((T, i) => posts.push({ type: T.id, x: (i - 2) * 20, z: 64, yaw: Math.PI }));
+  // The army on one side, whatever lives here behind it, dinosaurs beyond them, and bosses at the far end
+  const posts = [], rows = (list, x, z, wide, gap, yaw) => list.forEach((T, i) => posts.push({ type: T.id, x: x - Math.floor(i / wide) * gap, z: z + (i % wide - (wide - 1) / 2) * gap, yaw })), all = Object.values(w.types), little = o => !o.roam && !o.still;
+  rows(all.filter(o => little(o) && o.side !== 'wild' && !o.flies && !o.heavy && !o.dino), -29, 0, 11, 5, Math.PI / 2); rows(all.filter(o => o.flies || o.heavy), -29, 46, 6, 6, Math.PI / 2); rows(all.filter(o => little(o) && !o.flies && (o.side === 'wild' || o.dino)), -48, -2, 11, 6, Math.PI / 2);
+  const huge = all.filter(o => o.roam), line = (list, z, gap, yaw) => list.forEach((T, i) => posts.push({ type: T.id, x: (i - (list.length - 1) / 2) * gap, z, yaw }));
+  line(huge.filter(o => o.dino && !o.war), -56, 15, 0); line(huge.filter(o => o.dino && o.war), -84, 16, 0); line(huge.filter(o => !o.dino && o.body !== 'soldier' && !o.air), 62, 13, Math.PI); line(huge.filter(o => o.body === 'soldier' || o.air), 88, 9, Math.PI);
   // Guns on three walls round where you start, a class at a time
   const guns = [], row = (ids, x, z, dx, dz, yaw) => ids.forEach((id, i) => { const u = (i - (ids.length - 1) / 2) * 2.35; guns.push({ id, x: x + dx * u, z: z + dz * u, yaw }); }), of = (...c) => Object.keys(ARMS).filter(id => c.includes(ARMS[id].cls));
   row(of('Sniper', 'Shotgun', 'Automatic', 'Pistol'), 0, 0, 1, 0, 0); row(of('Launcher', 'Exotic'), -17, 12, 0, 1, Math.PI / 2); row([...of('Wonder'), ...Object.keys(THROWN)], 17, 12, 0, 1, -Math.PI / 2);
@@ -414,7 +325,7 @@ function testMap(w) {
   w.cars = Object.keys(MODELS).sort((a, b) => ['rally', 'tuner', 'muscle', 'super'].indexOf(MODELS[a].cls) - ['rally', 'tuner', 'muscle', 'super'].indexOf(MODELS[b].cls)).map((id, i) => ({ ...painted({ id, paint: PAINTS[i % PAINTS.length] }), slot: i, x: 34 + (i % 3) * 12, z: Math.floor(i / 3) * 5.2 - 28, yaw: -Math.PI / 2 }));
   w.parked = w.cars[0]; w.paint = w.parked.paint;
   w.loot = [{ x: -6, z: 7 }, { x: 6, z: 7, golden: true }];
-  w.lab = { posts, guns, machine: { x: 0, z: 6 }, powers: Object.keys(POWERS).map((id, i) => ({ id, x: (i - 3) * 3.2, z: 29 })), locals, bosses };
+  w.lab = { posts, guns, machine: { x: 0, z: 6 }, powers: Object.keys(POWERS).map((id, i) => ({ id, x: (i - 3) * 3.2, z: 29 })) };
   Object.assign(w, { hills: [], ramps: [], pads: [], dens: [], zones: [], cells: new Map(), motes: 0, wind: 0, layout: 'scatter' }); w.wave[0] = 0;
   return w;
 }

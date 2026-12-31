@@ -15,15 +15,16 @@ const carOf = n => cars.find(c => c.n === n), hear = (o, far) => clamp(1 - hypot
 Object.assign(HEARD, {
   car(o) {
     let c = carOf(o.n); if (o.gone) { if (c) cars.splice(cars.indexOf(c), 1); return; }
-    if (!c || c.id !== o.id || c.paint[0] !== o.paint[0]) { if (c) cars.splice(cars.indexOf(c), 1); c = Object.assign(makeCar({ id: o.id, paint: o.paint, x: o.home[0], z: o.home[1], yaw: 0 }), { n: o.n, past: [] }); c.hp = c.most = MODELS[o.id].hp * config.carHealth; cars.push(c); }
-    c.by = o.by; if (o.by && o.by !== net.id && hear(c, 40)) sound.door();
+    if (!c || c.id !== o.id || c.paint[0] !== o.paint[0]) { if (c) cars.splice(cars.indexOf(c), 1); c = Object.assign(makeCar({ id: o.id, paint: o.paint, x: o.home[0], z: o.home[1], yaw: 0 }), { n: o.n, past: [] }); c.hp = c.most = MODELS[o.id].hp * config.carHealth; cars.push(c); if (MODELS[o.id].army) tidyTrucks(); }
+    c.by = o.by; c.gunBy = o.gun || 0; if (o.by && o.by !== net.id && hear(c, 40)) sound.door();
   },
   // Into a car, out of one (n: -1), or put back to where the server last agreed yours was
   seat(o) {
     net.epoch = o.epoch; const c = carOf(o.n);
-    if (o.n < 0) { const v = car && me.driving ? [car.vx * 0.5, car.vz * 0.5] : [0, 0], yaw = me.yaw; me.driving = false; net.seat = -1; putMe({ x: o.x, y: o.y, z: o.z, yaw }); [me.vx, me.vz] = v; sound.door(); return; }
+    if (o.n < 0) { const v = car && me.driving ? [car.vx * 0.5, car.vz * 0.5] : [0, 0], yaw = me.yaw; me.driving = false; gun.trigger = gun.want = false; net.seat = -1; putMe({ x: o.x, y: o.y, z: o.z, yaw }); [me.vx, me.vz] = v; sound.door(); return; }
     if (!c) return; if (o.x !== undefined) { Object.assign(c, { x: o.x, y: o.y, z: o.z, yaw: o.yaw, vx: 0, vz: 0, vy: 0 }); return; }
-    car = c; net.seat = o.n; me.driving = true; Object.assign(c, { vx: 0, vz: 0, vy: 0, yawV: 0, drift: 0, push: 0, flip: 0, flipTo: 0, camY: c.y }); Object.assign(me, { pitch: -0.13, lookAt: -9, ...STEADY, slide: 0, yaw: c.yaw + Math.PI }); gun.want = gun.trigger = false; gun.scope = 0; gun.reload = 0; gun.todo = []; hook = null; sound.door(); hiss(300, 90, 0.5, 0.5);
+    if (me.driving && car === c || o.gun) { const inside = me.driving; car = c; net.seat = o.n; sit(!!o.gun); if (inside) sound.part('move'); else sound.door(); Object.assign(c, { vy: 0, yawV: 0, drift: 0, push: 0, camY: c.y }); gun.reload = 0; gun.todo = []; hook = null; return; }
+    car = c; net.seat = o.n; me.driving = true; me.gunner = false; me.satAt = clock; Object.assign(c, { vx: 0, vz: 0, vy: 0, yawV: 0, drift: 0, push: 0, flip: 0, flipTo: 0, camY: c.y }); Object.assign(me, { pitch: -0.13, lookAt: -9, ...STEADY, slide: 0, yaw: c.yaw + Math.PI }); gun.want = gun.trigger = false; gun.scope = 0; gun.reload = 0; gun.todo = []; hook = null; sound.door(); hiss(300, 90, 0.5, 0.5);
   },
   bang(o) { const c = carOf(o.n); if (!c) return; if (o.n === net.seat) { me.driving = false; net.seat = -1; } cars.splice(cars.indexOf(c), 1); if (c === car) car = undefined; carBang(c); },
   fell(o) { const p = props[o.i], c = carOf(o.n), v = hypot(...o.v); if (!p || p.hit) return; if (!c || v < 1 || hypot(p.x - me.x, p.z - me.z) > 140) { fellNow(p); return; } const was = car; car = c; [c.vx, c.vz] = o.v; knock(p, v, o.v[0] / v, o.v[1] / v, false); car = was; },
@@ -56,15 +57,15 @@ const turned = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k
 function stepNetCars(dt) {
   stepProps(dt); stepBurning(dt); const t = seenAt();
   for (const c of cars) {
-    if (c.n === net.seat && me.driving) continue; const h = c.past; if (!h.length) continue; let i = h.length - 1; while (i > 0 && h[i].t > t) i--; const a = h[i], b = h[i + 1] || a, k = b === a ? 0 : clamp((t - a.t) / (b.t - a.t), 0, 1), x = c.x, z = c.z, jump = hypot(b.x - a.x, b.z - a.z) > 10;
+    if (c.n === net.seat && atWheel()) continue; const h = c.past; if (!h.length) continue; let i = h.length - 1; while (i > 0 && h[i].t > t) i--; const a = h[i], b = h[i + 1] || a, k = b === a ? 0 : clamp((t - a.t) / (b.t - a.t), 0, 1), x = c.x, z = c.z, jump = hypot(b.x - a.x, b.z - a.z) > 10;
     for (const q of ['x', 'y', 'z', 'pitch', 'roll', 'lock']) c[q] = jump ? b[q] : lerp(a[q], b[q], k); c.yaw = turned(a.yaw, b.yaw, k); c.flip = turned(a.flip, b.flip, k); c.dive = c.lean = c.pop = c.sag = 0; c.flipTo = 0;
     const s = Math.sin(c.yaw), q = Math.cos(c.yaw), far = hypot(c.x - x, c.z - z), soft = 1 - Math.exp(-10 * dt); if (dt > 0 && far < 12) { c.vx += ((c.x - x) / dt - c.vx) * soft; c.vz += ((c.z - z) / dt - c.vz) * soft; } const v = hypot(c.vx, c.vz), on = c.vx * s + c.vz * q; if (v > 0.3) c.wheel += on / 0.335 * dt;
     const f = b.flags; c.brake = !!(f & 1); c.gas = f & 4 ? 1 : 0; c.juice = f & 2 ? 1 : 0; c.revs = c.by ? revsAt(v, gearAt(v)) : 0; c.sliding = f & 8 ? 6 : 0; c.ground = true;
     if (f & 8 && v > 5 && Math.random() < dt * 70 && hypot(c.x - me.x, c.z - me.z) < 90) for (const w of [-0.8, 0.8]) puff(c.x - s * 1.34 + q * w, c.y + 0.25, c.z - q * 1.34 - s * w, 1, 1.8, onRoad(c.x, c.z) ? [0.86, 0.87, 0.9] : W.dust, 0, rand(0.16, 0.3));
   }
   if (!me.driving) { car = undefined; let best = 1e9; for (const c of cars) { const d = hypot(c.x - me.x, c.z - me.z); if (d < best) { best = d; car = c; } } return; }
-  if (!car) { me.driving = false; return; } stepCar(dt);
-  for (const o of cars) {                                // bumping into the others. Theirs only moves when they say so
+  if (!car) { me.driving = false; return; } if (atWheel()) stepCar(dt);
+  for (const o of me.gunner ? [] : cars) {                                // bumping into the others. Theirs only moves when they say so
     if (o === car || Math.abs(o.x - car.x) > 5 || Math.abs(o.z - car.z) > 5 || Math.abs(o.y - car.y) > 1.2) continue;
     for (const p of [1.2, 0, -1.2]) for (const q of [1.2, 0, -1.2]) {
       const dx = o.x + Math.sin(o.yaw) * q - car.x - Math.sin(car.yaw) * p, dz = o.z + Math.cos(o.yaw) * q - car.z - Math.cos(car.yaw) * p, d = hypot(dx, dz) || 0.01, over = 1.8 - d; if (over <= 0) continue;

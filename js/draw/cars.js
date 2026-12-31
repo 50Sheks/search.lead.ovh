@@ -12,9 +12,9 @@ function drawCars(L, G, simple, inView) {
 }
 // Most cars are parked, and look the same as they did a frame ago. They're only worked out again once something about them has
 // changed, or you've moved enough for their parts to need different shapes
-const PARKED = ['x', 'y', 'z', 'yaw', 'pitch', 'roll', 'dive', 'lean', 'pop', 'flip', 'sag', 'lock', 'wheel', 'kit', 'brake', 'wreck'];
+const PARKED = ['x', 'y', 'z', 'yaw', 'pitch', 'roll', 'dive', 'lean', 'pop', 'flip', 'sag', 'lock', 'wheel', 'kit', 'brake', 'wreck', 'by', 'gunBy'];
 function parkedCar(o, L, G, D, far, d) {
-  const busy = o === mineNow() || clock - (o.flameAt ?? -9) < 0.2, P = o.pose ||= Object.assign(new Pose(), { was: [] }), k = Batch.eye[3], body = R.moving[o.id + 'Paint'];
+  const busy = o === mineNow() || !!o.gunBy || clock - (o.flameAt ?? -9) < 0.2, P = o.pose ||= Object.assign(new Pose(), { was: [] }), k = Batch.eye[3], body = R.moving[o.id + 'Paint'];
   let same = !busy && P.n && P.D === D && P.far === far && P.paint === o.paint && P.body === body && Math.abs(d - P.d) < 0.2 + d * 0.02 && Math.abs(k - P.k) < k * 0.02 && Math.abs(P.eyeY - Batch.eye[1]) < 0.5;
   for (let i = 0; same && i < PARKED.length; i++) { const a = o[PARKED[i]], b = P.was[i]; if (a !== b && !(Math.abs(a - b) < 1e-4)) same = false; }
   if (same) { P.still(); return; }
@@ -23,8 +23,8 @@ function parkedCar(o, L, G, D, far, d) {
 }
 // L holds the bodywork; D the small parts, which are plainer from far away
 function drawCar(car, L, G, D, far = false) {
-  const M = MODELS[car.id], id = car.id, body = mul(trs(car.x, car.y, car.z, car.yaw, car.pitch + car.dive - car.pop * 0.45, car.roll + car.lean), mul(trs(0, 0.6, 0, 0, 0, car.flip), trs(0, -0.6, 0)));
-  const axle = mul(trs(car.x, car.y - car.sag, car.z, car.yaw, car.pitch - car.pop * 0.45, car.roll), mul(trs(0, 0.6, 0, 0, 0, car.flip), trs(0, -0.6, 0)));        // wheels stay on the road while the body moves about over them
+  const M = MODELS[car.id], id = car.id, body = carFrame(car);
+  const axle = mul(trs(car.x, car.y - car.sag, car.z, car.yaw, car.pitch - car.pop * 0.45, car.roll), mul(trs(0, 0.6, 0, 0, 0, car.flip), trs(0, -0.6, 0, 0, 0, 0, M.size || 1)));        // wheels stay on the road while the body moves about over them
   const shell = mul(body, trs(0, -M.low, 0));             // the body sits down over the wheels
   const flat = Math.PI / 2, RED = [...car.paint.slice(1), -2], DARK = [0.03, 0.03, 0.04], CHROME = [0.75, 0.78, 0.82, -2], lit = car === mineNow();
   const plain = far || D === R.simple || !R.moving[id + 'Paint'];
@@ -101,15 +101,15 @@ function drawCar(car, L, G, D, far = false) {
       put('box', trs(s * 0.33, 0.5, zs + 0.12, 0, -0.1, 0, 0.44, 0.16, 0.5), ...LEAF); put('box', trs(s * 0.33, (0.52 + top) / 2, zs - 0.2, 0, -0.2, 0, 0.4, top - 0.44, 0.12), ...LEAF); put('box', trs(s * 0.33, top + 0.045, zs - 0.2 - (top - 0.5) * 0.13, 0, -0.2, 0, race ? 0.26 : 0.22, 0.17, 0.09), ...LEAF);
       for (const q of [-1, 1]) { put('box', trs(s * 0.33 + q * 0.2, 0.86 - back * 0.5, zs - 0.15, 0, -0.2, 0, 0.07, race ? 0.42 : 0.3, 0.17), ...LEAF); put('box', trs(s * 0.33 + q * 0.2, 0.56, zs + 0.12, 0, -0.1, 0, 0.07, 0.17, 0.42), ...LEAF); if (race) put('box', trs(s * 0.33 + q * 0.07, 0.84, zs - 0.125, 0, -0.2, 0, 0.05, 0.42, 0.015), 0.85, 0.06, 0.05); }
     }
-    if (!race && !back) { put('box', trs(0, 0.56, -0.78, 0, 0, 0, 1.0, 0.18, 0.4), ...LEAF); put('box', trs(0, 0.78, -1.0, 0, -0.3, 0, 1.04, 0.44, 0.13), ...LEAF); for (const x of [-0.3, 0.3]) put('box', trs(x, 1.03, -1.09, 0, -0.3, 0, 0.2, 0.11, 0.07), ...LEAF); }
+    if (!race && !back && !M.bed) { put('box', trs(0, 0.56, -0.78, 0, 0, 0, 1.0, 0.18, 0.4), ...LEAF); put('box', trs(0, 0.78, -1.0, 0, -0.3, 0, 1.04, 0.44, 0.13), ...LEAF); for (const x of [-0.3, 0.3]) put('box', trs(x, 1.03, -1.09, 0, -0.3, 0, 0.2, 0.11, 0.07), ...LEAF); }
     if (race) {                                          // roll cage
       const R1 = M.roofAt(-0.45), tube = (a, b) => put('cyl', between(a, b, 0.02), ...(M.black ? [0.06, 0.06, 0.07] : [0.75, 0.77, 0.8]), -2), y = R1[2] - 0.075, w = R1[1] - 0.05, F = M.roofAt(M.roof[0]), fy = F[2] - 0.075, fz = M.roof[0] - 0.02;
       for (const s of [-1, 1]) { tube([s * 0.52, 0.4, -0.5], [s * w, y, -0.45]); tube([s * w, y, -0.45], [s * (F[1] - 0.05), fy, fz]); tube([s * (F[1] - 0.05), fy, fz], [s * (c0[1] - 0.09), c0[3] - 0.06, c0[0] - 0.12]); tube([s * w * 0.9, y - 0.02, -0.46], [s * 0.42, 0.5, -1.15]); }
       tube([-w, y, -0.45], [w, y, -0.45]); tube([-(F[1] - 0.05), fy, fz], [F[1] - 0.05, fy, fz]); tube([-0.5, 0.5, -0.5], [w, y, -0.45]); tube([0.5, 0.5, -0.5], [-w, y, -0.45]);
     }
-    if (lit) {                                           // you, in a lid, with both hands on the wheel
+    if (car.driver || car.by || lit && atWheel()) {                             // you, in a lid, with both hands on the wheel
       const hy = Math.min(top + 0.05, H - 0.17), hz = zs - 0.06, BLACK = [0.05, 0.055, 0.07];
-      put('sphere', trs(0.33, hy, hz, 0, 0, 0, 0.125, 0.135, 0.145), 0.9, 0.9, 0.92, -2); put('sphere', trs(0.33, hy + 0.012, hz + 0.045, 0, 0, 0, 0.108, 0.058, 0.112), 0.02, 0.025, 0.035, -2); put('box', trs(0.33, hy + 0.118, hz, 0, 0, 0, 0.05, 0.03, 0.24), 0.75, 0.05, 0.05, -2);
+      put('sphere', trs(0.33, hy, hz, 0, 0, 0, 0.125, 0.135, 0.145), ...(car.driver ? [0.12, 0.13, 0.08] : [0.9, 0.9, 0.92]), -2); put('sphere', trs(0.33, hy + 0.012, hz + 0.045, 0, 0, 0, 0.108, 0.058, 0.112), 0.02, 0.025, 0.035, -2); put('box', trs(0.33, hy + 0.118, hz, 0, 0, 0, 0.05, 0.03, 0.24), 0.75, 0.05, 0.05, -2);
       put('sphere', trs(0.33, hy - 0.3, hz - 0.02, 0, 0, 0, 0.19, 0.23, 0.12), ...BLACK); for (const s of [-1, 1]) { const hand = mul(W0, trs(Math.cos(s > 0 ? 0.3 : 2.84) * 0.155, 0, Math.sin(s > 0 ? 0.3 : 2.84) * 0.155)), h = [hand[12], hand[13], hand[14]], elbow = [0.33 + s * 0.25, hy - 0.42, hz + 0.13]; put('cyl', between([0.33 + s * 0.17, hy - 0.2, hz], elbow, 0.05), ...BLACK); put('sphere', trs(...elbow, 0, 0, 0, 0.052), ...BLACK); put('cyl', between(elbow, h, 0.042), ...BLACK); put('sphere', trs(...h, 0, 0, 0, 0.045), 0.1, 0.1, 0.11); }
     }
   }
@@ -157,7 +157,7 @@ function drawCar(car, L, G, D, far = false) {
     put('box', trs(0, y + 0.28 * k, z - 0.03, 0, -0.1, 0, 0.44 * k, 0.19 * k, 0.42 * k), ...CHROME); put('box', trs(0, y + 0.3 * k, z + 0.182 * k, 0, -0.1, 0, 0.38 * k, 0.11 * k, 0.01), ...DARK);
     const open = lit && car.gas > 0 ? 1.25 : 0.1; for (const x of [-0.125, 0, 0.125]) put('cyl', trs(x * k, y + 0.3 * k, z + 0.195 * k, 0, flat - open, 0, 0.055 * k, 0.012, 0.055 * k), 0.75, 0.06, 0.05);
   };
-  if (M.blower && id !== 'vette') { const z = id === 'mustang' ? 1.1 : 1.15; blower(z, topAt(z) + { charger: 0, mustang: 0.03, camaro: 0.06, cuda: 0.1, chevelle: 0.08, transam: 0.07 }[id], id === 'mustang' ? 0.85 : id === 'charger' ? 1 : 0.9); }
+  if (M.blower && id !== 'vette' && !M.bed) { const z = id === 'mustang' ? 1.1 : 1.15; blower(z, topAt(z) + { charger: 0, mustang: 0.03, camaro: 0.06, cuda: 0.1, chevelle: 0.08, transam: 0.07 }[id], id === 'mustang' ? 0.85 : id === 'charger' ? 1 : 0.9); }
   if (['ae86', 'civic', 'glanza', 'supra', 'rx7', 'nsx'].includes(id)) for (const s of [-1, 1]) {        // the mouth, and the intercooler behind it
     const w = { rx7: 0.4, nsx: 0.46 }[id] || 0.5, y = id === 'rx7' ? 0.37 : 0.36, h = id === 'supra' ? 0.17 : 0.15;
     for (const m of patch(0, w, y, h, 1, s, 0.012)) box(m, 0.012, 0.012, 0.015); if (id !== 'nsx') for (const m of patch(0, w - 0.05, y, h - 0.05, 1, s, 0.018)) box(m, 0.5, 0.53, 0.57, -2);
@@ -409,6 +409,41 @@ function drawCar(car, L, G, D, far = false) {
       for (const s of [-1, 1]) { for (const m of gill(-0.5, -0.76, 0.62, 0.12, 0.3, s)) box(m, ...DARK); pipe(s * 0.12, 0.32, tail - 0.05, 0.07); }
       strip(0, 0.5, 1.3, 1.95, CARBON); gt(1.24, 0.8); plate(0.52, tail);
     }
+  } else if (M.bed) {                                    // the slammed pickups: a load bed with a tailgate, and a face each
+    const LINER = [0.03, 0.03, 0.034], RUBY = TAIL, F = id === 'f150', bt = M.bed[2], bw = wide(-1.5), rail = topAt(-1.5), GLASS = [0.02, 0.028, 0.038, -2];
+    for (const s of [-1, 1]) {
+      put('soft', trs(s * 0.67, (bt + 0.93) / 2, M.axles[1], 0, 0, 0, 0.3, 0.95 - bt, 0.9), ...LINER);                       // tubs over the back wheels, which come up through the floor this low
+      put('box', trs(s * (bw - 0.075), rail + 0.004, -1.42, 0, 0, 0, 0.07, 0.016, 1.5), ...LINER);                         // caps along the rails
+      for (const m of patch(0.75, 0.875, 0.86, F ? 0.25 : 0.28, -1, s, 0.012)) box(m, ...RUBY); for (const m of patch(0.77, 0.86, 0.77, 0.055, -1, s, 0.02)) box(m, 0.9, 0.86, 0.83, 0.2);
+      put('box', trs(s * 0.735, 0.76, tail - 0.004, 0, 0, 0, 0.01, 0.46, 0.012), ...DARK);                                   // tailgate shut lines
+      put('box', trs(s * (wide(0) + 0.022), 0.225, 0.05, 0, 0, s * 0.14, 0.07, 0.1, 1.9), ...RED); for (const m of patch(0, 0.8, 0.4, 0.13, -1, s, 0.035)) box(m, ...RED);
+      for (const m of patch(0, 0.76, 0.3, 0.06, 1, s, 0.03)) box(m, ...(F ? RED : CARBON));                               // chin, nearly on the road
+      put('cylFar', between([s * 0.6, 1.6, -0.565], [s * 0.6, 1.08, -0.565], 0.012), ...DARK);
+    }
+    put('box', trs(0, 1.35, -0.553, 0, 0, 0, 1.14, 0.34, 0.014), ...GLASS); for (const x of [-0.2, 0.2]) put('box', trs(x, 1.35, -0.562, 0, 0, 0, 0.014, 0.34, 0.008), ...DARK); put('box', trs(0, F ? 1.605 : 1.625, -0.55, 0, 0, 0, 0.3, 0.03, 0.02), ...TAIL);
+    put('box', trs(0, 0.555, tail - 0.006, 0, 0, 0, 1.46, 0.012, 0.012), ...DARK); put('box', trs(0, 0.95, tail - 0.01, 0, 0, 0, 0.22, 0.05, 0.02), ...DARK);
+    if (F) {                                             // Lightning: honeycomb mouth with a body-colour surround, round fogs, the blue oval, side pipes ahead of the back wheels
+      for (const s of [-1, 1]) {
+        for (const m of patch(0, 0.43, 0.77, 0.25, 1, s, 0.006)) box(m, ...DARK); for (const y of [0.69, 0.77, 0.85]) for (const m of patch(0, 0.42, y, 0.012, 1, s, 0.014)) box(m, 0.2, 0.2, 0.22);
+        for (const m of patch(0.5, 0.8, 0.78, 0.22, 1, s, 0.012)) box(m, 0.08, 0.09, 0.11, -2); for (const [x, r] of [[0.57, 0.062], [0.69, 0.068]]) put('sphere', trs(s * x, 0.785, skinZ(x, 0.78, 1) + 0.028, 0, 0, 0, r, r, 0.024), ...LAMP); for (const m of patch(0.76, 0.82, 0.78, 0.2, 1, s, 0.02)) box(m, ...AMBER);
+        for (const m of patch(0, 0.4, 0.42, 0.14, 1, s, 0.006)) box(m, ...DARK); put('cyl', trs(s * 0.58, 0.42, skinZ(0.58, 0.42, 1) + 0.006, 0, flat, 0, 0.085, 0.03, 0.085), ...DARK); put('cyl', trs(s * 0.58, 0.42, skinZ(0.58, 0.42, 1) + 0.022, 0, flat, 0, 0.068, 0.03, 0.068), ...LAMP);
+        for (const m of lay(0.2, 1.75, 0.5, 1.7, 0.07, s, 0.004)) box(m, ...DARK);
+      }
+      put('sphere', trs(0, 0.77, nose + 0.02, 0, 0, 0, 0.12, 0.05, 0.02), 0.02, 0.07, 0.34, -2); put('sphere', trs(0, 0.79, tail - 0.012, 0, 0, 0, 0.12, 0.05, 0.02), 0.02, 0.07, 0.34, -2);
+      for (const y of [0.24]) for (const z of [-0.62, -0.74]) { put('cyl', trs(-(wide(-0.7) + 0.02), y, z, 0, 0, flat, 0.042, 0.12, 0.042), ...CHROME); put('cyl', trs(-(wide(-0.7) + 0.024), y, z, 0, 0, flat, 0.032, 0.12, 0.032), 0.02, 0.02, 0.03); tips.push([-(wide(-0.7) + 0.09), y, z, 0.045, -0.9]); }
+    } else {                                             // SRT-10: the big crosshair grille, a scoop, high lamps, and a pipe out each side at the back
+      for (const s of [-1, 1]) {
+        for (const m of patch(0, 0.45, 0.79, 0.38, 1, s, 0.006)) box(m, ...DARK); for (const y of [0.6, 0.975]) for (const m of patch(0, 0.47, y, 0.045, 1, s, 0.022)) box(m, ...RED); for (const m of patch(0.43, 0.48, 0.79, 0.4, 1, s, 0.022)) box(m, ...RED);
+        for (const m of patch(0, 0.45, 0.79, 0.065, 1, s, 0.024)) box(m, ...RED); if (near) for (const y of [0.66, 0.7, 0.88, 0.92]) for (const m of patch(0.04, 0.43, y, 0.008, 1, s, 0.012)) box(m, 0.22, 0.22, 0.24);
+        for (const m of patch(0.54, 0.84, 0.77, 0.21, 1, s, 0.012)) box(m, 0.08, 0.09, 0.11, -2); for (const [x, r] of [[0.6, 0.066], [0.73, 0.054]]) put('sphere', trs(s * x, 0.785, skinZ(x, 0.77, 1) + 0.028, 0, 0, 0, r, r, 0.024), ...LAMP); for (const m of patch(0.57, 0.82, 0.69, 0.035, 1, s, 0.02)) box(m, ...AMBER);
+        for (const m of patch(0, 0.5, 0.4, 0.17, 1, s, 0.006)) box(m, ...DARK); for (const m of patch(0.57, 0.78, 0.4, 0.14, 1, s, 0.006)) box(m, ...DARK); put('cyl', trs(s * 0.67, 0.4, skinZ(0.67, 0.4, 1) + 0.028, 0, flat, 0, 0.05, 0.03, 0.05), ...LAMP);
+        pipe(s * 0.6, 0.31, tail - 0.03, 0.062);
+      }
+      for (const m of patch(0, 0.035, 0.79, 0.38, 1, 1, 0.024)) box(m, ...RED); for (const m of patch(0, 0.035, 0.79, 0.38, 1, -1, 0.024)) box(m, ...RED);
+      { const y = topAt(1.42); put('soft', trs(0, y + 0.03, 1.4, 0, 0.02, 0, 0.62, 0.075, 0.72), ...RED); put('box', trs(0, y + 0.035, 1.762, 0, 0, 0, 0.52, 0.042, 0.012), ...DARK); }
+      put('sphere', trs(0, 0.82, tail - 0.012, 0, 0, 0, 0.055, 0.065, 0.02), ...CHROME); put('box', trs(0.5, 0.68, tail - 0.012, 0, 0, 0, 0.3, 0.05, 0.012), 0.7, 0.03, 0.04, -2);
+    }
+    plate(0.43, tail - 0.055);
   } else if (M.kit === 'muscle') {
     const INK = car.paint[0] === 'black' ? [0.88, 0.89, 0.9] : [0.03, 0.03, 0.035], WHITE = car.paint[0] === 'white' || car.paint[0] === 'silver' ? INK : [0.9, 0.9, 0.92];
     const lampAt = (x, y, r) => { for (const s of [-1, 1]) { put('cyl', trs(s * x, y, nose + 0.02, 0, flat, 0, r * 1.18, 0.05, r * 1.18), ...CHROME); put('cyl', trs(s * x, y, nose + 0.03, 0, flat, 0, r, 0.05, r), ...LAMP); } };
@@ -531,5 +566,6 @@ function drawCar(car, L, G, D, far = false) {
     put('box', trs(0, 0.4, -2.0, 0, 0, 0, 1.5, 0.08, 0.05), ...DARK); pipe(-0.45, 0.28, -1.95, 0.03); pipe(-0.52, 0.28, -1.95, 0.03);
   }
   if (tips.length) M.tips = tips; burn();
+  if (M.bed && !car.foe && TYPES.guntruck) { const q = car.wreck ? { gone: true } : gunPose(car); bedGun(shell, { type: 'guntruck', hp: 1, max: 1, yaw: car.yaw, ...q }, D, q.who ? { ...TYPES.guntruck, camo: [SUITS[(q.who.id - 1) % SUITS.length], ...TYPES.guntruck.camo.slice(1)] } : TYPES.guntruck); }
 }
 const mineNow = () => me.driving ? car : null;

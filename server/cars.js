@@ -11,21 +11,27 @@ class Cars {
   put(c) {                                               // a new one, on its own parking space
     const { home, n } = c, given = home.id, id = given || rollCar(Math.random, this.out), { paint } = given ? home : painted({ id, paint: PAINTS[Math.floor(Math.random() * PAINTS.length)] }); home.id = null; const hp = MODELS[id].hp * (this.m.tough || GARAGE.tough);        // home.id: what's parked there to begin with
     for (const k in c) if (k !== 'n' && k !== 'home') delete c[k];
-    Object.assign(c, { id, paint, x: home.x, z: home.z, y: (home.y ?? this.m.world.terrain(home.x, home.z)) + (home.drop || 0), yaw: home.yaw, pitch: 0, roll: 0, flip: 0, lock: 0, flags: 0, hp, most: hp, by: null, fuse: 0, v: 0, vx: 0, vz: 0, px: home.x, pz: home.z, leftAt: 0, hitBy: null, gone: false }); home.drop = 0; this.m.tell(this.news(c));
+    Object.assign(c, { id, paint, x: home.x, z: home.z, y: (home.y ?? this.m.world.terrain(home.x, home.z)) + (home.drop || 0), yaw: home.yaw, pitch: 0, roll: 0, flip: 0, lock: 0, flags: 0, hp, most: hp, by: null, gunner: null, fuse: 0, v: 0, vx: 0, vz: 0, px: home.x, pz: home.z, leftAt: 0, hitBy: null, gone: false }); home.drop = 0; this.m.tell(this.news(c));
   }
-  news(c) { return { t: 'car', n: c.n, gone: c.gone || undefined, ...(c.gone ? {} : { id: c.id, paint: c.paint, home: [c.home.x, c.home.z], by: c.by?.id || 0 }) }; }
+  news(c) { return { t: 'car', n: c.n, gone: c.gone || undefined, ...(c.gone ? {} : { id: c.id, paint: c.paint, home: [c.home.x, c.home.z], by: c.by?.id || 0, gun: c.gunner?.id }) }; }
 
   /* ---------- Getting in and out ---------- */
-  use(p, n) {
+  // gun: they want the gun on the back rather than the wheel. Only gun trucks have one
+  use(p, n, gun) {
     if (this.m.now() < (this.m.o.starts || 0)) return;
-    if (p.car) { if (this.m.now() - p.satAt > 250) this.leave(p); return; }
-    const c = this.list[n]; if (!Number.isInteger(n) || !c || c.gone || c.by || c.fuse || Math.hypot(c.x - p.x, c.z - p.z) > 4.6 || Math.abs(c.y - p.y) > 2.6) return;
-    const now = this.m.now(); Object.assign(c, { by: p, room: 6, movedAt: now, airAt: now }); Object.assign(p, { car: c, satAt: now, loading: null, held: false, safe: 0, flags: 1, x: c.x, y: c.y, z: c.z }); p.epoch = (p.epoch + 1) & 255; p.socket?.tell({ t: 'seat', n: c.n, epoch: p.epoch }); this.m.tell(this.news(c));
+    if (p.car) { if (this.m.now() - p.satAt > 250) { if (n === p.car.n && typeof gun === 'boolean') this.swap(p, gun); else this.leave(p); } return; }
+    const c = this.list[n]; if (!Number.isInteger(n) || !c || c.gone || c.fuse || Math.hypot(c.x - p.x, c.z - p.z) > 4.6 || Math.abs(c.y - p.y) > 2.6) return;
+    gun = gun === true && !!MODELS[c.id].bed; if (gun ? c.gunner : c.by) return; this.sit(p, c, gun); Object.assign(p, { loading: null, held: false, safe: 0, flags: 1, x: c.x, y: c.y, z: c.z }); 
   }
+  sit(p, c, gun) {
+    const now = this.m.now(); if (gun) c.gunner = p; else Object.assign(c, { by: p, room: 6, movedAt: now, airAt: now }); p.car = c; p.satAt = now;
+    p.epoch = (p.epoch + 1) & 255; p.socket?.tell({ t: 'seat', n: c.n, epoch: p.epoch, gun: gun || undefined }); this.m.tell(this.news(c));
+  }
+  swap(p, gun) { const c = p.car; if (!MODELS[c.id].bed || c.fuse || gun === (c.gunner === p) || (gun ? c.gunner : c.by)) return; if (gun) { c.by = null; c.flags = 0; } else c.gunner = null; this.sit(p, c, gun); }
   // Out of whichever side there's room on
   leave(p, quiet) {
-    const c = p.car, w = this.m.world, now = this.m.now(); if (!c) return; p.car = null; c.by = null; c.leftAt = now; c.flags = 0; this.m.tell(this.news(c)); if (quiet) return;
-    const s = Math.sin(c.yaw), k = Math.cos(c.yaw), spots = [[1.6, 0], [-1.6, 0], [1.6, -1.5], [-1.6, -1.5], [0, -3.2], [0, 3.2]].map(([a, b]) => { const x = c.x + k * a + s * b, z = c.z - s * a + k * b; return [x, w.floorAt(x, z, c.y + 0.5), z]; });
+    const c = p.car, w = this.m.world, now = this.m.now(); if (!c) return; p.car = null; const back = c.gunner === p; if (back) c.gunner = null; else { c.by = null; c.flags = 0; } if (!c.by && !c.gunner) c.leftAt = now; this.m.tell(this.news(c)); if (quiet) return;
+    const s = Math.sin(c.yaw), k = Math.cos(c.yaw), spots = [...(back ? [[0, -3.6]] : []), [1.6, 0], [-1.6, 0], [1.6, -1.5], [-1.6, -1.5], [0, -3.2], [0, 3.2]].map(([a, b]) => { const x = c.x + k * a + s * b, z = c.z - s * a + k * b; return [x, w.floorAt(x, z, c.y + 0.5), z]; });
     const at = spots.find(([x, y, z]) => this.m.inside(x, z) && Math.abs(y - c.y) < 1.6 && !w.blocked(x, y + 0.5, z) && !w.blocked(x, y + 1.6, z) && [[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].every(([a, b]) => !w.blocked(x + a, y + 1, z + b))) || [c.x, c.y + 1.3, c.z];
     Object.assign(p, { x: at[0], y: at[1], z: at[2], room: 4, movedAt: now, airAt: now, drawn: now + 160, flags: 1, epoch: (p.epoch + 1) & 255 }); p.socket?.tell({ t: 'seat', n: -1, epoch: p.epoch, x: p.x, y: p.y, z: p.z });
   }
@@ -59,14 +65,14 @@ class Cars {
     return best;
   }
   hit(c, dmg, by) {
-    if (c.gone || c.fuse || !(dmg > 0) || (c.by && by !== c.by && !this.m.foes(by, c.by))) return; c.hp -= dmg; if (by !== c.by) { c.hitBy = by; by.socket?.tell({ t: 'hit', id: 0 }); }
+    if (c.gone || c.fuse || !(dmg > 0)) return; const theirs = !by || by === c.by || by === c.gunner, who = c.by || c.gunner; if (!theirs && who && !this.m.foes(by, who)) return; c.hp -= dmg; if (!theirs) { c.hitBy = by; by.socket?.tell({ t: 'hit', id: 0 }); }
     if (c.hp <= 0) { c.hp = 0; c.fuse = this.m.now() + GARAGE.fuse * 1000; }
   }
   // Something went off nearby
   near(x, y, z, r, dmg, by) { for (const c of this.out) { const l = Math.max(0, Math.hypot(c.x - x, c.y + 0.6 - y, c.z - z) - 1.4); if (l < r) this.hit(c, dmg * (1 - l / r * 0.7), by); } }
   blow(c) {
-    const m = this.m, d = c.by, by = c.hitBy && c.hitBy.in ? c.hitBy : d, y = c.y + 0.7; c.gone = true; c.backAt = m.now() + GARAGE.back * 1000; m.tell({ t: 'bang', n: c.n });
-    if (d) { d.car = null; c.by = null; d.safe = 0; d.drunk = 0; m.hurt(d, 999, by, { gun: 'bang', from: [c.x, c.z] }); } if (!by) return;
+    const m = this.m, aboard = [c.by, c.gunner].filter(Boolean), by = c.hitBy && c.hitBy.in ? c.hitBy : aboard[0], y = c.y + 0.7; c.gone = true; c.backAt = m.now() + GARAGE.back * 1000; m.tell({ t: 'bang', n: c.n });
+    c.by = c.gunner = null; for (const d of aboard) { d.car = null; d.safe = 0; d.drunk = 0; m.hurt(d, 999, by, { gun: 'bang', from: [c.x, c.z] }); } if (!by) return;
     for (const v of m.live) { if (v.car || v !== by && !m.foes(by, v)) continue; const l = Math.max(0, Math.hypot(v.x - c.x, v.y + 1 - y, v.z - c.z) - 1.2); if (l < GARAGE.reach && m.clear([c.x, y + 0.8, c.z], [v.x, v.y + 1.3, v.z])) m.hurt(v, GARAGE.dmg * (1 - l / GARAGE.reach * 0.75), by, { gun: 'bang', from: [c.x, c.z] }); }
     this.near(c.x, y, c.z, GARAGE.reach, 500, by);
   }
@@ -74,6 +80,7 @@ class Cars {
   tick(dt, now) {
     const m = this.m, w = m.world;
     for (const c of this.list) {
+      if (c.gunner) Object.assign(c.gunner, { x: c.x, y: c.y, z: c.z });
       if (c.gone) { if (now >= c.backAt && !m.live.some(p => Math.hypot(p.x - c.home.x, p.z - c.home.z) < 5)) this.put(c); continue; }
       if (c.fuse && now >= c.fuse) { this.blow(c); continue; }
       if (c.by) {
@@ -87,7 +94,7 @@ class Cars {
           const x = c.x + c.vx * dt, z = c.z + c.vz * dt, k = Math.exp(-1.6 * dt), y = w.floorAt(x, z, c.y + 0.4); if (w.walled(x, c.y + 0.9, z) || !m.inside(x, z, -2) || y - c.y > 0.8) c.vx = c.vz = 0; else { c.x = x; c.z = z; } c.vx *= k; c.vz *= k; c.v = Math.hypot(c.vx, c.vz);
         }
         const floor = w.floorAt(c.x, c.z, c.y + 0.4); if (c.y > floor + 0.02) { c.drop = (c.drop || 0) + 18 * dt; c.y = Math.max(floor, c.y - c.drop * dt); } else { c.y = floor; c.drop = 0; } c.flip = 0;
-        if (c.leftAt && !c.fuse && now - c.leftAt > GARAGE.left * 1000 && !m.live.some(p => Math.hypot(p.x - c.x, p.z - c.z) < 40)) { c.leftAt = 0; if (Math.hypot(c.x - c.home.x, c.z - c.home.z) > 12 || c.hp < c.most) this.put(c); }
+        if (c.leftAt && !c.gunner && !c.fuse && now - c.leftAt > GARAGE.left * 1000 && !m.live.some(p => Math.hypot(p.x - c.x, p.z - c.z) < 40)) { c.leftAt = 0; if (Math.hypot(c.x - c.home.x, c.z - c.home.z) > 12 || c.hp < c.most) this.put(c); }
       }
       if (c.by && c.v < 5 && !c.fuse && c.hp < c.most && w.pumpsAt(c.x, c.z)) c.hp = Math.min(c.most, c.hp + c.most * 0.3 * dt);        // repairs at a petrol station
       c.px = c.x; c.pz = c.z;

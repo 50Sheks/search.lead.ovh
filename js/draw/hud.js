@@ -93,7 +93,7 @@ function drawWords() {
   setText($.wave, W.mp ? W.mp.name : W.lab ? 'Test map' : wave.n ? `Page ${wave.n}, ${guest ? net.left : foes.filter(f => !TYPES[f.type].roam && !(f.turned > 0)).length + wave.queue.length} left` : '');
   setText($.hp, Math.ceil(me.hp));
   setText($.stash, `${W.ciggies} ${me.cigs} (V), ${W.booze} ${me.drinks} (B)`);
-  setText($.vice, [...Object.keys(me.on).filter(k => me.on[k] > 0).map(k => `${POWERS[k].name} ${Math.ceil(me.on[k])}s`), me.cig > 0 ? `Nicotine rush ${Math.ceil(me.cig)}s` : '', drunkLevel() ? me.driving ? `Drink driving: points x${tipsy()}` : DRUNK[drunkLevel()] : ''].filter(Boolean).join(', '));
+  setText($.vice, [...Object.keys(me.on).filter(k => me.on[k] > 0).map(k => `${POWERS[k].name} ${Math.ceil(me.on[k])}s`), me.cig > 0 ? `Nicotine rush ${Math.ceil(me.cig)}s` : '', drunkLevel() ? atWheel() ? `Drink driving: points x${tipsy()}` : DRUNK[drunkLevel()] : ''].filter(Boolean).join(', '));
   $.hpbar.style.transform = `scaleX(${me.hp / 100})`; $.hpbar.style.background = me.hp < 35 ? '#ff6b5e' : '#f2f7ff';
   const S = spec(), A = slot(), ticks = S.mag <= 14 ? S.mag : 0;
   if ($.rounds.children.length !== ticks) $.rounds.innerHTML = '<i></i>'.repeat(ticks);
@@ -101,13 +101,14 @@ function drawWords() {
   setText($.gun, me.driving ? `${MODELS[car.id].name}  ${Math.round(hypot(car.vx, car.vz) * 2.237)} mph` : gun.reload > 0 ? 'Reloading' : `${title(A)}, ${A.ammo}${A.spare === Infinity ? '' : ` / ${A.spare}`}`);
   const F = car && MODELS[car.id], ink = me.driving ? css(CAR_TIERS[F.tier].color) : ''; if ($.gun.ink !== ink) $.gun.style.color = $.gun.ink = ink;
   const FXN = !me.driving && A.fx ? FX[A.fx] : null; $.fx.hidden = !FXN; if (FXN) { setText($.fx, `${FXN.name}${A.tier > 4 ? ', full power' : ''}`); $.fx.style.color = css(FXN.color.map(v => 0.4 + v * 0.6)); }
-  $.boostbox.hidden = !me.driving || !(F.turbo || F.blower);
+  $.boostbox.hidden = !atWheel() || !(F.turbo || F.blower);
   if (!$.boostbox.hidden) { setText($.boost, `${F.turbo ? 'Turbo' : 'Supercharger'} ${Math.round(car.boost * (F.turbo ? F.turbo[2] : F.blower[1]))} psi`); $.boostbar.style.transform = `scaleX(${car.boost.toFixed(3)})`; $.boostbar.style.background = car.boost > 0.9 ? '#ff9d4d' : '#8fd0ff'; }
   $.nosbox.hidden = !me.driving || !config.nitrous;
-  if (!$.nosbox.hidden) { setText($.nos, car.dry ? 'Nitrous refilling' : 'Nitrous (Shift)'); $.nosbar.style.transform = `scaleX(${car.nos.toFixed(3)})`; $.nosbar.style.background = car.dry ? '#8894a8' : '#4aa8ff'; }
+  if (onGun()) { $.nosbox.hidden = false; setText($.nos, car.jam ? 'Gun too hot' : 'Gun heat'); $.nosbar.style.transform = `scaleX(${(car.heat || 0).toFixed(3)})`; $.nosbar.style.background = car.jam ? '#ff6b5e' : car.heat > 0.7 ? '#ff9d4d' : '#ffc861'; }
+  else if (!$.nosbox.hidden) { setText($.nos, car.dry ? 'Nitrous refilling' : 'Nitrous (Shift)'); $.nosbar.style.transform = `scaleX(${car.nos.toFixed(3)})`; $.nosbar.style.background = car.dry ? '#8894a8' : '#4aa8ff'; }
   $.carbox.hidden = !me.driving; if (me.driving) { const k = car.hp / (MODELS[car.id].hp * config.carHealth); $.carbar.style.transform = `scaleX(${k})`; $.carbar.style.background = k < 0.25 ? '#ff6b5e' : k < 0.55 ? '#ffc861' : '#7fe0a0'; }
   $.gun.classList.toggle('num', me.driving); $.gun.classList.toggle('small', !me.driving); $.rounds.hidden = me.driving;
-  if (!fighting()) setText($.prompt, guest && !net.alive ? net.waiting || mode === 'dead' ? '' : 'You\u2019re back on the next page' : me.driving && car.fuse ? 'Press E to bail out!' : nearLoot ? `Press E to swap your ${ITEM(me.arms[ITEM(nearLoot.id).cls].id).name} for the ${ARMS[nearLoot.id] ? title(nearLoot) : ITEM(nearLoot.id).name}` : nearMachine || nearWall ? offer() : nearChest ? `Press E to open the ${nearChest.golden ? 'golden ' : ''}chest (${price(nearChest.golden ? COST.golden : COST.chest)})` : nearCar() ? `Press E to drive the ${MODELS[car.id].name} (${CAR_TIERS[MODELS[car.id].tier].name}, ${MODELS[car.id].bhp} hp, ${MODELS[car.id].drive} ${{ super: 'supercar', muscle: 'muscle car', rally: 'rally car' }[MODELS[car.id].cls] || MODELS[car.id].cls}${kitName(car) ? `, ${kitName(car)} kit` : ''})${W.lab && kitsFor(car.id).length > 1 ? '. T to change the kit' : ''}` : W.lab ? spy() : '');
+  if (!fighting()) setText($.prompt, guest && !net.alive ? net.waiting || mode === 'dead' ? '' : 'You\u2019re back on the next page' : me.driving && car.fuse ? 'Press E to bail out!' : clock - (me.satAt ?? -9) < 5 && otherSeat() ? `Press R to ${me.gunner ? 'drive' : 'use the gun'}` : nearLoot ? `Press E to swap your ${ITEM(me.arms[ITEM(nearLoot.id).cls].id).name} for the ${ARMS[nearLoot.id] ? title(nearLoot) : ITEM(nearLoot.id).name}` : nearMachine || nearWall ? offer() : nearChest ? `Press E to open the ${nearChest.golden ? 'golden ' : ''}chest (${price(nearChest.golden ? COST.golden : COST.chest)})` : nearCar() && seatBy() === 'gun' ? `Press E to use the gun on the ${MODELS[car.id].name}` : nearCar() ? `Press E to drive the ${MODELS[car.id].name} (${CAR_TIERS[MODELS[car.id].tier].name}, ${MODELS[car.id].bhp} hp, ${MODELS[car.id].drive} ${{ super: 'supercar', muscle: 'muscle car', rally: 'rally car' }[MODELS[car.id].cls] || MODELS[car.id].cls}${kitName(car) ? `, ${kitName(car)} kit` : ''})${W.lab && kitsFor(car.id).length > 1 ? '. T to change the kit' : ''}` : W.lab ? spy() : '');
   setText($.saber, saber.state === 'held' ? `${THROWN[me.arms.Thrown.id].name} ready (F)` : saber.state === 'out' ? `${THROWN[me.arms.Thrown.id].name} out (F to recall)` : `${THROWN[me.arms.Thrown.id].name} returning`);
   $.hook.hidden = me.driving || W.mp && !streakLabel(); setText($.hook, W.mp ? streakLabel() : `Grapple ${'\u25CF'.repeat(Math.floor(me.hooks))}${'\u25CB'.repeat(HOOK.charges - Math.floor(me.hooks))}${me.hooks < HOOK.charges ? ` ${Math.ceil((1 - me.hooks % 1) * HOOK.recharge)}s` : ''} (Q)`);
 }
@@ -157,7 +158,7 @@ function drawHud() {
   }, 1.2, 2.6);
   for (const o of chests) if (o.state === 'shut') sight(o, mark(o.golden ? '#ffc21f' : '#d3a878', o.golden ? 3.8 : 3), 0.9, 1.4);
   for (const o of loot) sight(o, mark(css(tierOf(o.id).color), 3), 0.8, 1.4);
-  for (const f of foes) { const T = TYPES[f.type]; sight(f, dot(f.turned > 0 ? '#59ff73' : `rgb(${T.scarf.map(v => v * 255).join(' ')})`, T.roam ? 6.5 : T.boss ? 5 : 3), T.boss ? 3 : 1.4, T.boss ? 1.5 : 0.6); }
+  for (const f of foes) { const T = TYPES[f.type]; if (T.kind === 'mine' || T.hides && !f.on) continue; sight(f, dot(f.turned > 0 ? '#59ff73' : `rgb(${T.scarf.map(v => v * 255).join(' ')})`, T.roam ? 6.5 : T.boss ? 5 : 3), T.boss ? 3 : 1.4, T.boss ? 1.5 : 0.6); }
   // Your own side is always marked, and so is everybody while your side has a gull up
   if (fighting()) for (const o of net.others.values()) if (o.x !== undefined) sight(o, dot(solo() ? '#ff6a4d' : TEAMS[teamOf(o.id)].css, 3.2), 1.6, 0.5, mate(o.id) || spotted());
   if (guest) for (const o of net.others.values()) if (o.x !== undefined) sight(o, dot(inkOf(o.id), 3.6), 1.6, 0.5, true);       // friends, out at the rim if they're further off

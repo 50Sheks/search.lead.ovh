@@ -10,22 +10,23 @@ const post = (id, data) => parentPort.postMessage([id, data]);        // id 0: e
 const say = (p, o) => post(p.id, JSON.stringify(o)), now = () => Date.now(), num = (v, or = 0) => typeof v === 'number' && Number.isFinite(v) ? v : or;
 
 const room = { window: {}, matchMedia: () => ({ matches: false }), console, setTimeout, document: {} }; vm.createContext(room);
-new vm.Script(`(function () {${read([...FILES.slice(0, 6), 'core/state', ...FILES.slice(6), 'game/weapons', 'game/effects', 'game/enemies', 'game/cars'])}\n;${bake}\n${fs.readFileSync(path.join(__dirname, 'horde.inside.js'), 'utf8')}\n})();`, { filename: 'horde' }).runInContext(room);
+new vm.Script(`(function () {${read([...FILES.slice(0, 6), 'core/state', ...FILES.slice(6), 'game/weapons', 'game/effects', 'game/enemies', 'game/troops', 'game/wild', 'game/patrols', 'game/heavy', 'game/cars'])}\n;${bake}\n${fs.readFileSync(path.join(__dirname, 'horde.inside.js'), 'utf8')}\n})();`, { filename: 'horde' }).runInContext(room);
 const game = room.window.inside, map = game.begin(workerData.seed, workerData.difficulty), friendly = !!workerData.friendly;
 if (!map) { parentPort.postMessage([0, null, 'That one\u2019s for playing on your own']); return; }
 
 const players = new Map(), began = now(); let over = false, shots = [];
 const tell = o => { const s = JSON.stringify(o); for (const p of players.values()) if (p.in) post(p.id, s); };
 /* What cars.js expects of a match */
-const garage = { tough: 1, o: {}, now, foes: (a, b) => friendly && a !== b, clear: () => true, hurt: () => {}, inside: (x, z, by = 0) => Math.hypot(x, z) < map.arena + 3 + by, tell(o) { tell(o); if (o.t === 'bang') { const c = this.cars?.list[o.n]; if (c) game.bomb(c.x, c.y + 0.7, c.z, c.hitBy?.in ? c.hitBy : c.by); } },
+const garage = { tough: 1, o: {}, now, foes: (a, b) => friendly && a !== b, clear: () => true, hurt: () => {}, inside: (x, z, by = 0) => Math.hypot(x, z) < map.arena + 3 + by, tell(o) { tell(o); if (o.t === 'bang') { const c = this.cars?.list[o.n]; if (c) game.bomb(c.x, c.y + 0.7, c.z, c.hitBy?.in ? c.hitBy : c.by || c.gunner); } },
   get all() { return [...players.values()]; }, get live() { return [...players.values()].filter(p => p.in && p.alive); },
   world: { W: { lid: () => 1e9, garage: map.garage.map(c => ({ x: c.x, z: c.z, yaw: c.yaw, id: c.id, paint: c.paint, y: c.deck ? c.deck.y - c.down : undefined })) }, props: game.props, use: game.use, walled: game.walled, blocked: game.blocked, terrain: game.terrain, floorAt: game.floorAt, pumpsAt: game.pumpsAt } };
 const cars = garage.cars = new Cars(garage);
 game.host = {
   tell: say,
-  dent(c, n) { cars.hit(c, n, null); },
+  // aboard: it was meant for somebody in it. Otherwise whoever's in it says what blasts near them did
+  dent(c, n, aboard) { if (aboard || !c.by && !c.gunner) cars.hit(c, n, null); },
   // A free car, out of the sky
-  deliver(c) { let q = cars.list.find(q => q.gone && now() > q.backAt - 5e3); if (!q) { if (cars.list.length >= 44) return; q = { n: cars.list.length, gone: true, backAt: 0 }; cars.list.push(q); } q.home = { x: c.x, z: c.z, yaw: c.yaw, id: c.id, paint: c.paint, drop: 40 }; cars.put(q); },
+  deliver(c, drop = 40) { let q = cars.list.find(q => q.gone && now() > q.backAt - 5e3); if (!q) { if (cars.list.length >= Math.max(44, map.garage.length + 8)) return; q = { n: cars.list.length, gone: true, backAt: 0 }; cars.list.push(q); } q.home = { x: c.x, z: c.z, yaw: c.yaw, id: c.id, paint: c.paint, drop }; cars.put(q); },
   page(n, about, secs, note) { tell({ t: 'page', n, about, secs, note }); for (const p of players.values()) if (p.in && !p.alive) back(p); }
 };
 
@@ -55,8 +56,9 @@ function finished() {
 function heard(p, b) {
   if (!p.in || over || !b.length) return; const kind = b[0];
   if (kind === 1 && b.length === 16 || kind === 4 && b.length === 18) {
-    if (b[1] !== p.epoch || !p.alive || (kind === 4) !== !!p.car) return; const t = now(), dt = Math.max(0.01, (t - p.at) / 1000), x = p.x, y = p.y, z = p.z; p.at = t;
+    if (b[1] !== p.epoch || !p.alive) return; const back = p.car && p.car.gunner === p; if ((kind === 4) !== (!!p.car && !back)) return; const t = now(), dt = Math.max(0.01, (t - p.at) / 1000), x = p.x, y = p.y, z = p.z; p.at = t;
     if (kind === 4) { cars.drive(p, b); if (!p.car) return; p.yaw = p.car.yaw + Math.PI; p.pitch = 0; p.flags = 1; }
+    else if (back) { p.x = p.car.x; p.y = p.car.y; p.z = p.car.z; p.yaw = b.readUInt16LE(8) / 65535 * TAU; p.pitch = b.readInt8(10) / 127 * 1.5; p.flags = 9; }
     else { p.x = b.readInt16LE(2) / 64; p.y = b.readInt16LE(4) / 64; p.z = b.readInt16LE(6) / 64; const l = Math.hypot(p.x, p.z), most = map.arena + 3; if (l > most) { p.x *= most / l; p.z *= most / l; } p.yaw = b.readUInt16LE(8) / 65535 * TAU; p.pitch = b.readInt8(10) / 127 * 1.5; p.flags = b[11] & 231; p.gun = b[12] < GUN_IDS.length ? b[12] : 0; }
     const o = kind === 4 ? 15 : 13, k = 1 - Math.exp(-dt * 12), m = p.me; p.hp = Math.min(100, b[o]); p.state = b[o + 1]; p.look = b[o + 2];
     if (dt < 1 && Math.hypot(p.x - x, p.z - z) < 6) { m.vx += ((p.x - x) / dt - m.vx) * k; m.vz += ((p.z - z) / dt - m.vz) * k; } else m.vx = m.vz = 0;
@@ -77,7 +79,7 @@ const SHOWN = { shell: ['x', 'y', 'z', 'vx', 'vy', 'vz'], field: ['x', 'y', 'z',
 function hear(p, o) {
   if (o.t === 'ready') { enter(p); return; } if (!p.in || over) return;
   if (o.t === 'down') down(p);
-  else if (o.t === 'car' && p.alive) { if (Number.isInteger(o.n)) cars.use(p, o.n); }
+  else if (o.t === 'car' && p.alive) { if (Number.isInteger(o.n)) cars.use(p, o.n, o.gun); }
   else if (o.t === 'fell') { if (p.car) cars.fell(p, o.i); }
   else if (o.t === 'dent' && p.alive) { const c = o.c === undefined ? p.car : cars.list[o.c], n = num(o.n); if (c && !c.gone && n > 0) cars.hit(c, Math.min(n, 2000), p); }
   else if (o.t === 'throw' && p.alive) { for (const q of players.values()) if (q !== p && q.in) say(q, { t: 'blade', by: p.id, id: ['saber', 'katana', 'bat', 'axe'].includes(o.id) ? o.id : 'saber', yaw: num(o.yaw), pitch: Math.max(-1.6, Math.min(1.6, num(o.pitch))) }); }

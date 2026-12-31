@@ -67,6 +67,7 @@ ui.innerHTML = `
   <dt>M</dt><dd>Mute</dd>
   <dt class="alone">Shift in car</dt><dd class="alone">Nitrous</dd>
   <dt class="alone">C in car</dt><dd class="alone">Handbrake</dd>
+  <dt class="alone">R in gun truck</dt><dd class="alone">Swap between wheel and gun</dd>
   <dt class="alone">Space in car</dt><dd class="alone">Kickflip</dd>
 </dl>
 <div class="btns"><button data-id="go"></button><button class="plain" data-id="quit">Back to search</button></div>

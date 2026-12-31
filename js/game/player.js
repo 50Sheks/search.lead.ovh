@@ -220,7 +220,8 @@ function stepMe(dt) {
   if (me.driving) {                                      // you are wherever the car is
     me.climb = me.wall = null;
     Object.assign(me, { x: car.x, y: car.y, z: car.z, vx: car.vx, vy: 0, vz: car.vz });
-    if (clock - me.lookAt > 1 && hypot(car.vx, car.vz) > 3) {     // camera drifts back behind the car
+    if (me.gunner) stepBedGun(dt);
+    else if (clock - me.lookAt > 1 && hypot(car.vx, car.vz) > 3) {     // camera drifts back behind the car
       const d = car.yaw + Math.PI - me.yaw, k = Math.min(1, dt * 3.5);
       me.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * k; me.pitch += (-0.13 - me.pitch) * k;
     }
@@ -257,7 +258,7 @@ function stepMe(dt) {
 // A cigarette's a rush: faster on your feet, quicker to aim and reload, dead steady, and every shot hits harder. You cough when it's done.
 // A drink heals half of you at once, starts the rest coming back and numbs you, but you sway, the car stops listening, and crashes hurt and cost points.
 const DRUNK = ['', 'Tipsy', 'Drunk', 'Hammered'], drunkLevel = () => me.drunk < 0.08 ? 0 : me.drunk < 0.4 ? 1 : me.drunk < 0.75 ? 2 : 3;
-const tipsy = () => me.driving ? 1 + drunkLevel() : 1;                  // points multiplier behind the wheel
+const tipsy = () => atWheel() ? 1 + drunkLevel() : 1;                  // points multiplier behind the wheel
 const underInfluence = () => tipsy() > 1 ? `Drink driving x${tipsy()}: ` : '';
 function smoke() {
   if (me.cig > 0) return;

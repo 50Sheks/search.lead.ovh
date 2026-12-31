@@ -330,6 +330,7 @@ function fitBodies(most = mode === 'playing' ? 2 : 12) {
   if (!fitting) {
     let next = null, least = mode === 'paused' ? 1e9 : 80;
     for (const c of cars) if (!R.moving[c.id + 'Paint']) { const d = hypot(c.x - me.x, c.z - me.z); if (d < least) { least = d; next = c.id; } }
+    for (const f of foes) if (TYPES[f.type].steals && !R.moving[truckOf(f) + 'Paint']) { const d = hypot(f.x - me.x, f.z - me.z); if (d < least) { least = d; next = truckOf(f); } }
     if (!next) return false;
     fitting = { id: next, work: bodywork(MODELS[next]), done: {} };
   }

@@ -45,7 +45,7 @@ function decorate(f, how) {
   if (T.boss) medal(T.roam ? 'giant' : 'king');
   if (b.vest) medal('sender'); if (b.quick) medal('quick'); else if (b.hip) medal('noscope'); if (b.last) medal('last');
   if (how === 'shot') { if (d > (b.cls === 'Sniper' ? 70 : 45)) medal('long'); else if (d < 4 && b.cls === 'Shotgun') medal('blank'); stats.heads = b.head ? stats.heads + 1 : 0; if (stats.heads === 3) { stats.heads = 0; medal('heads'); } }
-  if (foot && f.aim > 0) medal('sniper'); else if (foot && !T.roam && (f.wind > 0 || f.slide > 0 || f.dive > 0 || f.fuse > 0 || (f.atk > 0 && f.atk < BLOW) || (T.body !== 'owl' && f.air > 0))) medal('buzz'); else if (foot && f.load > 0) medal('caught');
+  if (foot && f.aim > 0 && isSniper(f.type)) medal('sniper'); else if (foot && !T.roam && (f.wind > 0 || f.slide > 0 || f.dive > 0 || f.fuse > 0 || (f.atk > 0 && f.atk < BLOW) || (!T.flies && f.air > 0))) medal('buzz'); else if (foot && f.load > 0) medal('caught');
   if (foot) { if (hook && hook.on) medal('hook'); else if (me.slide > 0) medal('slide'); else if (!me.ground && me.y - terrain(me.x, me.z) > 0.7) medal('air'); if (me.hp < 20) medal('comeback'); }
   if (how === 'car' && me.driving) { stats.road = clock - stats.roadAt < 7 ? stats.road + 1 : 1; stats.roadAt = clock; if (stats.road % 5 === 0) medal('road'); }
 }

@@ -105,7 +105,7 @@ function stepTurned(f, T, dt) {
   f.hurt = Math.max(0, f.hurt - dt * 4); f.peck -= dt; f.dodge -= dt; f.load = 0;
   if ((f.turned -= dt) <= 0) { f.turned = 0; f.cool = 1.5; puff(...heart(f), 20, 4, [1, 0.4, 0.3], 1, 0.07); return; }
   if (clock > f.preyAt || !f.prey || f.prey.hp <= 0 || f.prey.turned > 0) { f.preyAt = clock + 0.5; f.prey = nearest(f.x, f.z, 30, g => g !== f && Math.abs(g.y - f.y) < 14); }
-  const P = f.prey, bird = T.body === 'owl', goal = P || { x: me.x, y: me.y, z: me.z }, dx = goal.x - f.x, dz = goal.z - f.z, d = hypot(dx, dz) || 0.01, up = Math.abs(goal.y - f.y), touch = P ? 0.7 + T.nose * f.scale + TYPES[P.type].girth * P.scale : 8, stop = P && f.torch ? Math.max(touch, 4.5) : touch;
+  const P = f.prey, bird = T.flies, goal = P || { x: me.x, y: me.y, z: me.z }, dx = goal.x - f.x, dz = goal.z - f.z, d = hypot(dx, dz) || 0.01, up = Math.abs(goal.y - f.y), touch = P ? 0.7 + T.nose * f.scale + TYPES[P.type].girth * P.scale : 8, stop = P && f.torch ? Math.max(touch, 4.5) : touch;
   const way = bird ? null : inTown(f.x, f.z) && !padAt(f.x, f.z) && !byPark(f, goal) ? streets(f, goal.x, goal.z) : wayTo(f, goal), want = way ? Math.atan2(way[0], way[1]) : Math.atan2(dx, dz); f.lx = f.x; f.lz = f.z; f.inward = !!way;
   f.yaw += Math.atan2(Math.sin(want - f.yaw), Math.cos(want - f.yaw)) * Math.min(1, dt * 8);
   if (d > stop || way) { const v = Math.max(4.2, f.speed * 1.2) * dt, a = way ? way[0] : dx / d, b = way ? way[1] : dz / d, side = f.dodge > 0 ? f.side : 0, go = side ? 0.35 : 1; f.x += (a * go - b * side) * v; f.z += (b * go + a * side) * v; }
@@ -170,7 +170,7 @@ function drawSpells(L, G) {
     }
     if (f.spiked && f.stalled > 0) { const w = T.girth * f.scale; glim(f.x, f.y + 1, f.z, 2.5, FX.lock.color); G.cylFar.add(trs(f.x, f.y + 0.06, f.z, 0, 0, 0, w + 0.9, 0.04, w + 0.9), 0.45, 0.8, 1, 0.25); G.sphere.add(trs(f.x, f.y + T.mid * f.scale, f.z, 0, 0, 0, w * 2, T.mid * f.scale * 2, w * 2), 0.4, 0.75, 1, 0.2); for (let i = 0; i < 8; i++) { const a = i * 2.4 + f.phase, l = w * (0.7 + (i % 3) * 0.25); spike(trs(f.x + Math.cos(a) * l, f.y + (i > 4 ? T.mid * f.scale : -0.05), f.z + Math.sin(a) * l, -a + Math.PI / 2, 0.5), (0.75 + (i * 5 % 4) * 0.22) * Math.max(0.8, f.scale), 0.23 * Math.max(0.8, f.scale), L, G); } }
     if (f.turned > 0) {
-      const C = FX.mutiny.color, low = f.y - f.air; G.cylFar.add(trs(f.x, (T.body === 'owl' ? f.y - 0.6 * f.scale : low) + 0.06, f.z, 0, 0, 0, T.girth * f.scale + 0.45, 0.04, T.girth * f.scale + 0.45), ...C, 0.4);
+      const C = FX.mutiny.color, low = f.y - f.air; G.cylFar.add(trs(f.x, (T.flies ? f.y - 0.6 * f.scale : low) + 0.06, f.z, 0, 0, 0, T.girth * f.scale + 0.45, 0.04, T.girth * f.scale + 0.45), ...C, 0.4);
       // a halo, an arrow over its head and motes rising round it, so you can pick your own side out of a crowd
       const top = f.y + T.mid * f.scale * 2 + 0.7, w = T.girth * f.scale + 0.45, beat = 0.5 + 0.5 * Math.sin(clock * 5); glim(f.x, f.y + 1, f.z, 1.6, C);
       G.torus.add(trs(f.x, low + 0.1, f.z, 0, 0, 0, w * (1.1 + 0.15 * beat), 1, w * (1.1 + 0.15 * beat)), ...C, 0.45 - 0.2 * beat);

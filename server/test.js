@@ -121,7 +121,7 @@ async function main() {
   console.log('Rude messages'); check('unmasked', await rude(Buffer.from([0x81, 2, 123, 125]))); check('in pieces', await rude(Buffer.from([0x01, 0x81, 0, 0, 0, 0, 65]))); check('claims to be enormous', await rude(Buffer.from([0x81, 0xff, 0, 0, 0, 255, 255, 255, 255, 255]))); check('over the limit', await rude(Buffer.from([0x81, 0xfe, 0x40, 0, 0, 0, 0, 0]))); check('not JSON', await rude(Buffer.from([0x81, 0x81, 0, 0, 0, 0, 65])));
   { const f = new Bot(); await f.ready; for (let i = 0; i < 300; i++) f.tell({ t: 'x' }); await wait(300); check('a flood of messages', f.closed); }
 
-  console.log('Lobbies'); const a = new Bot(), b = new Bot(), c = new Bot();
+  console.log('Lobbies'); const a = new Bot(), b = new Bot(); let c = new Bot();
   check('short password refused', (await a.join('Ann', 'Test', 'abc')).t === 'no'); check('making a lobby', (await a.join('  Ann\u0000\u202e  ', 'Test', 'secret')).t === 'in'); await wait(50); check('odd characters are taken out of names', a.lobby.players[0].name === 'Ann');
   const wrong = await b.join('Bob', 'test', 'guess'); check('wrong password refused', wrong.t === 'no' && !b.id); check('right password, any capitals', (await b.join('ann', 'TEST', 'secret')).t === 'in'); await wait(80); check('same names are told apart', a.lobby.players[1].name === 'ann 2'); check('nobody is told the password', !JSON.stringify(a.said).includes('secret'));
   b.tell({ t: 'set', most: 3 }); b.tell({ t: 'start' }); await wait(80); check('only the host can change things', a.lobby.most === 12 && !a.lobby.playing);
@@ -145,6 +145,7 @@ async function main() {
   for (let i = 0; i < 40 && !a.closed; i++) { a.X += side ? 0 : 0; a.move(a.X, 0, a.Z); await wait(20); }
   { const nasty = [{ t: 'buy', id: '__proto__' }, { t: 'buy', id: {} }, { t: 'vote', i: -1 }, { t: 'vote', i: 1e9 }, { t: 'throw', yaw: null, pitch: 'up' }, { t: 'hold' }, { t: 'reload', x: [] }, { t: 'constructor' }, { t: ['buy'] }]; for (const o of nasty) b.tell(o); b.ws.send(new Uint8Array(29).fill(255)); b.ws.send(new Uint8Array([3, 0, 0])); await wait(200); check('nonsense in a match changes nothing', a.lobby.playing && a.states > 5 && !a.closed); }
   b.tell({ t: 'end' }); await wait(80); check('only the host can end it', a.lobby.playing); a.close(); await wait(150); check('the next person becomes host', b.lobby.host === b.id && b.lobby.players.length === 1); b.tell({ t: 'end' }); await wait(80); check('and can end it', !b.lobby.playing); b.close(); await wait(150);
+  c.close(); c = new Bot();                              // the server hangs up on anyone who's waited this long without joining
   check('an empty lobby is gone, password and all', (await c.join('Cat', 'test', 'different')).t === 'in');
 
   { c.tell({ t: 'start' }); await wait(700); check('bots fill the empty places, evenly', c.lobby.players.length === 12 && c.lobby.players.filter(p => p.team).length === 6 && c.last?.getUint8(5) >= 10); c.tell({ t: 'out' }); await wait(80); }

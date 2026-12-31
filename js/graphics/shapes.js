@@ -111,7 +111,7 @@ function* meshes() {
       const dz = Math.min(...M.axles.map(a => Math.abs(z - a)));
       const flare = y => { const r = y > CY ? hypot(dz, y - CY) : dz, k = clamp(1 - (r - R0) / 0.16, 0, 1); return FLARE * k * k * (3 - 2 * k); };
       const x = y => { const t = clamp((y - lo) / (wing - lo), 0, 1); return w * round1(t)[0] + flare(y); };
-      const over = f => { const k = clamp((f - 0.45) / 0.42, 0, 1); return lerp(mid, wing, k * k * (3 - 2 * k)) + 0.012 * Math.max(0, 1 - (f / 0.5) ** 2) + (f < 0.46 ? 0.007 : 0); };
+      const deck = M.bed && z > M.bed[0] && z < M.bed[1], over = f => { if (deck && f < 0.88) return M.bed[2]; const k = clamp((f - 0.45) / 0.42, 0, 1); return lerp(mid, wing, k * k * (3 - 2 * k)) + 0.012 * Math.max(0, 1 - (f / 0.5) ** 2) + (f < 0.46 ? 0.007 : 0); };
       return { w, lo, wing, dz, x, over, flare };
     };
     M.form = form; if (outline) return;                  // whatever's fitted later follows the same curves
@@ -123,12 +123,14 @@ function* meshes() {
     };
     const plan = []; for (let z = ends[0]; z < ends[1]; z += 0.1) plan.push([z, 0]);
     for (const e of [0, 0.003, 0.01, 0.022, 0.038, 0.058, 0.08]) plan.push([ends[0] + e, 0], [ends[1] - e, 0]);
+    if (M.bed) for (const e of [-0.0008, 0.0008]) plan.push([M.bed[0] + e, 0], [M.bed[1] + e, 0]);
+    const load = z => M.bed && z > M.bed[0] - 0.002 && z < M.bed[1] + 0.002;
     let rowsAt = plan.map(q => q[0]).filter(z => M.axles.every(a => Math.abs(z - a) > R0 + 0.03)); for (const a of M.axles) for (const d of [0.04, 0.075, 0.115, 0.16]) for (const s of [-1, 1]) rowsAt.push(a + s * (R0 + d));
-    const stops = spread(rowsAt, 0.004).map(z => [z, 0]); for (const a of M.axles) { stops.push([a - R0 - 0.0008, 0], [a + R0 + 0.0008, 0]); for (let i = 0; i <= 18; i++) stops.push([a - Math.cos(i / 18 * Math.PI) * R0, 1]); }
+    const stops = spread(rowsAt, 0.0012).map(z => [z, 0]); for (const a of M.axles) { stops.push([a - R0 - 0.0008, 0], [a + R0 + 0.0008, 0]); for (let i = 0; i <= 18; i++) stops.push([a - Math.cos(i / 18 * Math.PI) * R0, 1]); }
     stops.sort((a, b) => a[0] - b[0]);
     // The body's open under the cabin, so you can see in: a tub with a floor and sides, for the seats to sit in
     const inside = [M.cabin[0][0] - 0.16, M.cabin[M.cabin.length - 1][0] + 0.12], hole = z => { const k = (M.roofAt(z)[0] - 0.035) / form(z).w; return TOPS.find(q => q <= k) ?? 0; }, first = 3 + LEVELS.length, open = z => z < inside[0] && z > inside[1];
-    yield* skin(stops.map(q => bodyRow(...q)), (i, j) => i >= 0 && j >= first && open((stops[i][0] + stops[i + 1][0]) / 2) && TOPS[j - first] <= Math.min(hole(stops[i][0]), hole(stops[i + 1][0])) ? null : i >= 0 && (j < 5 || stops[i][1] !== stops[i + 1][1]) ? 'dark' : 'paint');
+    yield* skin(stops.map(q => bodyRow(...q)), (i, j) => i >= 0 && j >= first && open((stops[i][0] + stops[i + 1][0]) / 2) && TOPS[j - first] <= Math.min(hole(stops[i][0]), hole(stops[i + 1][0])) ? null : i >= 0 && (j < 5 || stops[i][1] !== stops[i + 1][1] || j >= first && TOPS[j - first] < 0.91 && load(stops[i][0]) && load(stops[i + 1][0])) ? 'dark' : 'paint');
     { const Z = stops.map(q => q[0]).filter((z, i, l) => (z > inside[1] - 0.07 && z < inside[0] + 0.07) && (!i || z - l[i - 1] > 0.002)), F = 0.34, X = 0.53, edge = z => { const q = form(z), k = hole(z); return [q.w * k, q.over(k) - 0.004]; };
       for (let i = 1; i < Z.length; i++) { const a = Z[i - 1], b = Z[i], [p, h] = edge(a), [q, g] = edge(b), U = [0, 1, 0]; quad(dark, [-X, F, a], [X, F, a], [X, F, b], [-X, F, b], U, U, U, U); for (const s of [-1, 1]) { const N = [-s * 0.9, 0.44, 0]; quad(dark, [s * X, F, a], [s * X, F, b], [s * q, g, b], [s * p, h, a], N, N, N, N); } }
       for (const [z, d] of [[Z[0], 1], [Z[Z.length - 1], -1]]) { const [p, h] = edge(z), N = [0, 0.3, d]; quad(dark, [-X, F, z], [X, F, z], [p, h, z], [-p, h, z], N, N, N, N); } }
@@ -141,9 +143,9 @@ function* meshes() {
       return round(half, z);
     };
     const cuts = [r0, r1, ...(S || []), ...(M.band || []), ...(light || []), ...(post ? [post + 0.045, post - 0.045] : []), front, back], cz = spread([...cuts, ...Array.from({ length: 56 }, (_, i) => back + (i + 0.5) * 0.09).filter(z => z < front && cuts.every(c => Math.abs(c - z) > 0.02))], 0.004), within = (z, q) => q && z < Math.max(...q) && z > Math.min(...q);
-    yield* skin(cz.map(z => cabinRow(z, 0)), (i, j) => i < 0 ? 'dark' : j ? 'glass' : null);
+    yield* skin(cz.map(z => cabinRow(z, 0)), (i, j) => i < 0 ? M.bed ? null : 'dark' : j ? 'glass' : null);
     yield* skin(cz.map(z => cabinRow(z, 0.012)), (i, j) => {
-      if (i < 0) return 'dark'; const z = (cz[i] + cz[i + 1]) / 2;
+      if (i < 0) return M.bed ? 'paint' : 'dark'; const z = (cz[i] + cz[i + 1]) / 2;
       if (!j) return null; if (j === 1) return within(z, S) || within(z, M.band) ? 'paint' : 'dark';       // rubber along the bottom of the glass
       if (j >= J && j <= J + 2) return 'paint';                // pillars and gutters, one line from the bonnet to the boot
       if (j > J + 2) return z < r0 && z > r1 || within(z, M.band) ? 'paint' : null;
@@ -152,23 +154,23 @@ function* meshes() {
     });
     // --- shut lines: thin strips laid just proud of the paint
     const seam = (pts, N, across, wide = 0.011) => { for (let i = 1; i < pts.length; i++) { const at = (p, k) => p.map((v, c) => v + N[c] * 0.0055 + across[c] * k * wide / 2); quad(dark, at(pts[i - 1], -1), at(pts[i], -1), at(pts[i], 1), at(pts[i - 1], 1), N, N, N, N); } };
-    const run = (a, b, n, f) => Array.from({ length: n + 1 }, (_, i) => f(lerp(a, b, i / n))), zf = 0.52, zb = Math.max(M.kit === 'muscle' || four ? -0.8 : -0.7, M.axles[1] + (four ? 0.5 : 0.57)), bonnet = [Math.max(front - 0.05, 0.7), ends[1] - 0.2];
+    const run = (a, b, n, f) => Array.from({ length: n + 1 }, (_, i) => f(lerp(a, b, i / n))), zf = 0.52, zb = M.bed ? -0.42 : Math.max(M.kit === 'muscle' || four ? -0.8 : -0.7, M.axles[1] + (four ? 0.5 : 0.57)), bonnet = [Math.max(front - 0.05, 0.7), ends[1] - 0.2];
     for (const s of [-1, 1]) {
       const N = [s, 0, 0], side = (z, t) => { const q = form(z), y = lerp(q.lo, q.wing, t); return [s * q.x(y), y, z]; };
       seam(run(0.17, 0.955, 14, t => side(zf + 0.05 * (1 - t), t)), N, [0, 0, 1]); seam(run(0.17, 0.955, 14, t => side(zb - 0.03 * t, t)), N, [0, 0, 1]); seam(run(zf + 0.04, zb, 10, z => side(z, 0.17)), N, [0, 1, 0]); if (four) seam(run(0.17, 0.955, 14, t => side(-0.2 - 0.02 * t, t)), N, [0, 0, 1]);
       if (M.wide || M.modern) for (const [a, b] of [[ends[1] - 0.09, M.axles[0] + 0.44], [ends[0] + 0.09, M.axles[1] - 0.44]]) seam(run(a, b, 8, z => { const q = form(z); return [s * q.x(0.58), 0.58, z]; }), N, [0, 1, 0]);        // where the bumpers meet the wings
       const lid = f => z => { const q = form(z); return [s * q.w * f, q.over(f), z]; }; seam(run(...bonnet, 16, lid(0.77)), [0, 1, 0], [1, 0, 0]);
-      if (back - ends[0] > 0.3) seam(run(ends[0] + 0.1, back + 0.02, 6, lid(0.75)), [0, 1, 0], [1, 0, 0]);
+      if (back - ends[0] > 0.3 && !M.bed) seam(run(ends[0] + 0.1, back + 0.02, 6, lid(0.75)), [0, 1, 0], [1, 0, 0]);
     }
     const acrossAt = (z, f, wide) => seam(run(-f, f, 18, x => { const q = form(z); return [q.w * x, q.over(Math.abs(x)), z]; }), [0, 1, 0], [0, 0, 1], wide);
-    acrossAt(bonnet[1], 0.77); if (back - ends[0] > 0.3) acrossAt(ends[0] + 0.1, 0.75); acrossAt(front + 0.05, 0.68, 0.07);        // and the vent under the wipers
+    acrossAt(bonnet[1], 0.77); if (back - ends[0] > 0.3 && !M.bed) acrossAt(ends[0] + 0.1, 0.75); acrossAt(front + 0.05, 0.68, 0.07);        // and the vent under the wipers
     return put;
   };
   bodywork = coachwork; for (const k in MODELS) coachwork(MODELS[k], true).next();
   // Car bodies, nose towards +z, in metres. These are the simple ones for a distance; the detailed ones are made for the cars on the map
   const cars = {};
   for (const [id, m] of Object.entries(MODELS)) {
-    const base = m.base, shell = m.shell.map(([z, w, lo, wing, mid]) => ({ z, pts: [[0, lo], [w * 0.86, lo], [w * 0.97, lo + 0.08], [w, lerp(lo, wing, 0.55)], [w * 0.985, wing - 0.09], [w * 0.9, wing - 0.01], [w * 0.74, lerp(wing, mid, 0.35)], [w * 0.45, mid], [0, mid + 0.01]] }));
+    const base = m.base, shell = m.shell.map(([z, w, lo, wing, mid]) => [z, w, lo, wing, m.bed && z > m.bed[0] && z < m.bed[1] ? m.bed[2] : mid]).map(([z, w, lo, wing, mid]) => ({ z, pts: [[0, lo], [w * 0.86, lo], [w * 0.97, lo + 0.08], [w, lerp(lo, wing, 0.55)], [w * 0.985, wing - 0.09], [w * 0.9, wing - 0.01], [w * 0.74, lerp(wing, mid, 0.35)], [w * 0.45, mid], [0, mid + 0.01]] }));
     const glassAt = ([z, a, b, h], g = 0) => ({ z, pts: [[0, base], [a + g, base], [lerp(a, b, 0.5) + g + 0.02, lerp(base + 0.04, h, 0.5)], [b + g, h - 0.05], [b * 0.72, h + g], [0, h + 0.02 + g]] });
     const roofAt = ([z, , b, h]) => ({ z, pts: [[0, h - 0.07], [b + 0.022, h - 0.075], [b + 0.016, h - 0.035], [b * 0.74, h + 0.014], [0, h + 0.034]] });
     // Painted sides around a rear window: proud of the glass at the edges, sunk beneath it in the middle

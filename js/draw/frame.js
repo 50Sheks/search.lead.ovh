@@ -40,7 +40,8 @@ function render() {
   const j = calm ? 0 : shake * 0.03 * (1 - ease);         // the scope picture never shakes away from where the bullet goes
   if (mode === 'dead') eye[1] -= Math.min(1.2, (clock - stats.end) * 2);
   let lens = fov + me.wide;
-  if (me.driving) {                                      // chase camera, pulled in if something is in the way
+  if (onGun()) { gunEye().forEach((v, i) => { eye[i] = v; }); lens *= 1 - 0.45 * (me.zoom || 0); }
+  else if (me.driving) {                                 // chase camera, pulled in if something is in the way
     const v = hypot(car.vx, car.vz), d = facing(me.yaw, me.pitch), back = d.map(k => -k), mid = [car.x, car.camY + 1.5, car.z];
     const far = Math.max(1.5, Math.min(6 + v * 0.05, rayWorld(mid, back, 9) - 0.4));
     for (let i = 0; i < 3; i++) eye[i] = mid[i] + back[i] * far;
@@ -71,25 +72,18 @@ function render() {
     const seems = away * Batch.eye[3] / f.scale;
     if (TYPES[f.type].roam) {
       if (f.air < -2.4 || !inView(f.x, f.y + 5 * f.scale, f.z, 14 * f.scale)) continue;       // deep under the ground, or behind you
-      drawGiant(trs(f.x, f.y, f.z, f.yaw, f.tilt || 0, 0, f.scale), f, hypot(f.x - me.x, f.z - me.z) > 90 && !scoped() ? simple : moving); continue;
+      drawFoe(trs(f.x, f.y, f.z, f.yaw, f.tilt || 0, f.bank || 0, f.scale), f, hypot(f.x - me.x, f.z - me.z) > 90 && !scoped() ? simple : moving); continue;
     }
     const L = hypot(f.x - me.x, f.z - me.z) > (foes.length > 30 ? 15 : 24) * f.scale / rough && !scoped() ? simple : moving;
     const shown = inView(f.x, f.y + f.scale, f.z, 2.2 * f.scale + (f.air > 0 ? f.air : 0));
     if (shown) f.lead = leads++ < 4;
-    if (TYPES[f.type].body !== 'penguin') {
       const run = f.slide > 0 ? Math.sin(clock * 22) * 0.1 : 0;
-      if (shown) { const M = trs(f.x, f.y, f.z, f.yaw, (f.tilt || 0) + run - (f.grab || 0) * 0.55, 0, f.scale); posed(f, seems, M, L, () => drawBeast(M, f.slide > 0 ? { ...f, phase: clock * 22 } : f, L)); }
-      if (f.aim > 0) {                                   // the laser: thin while it hunts, solid once it locks, and thicker until it fires
+      if (shown) { const M = trs(f.x, f.y, f.z, f.yaw, (f.tilt || 0) + run - (f.grab || 0) * 0.55, 0, f.scale); posed(f, seems, M, L, () => drawFoe(M, f.slide > 0 ? { ...f, phase: clock * 22 } : f, L)); }
+      if (f.aim > 0 && isSniper(f.type)) {                                   // the laser: thin while it hunts, solid once it locks, and thicker until it fires
         const o = muzzle(f), v = [f.ax - o[0], f.ay - o[1], f.az - o[2]], l = hypot(...v), n = v.map(k => k / l), end = rayWorld(o, n, 130);
         glow.cyl.add(between(o, o.map((k, i) => k + n[i] * end), f.locked ? lerp(0.05, 0.02, clamp(f.aim / foeDial.lock, 0, 1)) : 0.016), 1, 0.12, 0.1, f.locked ? 1 : 0.7);
         glow.sphere.add(trs(...o, 0, 0, 0, f.locked ? 0.4 : 0.16), 1, 0.25, 0.2, 1);
       }
-      continue;
-    }
-    if (!shown) continue;
-    const lean = Math.sin(f.phase) * 0.13, M = f.slide > 0
-      ? trs(f.x, f.y + 0.36 * f.scale, f.z, f.yaw, Math.PI / 2, 0, f.scale) : trs(f.x, f.y, f.z, f.yaw, 0, lean, f.scale);
-    const at = f.slide > 0 ? mul(M, trs(0, -0.6, 0)) : M; posed(f, seems, at, L, () => drawPenguin(at, f, L));
   }
   if (guest) { drawOthers(moving, simple, inView, VP, eye); drawBlades(moving, glow); }
   if (fighting() && net.fallen) { drawOthers(moving, simple, inView, VP, eye); drawObjectives(moving, glow, VP); }
@@ -134,18 +128,19 @@ function render() {
     const F = TYPES[f.type], h = Math.max(1.5, F.mid * 2) * f.scale;
     glow.box.add(trs(f.x, F.mid ? f.y + h / 2 : f.y, f.z, f.yaw, 0, 0, F.girth * 2.5 * f.scale, F.mid ? h : f.scale, F.girth * 2.5 * f.scale + (F.nose > 0.8 ? f.scale * 1.4 : 0)), 0.02, 0.2, 0.4, 0.5);
   }
-  if (me.driving && me.cig > 0) for (let i = 0; i < 7; i++) {        // smoke out of the driver's window
+  if (atWheel() && me.cig > 0) for (let i = 0; i < 7; i++) {        // smoke out of the driver's window
     const k = (clock * 0.7 + i / 7) % 1, a = Math.cos(car.yaw), b = Math.sin(car.yaw);
     moving.sphereFar.add(trs(car.x + a * (0.75 + k * 0.5) - car.vx * k * 0.12, car.y + 1 + k * 1.3, car.z - b * (0.75 + k * 0.5) - car.vz * k * 0.12, 0, 0, 0, 0.05 + k * 0.14 * (1 - k * 0.6)), 0.66, 0.68, 0.73, 0.4);
   }
   for (const c of corpses) {
     if (c.wreck) {
       if (!inView(c.x, c.y + 5 * c.scale, c.z, 18 * c.scale)) continue;
-      const over = Math.min(1, c.t / 1.5) ** 2.4 * Math.PI / 2 * (c.morph > 0.5 || TYPES[c.type].body === 'yeti' || TYPES[c.type].body === 'ram' ? 1 : 0), roll = Math.min(1, c.t / 1.5) ** 2 * (over ? 0 : 1.4);
-      drawGiant(trs(c.x, c.y + (over ? 0.8 * c.scale * Math.min(1, c.t / 1.5) : 0) - Math.max(0, c.t - 5) * 0.8, c.z, c.yaw, over, roll, c.scale), c, moving); continue;
+      const over = Math.min(1, c.t / 1.5) ** 2.4 * Math.PI / 2 * (c.morph > 0.5 ? 1 : 0), roll = Math.min(1, c.t / 1.5) ** 2 * (over ? 0 : /^(truck|tank|train|gunboat|mole|heli|bomber|racer|sidecar)$/.test(TYPES[c.type].body) ? 0.16 : 1.4);
+      drawFoe(trs(c.x, c.y + (over ? 0.8 * c.scale * Math.min(1, c.t / 1.5) : 0) - Math.max(0, c.t - 5) * 0.8, c.z, c.yaw, over, roll, c.scale), c, moving); continue;
     }
     if (!inView(c.x, c.y + 0.5, c.z, 2.2 * c.scale)) continue;
-    const sink = Math.max(0, c.t - 2.5) * 1.1, mid = TYPES[c.type].body === 'penguin' ? 0.6 : TYPES[c.type].mid;
+    const sink = Math.max(0, c.t - 2.5) * 1.1, mid = TYPES[c.type].mid;
+    if (TYPES[c.type].body === 'soldier') { drawFoe(trs(c.x, c.y - sink, c.z, c.yaw, 0, 0, c.scale), c, hypot(c.x - me.x, c.z - me.z) > 40 ? simple : moving); continue; }       // people fall over on their own
     drawFoe(mul(trs(c.x, c.y + (c.part === 'low' ? mid : 0.4) * c.scale - sink, c.z, c.yaw, c.pitch, 0, c.scale), trs(0, -mid, 0)), c, hypot(c.x - me.x, c.z - me.z) > 14 ? simple : moving);
   }
   for (const b of balls) if (b.bomb) { const k = b.t / b.bomb.time, y = terrain(b.bomb.x, b.bomb.z) + 0.12; glow.cylFar.add(trs(b.bomb.x, y, b.bomb.z, 0, 0, 0, 3.2, 0.03, 3.2), 1, 0.2, 0.08, 0.25 + 0.35 * (Math.sin(clock * 24) > 0)); glow.cylFar.add(trs(b.bomb.x, y, b.bomb.z, 0, 0, 0, 3.2 * Math.min(1, k), 0.05, 3.2 * Math.min(1, k)), 1, 0.4, 0.1, 0.5); }
@@ -176,7 +171,8 @@ function render() {
   gl.bindFramebuffer(gl.FRAMEBUFFER, R.fbo); gl.viewport(0, 0, SHADOW, SHADOW); gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.useProgram(R.shadow.p); gl.uniformMatrix4fv(R.shadow.u.VP, false, LP); gl.uniform3fv(R.shadow.u.eye, eye);
   for (const k in still) { still[k].shade(still[k].close || 0); }
-  for (const k in moving) if (!/Glass$|Trim$|Dot$|Bit$|^rim|^eye~|~tiny~(ear|jaw|beak|hand|glove)/.test(k) && moving[k].n && moving[k].lands(LP)) moving[k].shade();       // eyes and other specks cast nothing you'd notice
+  const near = onGun();                                  // the gun you're stood behind is too thin to shade itself cleanly up close
+  for (const k in moving) if (!(near && /^mount~\w+~gun/.test(k)) && !/Glass$|Trim$|Dot$|Bit$|^rim|^eye~|~tiny~(ear|jaw|beak|hand|glove)/.test(k) && moving[k].n && moving[k].lands(LP)) moving[k].shade();       // eyes and other specks cast nothing you'd notice
 
   const t = Math.tan(lens * Math.PI / 360);
   const side = [Math.cos(me.yaw), -Math.sin(me.yaw)], fw = facing(me.yaw, me.pitch), away = saber.state !== 'held' && me.arms.Thrown.id === 'saber';

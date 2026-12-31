@@ -67,8 +67,8 @@ function* eachLand() {
 }
 // On this map the locals keep to their own patch: whoever was due to turn up is swapped for somebody who lives there
 function localTo(type, home, herd) {
-  const T = TYPES[type]; if (!W.mix || T.boss || !T.land) return type; const land = landAt(home.x, home.z); if (T.land === land) return type;
+  const T = TYPES[type]; if (!W.mix || T.boss || !W.species.includes(T) || homely(T, home.x, home.z)) return type;
   const swap = herd.swap ||= {}; if (swap[type]) return swap[type];
-  const list = W.species.filter(o => o.land === land && o.from <= Math.max(1, wave.n) && !(o.few && foes.reduce((n, f) => n + (f.type === o.id), 0) >= o.few)), all = list.reduce((n, o) => n + o.share, 0); let at = Math.random() * all;
+  const list = W.species.filter(o => homely(o, home.x, home.z) && o.from <= Math.max(1, wave.n) && !(o.few && foes.reduce((n, f) => n + (f.type === o.id), 0) >= o.few)), all = list.reduce((n, o) => n + o.share, 0); let at = Math.random() * all;
   return swap[type] = (list.find(o => (at -= o.share) <= 0) || T).id;
 }

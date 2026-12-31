@@ -8,7 +8,7 @@ const onRoad = (x, z) => inTown(x, z) ? !W.parks.some(p => Math.abs(x - p.x) < p
 
 /* ---------- The Corvette ---------- */
 const carReach = () => !car ? 1e9 : hypot(car.x - me.x, car.z - me.z);
-const nearCar = () => !me.driving && car && !car.fuse && !car.by && carReach() < 3.6 && Math.abs(me.y - car.y) < 2;
+const nearCar = () => !me.driving && car && !car.fuse && seatBy() && carReach() < 3.6 && Math.abs(me.y - car.y) < 2;
 // Position relative to the car: along it, and across it
 function carLocal(x, z, o = car) {
   const a = Math.cos(o.yaw), b = Math.sin(o.yaw), dx = x - o.x, dz = z - o.z;
@@ -29,7 +29,7 @@ function pushFromCar(o, r) {
 // Vehicles take damage, smoke, catch fire, and then go up with everything near them
 let wrecks = [];
 function hurtCar(c, amount, fx = c.x, fz = c.z, fuse = 2.2) {
-  if (c.fuse > 0 || amount <= 0) return; if (W.mp || guest) { if (c.n === net?.seat) net.dent += amount; else if (guest) c.dent = (c.dent || 0) + amount; return; }        // the server decides what that did
+  if (c.fuse > 0 || amount <= 0) return; if (W.mp || guest) { if (c.n === net?.seat) { if (!me.gunner || !c.by) net.dent += amount; } else if (guest) c.dent = (c.dent || 0) + amount; return; }        // the server decides what that did
   const mine = c === car && me.driving;
   c.hp -= amount; c.hurtAt = clock;
   const d = hypot(fx - c.x, fz - c.z) || 1; puff(c.x + (fx - c.x) / d, c.y + 0.6, c.z + (fz - c.z) / d, 6, 4, [1, 0.62, 0.2], 1, 0.035);
@@ -77,7 +77,7 @@ let flares = [];
 function shootCars(o, d, far, dmg) {
   shootSpikes(o, d, far, dmg);
   for (const c of cars) {
-    const cx = c.x - o[0], cy = c.y + 0.55 - o[1], cz = c.z - o[2]; if (cx * d[0] + cy * d[1] + cz * d[2] < -3) continue;
+    if (c === car && me.driving) continue; const cx = c.x - o[0], cy = c.y + 0.55 - o[1], cz = c.z - o[2]; if (cx * d[0] + cy * d[1] + cz * d[2] < -3) continue;
     for (const q of [1.3, 0, -1.3]) {
       const x = cx + Math.sin(c.yaw) * q, z = cz + Math.cos(c.yaw) * q, t = x * d[0] + cy * d[1] + z * d[2];
       if (t < 0 || t > far + 1 || hypot(x - d[0] * t, cy - d[1] * t, z - d[2] * t) > 0.85) continue;
@@ -110,16 +110,15 @@ function stepCars(dt) {
 }
 
 function useCar() {
-  if (guest) { if (me.driving ? car.ground || car.fuse : nearCar()) ask({ t: 'car', n: me.driving ? -1 : car.n }); return; }        // the server says who's in what
+  if (guest) { if (me.driving ? car.ground || car.fuse : nearCar()) ask(me.driving ? { t: 'car', n: -1 } : { t: 'car', n: car.n, gun: seatBy() === 'gun' }); return; }        // the server says who's in what
   if (me.driving) {
     if (!car.ground && !car.fuse) return;                // not while upside down, unless it's that or the fireball
-    me.driving = false; sound.door();
+    me.driving = false; gun.trigger = gun.want = false; sound.door();
     me.x = car.x + Math.cos(car.yaw) * 1.5; me.z = car.z - Math.sin(car.yaw) * 1.5;      // out of the driver's side
     unstick(me, 0.4, car.y);
     me.y = floorAt(me.x, me.z, car.y + 0.5); me.vx = car.vx * 0.5; me.vz = car.vz * 0.5; me.vy = 0;
   } else if (nearCar()) {
-    me.driving = true; me.pitch = -0.13; me.lookAt = -9; Object.assign(me, STEADY); gun.want = gun.trigger = gun.wheel = false; gun.scope = 0;
-    me.yaw = car.yaw + Math.PI; car.camY = car.y;
+    sit(seatBy() === 'gun');
     sound.door(); hiss(300, 90, 0.5, 0.5);
   }
 }
@@ -248,7 +247,7 @@ function drawProps(L, inView) {
 // notes its own end in M.tips, so the flames always match the car. The guess is only for a car that hasn't been seen close up yet
 const exhausts = M => M.tips || [[-0.5, 0.33, -M.len, 0.07, 0], [0.5, 0.33, -M.len, 0.07, 0]];
 function stepCar(dt) {
-  const on = me.driving && mode === 'playing', has = (...k) => k.some(c => keys.has(c));
+  const on = me.driving && !me.gunner && mode === 'playing', has = (...k) => k.some(c => keys.has(c));
   let gas = on ? has('KeyW', 'ArrowUp') - has('KeyS', 'ArrowDown') : 0; const turn = on ? has('KeyD', 'ArrowRight') - has('KeyA', 'ArrowLeft') : 0;
   const hand = on ? has('KeyC') : false;
   // Nitrous: a four-second bottle that tops itself up once you leave it alone. Shift puts your foot down as well.
@@ -260,7 +259,7 @@ function stepCar(dt) {
   } else { if (clock - car.nosAt > 1.2) car.nos = Math.min(1, car.nos + dt / 12); if (car.dry && !press && car.nos > 0.25) car.dry = false; }
   car.juice += ((spray ? 1 : 0) - car.juice) * Math.min(1, dt * (spray ? 12 : 7)); const juice = car.juice * config.nitrous;
   car.gas = gas; 
-  const sauce = me.driving ? me.drunk : 0, veer = car.ground && hypot(car.vx, car.vz) > 4 ? sauce * (Math.sin(clock * 1.1) + Math.sin(clock * 2.3 + 1)) * 0.34 : 0;
+  const sauce = on ? me.drunk : 0, veer = car.ground && hypot(car.vx, car.vz) > 4 ? sauce * (Math.sin(clock * 1.1) + Math.sin(clock * 2.3 + 1)) * 0.34 : 0;
   car.steer += (clamp(turn + veer, -1.2, 1.2) - car.steer) * Math.min(1, dt * lerp(lerp(7, 4.5, car.drift), 2, sauce));       // slow hands, wandering car
   let s = Math.sin(car.yaw), c = Math.cos(car.yaw), fwd = car.vx * s + car.vz * c;
   car.brake = hand || (gas < 0 && fwd > 1);
@@ -284,7 +283,7 @@ function stepCar(dt) {
   car.loaded = gas > 0 ? Math.min(1, (car.loaded || 0) + dt * 0.9) : 0; car.peak = gas > 0 ? car.boost : 0;
   if (car.bangs > 0 && clock >= car.bangAt) {
     car.bangs--; car.bangAt = clock + rand(0.045, 0.17); car.flameAt = clock; car.flameBig = rand(0.55, 1.1); if (heard) sound.bang(car.flameBig * (M.kit === 'muscle' ? 1 : 0.75));
-    for (const [x, y, z] of exhausts(M)) puff(car.x + c * x + s * (z - 0.12), car.y + y - M.low, car.z - s * x + c * (z - 0.12), exhausts(M).length > 2 ? 2 : 4, 2.2, [1, rand(0.3, 0.6), 0.08], 1, 0.07);
+    for (const [x, y, z] of exhausts(M)) puff(car.x + c * x + s * (z * (M.size || 1) - 0.12), car.y + y - M.low, car.z - s * x + c * (z * (M.size || 1) - 0.12), exhausts(M).length > 2 ? 2 : 4, 2.2, [1, rand(0.3, 0.6), 0.08], 1, 0.07);
   }
   { const deep = car.ground ? wetAt(car.x, car.z) : 0; car.ice = (car.ice || 0) + ((car.ground && iceAt(car.x, car.z) ? 1 : 0) - (car.ice || 0)) * Math.min(1, dt * 6);
     if (deep > 0.1) { const slow = Math.exp(-Math.min(1, deep) * 1.6 * dt); car.vx *= slow; car.vz *= slow; if (v0 > 4 && Math.random() < dt * 50) puff(car.x + rand(-1, 1), car.y + deep, car.z + rand(-1, 1), 4, 4.5, [0.75, 0.9, 0.95], 0, 0.1); }        // through the shallows
@@ -336,7 +335,7 @@ function stepCar(dt) {
     let side = car.vx * c - car.vz * s; const side0 = side;
     side *= Math.exp(-(hand ? 1.1 * slick : slick * M.grip * lerp(0.62, 1.35, tar) * (front && gas > 0 ? 1.7 : gas > 0 ? 0.6 : 0.75)) * (1 - k) ** 2 * L * dt);
     if (sticks && fwd > 3) fwd = Math.sqrt(fwd * fwd + (side0 * side0 - side * side) * 0.75);       // grip turns the car, it doesn't slow it
-    fwd *= Math.exp(-(hand ? lerp(0.9, 0.35, k) : gas ? 0.05 : on ? 0.5 : 2.5) * dt);
+    fwd *= Math.exp(-(hand ? lerp(0.9, 0.35, k) : gas ? 0.05 : on ? 0.5 : me.driving ? 0.7 : 2.5) * dt);
     if (!gas && Math.abs(fwd) < 0.3) { fwd *= Math.exp(-12 * dt); side *= Math.exp(-12 * dt); }
     car.vx = s * fwd + c * side; car.vz = c * fwd - s * side;
     A = slip(); car.lock += (clamp(k > 0.3 && speed > 5 ? lerp(steer * 0.6, -A, k) : steer * lerp(M.lock, 0.32, clamp((speed - 4) / 22, 0, 1)), -M.lock, M.lock) - car.lock) * Math.min(1, dt * 10);       // front wheels point where it's going

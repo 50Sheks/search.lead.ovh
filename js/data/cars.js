@@ -131,11 +131,18 @@ const MODELS = {
     cabin: [[0.8, 0.76, 0.69, 0.92], [0.2, 0.79, 0.58, 1.19], [-0.2, 0.8, 0.56, 1.26], [-0.6, 0.8, 0.555, 1.25], [-1, 0.78, 0.54, 1.17], [-1.45, 0.74, 0.52, 1.04], [-1.8, 0.69, 0.5, 0.95]], roof: [0.15, -0.75], sides: [-0.72, -1.02] },
   gnx: { name: 'Buick GNX', kit: 'muscle', paint: ['black', 0.015, 0.015, 0.018], top: 1, power: 1.14, turn: 0.96, grip: 2.9, axles: [1.45, -1.36], len: 2.53, base: 0.89, spokes: 5, rim: [0.5, 0.52, 0.56],
     shell: [[-2.54, 0.8, 0.42, 0.92, 0.92], [-2.48, 0.87, 0.35, 0.97, 0.97], [-2, 0.9, 0.3, 0.99, 0.98], [-1.36, 0.92, 0.25, 0.99, 0.97], [-0.6, 0.89, 0.22, 0.95, 0.95], [0.4, 0.885, 0.22, 0.94, 0.95], [1, 0.9, 0.22, 0.96, 0.97], [1.45, 0.915, 0.25, 0.95, 0.96], [2, 0.89, 0.28, 0.92, 0.92], [2.38, 0.87, 0.32, 0.89, 0.89], [2.5, 0.83, 0.38, 0.85, 0.85]],
-    cabin: [[0.72, 0.77, 0.72, 0.95], [0.42, 0.79, 0.67, 1.17], [0.1, 0.8, 0.64, 1.36], [-0.1, 0.8, 0.635, 1.4], [-0.5, 0.8, 0.63, 1.41], [-0.88, 0.795, 0.62, 1.39], [-1.02, 0.79, 0.615, 1.34], [-1.2, 0.77, 0.6, 1.17], [-1.38, 0.75, 0.59, 1]], roof: [0.08, -1], sides: [-0.74, -1.36] }
+    cabin: [[0.72, 0.77, 0.72, 0.95], [0.42, 0.79, 0.67, 1.17], [0.1, 0.8, 0.64, 1.36], [-0.1, 0.8, 0.635, 1.4], [-0.5, 0.8, 0.63, 1.41], [-0.88, 0.795, 0.62, 1.39], [-1.02, 0.79, 0.615, 1.34], [-1.2, 0.77, 0.6, 1.17], [-1.38, 0.75, 0.59, 1]], roof: [0.08, -1], sides: [-0.74, -1.36] },
+  // The army's pickups, on the floor. bed: from, to and floor of the load bed. size: drawn this much bigger than the numbers. They only turn up with a gun on the back
+  f150: { name: 'Ford F-150 Lightning', kit: 'muscle', army: true, size: 1.12, heft: 1.2, armour: 560, top: 0.92, power: 1.08, turn: 0.9, grip: 2.8, axles: [1.42, -1.29], len: 2.62, base: 1.04, spokes: 5, rim: [0.7, 0.72, 0.76], bed: [-2.25, -0.6, 0.66],
+    shell: [[-2.34, 0.87, 0.4, 1.04, 1.04], [-2.28, 0.905, 0.31, 1.06, 1.06], [-1.9, 0.92, 0.26, 1.07, 1.07], [-1.29, 0.93, 0.24, 1.07, 1.07], [-0.6, 0.92, 0.22, 1.06, 1.06], [0.3, 0.915, 0.22, 1.05, 1.05], [0.9, 0.92, 0.22, 1.05, 1.08], [1.42, 0.93, 0.24, 1.04, 1.09], [1.9, 0.92, 0.24, 1.01, 1.07], [2.2, 0.9, 0.25, 0.97, 1.03], [2.34, 0.85, 0.29, 0.92, 0.97]],
+    cabin: [[0.98, 0.81, 0.74, 1.11], [0.74, 0.825, 0.71, 1.36], [0.5, 0.83, 0.69, 1.59], [0.34, 0.835, 0.68, 1.655], [-0.1, 0.835, 0.68, 1.675], [-0.44, 0.83, 0.675, 1.655], [-0.54, 0.825, 0.67, 1.62]], roof: [0.48, -0.54], sides: [-0.4, -0.54] },
+  ram: { name: 'Dodge Ram SRT-10', kit: 'muscle', army: true, size: 1.12, heft: 1.25, armour: 560, top: 0.98, power: 1.16, turn: 0.86, grip: 2.9, axles: [1.42, -1.29], len: 2.62, base: 1.05, spokes: 10, rim: [0.8, 0.82, 0.86], bed: [-2.25, -0.6, 0.68],
+    shell: [[-2.33, 0.885, 0.4, 1.06, 1.06], [-2.27, 0.925, 0.31, 1.08, 1.08], [-1.9, 0.945, 0.26, 1.09, 1.09], [-1.29, 0.955, 0.24, 1.09, 1.09], [-0.6, 0.935, 0.22, 1.07, 1.07], [0.3, 0.93, 0.22, 1.04, 1.06], [0.9, 0.945, 0.22, 1.01, 1.13], [1.42, 0.96, 0.24, 0.98, 1.16], [1.9, 0.95, 0.24, 0.95, 1.15], [2.2, 0.93, 0.24, 0.92, 1.11], [2.34, 0.88, 0.27, 0.88, 1.04]],
+    cabin: [[0.98, 0.82, 0.75, 1.16], [0.74, 0.835, 0.72, 1.39], [0.5, 0.84, 0.7, 1.61], [0.34, 0.845, 0.69, 1.675], [-0.1, 0.845, 0.69, 1.695], [-0.44, 0.84, 0.685, 1.675], [-0.54, 0.835, 0.68, 1.64]], roof: [0.48, -0.54], sides: [-0.4, -0.54] }
 };
 // What's under the bonnet, for the sound of it (see ENGINES)
 const MOTOR = {
-  v8: 'vette mustang charger camaro cuda chevelle transam rs6', flat8: 'jesko p1 f40', v12: 'countach mcf1', v10: 'huracan', i6: 'supra skyline chaser r32', v6: 'gtr gnx nsx stratos mk4r32', i5: 'rs3 quattro',
+  v8: 'vette mustang charger camaro cuda chevelle transam rs6 f150', flat8: 'jesko p1 f40', v12: 'countach mcf1', v10: 'huracan ram', i6: 'supra skyline chaser r32', v6: 'gtr gnx nsx stratos mk4r32', i5: 'rs3 quattro',
   i4: 'silvia ae86 civic glanza delta cossie s2000 e30 t16 mk2 evo', flat4: 'impreza', flat6: 'rwb', rotary: 'rx7', diesel: 'golf'
 };
 for (const kind in MOTOR) for (const id of MOTOR[kind].split(' ')) MODELS[id].motor = kind;
@@ -147,7 +154,7 @@ const TURBO = {
   huracan: [1.1, 0.36, 17], f40: [1.6, 0.46, 24], rwb: [1.25, 0.4, 18], gtr: [0.8, 0.32, 23], p1: [0.4, 0.26, 20],
   chaser: [1, 0.36, 19], r32: [1.05, 0.36, 20], s2000: [0.65, 0.32, 14], e30: [0.8, 0.34, 16], jesko: [0.75, 0.36, 25], countach: [1.2, 0.38, 16], mcf1: [0.9, 0.3, 12],
   quattro: [1.3, 0.44, 24], t16: [1.1, 0.4, 22], evo: [0.8, 0.34, 21], gnx: [1.15, 0.42, 16]
-}, BLOWER = { vette: [0.2, 10], mustang: [0.22, 9], charger: [0.26, 14], camaro: [0.22, 11], cuda: [0.28, 15], chevelle: [0.25, 13], transam: [0.24, 11] };
+}, BLOWER = { vette: [0.2, 10], mustang: [0.22, 9], charger: [0.26, 14], camaro: [0.22, 11], cuda: [0.28, 15], chevelle: [0.25, 13], transam: [0.24, 11], f150: [0.2, 8] };
 for (const id in TURBO) MODELS[id].turbo = TURBO[id];
 for (const id in BLOWER) MODELS[id].blower = BLOWER[id];
 // Five gears: which one it's in at a speed, and how hard the engine is revving there
@@ -172,7 +179,7 @@ const DRIVE = { golf: 'FWD', civic: 'FWD', glanza: 'FWD', mk4r32: '4WD', rs3: '4
 const BHP = {
   ae86: 128, glanza: 133, golf: 148, civic: 182, delta: 212, cossie: 224, silvia: 247, rx7: 276, skyline: 276, impreza: 276, nsx: 276, mustang: 290, supra: 320, rwb: 355, charger: 375, camaro: 375, rs3: 394,
   cuda: 425, vette: 430, chevelle: 450, f40: 471, gtr: 565, huracan: 602, p1: 903,
-  mk4r32: 237, rs6: 690, mk2: 115, stratos: 187, e30: 192, t16: 197, transam: 200, s2000: 237, chaser: 276, r32: 276, evo: 276, gnx: 276, countach: 449, quattro: 470, mcf1: 618, jesko: 1600
+  mk4r32: 237, rs6: 690, mk2: 115, stratos: 187, e30: 192, t16: 197, transam: 200, s2000: 237, chaser: 276, r32: 276, evo: 276, gnx: 276, countach: 449, quattro: 470, f150: 380, ram: 500, mcf1: 618, jesko: 1600
 };
 // from = horsepower it starts at, odds = chance in 100 of a parked car being one, drop = the same for a delivery
 const CAR_TIERS = [{ from: 0, odds: 38, drop: 20 }, { from: 200, odds: 32, drop: 31 }, { from: 280, odds: 18, drop: 26 }, { from: 400, odds: 9, drop: 16 }, { from: 550, odds: 3, drop: 7 }].map((t, i) => ({ ...t, name: TIERS[i].name, color: TIERS[i].color }));
@@ -181,12 +188,12 @@ for (const [id, M] of Object.entries(MODELS)) {
   M.drive = DRIVE[id] || 'RWD'; M.wide = !!M.kit && M.kit !== 'muscle'; M.body = M.kit; if (id === 'rwb') M.body = 'super';
   M.camber = config.camber[M.cls].map(v => v * Math.PI / 180); M.lock = C.lock * Math.PI / 180; M.angle = C.kit ? config.angleKit : 1; M.low = C.low; M.soft = C.soft; M.bite = C.bite; M.dirt = C.dirt;
   M.bhp = BHP[id]; M.tier = CAR_TIERS.findLastIndex(t => M.bhp >= t.from);
-  M.mass = C.mass * (M.heft || (M.hatch || M.top < 0.9 ? 0.86 : 1)); M.hp = M.diesel ? 320 : C.armour; M.top *= C.top; M.power *= C.power; M.turn *= C.turn; M.grip = C.grip(M.grip);
+  M.mass = C.mass * (M.heft || (M.hatch || M.top < 0.9 ? 0.86 : 1)); M.hp = M.armour || (M.diesel ? 320 : C.armour); M.top *= C.top; M.power *= C.power; M.turn *= C.turn; M.grip = C.grip(M.grip);
   M.loose = C.loose * (M.drive === '4WD' ? 0.85 : 1); M.hang = C.hang * (M.drive === '4WD' ? 0.9 : 1); M.scrub = C.scrub; M.stay = C.stay;       // four-wheel drive takes a bit more persuading
 }
 // Roll a car: first how rare, then which. In a tier the more powerful ones turn up less, and so do ones you already have. roll() gives 0 to 1
 const rollCar = (roll, have = [], odds = 'odds') => {
-  let n = roll() * 100; const t = Math.max(0, CAR_TIERS.findIndex(q => (n -= q[odds]) < 0)), ids = Object.keys(MODELS).filter(id => MODELS[id].tier === t);
+  let n = roll() * 100; const t = Math.max(0, CAR_TIERS.findIndex(q => (n -= q[odds]) < 0)), ids = Object.keys(MODELS).filter(id => MODELS[id].tier === t && !MODELS[id].army);
   const w = ids.map(id => 1 / MODELS[id].bhp / (1 + 2 * have.filter(o => o.id === id).length)); let k = roll() * w.reduce((a, b) => a + b, 0);
   return ids[Math.max(0, w.findIndex(q => (k -= q) < 0))];
 };

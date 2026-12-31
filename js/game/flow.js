@@ -7,7 +7,8 @@ function stepThings(dt) {
     if (mode === 'playing' && hypot(b.x - me.x, b.z - me.z) < (me.driving ? 1.3 : 0.45) + b.r && b.y > me.y - 0.1 && b.y < me.y + 1.9 - me.low) {
       b.gone = true; splatScreen(); sound.flump(1); hurtMe(b.dmg, b.x - b.vx, b.z - b.vz);
     } else if (blocked(b.x, b.y, b.z) || b.t > 6) { b.gone = true;
-      if (b.bomb) { puff(b.x, b.y, b.z, 22, 7, [1, 0.55, 0.15], 1, 0.13); puff(b.x, b.y, b.z, 22, 7); sound.crash(0.6); const d = hypot(b.x - me.x, b.y - me.y - 0.6, b.z - me.z); if (d < 3.4 && mode === 'playing') hurtMe(Math.round(b.dmg * (1 - d / 5)), b.x, b.z); shake = Math.max(shake, clamp(0.7 - d / 30, 0, 0.7)); } puff(b.x, b.y + 0.1, b.z, 14, 2.5); sound.flump(0.3); }
+      if (b.bomb?.gas) { clouds.push({ x: b.x, y: terrain(b.x, b.z), z: b.z, t: 0, dmg: b.dmg }); hiss(2400, 1800, 1.2, 0.3, 'bandpass'); }
+      else if (b.bomb) { puff(b.x, b.y, b.z, 22, 7, [1, 0.55, 0.15], 1, 0.13); puff(b.x, b.y, b.z, 22, 7); sound.crash(0.6); const d = hypot(b.x - me.x, b.y - me.y - 0.6, b.z - me.z); if (d < 3.4 && mode === 'playing') hurtMe(Math.round(b.dmg * (1 - d / 5)), b.x, b.z); shake = Math.max(shake, clamp(0.7 - d / 30, 0, 0.7)); } puff(b.x, b.y + 0.1, b.z, 14, 2.5); sound.flump(0.3); }
   }
   balls = balls.filter(b => !b.gone);
   for (const p of bits) {
@@ -19,6 +20,7 @@ function stepThings(dt) {
   for (const c of corpses) {
     if (c.wreck) {
       if (c.t < 1.5 && c.t + dt >= 1.5) { sound.stomp(); shake = Math.max(shake, 0.8); for (let i = 1; i < 5; i++) puff(c.x + Math.sin(c.yaw) * i * 2, terrain(c.x, c.z) + 0.3, c.z + Math.cos(c.yaw) * i * 2, 16, 6, W.dust, 0, 0.2); }
+      const low = terrain(c.x, c.z); if (c.y > low) { c.vy -= 12 * dt; c.y = Math.max(low, c.y + c.vy * dt); c.yaw += dt * 2; if (Math.random() < 0.5) puff(c.x, c.y + 1, c.z, 2, 3, [0.15, 0.15, 0.15], 0, 0.3); if (c.y === low) { sound.farBoom(hypot(c.x - me.x, c.z - me.z)); puff(c.x, low + 1, c.z, 40, 12, [1, 0.55, 0.15], 1, 0.2); } }
       c.t += dt; continue;
     }
     c.t += dt; c.vy -= 14 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.pitch += c.spin * dt;
@@ -44,11 +46,10 @@ function stepLab(dt) {
     if (p.is && foes.includes(p.is)) { p.wait = 3; continue; }
     if ((p.wait -= dt) > 0) continue;
     spawn(p.type, p, { ...herdAt(p), yaw: p.yaw }); const f = p.is = foes[foes.length - 1]; Object.assign(f, { x: p.x, z: p.z, yaw: p.yaw });
-    if (TYPES[p.type].roam) Object.assign(f, { state: p.type === 'slop' ? 'truck' : p.type === 'narwhal' ? 'beached' : 'walk', st: 0, morph: 0, awake: false, struck: false, air: 0, speed: 1 });
+    if (TYPES[p.type].roam) Object.assign(f, { state: p.type === 'slop' ? 'truck' : 'walk', st: 0, morph: 0, awake: false, struck: false, air: 0, speed: 1 });
   }
   for (const p of W.lab.powers) { if (loot.includes(p.is)) p.wait = 4; else if ((p.wait -= dt) <= 0) loot.push(p.is = { id: p.id, x: p.x, y: terrain(p.x, p.z) + 0.3, z: p.z, wait: 0 }); }
   for (const o of W.cars) if (cars.some(c => c.slot === o.slot)) o.wait = 5; else if ((o.wait -= dt) <= 0 && !cars.some(c => hypot(c.x - o.x, c.z - o.z) < 4.5) && hypot(me.x - o.x, me.z - o.z) > 3) cars.push(makeCar(o));
-  const kids = foes.filter(f => f.type === 'snowkid'); if (kids.length > 12) foes.splice(foes.indexOf(kids[0]), 1);
 }
 // Whatever you're pointing at on the test map, and how it's doing
 let spied = '', spiedAt = -9;
@@ -68,7 +69,7 @@ function step(dt, lastOne = true) {
   // You and the cars move in two half steps a frame. Enemies only need one whole one, unless frames are taking long
   const on = mode === 'playing' || guest && mode === 'paused';
   if (on && !W.mp && !guest) { foeTime += dt; if (lastOne || foeTime > 0.012) { const t = foeTime; foeTime = 0; stepFoes(t); } }
-  if (on) { stepSaber(dt); stepShells(dt); stepRings(dt); stepFields(dt); stepSpells(dt); if (guest) claim(); }
+  if (on) { stepSaber(dt); stepShells(dt); stepRings(dt); stepFields(dt); stepSpells(dt); stepClouds(dt); if (guest) claim(); }
   stepThings(dt);
 }
 // Waits for the graphics card to finish what it's been given
@@ -154,7 +155,7 @@ function describe() {
   else if (W.lab) line('Test map:', 'everything is free, and nothing attacks you');
   else {
     line('Map:', `${W.skyName} ${W.B.title.toLowerCase()}, ${W.arena * 2} m across`);
-    line('Enemies:', W.mix ? 'whatever lives in each part of it' : W.species.map(o => o.name).join(', '));
+    line('Enemies:', `the army, its machines, and ${W.fauna.map(o => o.name.toLowerCase()).join(', ')}`);
     line('First boss:', `${W.bosses[0].name}, round ${W.bossEvery}`);
     line('Difficulty:', foeDial.doom);
   }
@@ -274,7 +275,7 @@ addEventListener('mousemove', e => {
     return;
   }
   // Firefox counts in page pixels, which are bigger than one count if the page or the screen is scaled up. The limits catch the odd wild jump some browsers send
-  const unit = FIREFOX ? devicePixelRatio : 1, most = raw ? 5000 : 800, k = unit * config.sensitivity * lerp(1, Math.min(1, aimFov() / config.fov * 1.35) * config.aimSpeed, gun.scope);
+  const unit = FIREFOX ? devicePixelRatio : 1, most = raw ? 5000 : 800, k = unit * config.sensitivity * lerp(1, Math.min(1, aimFov() / config.fov * 1.35) * config.aimSpeed, gun.scope) * (onGun() ? 1 - 0.45 * (me.zoom || 0) : 1);
   if (Math.abs(e.movementX) + Math.abs(e.movementY) > 1) me.lookAt = clock;
   me.turnX -= clamp(e.movementX, -most, most) * k; me.turnY -= clamp(e.movementY, -most, most) * k;
 });
@@ -282,8 +283,8 @@ ui.addEventListener('mousedown', e => {
   if (mode !== 'playing' || net?.shop) return;
   if (!mpAlive()) { if (net.play) for (const list = [...net.others.keys()].filter(mate); list.length;) { net.watch = list[(list.indexOf(net.watch) + 1) % list.length]; break; } return; }        // watch somebody else
   e.preventDefault(); if (streakClick(e.button)) return;
-  if (e.button === 0) { if (me.driving) sound.honk(); else if (gun.wheel) openWheel(false); else { gun.trigger = true; if (!spec().auto) fire(); } }
-  if (e.button === 2 && !me.driving) { gun.want = true; gun.mustRelease = false; }
+  if (e.button === 0) { if (me.driving) { if (me.gunner) gun.trigger = true; else sound.honk(); } else if (gun.wheel) openWheel(false); else { gun.trigger = true; if (!spec().auto) fire(); } }
+  if (e.button === 2 && !atWheel()) { gun.want = true; gun.mustRelease = false; }
   if (e.button === 1) throwSaber();
 });
 addEventListener('mouseup', e => { if (e.button === 0 && gun) gun.trigger = false; if (e.button === 2 && gun) { gun.want = gun.trigger = gun.wheel = false; gun.mustRelease = false; } });
@@ -301,8 +302,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyC' && !me.driving && !e.repeat) duckOrSlide();
   if (e.code === 'KeyV') smoke();                        // C is the handbrake in a car
   if (e.code === 'KeyB') drink();
-  if (e.code === 'Space' && me.driving) kickflip();
-  if (e.code === 'KeyR' && !me.driving) reload();
+  if (e.code === 'Space' && atWheel()) kickflip();
+  if (e.code === 'KeyR') { if (me.driving) swapSeat(); else reload(); }
   if (e.code === 'KeyF') throwSaber();
   if (e.code === 'KeyT' && nearMachine && !me.driving) useMachine(nearMachine, true);
   else if (e.code === 'KeyT' && W.lab && mode === 'playing' && !me.driving && nearCar()) { const list = kitsFor(car.id); car.kit = list[(list.indexOf(car.kit) + 1) % list.length]; sound.shift(); }

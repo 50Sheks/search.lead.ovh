@@ -14,7 +14,7 @@ class Mate extends Client {
   read(b) {
     const s = { page: b[5], left: b.readUInt16LE(6), people: [], acks: {}, foes: [] }; let o = 8; for (let n = b[o++]; n > 0; n--, o += 14) s.people.push({ id: b[o], x: b.readInt16LE(o + 1) / 64, z: b.readInt16LE(o + 5) / 64, hp: b[o + 12] });
     for (let n = b[o++]; n > 0; n--, o += 3) s.acks[b[o]] = b.readUInt16LE(o + 1); o += 1 + b[o] * 7; o += 1 + b[o] * 15; let n = b.readUInt16LE(o); o += 2;
-    for (; n > 0; n--) { const f = { n: b.readUInt16LE(o), type: b[o + 2], x: b.readInt16LE(o + 3) / 64, z: b.readInt16LE(o + 7) / 64, hp: b.readUInt16LE(o + 10), flags: b.readUInt32LE(o + 12) }; s.foes.push(f); if (f.flags & 16384 || o + 19 > b.length) return s; o += 19; if (this.giants) return s; } return s;
+    for (; n > 0; n--) { const f = { n: b.readUInt16LE(o), type: b[o + 2], x: b.readInt16LE(o + 3) / 64, z: b.readInt16LE(o + 7) / 64, hp: b.readUInt16LE(o + 10), flags: b.readUInt32LE(o + 12) }; s.foes.push(f); o += 19 + (f.flags & 67108864 ? 4 : 0) + (f.flags & 16384 ? 7 : 0); f.roam = !!(f.flags & 67108864); } return s;
   }
   act(...ops) { this.seq = (this.seq || 0) + 1; const h = Buffer.alloc(3); h[0] = 5; h.writeUInt16LE(this.seq, 1); this.send(2, Buffer.concat([h, ...ops])); }
 }
@@ -43,6 +43,13 @@ const TESTS = {
     // Clear the page, and whoever's down gets back up
     const e = Date.now() + 25000; while (Date.now() < e && !b.up) { a.act(...a.snap.foes.slice(0, 40).map(f => hit(f.n, 1e7))); await wait(60); } check('back for the next page', b.up && a.said.some(o => o.t === 'page' && o.n === 2)); a.tell({ t: 'down' }); a.up = false; await wait(100); check('not over while one\u2019s up', !a.said.some(o => o.t === 'over')); b.up = false; b.tell({ t: 'down' }); const over = await a.until(o => o.t === 'over'); check('over once everyone\u2019s down', over?.page >= 2, JSON.stringify(over?.table));
     await wait(500); check('and back in the lobby', !a.said.filter(o => o.t === 'lobby').pop().playing);
+  },
+  async seats() {                                        // two in a gun truck: one drives, the other's on the gun
+    const { Cars } = require('./cars'), said = []; let now = 1000, foes = false; const m = { o: {}, all: [], live: [], now: () => now, tell: o => said.push(o), foes: () => foes, clear() {}, near() {}, blast() {}, inside: () => true, hurt: (p, n) => { p.hp -= n; }, world: { W: { garage: [{ x: 0, z: 0, yaw: 0, id: 'f150', paint: [] }, { x: 30, z: 0, yaw: 0, id: 'golf', paint: [] }] }, terrain: () => 0, floorAt: () => 0, blocked: () => false, walled: () => false, props: [], use() {}, pumpsAt: () => false } };
+    const who = (id, x = 1) => ({ id, x, y: 0, z: 0, hp: 100, in: true, alive: true, epoch: 0, satAt: 0, socket: { tell() {} } }), a = who(1), b = who(2), c = who(3), d = who(4, 30); m.all = m.live = [a, b, c, d];
+    const cars = new Cars(m), t = cars.list[0], later = () => { now += 400; }; cars.use(a, 0, false); cars.use(b, 0, true); check('one drives and one\u2019s on the gun', t.by === a && t.gunner === b); cars.use(c, 0, true); cars.use(c, 0); check('and that\u2019s it full', !c.car); later(); cars.use(b, 0, false); check('nobody can take a seat that\u2019s taken', t.by === a && t.gunner === b);
+    cars.use(a, -1); check('the driver gets out, and the gun\u2019s still manned', !t.by && !a.car && t.gunner === b && !t.leftAt); later(); cars.use(b, 0, false); check('then the gunner can drive', t.by === b && !t.gunner); later(); cars.use(b, 0, true); check('and go back', t.gunner === b && !t.by); cars.tick(0.05); cars.use(d, 1, true); check('there\u2019s no gun on a Golf', !cars.list[1].gunner);
+    const hp = t.hp; cars.hit(t, 10, null); check('enemies can hurt it', t.hp === hp - 10); cars.hit(t, 10, c); check('friends can\u2019t', t.hp === hp - 10); foes = true; cars.hit(t, 10, c); cars.hit(t, 10, null); check('unless friendly fire\u2019s on', t.hp === hp - 30); a.x = t.x + 1; cars.use(a, 0, false); check('a mate joins at the wheel', t.by === a); cars.blow(t); check('and it takes both with it', !a.car && !b.car && a.hp < 0 && b.hp < 0 && t.gone);
   },
   async friendly(S) {
     const [a, b] = await match(S, 'Friendly', 2, { friendly: true }); a.act(hurt(b.id, 1e6)); const o = await b.until(o => o.t === 'ouch' && o.by === a.id); check('friendly fire, within reason', o?.n === 150); a.act(hurt(a.id, 50), hurt(77, 50), hurt(b.id, -5), hurt(b.id, NaN)); await wait(300); check('but not at yourself, or healing', !a.said.some(o => o.by === a.id) && b.said.filter(o => o.by).length === 1);

@@ -51,6 +51,7 @@ let ownShot = null, others = 0;                          // the last shot of you
 function hiss(freq, to, time, gain, type = 'lowpass', delay = 0) {
   if (!ac) return;
   const t = ac.currentTime + delay, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  gain *= muffle; if (gain < 0.004) return;
   s.buffer = noise; f.type = type; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(to, t + time);
   g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + time);
   s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * 0.9, time);
@@ -58,6 +59,7 @@ function hiss(freq, to, time, gain, type = 'lowpass', delay = 0) {
 function tone(type, from, to, time, gain, delay = 0) {
   if (!ac) return;
   const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  gain *= muffle; if (gain < 0.004) return;
   o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + time);
   g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + time);
   o.connect(g); g.connect(out); o.start(t); o.stop(t + time);
@@ -73,6 +75,24 @@ const sound = {
     if (!ac) return; const v = 0.95 * snd[5] / (1 + (far / 13) ** 1.5); if (v < 0.012 || (others > 9 && v < 0.3) || others > 18) return; others++; const rec = snd[6] && clipOf('gun_' + snd[6]);
     play(rec || takes('gun', snd, 2), v * (rec ? 1.15 : 1), (rec ? snd[7] : 1) * rand(0.96, 1.04), clamp(16000 / (1 + far / 9), 700, 16000), pan * Math.min(0.8, far / 8)).s.onended = () => others--;
   },
+  // An enemy's gun, by which of the weapons it's most like
+  foeGun(id, far, pan) { const was = muffle; muffle = 1; sound.farGun(ARMS[id].snd, far, pan); muffle = was; },
+  farBoom(far) { const was = muffle; muffle = 1; sound.boom(clamp(16 / (far + 4), 0.04, 0.9)); muffle = was; },
+  // The army's kit, and the bigger animals. g: how near
+  radio(g) { hiss(2600, 2100, 0.05, 0.2 * g, 'bandpass'); tone('square', 1150, 1150, 0.05, 0.035 * g, 0.04); for (let i = 0; i < 4; i++) hiss(rand(900, 1500), rand(700, 1300), 0.07, 0.24 * g, 'bandpass', 0.1 + i * 0.085); hiss(2600, 2100, 0.04, 0.16 * g, 'bandpass', 0.46); },
+  grunt(g) { const f = rand(120, 165); tone('sawtooth', f, f * 0.6, 0.16, 0.2 * g); hiss(760, 420, 0.14, 0.34 * g, 'bandpass'); hiss(1900, 1100, 0.09, 0.12 * g, 'bandpass'); },
+  bark(g) { for (let i = 0; i < 2; i++) { tone('sawtooth', rand(330, 390), 150, 0.11, 0.24 * g, i * 0.17); hiss(1300, 500, 0.1, 0.4 * g, 'bandpass', i * 0.17); } },
+  snort(g) { hiss(520, 190, 0.2, 0.7 * g, 'bandpass'); hiss(900, 260, 0.16, 0.4 * g, 'bandpass', 0.13); tone('sawtooth', 92, 60, 0.2, 0.14 * g); },
+  screech(g) { const f = rand(0.9, 1.12); tone('sawtooth', 780 * f, 1500 * f, 0.12, 0.11 * g); tone('sawtooth', 1480 * f, 560 * f, 0.26, 0.13 * g, 0.11); hiss(2900, 1300, 0.32, 0.32 * g, 'bandpass', 0.05); },
+  roar(g, size = 3) { const k = 3 / Math.max(1.6, size), t = 1.5; tone('sawtooth', 74 * k, 36 * k, t, 0.42 * g); tone('sawtooth', 111 * k, 49 * k, t * 0.9, 0.26 * g, 0.04); tone('square', 52 * k, 30 * k, t, 0.2 * g); hiss(420 * k, 130, t, 0.95 * g, 'bandpass'); hiss(1500 * k, 380, t * 0.75, 0.4 * g, 'bandpass', 0.08); for (let i = 0; i < 9; i++) hiss(300 * k, 140, 0.08, 0.5 * g, 'lowpass', 0.25 + i * 0.12); },
+  howl(g) { tone('triangle', 330, 560, 0.5, 0.2 * g); tone('triangle', 560, 520, 0.9, 0.22 * g, 0.42); tone('triangle', 520, 300, 0.7, 0.18 * g, 1.2); hiss(900, 700, 1.5, 0.05 * g, 'bandpass', 0.2); },
+  tread(g) { tone('sine', 66, 28, 0.34, 0.95 * g); hiss(260, 70, 0.26, 0.75 * g); },
+  putt(g, pitch = 1, rev = 0) { if (g < 0.02) return; const f = (46 + 46 * clamp(rev, 0, 1.2)) * pitch; tone('sawtooth', f, f * 0.94, 0.19, 0.34 * g); tone('square', f * 0.5, f * 0.47, 0.19, 0.22 * g); hiss(330 * pitch, 210, 0.17, 0.42 * g); },
+  chop(g) { tone('sine', 96, 40, 0.09, 1.1 * g); hiss(620, 170, 0.085, 0.85 * g, 'bandpass'); },
+  chuff(g) { hiss(780, 240, 0.2, 1.1 * g, 'bandpass'); tone('sine', 70, 42, 0.13, 0.5 * g); },
+  jet(g) { hiss(3400, 700, 0.42, 0.7 * g); tone('sine', 130, 55, 0.2, 0.4 * g); },
+  beep(g) { tone('square', 1900, 1900, 0.06, 0.09 * g); },
+  wail(g) { tone('sawtooth', 410, 760, 0.52, 0.12 * g); tone('sawtooth', 760, 410, 0.52, 0.12 * g, 0.53); tone('square', 205, 380, 0.52, 0.05 * g); tone('square', 380, 205, 0.52, 0.05 * g, 0.53); },
   step(on, gain = 1, at = 1) { if (ac) play(takes('step', on, 4), 1.4 * gain * GROUND[on].loud, at * rand(0.95, 1.06)); },
   // Boots at a run. One foot's always a shade heavier than the other
   run(on, gain = 1, pan = 0) { if (ac) { sound.foot = !sound.foot; play(takes('run', on, 5), 1.55 * gain * (sound.foot ? 1 : 0.88) * GROUND[on].loud, (sound.foot ? 0.97 : 1.03) * rand(0.96, 1.05), 0, pan || (sound.foot ? 0.07 : -0.07)); } },

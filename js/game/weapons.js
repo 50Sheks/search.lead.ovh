@@ -107,7 +107,7 @@ function lineUp(o, d, wide = 1) {
       const b = x * d[0] + y * d[1] + z * d[2], q = b * b - (x * x + y * y + z * z - r * r);
       if (q < 0) continue;
       const t = -b - Math.sqrt(q);
-      if (t > 0 && t < wall) { hits.push({ f, t, head: i === 0 }); break; }
+      if (t > 0 && t < wall) { hits.push({ f, t, head: i === 0, part: i }); break; }
     }
   }
   return { wall, hits: hits.sort((p, q) => p.t - q.t) };
@@ -149,8 +149,8 @@ function shoot() {
   const took = new Map(), loose = looseness(S, gun.scope, warm(gun.heat[A.id] ||= {}, A.id, S, clock));
   for (let i = 0; i < (S.pellets || 1); i++) {
     const d = stray(loose), { wall, hits } = lineUp(o, d), stop = S.pierce ? hits.length : 1;
-    for (const { f, t, head, vest } of hits.slice(0, stop)) {
-      const q = took.get(f) || { dmg: 0, head: false, d };
+    for (const { f, t, head, vest, part } of hits.slice(0, stop)) {
+      const q = took.get(f) || { dmg: 0, head: false, d, part };
       q.dmg += S.dmg * (fan ? fan.dmg : 1) * (head ? S.head || 1.3 : 1) * faded(S, t, 0.25); q.head ||= head; if (vest) { q.dmg = SET_OFF; q.vest = true; } took.set(f, q);
     }
     const far = hits.length && !S.pierce ? hits[0].t : wall;
@@ -159,7 +159,7 @@ function shoot() {
     if (i < 6) trails.push({ a: muzzleAt(o, d), b: o.map((v, k) => v + d[k] * Math.min(far, 120)), t: S.auto ? 0.2 : 0.1, gold: true, color: S.fx && FX[S.fx].color });
   }
   for (const [f, q] of took) {
-    blow = { cls: S.cls, head: q.head, vest: q.vest, last: !A.ammo && S.mag > 2 }; const dead = damage(f, q.dmg, 'shot', q.d); blow = null; hitMark(dead, q.head);
+    blow = { cls: S.cls, head: q.head, part: q.part, vest: q.vest, last: !A.ammo && S.mag > 2 }; const dead = damage(f, q.dmg, 'shot', q.d); blow = null; hitMark(dead, q.head);
     if (dead) award(TYPES[f.type].worth + (q.vest ? 150 : q.head ? 50 : 0), q.vest ? 'Return to sender' : q.head ? 'Headshot' : `${TYPES[f.type].name} destroyed`);
   }
 }
@@ -168,9 +168,9 @@ function snipe(S, o, quick, hip) {
   // The scope makes it true; from the hip it goes roughly that way.
   const d = stray(quick || scoped() ? 0 : 0.055 * (1 - gun.scope) + 0.01);
   let { wall, hits } = lineUp(o, d, quick ? 1.25 : 1), kills = 0;
-  for (const { f, head, vest } of hits) {
+  for (const { f, head, vest, part } of hits) {
     const sliding = f.slide > 0;
-    blow = { cls: 'Sniper', head, vest, quick, hip: hip && !quick, last: !slot().ammo }; const dead = damage(f, vest ? SET_OFF : quick ? S.quick : head ? S.head : hip ? S.hip : S.dmg, 'shot', d); blow = null;
+    blow = { cls: 'Sniper', head, part, vest, quick, hip: hip && !quick, last: !slot().ammo }; const dead = damage(f, vest ? SET_OFF : quick ? S.quick : head ? S.head : hip ? S.hip : S.dmg, 'shot', d); blow = null;
     hitMark(dead);
     if (!dead) continue;
     kills++;
@@ -196,7 +196,7 @@ function spray(S, o) {
     trails.push({ a: m, b: end, t: 0.24, color: [0.85, 0.35, 1], wide: 2.4 });
     if (far < S.range) puff(...end, 2, 3, [1, 0.6, 1], 1, 0.05);
     shootSpikes(o, d, far, S.dmg);
-    if (hit && hit.t < S.range) { const dead = damage(hit.f, hit.vest ? SET_OFF : S.dmg * (hit.head ? 1.5 : 1), 'shot', d); hitMark(dead, hit.head); if (dead) award(TYPES[hit.f.type].worth + 25, 'Melted'); }
+    if (hit && hit.t < S.range) { blow = { cls: S.cls, head: hit.head, part: hit.part }; const dead = damage(hit.f, hit.vest ? SET_OFF : S.dmg * (hit.head ? 1.5 : 1), 'shot', d); blow = null; hitMark(dead, hit.head); if (dead) award(TYPES[hit.f.type].worth + 25, 'Melted'); }
     return;
   }
   const stasis = S.spray === 'stasis'; shootSpikes(o, d, S.range, S.dmg);

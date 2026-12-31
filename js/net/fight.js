@@ -88,7 +88,7 @@ function heardGun(S, at) { const far = hypot(at.x - me.x, at.z - me.z); if (S.sn
 const panTo = (at, far) => far > 0.5 ? ((at.x - me.x) * Math.cos(me.yaw) - (at.z - me.z) * Math.sin(me.yaw)) / far : 0;        // -1 on your left, 1 on your right
 function theyFired(id, i, yaw, pitch, aim) {
   const p = net.others.get(id), S = ARMS[GUN_IDS[i]]; if (!p || p.x === undefined || !S) return; p.shotAt = clock; if (S.shell || S.wonder) return;
-  const o = [p.x, p.y + 1.45, p.z], f = facing(yaw, pitch), m = [o[0] + f[0] * 0.8 + Math.cos(yaw) * 0.12, o[1] - 0.08 + f[1] * 0.8, o[2] + f[2] * 0.8 - Math.sin(yaw) * 0.12];
+  const f = facing(yaw, pitch), truck = p.flags & 16 && cars.find(c => c.gunBy === id), o = truck ? bedPivot(truck) : [p.x, p.y + 1.45, p.z], m = truck ? muzzleOf(truck, f) : [o[0] + f[0] * 0.8 + Math.cos(yaw) * 0.12, o[1] - 0.08 + f[1] * 0.8, o[2] + f[2] * 0.8 - Math.sin(yaw) * 0.12];
   if (S.spray) {
     if (S.spray === 'flame') { const far = hypot(p.x - me.x, p.z - me.z); sound.flame('theirs', 0.75 / (1 + (far / 9) ** 1.6), panTo(p, far)); } else if (clock - (p.hiss ?? -9) > 0.12) { p.hiss = clock; const v = clamp(1 - hypot(p.x - me.x, p.z - me.z) / 40, 0, 1) ** 2; if (v > 0.02) S.spray === 'laser' ? tone('sawtooth', 210, 190, 0.14, 0.08 * v) : hiss(6500, 4200, 0.2, 0.35 * v); }
     if (S.spray === 'laser') { const l = Math.min(STORE.laser.range, rayWorld(o, f, 80)); trails.push({ a: m, b: o.map((v, k) => v + f[k] * l), t: 0.24, color: [0.85, 0.35, 1], wide: 2.4 }); return; }
