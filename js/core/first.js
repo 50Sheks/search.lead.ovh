@@ -1,7 +1,7 @@
 /* The gun you start with, on your own and in co-op. It's picked on the screen before a game starts, or in a co-op lobby, where everyone has their own */
 'use strict';
 
-const FIRSTS = ['bolt', 'pump', 'sidearm']; let first = FIRSTS[0];
+const FIRSTS = ['bolt', 'pump', 'smg', 'sidearm']; let first = FIRSTS[0];
 try { const was = localStorage.getItem('grimsby-first'); if (FIRSTS.includes(was)) first = was; } catch { /* no storage here */ }
 const showFirst = () => { for (const b of document.querySelectorAll('.firsts button')) b.setAttribute('aria-pressed', b.dataset.id === first); };
 for (const box of document.querySelectorAll('.firsts')) {
