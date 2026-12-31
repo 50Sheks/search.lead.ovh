@@ -156,6 +156,7 @@ function describe() {
     line('Map:', `${W.skyName} ${W.B.title.toLowerCase()}, ${W.arena * 2} m across`);
     line('Enemies:', W.mix ? 'whatever lives in each part of it' : W.species.map(o => o.name).join(', '));
     line('First boss:', `${W.bosses[0].name}, round ${W.bossEvery}`);
+    line('Difficulty:', foeDial.name);
   }
   line('Esc:', 'controls and settings');
 }
@@ -165,7 +166,7 @@ function start() {
   const box = document.querySelector('.search input'), query = box.value.trim();
   if (mode === 'menu') { if (query) return openMap(query); box.focus(); }
 }
-async function openMap(query, plan) {                    // plan: a multiplayer map, from data/arenas.js
+async function openMap(query, plan, hard = themeDial()) {        // plan: a multiplayer map, from data/arenas.js. hard: one of DIFFICULTY
   if (mode !== 'menu') return;
   const status = document.getElementById('status'), mine = ++search;
   mode = 'loading'; status.textContent = ''; document.activeElement?.blur(); initAudio();
@@ -176,7 +177,7 @@ async function openMap(query, plan) {                    // plan: a multiplayer 
   try {
     // The map is worked out while the graphics card gets on with whatever it still has to do
     await breathe(); if (mine !== search) return;
-    W = makeWorld(plan ? plan.seed : query, null, plan); TYPES = W.types;
+    W = makeWorld(plan ? plan.seed : query, null, plan); TYPES = W.types; setDial(TYPES, hard);
     ui.style.setProperty('--splat1', W.B.splat[0]); ui.style.setProperty('--splat2', W.B.splat[1]);
     ui.style.setProperty('--saber', `rgb(${W.saber.map(v => Math.round(150 + v * 105)).join(' ')})`);
     describe(); await breathe(); if (mine !== search) return;

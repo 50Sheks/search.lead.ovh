@@ -11,7 +11,7 @@ const say = (p, o) => post(p.id, JSON.stringify(o)), now = () => Date.now(), num
 
 const room = { window: {}, matchMedia: () => ({ matches: false }), console, setTimeout, document: {} }; vm.createContext(room);
 new vm.Script(`(function () {${read([...FILES.slice(0, 6), 'core/state', ...FILES.slice(6), 'game/weapons', 'game/effects', 'game/enemies', 'game/cars'])}\n;${bake}\n${fs.readFileSync(path.join(__dirname, 'horde.inside.js'), 'utf8')}\n})();`, { filename: 'horde' }).runInContext(room);
-const game = room.window.inside, map = game.begin(workerData.seed), friendly = !!workerData.friendly;
+const game = room.window.inside, map = game.begin(workerData.seed, workerData.difficulty), friendly = !!workerData.friendly;
 if (!map) { parentPort.postMessage([0, null, 'That one\u2019s for playing on your own']); return; }
 
 const players = new Map(), began = now(); let over = false, shots = [];

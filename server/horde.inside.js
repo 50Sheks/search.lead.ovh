@@ -50,8 +50,8 @@ nextWave = (one => () => {
 
 const inside = {
   set host(h) { host = h; }, use, walled, pumpsAt, blocked, terrain, floorAt, props, MODELS,
-  begin(seed) {
-    W = makeWorld(seed); TYPES = W.types; if (W.lab) return null; build(); scenery.length = 0; mode = 'playing';
+  begin(seed, hard = 'normal') {
+    W = makeWorld(seed); TYPES = W.types; setDial(TYPES, hard); if (W.lab) return null; build(); scenery.length = 0; mode = 'playing';
     foes = []; balls = []; bits = []; corpses = []; trails = []; rings = []; fields = []; chests = []; loot = []; shells = []; spells = []; bursts = []; cars = []; gun = { cls: '' }; flash = shake = 0;
     wave = { n: 0, queue: [], next: 0, rest: 2.2, soon: 0 }; stats = { kills: 0, combo: 0, comboAt: -9, hit: true, pageKills: 0 }; this.kinds = Object.keys(TYPES); return { arena: W.arena, garage: W.cars, start: W.start };
   },

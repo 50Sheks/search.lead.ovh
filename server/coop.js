@@ -8,7 +8,7 @@ const all = new Set();
 class Coop {
   constructor(lobby) {
     this.lobby = lobby; this.over = false; this.here = new Map(); this.heardAt = Date.now(); this.seed = lobby.seed; all.add(this);
-    const w = this.worker = new Worker(path.join(__dirname, 'horde.js'), { env: {}, workerData: { seed: this.seed, friendly: lobby.friendly }, resourceLimits: { maxOldGenerationSizeMb: MEMORY, maxYoungGenerationSizeMb: 32 } });
+    const w = this.worker = new Worker(path.join(__dirname, 'horde.js'), { env: {}, workerData: { seed: this.seed, friendly: lobby.friendly, difficulty: lobby.difficulty }, resourceLimits: { maxOldGenerationSizeMb: MEMORY, maxYoungGenerationSizeMb: 32 } });
     w.on('message', ([id, data, why]) => {
       this.heardAt = Date.now(); if (this.stopped) return;
       if (id) { const p = this.here.get(id); if (p) typeof data === 'string' ? p.socket.shout(data) : p.socket.send(Buffer.from(data.buffer, data.byteOffset, data.byteLength)); }
@@ -19,7 +19,7 @@ class Coop {
   }
   fail(why) { if (this.stopped) return; this.lobby.halt(); this.lobby.tellAll({ t: 'end' }); this.lobby.tellAll({ t: 'busy', why }); this.lobby.news(); }
   post(...m) { if (!this.stopped) this.worker.postMessage(m); }
-  join(p) { p.in = true; this.here.set(p.id, p); this.post('join', p.id, p.name); p.socket.tell({ t: 'play', coop: this.seed, friendly: this.lobby.friendly }); }
+  join(p) { p.in = true; this.here.set(p.id, p); this.post('join', p.id, p.name); p.socket.tell({ t: 'play', coop: this.seed, friendly: this.lobby.friendly, difficulty: this.lobby.difficulty }); }
   leave(p) { p.in = false; if (this.here.delete(p.id)) this.post('leave', p.id); }
   heard(p, b) { if (b.length < 480) this.post('b', p.id, new Uint8Array(b)); }
   hear(p, o) { this.post('o', p.id, o); }

@@ -189,7 +189,7 @@ function voteFor(i) { const V = net?.voting; if (!V || !V.options[i]) return; V.
 F.vote.addEventListener('mousedown', e => { const b = e.target.closest('.cols > div'); e.stopPropagation(); if (b && e.button === 0) voteFor([...b.parentNode.children].indexOf(b)); });
 function drawVote() {
   const V = net.voting, title = V.won === -1 ? 'A draw' : V.solo ? V.won === net.id ? 'You win' : `${nameOf(V.won)} wins` : `${TEAMS[V.won].name} wins`, board = document.createElement('div'), list = document.createElement('div'); board.className = 'both'; drawBoard(board); list.className = 'cols';
-  V.options.forEach((o, i) => { const b = document.createElement('div'); b.className = i === V.mine ? 'on' : ''; const img = new Image(); picture(img, o.map); b.append(img, elt('b', `${i + 1} ${MODES[o.mode].name}`), elt('span', i ? ARENAS[o.map].name : `${ARENAS[o.map].name}, again`), elt('small', `${V.n[i]} ${V.n[i] === 1 ? 'vote' : 'votes'}`)); list.append(b); });
+  V.options.forEach((o, i) => { const b = document.createElement('div'); b.className = i === V.mine ? 'on' : ''; const img = (V.shots ||= [])[i] ||= new Image(), about = document.createElement('section'); img.alt = ''; picture(img, o.map); about.append(elt('b', i ? ARENAS[o.map].name : `${ARENAS[o.map].name}, again`), elt('span', `${i + 1} ${MODES[o.mode].name}`)); b.append(img, about, elt('small', `${V.n[i]} ${V.n[i] === 1 ? 'vote' : 'votes'}`)); list.append(b); });
   F.vote.replaceChildren(elt('h2', title, V.solo || V.won < 0 ? '#ffc861' : TEAMS[V.won].css), board, elt('p', 'Click to vote for what\u2019s next'), list); F.vote.hidden = false;
 }
 let topAt = 0;

@@ -48,6 +48,17 @@ const config = {
 };
 window.snearch = { config };
 
+/* How hard the enemies are. hurt: how much harder they hit. rate: how much more often. tough: how much more it takes to kill them.
+   Multiplied together, that's how much harder it is overall: 0.8 for easy and 1.5 for hard. On your own, the search page's light,
+   dark and darkest switch picks it. A lobby has a list to pick from. wits: how much longer bots take to notice you and get their aim in */
+const DIFFICULTY = {
+  easy: { name: 'Easy', hurt: 0.9, rate: 0.93, tough: 0.95, wits: 1.2 },
+  normal: { name: 'Normal', hurt: 1, rate: 1, tough: 1, wits: 1 },
+  hard: { name: 'Hard', hurt: 1.2, rate: 1.12, tough: 1.12, wits: 0.81 }
+};
+let foeDial = DIFFICULTY.normal;                         // the one being played
+function setDial(types, id) { foeDial = DIFFICULTY[id]; for (const T of new Set(Object.values(types))) { T.hp = Math.max(1, Math.round(T.hp * foeDial.tough)); T.dmg *= foeDial.hurt; } }        // types: of a map that's just been made
+
 const TAU = Math.PI * 2;
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

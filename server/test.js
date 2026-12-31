@@ -75,6 +75,7 @@ async function fights() {
     const { warm, looseness } = rules, S = ARMS.rifle, H = {}; let t = 5; const was = looseness(S, 1, warm(H, 'rifle', S, t)); for (let i = 0; i < 11; i++) warm(H, 'rifle', S, t += S.rate); const hot = looseness(S, 1, warm(H, 'rifle', S, t += S.rate)); check('spread grows as you hold the trigger', hot > was * 1.8); check('and settles once you stop', looseness(S, 1, warm(H, 'rifle', S, t + 3)) === was);
   }
   { const { faded } = rules, S = ARMS.double, all = d => Math.round(STORE.double.dmg * S.pellets * faded(S, d, 0.35)); check('the double barrel does everything up close and hardly anything far off', all(1) === 280 && all(5) === 280 && all(9.5) < 160 && all(14) < 25, [1, 5, 9.5, 14].map(all).join()); check('other guns fade as they did', faded(ARMS.pump, ARMS.pump.range, 0.35) === 1 && faded(ARMS.pump, 999, 0.35) === 0.35); }
+  { const { DIFFICULTY: D } = rules, all = id => D[id].hurt * D[id].rate * D[id].tough; check('easy is a fifth easier than normal, and hard is half as hard again', Math.abs(all('easy') - 0.8) < 0.02 && all('normal') === 1 && Math.abs(all('hard') - 1.5) < 0.02, `(${all('easy')} ${all('hard')})`); }
   { const g = game('gun'); g.people[0].cash = 1e5; g.people[0].bornAt = clock; g.m.hear(g.people[0], { t: 'buy', id: 'smg' }); check('no shop in Gun Game', g.people[0].cash === 1e5 && g.m.inHand(g.people[0]).id === LADDER[0]); }
   // What each mode is played to, and that nothing else gets anybody closer to it
   for (const [mode, n] of [['tdm', 3], ['ffa', 3], ['kc', 3], ['dom', 5], ['hard', 5], ['snd', 2], ['gun', LADDER.length]]) {
@@ -128,6 +129,7 @@ async function main() {
   a.tell({ t: 'set', most: 500 }); await wait(80); check('no more than the size allows', a.lobby.most === 12);
 
   a.tell({ t: 'set', mode: '__proto__', limit: 1e9 }); await wait(60); check('nonsense modes ignored, points to win kept in bounds', a.lobby.mode === 'tdm' && a.lobby.limit === 750);
+  a.tell({ t: 'set', difficulty: 'hard' }); b.tell({ t: 'set', difficulty: 'easy' }); a.tell({ t: 'set', difficulty: '__proto__' }); a.tell({ t: 'set', difficulty: ['easy'] }); await wait(1100); check('the host picks the difficulty, nonsense ignored', a.lobby.difficulty === 'hard');        // long enough that the news stops being bunched up
   b.tell({ t: 'side' }); await wait(60); check('you can swap teams', a.lobby.players[0].team === a.lobby.players[1].team); b.tell({ t: 'side' }); a.tell({ t: 'set', bots: false, mode: 'tdm' });
 
   console.log('In a match'); const { RULES } = require('./world').rules; a.tell({ t: 'start' }); await wait(500); check('everyone is put in, apart from each other', a.at && b.at && Math.hypot(a.at.x - b.at.x, a.at.z - b.at.z) > 15); check('updates arrive', a.states > 5 && b.states > 5 && !a.odd);

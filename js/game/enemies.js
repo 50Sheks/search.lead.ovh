@@ -481,7 +481,7 @@ function stepFoes(real) {
       continue;
     }
     if (f.turned > 0) { stepTurned(f, T, dt); continue; }
-    f.hurt = Math.max(0, f.hurt - dt * 4); f.cool -= dt * config.temper; f.peck -= dt * config.temper; f.dodge -= dt; stepLoad(f, T, dt, d);
+    f.hurt = Math.max(0, f.hurt - dt * 4); f.cool -= dt * config.temper * foeDial.rate; f.peck -= dt * config.temper * foeDial.rate; f.dodge -= dt; stepLoad(f, T, dt, d);
     if (f.atk > 0) {
       f.atk += dt;
       if (!f.struck && !T.roam && f.atk > BLOW && f.atk < BLOW + 0.17 && d < near + 0.45 && Math.abs(me.y - f.y) < 1.6 * Math.max(0.8, f.scale) && bite(T.boss ? T.dmg : Math.ceil(T.dmg * 0.65), f)) f.struck = true;

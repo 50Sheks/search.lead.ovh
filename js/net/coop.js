@@ -10,7 +10,7 @@ const STATES = ['truck', 'stand', 'stomp', 'spew', 'walk', 'paw', 'charge', 'rea
 const together = () => !!(W?.coop && net?.play);
 
 async function openCoop(o) {
-  await openMap(o.coop);
+  await openMap(o.coop, null, o.difficulty);
   if (!net?.play) { if (mode === 'paused') quit(); return; }
   if (mode === 'paused') { if (net.play !== o) { mode = 'menu'; openPlay(net.play); return; } startCoop(o); if (navigator.userActivation?.isActive !== false) go(); }
   else if (mode === 'menu') { net.play = null; ask({ t: 'out' }); say(document.getElementById('status').textContent); showDoor(); }

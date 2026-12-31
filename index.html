@@ -3,9 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="js/core/theme.js"></script>
 <title>Grimsby's Finest Search Engine</title>
 <style>
   * { box-sizing: border-box; }
+  :root { color-scheme: light; --page: #fff; --ink: #202124; --dim: #5f6368; --line: #dadce0; --edge: #8a8f94; --soft: #f3f4f6; --blue: #1f5fbf; --blue2: #174a97; --on: #fff; --bad: #b3261e; --shade: rgb(32 33 36 / .3); }
+  :root[data-theme=dark] { color-scheme: dark; --page: #12151d; --ink: #e8eaed; --dim: #a3aab5; --line: #39404e; --edge: #7b8494; --soft: #242a36; --blue: #8ab4f8; --blue2: #b3cefb; --on: #0e1b33; --bad: #ffb4ab; --shade: rgb(0 0 0 / .7); }
+  :root[data-theme=darkest] { color-scheme: dark; --page: #000; --ink: #dcd6d5; --dim: #9c9290; --line: #332a29; --edge: #7d706e; --soft: #1a1413; --blue: #f0564a; --blue2: #ff8177; --on: #1c0200; --bad: #ffb27a; --shade: rgb(0 0 0 / .8); }
   body {
     margin: 0;
     min-height: 100vh;
@@ -14,8 +18,8 @@
     align-items: center;
     padding: 24vh 24px 24px;
     font-family: "Segoe UI", system-ui, sans-serif;
-    color: #202124;
-    background: #fff;
+    color: var(--ink);
+    background: var(--page);
   }
   h1 {
     margin: 0 0 32px;
@@ -25,7 +29,7 @@
     line-height: 1.1;
     letter-spacing: -.02em;
     text-align: center;
-    color: #1f5fbf;
+    color: var(--blue);
   }
   .search {
     display: flex;
@@ -34,13 +38,13 @@
     width: min(584px, 100%);
     height: 48px;
     padding: 0 18px;
-    border: 1px solid #dadce0;
+    border: 1px solid var(--line);
     border-radius: 24px;
-    background: #fff;
+    background: var(--page);
     cursor: text;
   }
-  .search:hover, .search:focus-within { border-color: transparent; box-shadow: 0 1px 6px rgb(32 33 36 / .3); }
-  .search svg { flex: none; width: 20px; height: 20px; color: #80868b; }
+  .search:hover, .search:focus-within { border-color: transparent; box-shadow: 0 1px 6px var(--shade); } [data-theme^=dark] .search:hover, [data-theme^=dark] .search:focus-within { border-color: var(--edge); }
+  .search svg { flex: none; width: 20px; height: 20px; color: var(--dim); }
   .search input {
     flex: 1;
     min-width: 0;
@@ -52,49 +56,69 @@
     font-size: 16px;
     color: inherit;
   }
+  @supports not (view-transition-name: page) { body, h1, .search, .buttons button, #signin { transition: background-color .3s, color .3s, border-color .3s; } }
   .buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 28px; }
   .buttons button {
     height: 38px;
     padding: 0 18px;
-    border: 1px solid #f3f4f6;
+    border: 1px solid var(--soft);
     border-radius: 5px;
-    background: #f3f4f6;
-    color: #3c4043;
+    background: var(--soft);
+    color: var(--ink);
     font: inherit;
     font-size: 14px;
     cursor: pointer;
   }
-  .buttons button:hover { border-color: #dadce0; color: #202124; box-shadow: 0 1px 1px rgb(0 0 0 / .1); }
-  .buttons button:focus-visible { outline: 2px solid #1f5fbf; outline-offset: 2px; }
-  #signin { position: absolute; top: 14px; right: 20px; height: 38px; padding: 0 22px; border: 0; border-radius: 19px; background: #1f5fbf; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-  #signin:hover { background: #174a97; }
-  #signin:focus-visible, #door button:focus-visible { outline: 2px solid #1f5fbf; outline-offset: 2px; }
-  #door { width: min(420px, calc(100vw - 32px)); padding: 36px 36px 28px; border: 1px solid #dadce0; border-radius: 16px; color: #202124; background: #fff; box-shadow: 0 8px 40px rgb(32 33 36 / .2); }
+  .buttons button:hover { border-color: var(--line); color: var(--ink); box-shadow: 0 1px 1px rgb(0 0 0 / .1); }
+  .buttons button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .top { position: absolute; top: 14px; right: 20px; display: flex; align-items: center; gap: 16px; }
+  /* The light, dark and darkest switch: a sun that rolls over into a moon, then goes into an eclipse, and the sky changing behind it */
+  #lights { --to: 0px; --lean: 0px; position: relative; width: 108px; height: 36px; margin: 0; padding: 0; border: 0; border-radius: 18px; overflow: hidden; background: #5aa9e6; box-shadow: inset 0 2px 5px rgb(10 25 60 / .35); view-transition-name: lights; transition: background-color .5s; }
+  #lights:has(:focus-visible) { outline: 2px solid var(--blue); outline-offset: 3px; }
+  #lights input { appearance: none; position: absolute; top: 0; width: 36px; height: 36px; margin: 0; outline: 0; cursor: pointer; } #lights [value=dark] { left: 36px; } #lights [value=darkest] { left: 72px; } #lights [value=light] { left: 0; }
+  #lights i { position: absolute; inset: 0; transition: transform .55s cubic-bezier(.3, 1.3, .5, 1), opacity .4s; }
+  #lights .clouds { background: radial-gradient(circle at 50px 36px, #dbe8f5 8px, transparent 8.5px), radial-gradient(circle at 62px 32px, #dbe8f5 9px, transparent 9.5px), radial-gradient(circle at 75px 30px, #dbe8f5 10px, transparent 10.5px), radial-gradient(circle at 88px 26px, #dbe8f5 10px, transparent 10.5px), radial-gradient(circle at 102px 23px, #dbe8f5 11px, transparent 11.5px); }
+  #lights .stars { opacity: 0; transform: translateY(-24px); background: radial-gradient(circle at 12px 11px, #fff 1.3px, transparent 1.8px), radial-gradient(circle at 24px 25px, #fff 1px, transparent 1.5px), radial-gradient(circle at 31px 9px, #fff 0.9px, transparent 1.4px), radial-gradient(circle at 9px 27px, #fff 0.8px, transparent 1.3px), radial-gradient(circle at 33px 20px, #fff 1.1px, transparent 1.6px), radial-gradient(circle at 80px 10px, #fff 1.2px, transparent 1.7px), radial-gradient(circle at 92px 24px, #fff 1px, transparent 1.5px), radial-gradient(circle at 100px 11px, #fff 0.9px, transparent 1.4px), radial-gradient(circle at 84px 28px, #fff 0.8px, transparent 1.3px); }
+  #lights b { position: absolute; left: 4px; top: 4px; width: 28px; height: 28px; border-radius: 14px; background: #ffcb3d; box-shadow: 0 0 0 6px rgb(255 255 255 / .2), 0 0 0 13px rgb(255 255 255 / .13), 0 2px 4px rgb(10 25 60 / .4); transform: translateX(calc(var(--to) + var(--lean))); transition: transform .55s cubic-bezier(.3, 1.4, .5, 1), background-color .4s, box-shadow .4s; }
+  #lights b::after { content: ''; position: absolute; inset: 0; border-radius: 50%; opacity: 0; transform: rotate(90deg); background: radial-gradient(circle at 9px 10px, #a4adbd 3.6px, transparent 4.1px), radial-gradient(circle at 19px 17px, #a4adbd 4.6px, transparent 5.1px), radial-gradient(circle at 18px 6px, #a4adbd 2px, transparent 2.5px), #d9dee8; transition: transform .55s, opacity .3s; }
+  #lights:has(input:hover) { --lean: 4px; } [data-theme=dark] #lights:has([value=light]:hover), [data-theme=darkest] #lights:has(input:hover) { --lean: -4px; } #lights:has(:checked:hover) { --lean: 0px !important; }
+  [data-theme=dark] #lights { --to: 36px; background: #1b2547; } [data-theme=darkest] #lights { --to: 72px; background: #0c0606; box-shadow: inset 0 0 0 1px #4a2320; }
+  [data-theme^=dark] #lights .clouds { opacity: 0; transform: translateY(26px); } [data-theme=dark] #lights .stars { opacity: 1; transform: none; } [data-theme=darkest] #lights .stars { opacity: .4; transform: translateX(-3px); }
+  [data-theme=dark] #lights b { background: #d9dee8; } [data-theme=dark] #lights b::after { opacity: 1; transform: none; }
+  [data-theme=darkest] #lights b { background: #000; box-shadow: 0 0 0 1.5px #ffb199, 0 0 7px 2px #ff4a34, 0 0 18px 6px rgb(230 40 25 / .55); } [data-theme=darkest] #lights b::after { transform: rotate(-90deg); }
+  ::view-transition { pointer-events: none; } ::view-transition-old(root), ::view-transition-new(root), ::view-transition-new(lights) { animation: none; mix-blend-mode: normal; } ::view-transition-old(lights) { display: none; }
+  @media (prefers-reduced-motion: reduce) { body, h1, .search, button, #lights *, #lights b::after { transition: none !important; } }
+  #signin { height: 38px; padding: 0 22px; border: 0; border-radius: 19px; background: var(--blue); color: var(--on); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  #signin:hover { background: var(--blue2); }
+  #signin:focus-visible, #door button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  #door { width: min(420px, calc(100vw - 32px)); padding: 36px 36px 28px; border: 1px solid var(--line); border-radius: 16px; color: var(--ink); background: var(--page); box-shadow: 0 8px 40px rgb(32 33 36 / .2); }
   #door::backdrop { background: rgb(32 33 36 / .35); }
   #door h2 { margin: 0 0 6px; font-size: 24px; font-weight: 600; overflow-wrap: anywhere; }
-  #door p { margin: 0 0 20px; color: #5f6368; font-size: 14px; line-height: 1.5; }
+  #door p { margin: 0 0 20px; color: var(--dim); font-size: 14px; line-height: 1.5; }
   #door label { display: block; margin-bottom: 14px; font-size: 14px; font-weight: 600; }
-  #door input, #door select { display: block; width: 100%; height: 42px; margin-top: 6px; padding: 0 12px; border: 1px solid #8a8f94; border-radius: 6px; background: #fff; font: inherit; font-size: 16px; font-weight: 400; color: inherit; }
-  #door input:focus, #door select:focus { outline: 2px solid #1f5fbf; outline-offset: -1px; border-color: transparent; }
-  #door :disabled { color: #5f6368; background: #f3f4f6; }
+  #door input, #door select { display: block; width: 100%; height: 42px; margin-top: 6px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 6px; background: var(--page); font: inherit; font-size: 16px; font-weight: 400; color: inherit; }
+  #door input:focus, #door select:focus { outline: 2px solid var(--blue); outline-offset: -1px; border-color: transparent; }
+  #door :disabled { color: var(--dim); background: var(--soft); }
   #door .row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 8px; }
-  #door button { height: 40px; padding: 0 20px; border: 0; border-radius: 20px; background: #1f5fbf; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-  #door button.plain { background: none; color: #1f5fbf; }
-  #door button:hover:not(:disabled) { background: #174a97; } #door button.plain:hover { background: #eef3fb; }
-  #door ul { max-height: 30vh; overflow: auto; margin: 0 0 18px; padding: 0; list-style: none; border: 1px solid #dadce0; border-radius: 8px; }
-  #door li { display: flex; justify-content: space-between; align-items: center; padding: 9px 14px; font-size: 15px; } #door li + li { border-top: 1px solid #eceef0; } #door li small { color: #5f6368; }
-  #door .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; } #door .pair label:first-child, #d-modebox, #d-mapbox, #d-seedbox { grid-column: 1 / -1; } #d-pic { grid-column: 1 / -1; display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; margin-bottom: 14px; border-radius: 8px; background: #e8eaed; }
-  #d-said { min-height: 20px; margin: 4px 0 0 !important; color: #b3261e !important; }
-  #door .pair p { grid-column: 1 / -1; margin: -6px 0 14px; } #door .tick { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; } #door .tick input { width: 18px; height: 18px; margin: 0; accent-color: #1f5fbf; }
+  #door button { height: 40px; padding: 0 20px; border: 0; border-radius: 20px; background: var(--blue); color: var(--on); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  #door button.plain { background: none; color: var(--blue); }
+  #door button:hover:not(:disabled) { background: var(--blue2); } #door button.plain:hover { background: var(--soft); }
+  #door ul { margin: 0; padding: 0; list-style: none; }
+  #door li { display: flex; justify-content: space-between; align-items: center; } #door li small { color: var(--dim); }
+  #d-said { min-height: 20px; margin: 4px 0 0 !important; color: var(--bad) !important; }
   #door { max-height: calc(100vh - 24px); overflow: auto; }
   #door [hidden] { display: none; }
-  #status { margin: 24px 0 0; color: #b3261e; text-align: center; }
+  #status { margin: 24px 0 0; color: var(--bad); text-align: center; }
 </style>
 <link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/lobby.css">
 </head>
 <body>
 
-  <button id="signin" type="button">Sign in</button>
+  <div class="top">
+    <fieldset id="lights" aria-label="Colours and difficulty"><i class="clouds"></i><i class="stars"></i><b></b><input type="radio" name="lights" value="light" aria-label="Light, easy" title="Light: easy" autocomplete="off"><input type="radio" name="lights" value="dark" aria-label="Dark, normal" title="Dark: normal" autocomplete="off"><input type="radio" name="lights" value="darkest" aria-label="Darkest, hard" title="Darkest: hard" autocomplete="off"></fieldset>
+    <button id="signin" type="button">Sign in</button>
+  </div>
 
   <h1>Grimsby's Finest Search Engine</h1>
 
@@ -122,24 +146,43 @@
       <div class="row"><button class="plain" type="button" id="d-close">Cancel</button><button id="d-join">Sign in</button></div>
     </form>
     <div id="d-lobby" hidden>
-      <h2 id="d-title"></h2>
-      <p id="d-count"></p>
-      <ul id="d-who"></ul>
-      <div class="pair">
-        <label>Playing <select id="d-size"><option value="small">Against each other, small map</option><option value="large">Against each other, large map</option><option value="coop">Together against the enemies</option></select></label>
-        <label id="d-seedbox">Search for a map <input id="d-seed" maxlength="60" spellcheck="false" placeholder="Anything. Empty for a surprise"></label>
-        <label id="d-modebox">Game mode <select id="d-mode"></select></label>
-        <p id="d-about"></p>
-        <label id="d-mapbox">Map <select id="d-map"></select></label>
-        <img id="d-pic" alt="" width="480" height="270">
+      <img id="d-back" alt="">
+      <div class="lobbytop">
+        <div><h2 id="d-title"></h2><p id="d-count"></p></div>
+        <div class="kinds" id="d-size" role="group" aria-label="Kind of match"><button type="button" data-size="small">Small maps</button><button type="button" data-size="large">Large maps</button><button type="button" data-size="coop">Co-op</button></div>
+      </div>
+      <div class="room" id="d-room">
+        <div class="menu" id="d-menu">
+          <button type="button" id="d-start"></button>
+          <p id="d-wait"></p>
+          <button type="button" id="d-tomap">Change map <small id="d-mapname"></small></button>
+          <button type="button" id="d-tomode">Change mode <small id="d-modename"></small></button>
+          <button type="button" id="d-tosetup">Match setup</button>
+          <button type="button" id="d-side"></button>
+          <button type="button" id="d-end">End match</button>
+          <span class="gap"></span>
+          <button type="button" id="d-hide">Back to search</button>
+          <button type="button" id="d-leave">Leave lobby</button>
+        </div>
+        <div class="now" id="d-now">
+          <div class="shot"><img id="d-pic" alt=""><div><p class="what" id="d-what"></p><h3 id="d-where"></h3><p id="d-about"></p><div class="facts" id="d-facts"></div></div></div>
+          <label id="d-seedbox">Search for a map <input id="d-seed" maxlength="60" spellcheck="false" placeholder="Anything. Empty for a surprise"></label>
+        </div>
+        <div class="folk" id="d-who"></div>
+      </div>
+      <div class="pick" id="d-pick" hidden>
+        <div class="tiles" id="d-tiles"></div>
+        <div class="shot"><img id="d-peek" alt=""><div><h3 id="d-peekname"></h3><p id="d-peekabout"></p><div class="facts" id="d-peekfacts"></div></div></div>
+      </div>
+      <div class="setup" id="d-setup" hidden>
         <label>Most players <input id="d-most" type="number" min="2" max="12"></label>
         <label id="d-limitbox"><span id="d-to"></span> <input id="d-limit" type="number" min="1"></label>
-        <label class="tick" id="d-botsbox"><input id="d-bots" type="checkbox"> Fill empty places with bots</label>
-        <label class="tick" id="d-streaksbox"><input id="d-streaks" type="checkbox"> Killstreaks</label>
-        <label class="tick" id="d-friendlybox"><input id="d-friendly" type="checkbox"> Friendly fire</label>
+        <label id="d-botsbox">Fill empty places with bots <input id="d-bots" type="checkbox"></label>
+        <label id="d-difficultybox"><span id="d-hard"></span> <select id="d-difficulty"></select></label>
+        <label id="d-streaksbox">Killstreaks <input id="d-streaks" type="checkbox"></label>
+        <label id="d-friendlybox">Friendly fire <input id="d-friendly" type="checkbox"></label>
       </div>
-      <p id="d-wait"></p>
-      <div class="row"><button class="plain" type="button" id="d-side"></button><button class="plain" type="button" id="d-leave">Leave lobby</button><button class="plain" type="button" id="d-hide">Close</button><button class="plain" type="button" id="d-end">End match</button><button type="button" id="d-start"></button></div>
+      <button type="button" id="d-return">Back</button>
     </div>
     <p id="d-said" role="alert"></p>
   </dialog>
@@ -193,6 +236,7 @@
 <script src="js/net/large.js"></script>
 <script src="js/net/coop.js"></script>
 <script src="js/net/connect.js"></script>
+<script src="js/net/lobby.js"></script>
 <script src="js/game/flow.js"></script>
 </body>
 </html>

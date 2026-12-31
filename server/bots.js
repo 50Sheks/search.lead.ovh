@@ -1,7 +1,7 @@
 /* The players who fill empty slots: finding their way about, seeing, aiming, shopping and doing what the game mode wants */
 'use strict';
 const { worldOf, raise, rules } = require('./world');
-const { STORE, ARMS, GUN_IDS, RULES, TAU, config } = rules;
+const { STORE, ARMS, GUN_IDS, RULES, TAU, config, DIFFICULTY } = rules;
 
 /* ---------- Everywhere you can walk to, as points 80 cm apart joined up. A metre on large maps ---------- */
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]], navs = new Map();
@@ -123,6 +123,9 @@ const TASTE = { burst: [2, 16], revolver: [1.2, 40], smg: [6, 28], garand: [3, 7
    before their aim keeps up with someone moving. guess: metres out they are about where people might be */
 const SMALL = { see: 60, notice: [200, 420], react: [170, 330], again: [220, 420], settle: 1.3, guess: 14, turn: 5.5, wander: 0.052, off: [0.11, 0.2], pace: 8, fight: 5.4, crowd: 4, burst: [4, 8], rest: [220, 480], hear: 38, hunt: 0.3, strafe: true };
 const LARGE = { see: 58, notice: [350, 700], react: [350, 750], again: [400, 800], settle: 2, guess: 25, turn: 4.5, wander: 0.072, off: [0.2, 0.36], pace: 7.2, fight: 4.8, crowd: 2, burst: [3, 6], rest: [550, 1200], hear: 0, hunt: 0, strafe: false };
+// The same people at each difficulty, only slower or quicker off the mark and to get their aim in, and with longer or shorter rests between bursts
+const atWits = (K, w) => { const by = v => Array.isArray(v) ? v.map(q => q * w) : v * w; return { ...K, notice: by(K.notice), react: by(K.react), again: by(K.again), settle: by(K.settle), wander: by(K.wander), off: by(K.off), rest: by(K.rest) }; };
+const WAYS = Object.fromEntries(Object.entries(DIFFICULTY).map(([id, d]) => [id, [atWits(SMALL, d.wits), atWits(LARGE, d.wits)]]));
 const between = ([a, b]) => a + Math.random() * (b - a);
 function outfit(m, p) {                                  // on spawning: a look in the shop
   Object.assign(p, { path: null, want: null, restAt: 0, foe: null, lookAt: 0, whim: Math.random(), planAt: 0, turnTo: p.yaw, err: [0, 0], stuck: 0, waitAt: null, chase: null, left: 0, speed: 0, way: null, leap: null, ride: null, vy: 0, jets: 0, hopAt: 0, rideAt: 0, dodgeAt: 0, spot: null, mark: null, noticeAt: 0, sharp: 0, from: null }); const free = m.keeps; if (!m.M.shop || !m.canShop(p) || p.best !== 'sidearm' && p.best && !(free && Math.random() < 0.3)) return; if (free) { p.arms = {}; m.arm(p, 'sidearm'); }
@@ -171,7 +174,7 @@ function fly(p, dt) {
 
 const turn = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 function think(m, p, dt, now) {
-  const nav = navOf(m.map), w = m.world, K = m.big ? LARGE : SMALL, early = now < (m.o.starts || 0);
+  const nav = navOf(m.map), w = m.world, K = WAYS[p.wits || m.lobby.difficulty || 'normal'][m.big ? 1 : 0], early = now < (m.o.starts || 0);
   const goal = m.O.goal && !m.M.rounds, keen = !goal || p.whim < 0.55, taking = goal && m.o.flags?.some(f => (f.own !== p.team || Math.abs(f.k) < 1) && Math.hypot(f.x - p.x, f.z - p.z) < 4);
   /* Eyes, five times a second */
   if (now >= p.lookAt) {

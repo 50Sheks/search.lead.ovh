@@ -1,43 +1,43 @@
 /* The multiplayer maps and game modes. The server reads this file too, so both ends always agree */
 'use strict';
 
-/* seed: the search that decides its small details. biome, sky: how it looks. arena: metres from the middle to the glass.
+/* about: what the lobby says about it. seed: the search that decides its small details. biome, sky: how it looks. arena: metres from the middle to the glass.
    You can go right up to it. deep: falling below this height kills you, apart from inside `hull`, half the width and depth of a boat. flat: level ground. plain: a city without its streets. bare: no grass or bushes. ready: whether it has been built yet (see js/world/arenas.js).
    flags, hills, sites: where Domination, Hardpoint and Search and Destroy happen, as [x, z], or [x, z, y] when it's upstairs. Sites are in the middle, one indoors
    and one out in the open. Maps too small for Search and Destroy have none */
 const ARENAS = {
-  culdesac: { name: 'Cul-de-Sac', size: 'small', biome: 'forest', sky: 'Golden', seed: 'cul de sac', arena: 50, ready: true, flat: true,
+  culdesac: { name: 'Cul-de-Sac', about: 'Two houses face off over a turning circle with a bus in it', size: 'small', biome: 'forest', sky: 'Golden', seed: 'cul de sac', arena: 50, ready: true, flat: true,
     flags: [[-39, 7.6], [0, 2.6], [39, -7.6]], hills: [[0, 2.6], [-23, 3], [23, -3], [0, 22], [0, -22]], sites: [[0, 2.6], [0, 21]] },
-  fishdock: { name: 'Fish Dock', size: 'small', biome: 'city', plain: true, flat: true, bare: true, sky: 'Overcast', seed: 'fish dock', arena: 36, ready: true,
+  fishdock: { name: 'Fish Dock', about: 'Stacked containers round a cold store. Very close quarters', size: 'small', biome: 'city', plain: true, flat: true, bare: true, sky: 'Overcast', seed: 'fish dock', arena: 36, ready: true,
     flags: [[-14.8, 12], [0, 0.6], [14.8, -12]], hills: [[0, 0.6], [-15.4, 0.6], [15.4, -0.6], [0, -13.4]] },
-  derrick: { name: 'The Derrick', size: 'small', biome: 'desert', flat: true, sky: 'High-noon', seed: 'derrick', arena: 40, ready: true,
+  derrick: { name: 'The Derrick', about: 'Tanks and pipes round an oil well you can climb', size: 'small', biome: 'desert', flat: true, sky: 'High-noon', seed: 'derrick', arena: 40, ready: true,
     flags: [[-31, 10], [0, 0, 3.08], [31, -10]], hills: [[0, 0], [0, 0, 3.08], [-9.6, 14.4], [9.6, -14.4]] },
-  departures: { name: 'Departures', size: 'small', biome: 'city', plain: true, flat: true, bare: true, sky: 'Midday', seed: 'departures', arena: 48, ready: true,
+  departures: { name: 'Departures', about: 'An airliner on the tarmac, between the terminal and the hangar', size: 'small', biome: 'city', plain: true, flat: true, bare: true, sky: 'Midday', seed: 'departures', arena: 48, ready: true,
     flags: [[-37.6, 0], [0, 5.4], [37.6, 0]], hills: [[0, -6], [0, 5.4], [0, 23], [0, -31.6]], sites: [[0, -6], [-4, 20]] },
-  scaffold: { name: 'Scaffold', size: 'small', biome: 'city', plain: true, flat: true, bare: true, sky: 'Rush-hour', seed: 'scaffold', arena: 50, deep: 9, ready: true,
+  scaffold: { name: 'Scaffold', about: 'Rooftops round a building site. Mind the drop', size: 'small', biome: 'city', plain: true, flat: true, bare: true, sky: 'Rush-hour', seed: 'scaffold', arena: 50, deep: 9, ready: true,
     flags: [[-33, 1, 14], [0, 0, 11.2], [33, -1, 14]], hills: [[0, 0, 11.2], [-23, 0, 14], [23, 0, 14], [0, 17, 11.2], [0, -17, 11.2]], sites: [[0, 0, 11.2], [0, 17, 11.2]] },
-  marketday: { name: 'Market Day', size: 'small', biome: 'desert', flat: true, sky: 'Dust-storm', seed: 'market day', arena: 47, ready: true,
+  marketday: { name: 'Market Day', about: 'Dusty streets, flat roofs and a market in the middle', size: 'small', biome: 'desert', flat: true, sky: 'Dust-storm', seed: 'market day', arena: 47, ready: true,
     flags: [[-37, 2], [-1, 5.4], [37, -2]], hills: [[0, 5.4], [-21.4, 12.4], [21.4, -12.4], [-20, -12], [0, 22]], sites: [[0, 5.4], [0, -22]] },
-  riflerange: { name: 'Rifle Range', size: 'small', biome: 'forest', flat: true, sky: 'Misty', seed: 'rifle range', arena: 47, ready: true,
+  riflerange: { name: 'Rifle Range', about: 'A training camp in the woods, with towers over the range', size: 'small', biome: 'forest', flat: true, sky: 'Misty', seed: 'rifle range', arena: 47, ready: true,
     flags: [[-37, 1], [0, 0], [37, -1]], hills: [[0, 0], [-18.4, -9], [18.4, 9], [0, 14]], sites: [[0, 0], [0, 15]] },
-  villa: { name: 'The Villa', size: 'small', biome: 'tropics', flat: true, bare: true, sky: 'Golden', seed: 'villa', arena: 47, ready: true,
+  villa: { name: 'The Villa', about: 'A grand house, its courtyard and a basketball hoop', size: 'small', biome: 'tropics', flat: true, bare: true, sky: 'Golden', seed: 'villa', arena: 47, ready: true,
     flags: [[-37, 1], [0, -7.4], [37, -1]], hills: [[0, -7.4], [-23, -7.2], [23, 7.2], [0, 16]], sites: [[0, -7.4], [0, 18]] },
-  coldfront: { name: 'Cold Front', size: 'small', biome: 'arctic', flat: true, sky: 'Midday', seed: 'cold front', arena: 47, ready: true,
+  coldfront: { name: 'Cold Front', about: 'Huts and containers round a frozen listening post', size: 'small', biome: 'arctic', flat: true, sky: 'Midday', seed: 'cold front', arena: 47, ready: true,
     flags: [[-37, 1], [0, 2.6, 0.56], [37, -1]], hills: [[0, 2.6, 0.56], [-19.4, 7.6], [19.4, -7.6], [0, -18]], sites: [[0, 2.6, 0.56], [0, -20]] },
-  party: { name: 'Party Boat', size: 'small', biome: 'tropics', flat: true, bare: true, sky: 'Paradise', seed: 'party boat', arena: 52, deep: 1.2, hull: [29.5, 9.9], ready: true, sea: true,
+  party: { name: 'Party Boat', about: 'One big boat, end to end, with nowhere to hide on deck', size: 'small', biome: 'tropics', flat: true, bare: true, sky: 'Paradise', seed: 'party boat', arena: 52, deep: 1.2, hull: [29.5, 9.9], ready: true, sea: true,
     flags: [[-31.4, 3, 3.08], [0, 3.2, 3.08], [31.4, -3, 3.08]], hills: [[0, 3.2, 3.08], [-19.8, -1.6, 3.08], [19.8, 1.6, 3.08], [0, 0, 0]] },
-  halfpipe: { name: 'Half Pipe', size: 'small', biome: 'tropics', flat: true, bare: true, sky: 'Tropic dusk', seed: 'half pipe', arena: 50, ready: true,
+  halfpipe: { name: 'Half Pipe', about: 'A skate park with a hall in the middle and pools to drop into', size: 'small', biome: 'tropics', flat: true, bare: true, sky: 'Tropic dusk', seed: 'half pipe', arena: 50, ready: true,
     flags: [[-37.6, 3.4], [3, 0.2], [37.6, -3.4]], hills: [[3, 0.2], [-29, 25], [29, -25], [-29, -25], [29, 25]], sites: [[3, 0.2], [-1, 21]] },
   /* The large ones are round, and go right up to the glass. bases: where each team starts. flags are for Conquest, A to E */
-  horseshoe: { name: 'Horseshoe', size: 'large', biome: 'tropics', sky: 'Paradise', seed: 'horseshoe', arena: 190, ready: true, wave: 0.25,
+  horseshoe: { name: 'Horseshoe', about: 'Beach villages bent round a lagoon, with an airstrip', size: 'large', biome: 'tropics', sky: 'Paradise', seed: 'horseshoe', arena: 190, ready: true, wave: 0.25,
     bases: [[-122, 118], [122, 118]], flags: [[-134, 20], [-92, -92], [0, -132], [92, -92], [134, 20]], hills: [[0, -132], [-92, -92], [92, -92], [-134, 20], [134, 20]] },
-  oldtown: { name: 'Old Town', size: 'large', biome: 'desert', sky: 'Dust-storm', seed: 'old town', arena: 170, ready: true, wave: 0.2,
+  oldtown: { name: 'Old Town', about: 'Streets, squares and flat roofs along one wide road', size: 'large', biome: 'desert', sky: 'Dust-storm', seed: 'old town', arena: 170, ready: true, wave: 0.2,
     bases: [[-142, 0], [142, 0]], flags: [[-84, -30], [-30, 66], [0, 0], [30, -66], [84, 30]], hills: [[0, 0], [-30, 66], [30, -66], [-84, -30], [84, 30]] },
-  radiomast: { name: 'Radio Mast', size: 'large', biome: 'forest', sky: 'Golden', seed: 'radio mast', arena: 210, ready: true, wave: 0.5,
+  radiomast: { name: 'Radio Mast', about: 'A hill in the woods, with a mast you can see from anywhere', size: 'large', biome: 'forest', sky: 'Golden', seed: 'radio mast', arena: 210, ready: true, wave: 0.5,
     bases: [[-174, 40], [174, -40]], flags: [[-108, -34], [-44, 98], [0, 0], [44, -98], [108, 34]], hills: [[0, 0], [-44, 98], [44, -98], [-108, -34], [108, 34]] },
-  underground: { name: 'Underground', size: 'large', biome: 'city', plain: true, flat: true, bare: true, sky: 'Overcast', seed: 'underground', arena: 160, ready: true,
+  underground: { name: 'Underground', about: 'A long station hall, with a park and offices outside', size: 'large', biome: 'city', plain: true, flat: true, bare: true, sky: 'Overcast', seed: 'underground', arena: 160, ready: true,
     bases: [[-134, 0], [134, 0]], flags: [[-92, 26], [-44, 0], [0, 0], [44, 0], [92, -26]], hills: [[0, 0], [-92, 26], [92, -26], [-44, 0], [44, 0]] },
-  branchline: { name: 'Branch Line', size: 'large', biome: 'arctic', sky: 'Midday', seed: 'branch line', arena: 220, ready: true, wave: 0.4,
+  branchline: { name: 'Branch Line', about: 'A goods train across a frozen plain, and a village on each side', size: 'large', biome: 'arctic', sky: 'Midday', seed: 'branch line', arena: 220, ready: true, wave: 0.4,
     bases: [[-184, 0], [184, 0]], flags: [[-118, 34], [-52, -72], [0, 12], [52, 84], [118, -34]], hills: [[0, 12], [-52, -72], [52, 84], [-118, 34], [118, -34]] }
 };
 for (const A of Object.values(ARENAS)) { A.edge = [A.arena, A.arena]; A.big = A.size === 'large'; A.sites ||= []; }
