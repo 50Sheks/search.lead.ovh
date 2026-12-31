@@ -92,7 +92,7 @@ function drawBeast(M, q, L) {
     for (const s of [-1, 1]) for (const [z, o, u, l, ky, kz] of [[front, 0, 'fu', 'fl', -0.5, -0.04], [back, Math.PI, 'hu', 'hl', -0.4, 0.13]]) {
       const fore = z > 0, paw = fore && F ? (wind * 2.1 + hit * 1.1) * (F.claws || 0) * (s > 0 ? 1 : 0.5) + (T.body === 'fox' && s > 0 && lp < 1 ? there(lp, 0.06, 0.2, 0.82, 0.96) * 2 : 0) : 0, turn = walk * 0.8 + o + (s > 0 ? Math.PI : 0), rest = 1 - Math.min(1, paw);
       const jump = leap && F && F.claws, swing = jump ? (fore ? -1.15 : 0.9) : Math.sin(turn) * 0.42 * rest - paw, bend = jump ? 0.3 : Math.max(0, -Math.cos(turn)) * 0.8 * rest + Math.min(1, paw) * 0.35 * (1 - hit), H = trs(s * x, len, z, 0, swing), K = mul(H, trs(0, len * ky, len * kz, 0, bend));
-      clay(u, H, ...c); clay(l, K, ...c); if (close && T.body !== 'fox' && T.body !== 'dillo') { const y = len * (fore ? -0.5 : -0.6), w = T.body === 'bear' ? 0.155 : T.body === 'gator' ? 0.088 : 0.075, f = len * (fore ? 0.04 : -0.1); for (const k of [-1, 0, 1]) put('cone', mul(K, trs(k * w * 0.55, y + w * 0.3, f + w * (k ? 1.85 : 2.05), 0, 1.95, 0, w * 0.13, w * 0.6, w * 0.13)), [0.16, 0.13, 0.12], -2.1); }
+      clay(u, H, ...c); clay(l, K, ...c); if (close && !/^(fox|deer|boar)$/.test(T.body)) { const y = len * (fore ? -0.5 : -0.6), w = T.body === 'bear' ? 0.155 : T.body === 'gator' ? 0.088 : T.body === 'rat' ? 0.045 : 0.075, f = len * (fore ? 0.04 : -0.1); for (const k of [-1, 0, 1]) put('cone', mul(K, trs(k * w * 0.55, y + w * 0.3, f + w * (k ? 1.85 : 2.05), 0, 1.95, 0, w * 0.13, w * 0.6, w * 0.13)), [0.16, 0.13, 0.12], -2.1); }
     }
   };
   tools.at = M;

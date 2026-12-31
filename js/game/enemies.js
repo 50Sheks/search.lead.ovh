@@ -573,7 +573,7 @@ function wound(f, amount, how, dir, dealt) {
   }
   const giant = T.roam, tanks = T.tank && how === 'shot' && amount >= 1e5; if (guest) tellHit(f, amount, how, dir, part === 0);
   if (!guest && T.kit?.rider && f.rider !== false) { if (onTop) { f.crew = (f.crew ?? T.hp * 0.22) - amount; if (f.crew <= 0) unseat(f, T); amount *= 0.4; } else if (dealt && f.hp < T.hp * 0.5) unseat(f, T); }
-  f.hp -= amount; f.hurt = giant ? 0.3 : 1; if (part !== undefined) f.part = part; upset(f); for (const g of foes) if (T.calm && g.herd === f.herd) upset(g);
+  f.hp -= amount; f.hurt = giant ? 0.3 : 1; if (part !== undefined) f.hitPart = part; upset(f); for (const g of foes) if (T.calm && g.herd === f.herd) upset(g);
   f.prey = null; f.grudge = clock + 3; f.preyAt = clock + 3; if (T.hides) f.sprung = true; if (T.shy) f.scared = clock + 5;
   if (giant && !soldierly(T)) { if (!(me.on.camo > 0)) f.awake = true; }
   else { lockOn(f); for (const g of foes) if (g.herd === f.herd && !g.on && hypot(g.x - f.x, g.z - f.z) < 12) { g.grudge = clock + 3; lockOn(g); } }
@@ -593,7 +593,12 @@ function wound(f, amount, how, dir, dealt) {
   return true;
 }
 // The rider's gone, and the bear never liked any of them
-function unseat(f, T) { f.rider = false; f.team = 'wild'; f.aim = f.shots = 0; f.preyAt = 0; pop('Rider down. The bear is its own boss now', 'gold'); sound.growl(1); }
+// What's left of them comes off the back
+function thrown(f, T) {
+  const type = ['officer', 'rifle'].find(id => TYPES[id]); if (!type) return; const away = Math.random() < 0.5 ? -1 : 1, s = Math.sin(f.yaw), c = Math.cos(f.yaw);
+  corpses.push({ type, scale: 1.05, yaw: f.yaw, gone: true, phase0: f.phase0, part: 'all', x: f.x, y: f.y + 1.45 * f.scale, z: f.z, vx: c * away * 3.4 - s * 1.5, vy: 3.2, vz: -s * away * 3.4 - c * 1.5, pitch: 0, spin: -5, t: 0 });
+}
+function unseat(f, T) { f.rider = false; thrown(f, T); f.team = 'wild'; f.aim = f.shots = 0; f.preyAt = 0; pop('Rider down. The bear is its own boss now', 'gold'); sound.growl(1); }
 function prizes(f, T, how) { if (how === 'rival') return; const n = W.bosses.includes(T) || T.id === 'slop' ? 2 : 1; for (let i = 0; i < n; i++) dropChest(f.x + rand(-3, 3), f.z + rand(-3, 3), true); }
 // Big things don't fly off: they go over like a tree
 function topple(f, how) {

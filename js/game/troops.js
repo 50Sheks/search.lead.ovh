@@ -43,7 +43,7 @@ function lost(f, how) {
   const T = TYPES[f.type]; if (guest) return;
   for (const g of foes) if (g.boss === f) { g.boss = null; g.team = 'wild'; g.preyAt = 0; g.grudge = 0; }
   if (soldierly(T) && !T.roam && how !== 'nuke' && !f.risen) { wounded.push({ type: f.type, x: f.x, z: f.z, at: clock }); if (wounded.length > 8) wounded.shift(); }
-  if (T.steals && (f.part === 0 && how === 'shot' || how === 'rival')) captured(f);
+  if (T.steals && (f.hitPart === 0 && how === 'shot' || how === 'rival')) captured(f);
 }
 // Without its driver a gun truck's anybody's
 function captured(f) {
@@ -190,8 +190,9 @@ function stepWheels(f, T, dt, d, dx, dz) {
   const R = (near + far) / 2, a = Math.atan2(f.x - me.x, f.z - me.z) + 0.75 * f.side, tx = f.on ? me.x + Math.sin(a) * R - f.x : f.herd.x - f.x, tz = f.on ? me.z + Math.cos(a) * R - f.z : f.herd.z - f.z, l = hypot(tx, tz), round = inTown(f.x, f.z) && f.on ? streets(f, f.x + tx, f.z + tz) : null, want = round ? Math.atan2(round[0], round[1]) : Math.atan2(tx, tz), off = Math.atan2(Math.sin(want - f.yaw), Math.cos(want - f.yaw));
   const back = clock < f.backing, top = f.on ? f.speed * (Math.abs(off) > 1 ? 0.45 : 1) : l > 4 ? 8 : 0; f.v = lerp(f.v || 0, back ? -5 : top, 1 - Math.exp(-1.8 * dt)); const steer = clamp(back ? -off : off, -1, 1) * Math.min(1, Math.abs(f.v) / 4); f.yaw += steer * 1.7 * dt; f.sway = lerp(f.sway || 0, -steer * 0.12 * Math.min(1, f.v / 10), Math.min(1, dt * 5));
   f.x += Math.sin(f.yaw) * f.v * dt; f.z += Math.cos(f.yaw) * f.v * dt; if (Math.abs(f.v) > 6 && Math.random() < dt * 14) puff(f.x - Math.sin(f.yaw) * 2, f.y + 0.2, f.z - Math.cos(f.yaw) * 2, 1, 2, W.dust, 0, 0.16);
-  if (d < 1.4 + T.nose * f.scale * 0.8 && Math.abs(me.y - f.y) < 1.6 && Math.abs(f.v) > 5 && !(clock < f.ramAt)) { f.ramAt = clock + 1.2; hurtMe(T.dmg * 4, f.x, f.z); sound.crash(0.8); }
-  const s = Math.sin(f.yaw), c = Math.cos(f.yaw), bike = T.body === 'sidecar', o = bike ? [f.x + c * 0.55 + s * 0.8, f.y + 1.0, f.z - s * 0.55 + c * 0.8] : [f.x - s * 1.1, f.y + 1.95, f.z - c * 1.1]; gunfire(f, T, dt, o, clear && clock > f.noticed && d < far + 25 && (!bike || dx * s + dz * c > 0));
+  if (d < 1.4 + T.nose * f.scale * 0.8 && Math.abs(me.y - f.y) < 1.6 && Math.abs(f.v) > 5 && f.on && !(clock < f.ramAt)) { f.ramAt = clock + 1.2; hurtMe(T.dmg * 4, f.x, f.z); sound.crash(0.8); }
+  const s = Math.sin(f.yaw), c = Math.cos(f.yaw), bike = T.body === 'sidecar', o = bike ? [f.x + c * 0.55 + s * 0.8, f.y + 1.0, f.z - s * 0.55 + c * 0.8] : [f.x - s * 1.1, f.y + 1.95, f.z - c * 1.1]; if (!f.on) { f.aim = f.shots = 0; f.flash = Math.max(0, (f.flash || 0) - dt * 14); }        // minding its own business, gun and all
+  else gunfire(f, T, dt, o, clear && clock > f.noticed && d < far + 25 && (!bike || dx * s + dz * c > 0));
   const n = clock - (f.puttAt ?? -9); if (n > 0.16 && farOff(f) < 45) { f.puttAt = clock; sound.putt(clamp(7 / farOff(f), 0, 0.4), bike ? 1.7 : 1, Math.abs(f.v) / 14); }
   let hit = pushFromCar(f, T.girth); for (let i = 0; i < 2; i++) hit = unstick(f, T.girth * 0.95, f.y) || hit; if (headClear(f, 2.4, f.y)) hit = true;
   if (hit && !back && hypot(f.x - x0, f.z - z0) < Math.abs(f.v) * dt * 0.5) { f.backing = clock + rand(0.6, 1); f.side = Math.random() < 0.5 ? -1 : 1; f.v *= 0.2; }

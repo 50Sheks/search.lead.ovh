@@ -307,7 +307,7 @@ function makeWorld(query, only, plan) {
   for (const p of w.pads) note(p, p.x, p.z, Math.max(p.a, p.b) + 9, 'pads');
   for (const s of w.sites) note(s, s.x, s.z, (s.R ? s.flat : Math.max(s.a, s.b)) + s.ease, 'sites');
 
-  muster(w, on, key, lab);
+  muster(w, on, lab);
   return plan ? layArena(w, plan) : lab ? testMap(w) : w;
 }
 /* The test map: flat and empty, with one of everything set out in rows and a tarmac loop round the edge. Nothing in it

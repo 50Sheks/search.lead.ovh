@@ -253,7 +253,8 @@ function refine() {
   if (!W || mode === 'menu' || mode === 'loading') return;
   if (!bench || !models[bench.name]) {
     const all = wanted().filter(k => models[k]), kind = ['tiny', 'plain', 'half', 'close'].find(l => all.some(k => !models[k][l])) || 'close', todo = all.filter(k => !models[k][kind]); if (!todo.length) return;
-    let name = todo[0], least = 1e9; for (const f of foes) { const k = kin(TYPES[f.type]), d = hypot(f.x - me.x, f.z - me.z); if (d < least && todo.includes(k)) { least = d; name = k; } }
+    let name = todo[0], least = 1e9; for (const f of foes) { const d = hypot(f.x - me.x, f.z - me.z); if (d < least) for (const k of [kin(TYPES[f.type]), ...extras(TYPES[f.type])]) if (todo.includes(k)) { least = d; name = k; break; } }
+    if (me.driving && me.gunner && todo.includes('mount')) name = 'mount';        // the gun right in front of you
     if (potter === undefined) hire();
     bench = { name, kind, id: ++jobs, from: performance.now() }; if (potter) potter.postMessage({ name, level: kind, id: jobs }); else bench.work = sculpt(name, kind);
   }

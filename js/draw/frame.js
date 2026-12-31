@@ -172,7 +172,7 @@ function render() {
   gl.useProgram(R.shadow.p); gl.uniformMatrix4fv(R.shadow.u.VP, false, LP); gl.uniform3fv(R.shadow.u.eye, eye);
   for (const k in still) { still[k].shade(still[k].close || 0); }
   const near = onGun();                                  // the gun you're stood behind is too thin to shade itself cleanly up close
-  for (const k in moving) if (!(near && /^mount~\w+~gun/.test(k)) && !/Glass$|Trim$|Dot$|Bit$|^rim|^eye~|~tiny~(ear|jaw|beak|hand|glove)/.test(k) && moving[k].n && moving[k].lands(LP)) moving[k].shade();       // eyes and other specks cast nothing you'd notice
+  for (const k in moving) if (!(near && /^(mount~\w+~gun|truck~\w+~mount)/.test(k)) && !/Glass$|Trim$|Dot$|Bit$|^rim|^eye~|~tiny~(ear|jaw|beak|hand|glove)/.test(k) && moving[k].n && moving[k].lands(LP)) moving[k].shade();       // eyes and other specks cast nothing you'd notice
 
   const t = Math.tan(lens * Math.PI / 360);
   const side = [Math.cos(me.yaw), -Math.sin(me.yaw)], fw = facing(me.yaw, me.pitch), away = saber.state !== 'held' && me.arms.Thrown.id === 'saber';
