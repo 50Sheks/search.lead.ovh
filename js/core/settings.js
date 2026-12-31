@@ -54,11 +54,11 @@ window.snearch = { config };
    throw comes at you. many: how many there are. sight: how far off they notice you. keen: how hard the map works to keep them on you.
    lock: seconds between a sniper settling on you and firing. hone: seconds before that spent finding you. scrap: ammo from each kill.
    rise: how many of the dead get up again, once each, a while later.
-   Bots in matches have levels of their own, by the same names, in server/bots.js */
+   Bots in matches have levels of their own, in server/bots.js. bots: what the lobby calls those */
 const DIFFICULTY = {
-  easy: { name: 'Light mode', hurt: 0.5, rate: 0.75, feet: 0.88, toss: 0.85, many: 0.7, sight: 0.85, keen: 0.7, lock: 1.3, hone: 0.7, scrap: 2, rise: 0 },
-  normal: { name: 'Dark mode', hurt: 1, rate: 1, feet: 1, toss: 1, many: 1, sight: 1, keen: 1, lock: 1, hone: 0.9, scrap: 1, rise: 0 },
-  hard: { name: 'Darkest mode', hurt: 1, rate: 2, feet: 1.6, toss: 1.7, many: 1.3, sight: 1.4, keen: 1.7, lock: 1, hone: 0.5, scrap: 2, rise: 0.5 }
+  easy: { name: 'Light mode', bots: 'Easy', hurt: 0.5, rate: 0.75, feet: 0.88, toss: 0.85, many: 0.7, sight: 0.85, keen: 0.7, lock: 1.3, hone: 0.7, scrap: 2, rise: 0 },
+  normal: { name: 'Dark mode', bots: 'Normal', hurt: 1, rate: 1, feet: 1, toss: 1, many: 1, sight: 1, keen: 1, lock: 1, hone: 0.9, scrap: 1, rise: 0 },
+  hard: { name: 'Darkest mode', bots: 'Hard', hurt: 1, rate: 2, feet: 1.6, toss: 1.7, many: 1.3, sight: 1.4, keen: 1.7, lock: 1, hone: 0.5, scrap: 2, rise: 0.5 }
 };
 let foeDial = DIFFICULTY.normal;                         // the one being played
 function setDial(types, id) { foeDial = DIFFICULTY[id]; for (const T of new Set(Object.values(types))) T.dmg *= foeDial.hurt; }        // types: of a map that's just been made
