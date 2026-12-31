@@ -30,16 +30,16 @@ const ARENAS = {
   halfpipe: { name: 'Half Pipe', about: 'A skate park with a hall in the middle and pools to drop into', size: 'small', biome: 'tropics', flat: true, bare: true, sky: 'Tropic dusk', seed: 'half pipe', arena: 50, grow: 1.35, rise: 1.12, ready: true,
     flags: [[-37.6, 3.4], [3, 0.2], [37.6, -3.4]], hills: [[3, 0.2], [-29, 25], [29, -25], [-29, -25], [29, 25]], sites: [[3, 0.2], [-1, 21]] },
   /* The large ones are round, and go right up to the glass. bases: where each team starts. flags are for Conquest, A to E */
-  horseshoe: { name: 'Horseshoe', about: 'Beach villages bent round a lagoon, with an airstrip', size: 'large', biome: 'tropics', sky: 'Paradise', seed: 'horseshoe', arena: 190, ready: true, wave: 0.25,
-    bases: [[-122, 118], [122, 118]], flags: [[-134, 20], [-92, -92], [0, -132], [92, -92], [134, 20]], hills: [[0, -132], [-92, -92], [92, -92], [-134, 20], [134, 20]] },
-  oldtown: { name: 'Old Town', about: 'Streets, squares and flat roofs along one wide road', size: 'large', biome: 'desert', sky: 'Dust-storm', seed: 'old town', arena: 170, ready: true, wave: 0.2,
-    bases: [[-142, 0], [142, 0]], flags: [[-84, -30], [-30, 66], [0, 0], [30, -66], [84, 30]], hills: [[0, 0], [-30, 66], [30, -66], [-84, -30], [84, 30]] },
-  radiomast: { name: 'Radio Mast', about: 'A hill in the woods, with a mast you can see from anywhere', size: 'large', biome: 'forest', sky: 'Golden', seed: 'radio mast', arena: 210, ready: true, wave: 0.5,
-    bases: [[-174, 40], [174, -40]], flags: [[-108, -34], [-44, 98], [0, 0], [44, -98], [108, 34]], hills: [[0, 0], [-44, 98], [44, -98], [-108, -34], [108, 34]] },
-  underground: { name: 'Underground', about: 'A long station hall, with a park and offices outside', size: 'large', biome: 'city', plain: true, flat: true, bare: true, sky: 'Overcast', seed: 'underground', arena: 160, ready: true,
-    bases: [[-134, 0], [134, 0]], flags: [[-92, 26], [-44, 0], [0, 0], [44, 0], [92, -26]], hills: [[0, 0], [-92, 26], [92, -26], [-44, 0], [44, 0]] },
-  branchline: { name: 'Branch Line', about: 'A goods train across a frozen plain, and a village on each side', size: 'large', biome: 'arctic', sky: 'Midday', seed: 'branch line', arena: 220, ready: true, wave: 0.4,
-    bases: [[-184, 0], [184, 0]], flags: [[-118, 34], [-52, -72], [0, 12], [52, 84], [118, -34]], hills: [[0, 12], [-52, -72], [52, 84], [-118, 34], [118, -34]] }
+  horseshoe: { name: 'Horseshoe', about: 'Round the lagoon by road, or straight across it on the boardwalk', size: 'large', biome: 'tropics', sky: 'Paradise', seed: 'horseshoe', arena: 150, ready: true, wave: 0.25,
+    bases: [[-96, 86], [96, 86]], flags: [[-101, 22], [-44, -103], [0, 18], [44, -103], [101, 22]], hills: [[0, 18], [-44, -103], [44, -103], [-101, 22], [101, 22]] },
+  oldtown: { name: 'Old Town', about: 'One wide road, two back streets, and roofs joined up over the top', size: 'large', biome: 'desert', sky: 'Dust-storm', seed: 'old town', arena: 140, ready: true, wave: 0.2,
+    bases: [[-116, 0], [116, 0]], flags: [[-81, -13], [-12, 58], [0, 0], [12, -58], [81, 13]], hills: [[0, 0], [-12, 58], [12, -58], [-81, -13], [81, 13]] },
+  radiomast: { name: 'Radio Mast', about: 'Round a wooded hill by road, or over the top past the mast', size: 'large', biome: 'forest', sky: 'Golden', seed: 'radio mast', arena: 160, ready: true, wave: 0.5,
+    bases: [[-134, 28], [134, -28]], flags: [[-82, -19], [-34, 75], [0, 5], [34, -75], [82, 19]], hills: [[0, 5], [-34, 75], [34, -75], [-82, -19], [82, 19]] },
+  underground: { name: 'Underground', about: 'A long station hall you can get on top of, and a street each side', size: 'large', biome: 'city', plain: true, flat: true, bare: true, sky: 'Overcast', seed: 'underground', arena: 138, ready: true,
+    bases: [[-116, 0], [116, 0]], flags: [[-88, 8], [-20, -39], [0, 0], [20, 39], [88, -8]], hills: [[0, 0], [-20, -39], [20, 39], [-88, 8], [88, -8]] },
+  branchline: { name: 'Branch Line', about: 'A goods train with a village street each side, and bridges over it', size: 'large', biome: 'arctic', sky: 'Midday', seed: 'branch line', arena: 165, ready: true, wave: 0.4,
+    bases: [[-140, 0], [140, 0]], flags: [[-88, 23], [-40, -56], [0, 9], [40, 56], [88, -23]], hills: [[0, 9], [-40, -56], [40, 56], [-88, 23], [88, -23]] }
 };
 for (const A of Object.values(ARENAS)) if (A.grow) { A.arena = Math.round(A.arena * A.grow); for (const list of [A.flags, A.hills, A.sites || []]) for (const p of list) { p[0] *= A.grow; p[1] *= A.grow; if (p.length > 2) p[2] *= A.rise || 1; } }
 for (const A of Object.values(ARENAS)) { A.edge = [A.arena, A.arena]; A.big = A.size === 'large'; A.sites ||= []; }

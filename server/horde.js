@@ -87,7 +87,7 @@ function hear(p, o) {
   // Something for the others to see: a rocket, a black hole, a bolt of lightning. It's only a picture of it, and only numbers and known names get through
   else if (o.t === 'show' && p.alive && Object.hasOwn(SHOWN, o.k)) {
     const q = { t: 'show', k: o.k, by: p.id }; for (const k of SHOWN[o.k]) q[k] = Math.max(-1000, Math.min(1000, num(o[k])));
-    if (o.k === 'shell' || o.k === 'field') { if (typeof o.id !== 'string' || !Object.hasOwn(rules.ARMS, o.id)) return; q.id = o.id; } if (['hole', 'horn', 'beam', 'fire', 'spikes', 'sith', 'inferno', 'star', 'mutiny', 'lock'].includes(o.kind)) q.kind = o.kind; if (Array.isArray(o.color) && o.color.length === 3) q.color = o.color.map(v => Math.max(0, Math.min(2, num(v)))); if (o.big === true) q.big = true;
+    if (o.k === 'shell' || o.k === 'field') { if (typeof o.id !== 'string' || !Object.hasOwn(rules.ARMS, o.id)) return; q.id = o.id; } if (['hole', 'pulse', 'still', 'beam', 'storm', 'fire', 'spikes', 'sith', 'inferno', 'star', 'mutiny', 'lock'].includes(o.kind)) q.kind = o.kind; if (Array.isArray(o.color) && o.color.length === 3) q.color = o.color.map(v => Math.max(0, Math.min(2, num(v)))); if (o.big === true) q.big = true;
     for (const r of players.values()) if (r !== p && r.in) say(r, q);
   }
 }

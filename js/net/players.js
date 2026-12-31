@@ -17,11 +17,19 @@ function placeOthers(dt) {
   }
 }
 
-function drawOthers(L, simple, inView, VP, eye) {
+// On fire, or slowed by a stasis ray
+function smitten(p, L, G, d) {
+  if (p.alight > clock) { const k = Math.min(1, (p.alight - clock) * 2); for (const [y, r, tall, n, fat] of [[0.05, 0.44, 1.1, 9, 0.12], [0.6, 0.42, 1.1, 9, 0.12], [1.1, 0.34, 1, 7, 0.1]]) flames(p.x, p.y + y, p.z, r, tall * k, d < 45 ? n : 3, fat * k, L, G, p.id + y); glim(p.x, p.y + 1, p.z, (3 + Math.sin(clock * 21) * 0.6) * k, [1, 0.45, 0.12]); }
+  if (p.numb > clock) {
+    const k = Math.min(1, (p.numb - clock) * 2); glim(p.x, p.y + 0.9, p.z, 1.6 * k, [0.3, 0.65, 1]); G.sphereFar.add(trs(p.x, p.y + 0.8, p.z, 0, 0, 0, 0.85, 1.55, 0.85), 0.35, 0.7, 1, 0.24 * k);        // a chill about the legs and arms, not a block of ice: they can still move
+    if (d < 45) for (let i = 0; i < 16; i++) { const a = i * 2.4 + p.id + clock * 0.9, t = (i * 0.37 + clock * 0.22) % 1, r = 0.36 + 0.1 * (i % 3); L.box.add(trs(p.x + Math.cos(a) * r, p.y + 1.35 * (1 - t) + 0.08, p.z + Math.sin(a) * r, a, i + clock, 0, (i % 3 ? 0.022 : 0.036) * k * Math.sin(t * Math.PI)), 0.6, 0.88, 1, 0.85); }
+  }
+}
+function drawOthers(L, simple, inView, VP, eye, glow) {
   const w = ui.clientWidth, h = ui.clientHeight, seen = new Set();
   for (const p of net.others.values()) {
     if (p.x === undefined || !inView(p.x, p.y + 0.9, p.z, 1.2)) continue;
-    const d = hypot(p.x - eye[0], p.y + 1 - eye[1], p.z - eye[2]), near = d * Batch.eye[3] < 26; if (!(p.flags & 16)) drawPerson(p, near ? L : simple, near, d * Batch.eye[3] > 42);
+    const d = hypot(p.x - eye[0], p.y + 1 - eye[1], p.z - eye[2]), near = d * Batch.eye[3] < 26; if (!(p.flags & 16)) drawPerson(p, near ? L : simple, near, d * Batch.eye[3] > 42); if (!(p.flags & 16)) smitten(p, L, glow, d);
     // Names show close by, and never through walls. The other side's only when you're looking right at them
     if (!mate(p.id)) { const f = facing(aimYaw(), aimPitch()), v = [p.x - eye[0], p.y + 1.1 - eye[1], p.z - eye[2]]; if ((v[0] * f[0] + v[1] * f[1] + v[2] * f[2]) / (hypot(...v) || 1) < Math.cos(Math.max(0.05, 0.9 / d))) continue; }
     if (d > 45 || d < 0.6) continue; if (clock - (p.looked ?? -9) > 0.15) { p.looked = clock; const o = [p.x - eye[0], p.y + 1.6 - eye[1], p.z - eye[2]], l = hypot(...o); p.plain = rayWorld(eye, o.map(k => k / l), l) >= l - 0.4; }

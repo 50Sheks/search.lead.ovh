@@ -4,12 +4,12 @@
 const eyePos = () => [me.x, me.eyeY + me.dip + 1.65 - me.low, me.z];
 // The flying-camera feel: look eases in, the view leans into turns and strafes, and widens with speed.
 // How much each kind of gun weighs in your hands. Where you look follows the mouse at once; the weight's all in how the gun swings after it
-const HEFT = { Pistol: 0.75, Automatic: 1, Shotgun: 1.1, Sniper: 1.2, Launcher: 1.45, Exotic: 1.25, Wonder: 1.25 }, heft = () => config.heft * (HEFT[spec().cls] || 1);
+const HEFT = { Pistol: 0.75, Automatic: 1, Shotgun: 1.1, Sniper: 1.2, Launcher: 1.45, Exotic: 1.25, Wonder: 1.25 }, heft = () => config.heft * (HEFT[spec().cls] || 1) * (spec().light || 1);
 // Rolling and zooming happen around the crosshair, so shots still go exactly where it points.
 function glide(dt) {
   if (!(dt > 0)) return;                                 // two frames can share a timestamp
   // The further there is to turn, the harder the gun's swung: small movements keep their weight, and a flick gets there
-  const soft = calm ? 0 : config.glide, flick = 1 + Math.min(2, hypot(me.turnX, me.turnY) * 3.5), W0 = me.driving ? 0.65 : heft(), k = soft && W0 > 0 ? 1 - Math.exp(-lerp(lerp(60, 45, me.tote), 90, gun.scope) * flick / (soft * W0) * dt) : 1, tx = me.turnX * k, was = me.pitch;
+  const soft = calm ? 0 : config.glide, flick = 1 + Math.min(2, hypot(me.turnX, me.turnY) * 3.5), W0 = onGun() ? 1.35 : me.driving ? 0.65 : heft(), k = soft && W0 > 0 ? 1 - Math.exp(-lerp(lerp(60, 45, me.tote), 90, gun.scope) * flick / (soft * W0) * dt) : 1, tx = me.turnX * k, was = me.pitch;
   let ty = me.turnY * k; me.turnY -= ty; me.turnX -= tx; me.yaw += tx;
   if (ty < 0 && me.push > 0) { const q = Math.min(-ty, me.push, me.kick); me.push -= q; me.kick -= q; ty += q; }        // fighting the recoil
   me.pitch = clamp(me.pitch + ty, -1.5, 1.5);
@@ -37,7 +37,7 @@ function recoil(S) {
   me.jolt = Math.min(0.13, me.jolt + Math.sqrt(S.kick) * (calm ? 0.15 : 0.34)); me.twist = clamp(me.twist + Math.sqrt(S.kick) * rand(-0.5, 0.5) * (calm ? 0 : 1), -0.12, 0.12);
 }
 function settle(dt) {
-  const back = Math.exp(-(clock - me.shotAt < Math.min(0.2, spec().rate * 1.6) ? 5 : 10) * dt), soon = 1 - Math.exp(-42 * dt);
+  const back = Math.exp(-(clock - me.shotAt < (onGun() ? 0.16 : Math.min(0.2, spec().rate * 1.6)) ? 5 : 10) * dt), soon = 1 - Math.exp(-42 * dt);
   me.push *= back; me.pushX *= back; me.kick += (me.push - me.kick) * soon; me.kickX += (me.pushX - me.kickX) * soon; me.jolt *= Math.exp(-13 / Math.max(0.6, heft()) * dt); me.twist *= Math.exp(-9 * dt);
 }
 const aimYaw = () => me.yaw + me.swayX + me.kickX, aimPitch = () => clamp(me.pitch + me.swayY + me.kick, -1.55, 1.55);
@@ -147,7 +147,7 @@ function walk(dt) {
   const fast = (keys.has('ShiftLeft') || keys.has('ShiftRight')) && f > 0 && !(gun.want && !gun.mustRelease) && !gun.trigger && clock - (gun.asked ?? -9) > 0.45 && clock - me.shotAt > 0.15;
   if (me.duck && (fast || !me.ground && me.off > 0.25 || me.slide > 0 || me.wall || hook && hook.on || keys.has('Space'))) me.duck = false;
   me.fast = fast; me.run = clamp(me.run + (fast ? dt / config.sprintUp : -dt * 5), 0, 1);
-  const speed = (gun.want && !gun.mustRelease ? config.walk * spec().grip.slow : lerp(config.walk, config.sprint, me.run * (2 - me.run)) * spec().grip.move) * (me.cig > 0 ? config.rush.feet : 1) * (gun.trigger && spec().slow || 1) * (me.on.speed > 0 ? 1.3 : 1) * (me.slow > 0 ? 0.45 : 1) * (f < 0 ? config.back : r && !f ? config.sidle : 1) * (me.duck ? config.creep : 1);
+  const speed = (gun.want && !gun.mustRelease ? config.walk * spec().grip.slow : lerp(config.walk, config.sprint, me.run * (2 - me.run)) * spec().grip.move) * (me.cig > 0 ? config.rush.feet : 1) * (gun.trigger && spec().slow || 1) * (me.on.speed > 0 ? 1.3 : 1) * (me.numb > 0 ? 0.38 : me.slow > 0 ? 0.45 : 1) * (f < 0 ? config.back : r && !f ? config.sidle : 1) * (me.duck ? config.creep : 1);
   const tx = (-s * f + c * r) / l * speed, tz = (-c * f - s * r) / l * speed, grip = 1 - Math.exp(-(!me.ground ? f || r ? 3.4 : 0.6 : iceAt(me.x, me.z) && me.y < terrain(me.x, me.z) + 0.2 ? f || r ? 2.6 : 0.8 : f || r ? lerp(6.5, 5.5, me.run) : 5.5) * dt);     // builds up, glides out
   const pace = hypot(me.vx, me.vz);
   if (clock - me.slideWant < 0.25 && me.ground && !me.slide && pace > 5.5 && clock - me.slideAt > 0.2) {      // pressed in the air, it goes off as you land
@@ -231,17 +231,19 @@ function stepMe(dt) {
   if (me.hp >= 100) me.mend = false;
   if ((me.mend || clock - me.hurtAt > config.heal.wait) && !W.mp) me.hp = Math.min(100, me.hp + config.heal.rate * dt);
 
+  if (spec().noAim && !me.driving) gun.want = false;        // nothing to look down
   // Scope: up takes as long as the gun's grip says, and every shot drops it so you must scope again
   const up = !me.driving && !me.climb && gun.want && !gun.mustRelease && gun.reload <= 0 && gun.draw <= 0 && !gun.wheel && (gun.bolt <= 0 || !spec().bolt), was = scoped();
   // Sprinting, the gun comes down across you. It has to come back up before you can fire or aim. Leaving the ground brings it up
   const down = !me.driving && !me.climb && !me.wall && !me.slide && me.fast && (me.ground || me.off < 0.12) && me.run > 0.25 && gun.reload <= 0 && gun.bolt <= 0 && !gun.wheel; if (me.driving || me.climb) me.run = 0;
   me.tote = clamp(me.tote + (down ? dt / 0.28 : -dt / spec().grip.out), 0, 1);
-  gun.scope = clamp(gun.scope + (up && me.tote < 0.5 ? dt * rushed() : -dt * 1.4) / spec().grip.aim, 0, 1);
+  gun.scope = clamp(gun.scope + (up && me.tote < 0.5 ? dt * rushed() * (me.numb > 0 ? 0.4 : 1) : -dt * 1.4) / spec().grip.aim, 0, 1);
   if (scoped() && !was) { gun.upAt = clock; sound.scope(); }
   const held = scoped() ? clock - gun.upAt : 0, sway = calm || me.cig > 0 ? 0 : clamp(held - 0.6, 0, 2.5) * (me.duck ? 0.0012 : 0.0026);     // lingering costs you
   me.swayX = Math.sin(clock * 1.3) * sway; me.swayY = Math.sin(clock * 2.1) * sway * 0.7;
   const wobble = calm ? 0 : me.drunk * me.drunk * lerp(0.07, 0.014, gun.scope) * (me.cig > 0 ? 0.5 : 1);
   me.swayX += Math.sin(clock * 0.9) * wobble + Math.sin(clock * 1.7 + 1) * wobble * 0.5; me.swayY += Math.sin(clock * 1.2 + 2) * wobble * 0.6;
+  if (onGun()) rigSway();
   settle(dt);
   gun.bolt = Math.max(0, gun.bolt - dt);
   gun.draw = Math.max(0, gun.draw - dt); gun.show = up || gun.bolt > 0 ? 0 : Math.max(0, (gun.show || 0) - dt);
@@ -266,7 +268,7 @@ function smoke() {
   if (me.cig > 0) return;
   if (!me.cigs) { pop(`Out of ${W.ciggies}`); return; }
   if (W.mp) ask({ t: 'smoke' }); else if (guest) ask({ t: 'act', k: 'smoke' });
-  me.cigs--; me.cig = config.rush.time; sound.light(); pop(`${W.ciggies}: nicotine rush`, 'gold');
+  me.cigs--; me.cig = config.rush.time; me.perkAt = clock; sound.light(); pop(`${W.ciggies}: nicotine rush`, 'gold');
 }
 function drink() {
   if (me.sip > 0) return;
@@ -280,7 +282,7 @@ function stepVices(dt) {
     if (me.drunk > 0.85) {                               // one too many
       me.drunk = 0.45; me.hp = Math.max(5, me.hp - 15); me.hurtAt = clock; me.mend = false; shake = 0.7; sound.burp(); pop('One too many');
       const d = facing(me.yaw, 0); puff(me.x + d[0] * 0.9, me.y + 1.2, me.z + d[2] * 0.9, 45, 3, [0.55, 0.72, 0.2], 0, 0.09);
-    } else { me.drunk = Math.min(1, me.drunk + 0.3); me.hp = Math.min(100, me.hp + config.booze); me.mend = true; pop(`${W.booze} +${config.booze} health`, 'gold'); if (drunkLevel() > 1) sound.burp(); }
+    } else { me.drunk = Math.min(1, me.drunk + 0.3); me.hp = Math.min(100, me.hp + config.booze); me.mend = true; me.perkAt = clock; pop(`${W.booze} +${config.booze} health`, 'gold'); if (drunkLevel() > 1) sound.burp(); }
   }
   me.drunk = Math.max(0, me.drunk - dt / 90);
   if (me.cig > 0) {

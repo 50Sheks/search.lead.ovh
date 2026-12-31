@@ -9,7 +9,7 @@ ui.innerHTML = `
 
 <canvas></canvas>
 <canvas data-id="ghost" style="pointer-events:none" hidden></canvas>
-<div class="layer edge"></div><div class="layer hurt" data-id="hurt"></div><div class="layer aura" data-id="aura"></div><div class="layer camo" data-id="camo" hidden></div>
+<div class="layer edge"></div><div class="layer perk" data-id="perk"></div><div class="layer hurt" data-id="hurt"></div><div class="layer lit" data-id="lit"></div><div class="layer numb" data-id="numb"></div><div class="sores" data-id="sores"><i hidden></i><i hidden></i><i hidden></i><i hidden></i><i hidden></i></div><div class="layer aura" data-id="aura"></div><div class="layer camo" data-id="camo" hidden></div>
 <div class="layer scope" data-id="scope" hidden>
 <div class="blur"></div><div class="glass"></div><div class="shade" data-id="shade"></div><div class="body"></div>
 <svg viewBox="-100 -100 200 200" fill="none" stroke="#05080d">

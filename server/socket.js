@@ -12,10 +12,12 @@ class Socket {
     this.raw = raw; this.ip = ip; this.open = true; this.heard = Date.now(); this.wait = Buffer.alloc(0);
     this.onmessage = this.onclose = () => {}; this.allow = () => true;
     raw.setNoDelay(true); raw.setTimeout(0);
-    raw.on('data', d => { try { this.read(d); } catch (e) { console.error('message failed:', e.message); this.close(CLOSE.policy); } });
+    raw.on('data', d => this.take(d));
     raw.on('close', () => this.gone()); raw.on('error', () => this.gone()); raw.on('end', () => this.gone());
   }
   gone() { if (!this.open) return; this.open = false; this.raw.destroy(); this.onclose(); }
+  // Whatever goes wrong with a message only ever costs whoever sent it their connection
+  take(d) { try { this.read(d); } catch (e) { console.error('message failed:', e.message); this.close(CLOSE.policy); } }
   read(d) {
     if (!this.open) return;
     this.wait = this.wait.length ? Buffer.concat([this.wait, d]) : d;
@@ -54,6 +56,6 @@ function shake(req, raw, head, ip) {
   if (req.method !== 'GET' || (req.headers.upgrade || '').toLowerCase() !== 'websocket' || req.headers['sec-websocket-version'] !== '13' || !/^[A-Za-z0-9+/]{22}==$/.test(key || '')) return null;
   const answer = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   raw.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${answer}\r\n\r\n`);
-  const s = new Socket(raw, ip); if (head.length) setImmediate(() => s.read(head)); return s;
+  const s = new Socket(raw, ip); if (head.length) setImmediate(() => s.take(head)); return s;
 }
 module.exports = { shake, CLOSE };

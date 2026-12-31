@@ -3,7 +3,7 @@
    would on your own. What that did is passed on to the server, and its word on who's still standing comes back a moment later */
 'use strict';
 
-const HOWS = ['shot', 'blast', 'saber', 'bat', 'horn', 'nuke', 'car', 'rival'];
+const HOWS = ['shot', 'blast', 'saber', 'bat', 'sonic', 'nuke', 'car', 'rival'];
 // What can be done to an enemy, and what giants get up to, each sent as its place in the list. In the same order as in server/horde.inside.js
 const MARKS = ['stalled', 'burn', 'slow', 'slowBy', 'held', 'shove', 'sx', 'sz', 'spikes', 'volts', 'air', 'rise', 'hopV', 'dx', 'dz', 'x', 'y', 'z', 'turned', 'torch'];
 const STATES = ['walk', 'truck', 'stand', 'stomp', 'spew', 'bite', 'charge', 'ready', 'roar', 'howl', 'swipe', 'tail', 'pounce', 'gore', 'shell', 'salvo', 'fire', 'call', 'harpoon', 'reel', 'breach', 'warn', 'slam', 'throw', 'leapfish', 'spit', 'bombs', 'fuel', 'open', 'dig', 'spared', 'beached', 'crash'];
@@ -58,7 +58,7 @@ function sendActs() {
   // Rockets, black holes and the like, so everyone else can see them too
   net.shown20 = 0; const at = q => ({ x: tidyNo(q.x), y: tidyNo(q.y || 0), z: tidyNo(q.z) });
   for (const q of shells) if (!q.told && !q.ghost) { q.told = true; show('shell', { id: armOf(q.S), ...at(q), vx: tidyNo(q.vx), vy: tidyNo(q.vy), vz: tidyNo(q.vz) }); }
-  for (const q of fields) if (!q.told && !q.ghost) { q.told = true; const d = q.d || [0, 0, 0]; show('field', { kind: q.kind, id: q.S && armOf(q.S) || (q.kind === 'horn' ? 'horn' : 'hole'), ...at(q), vx: tidyNo(d[0]), vy: tidyNo(d[1]), vz: tidyNo(d[2]), life: q.life - q.t, far: q.far || 0, size: q.size || 0, fling: q.fling || 0, reach: q.S?.reach || 0, color: q.C }); } else if (q.kind === 'beam' && !q.ghost) show('beam', at(q));
+  for (const q of fields) if (!q.told && !q.ghost) { q.told = true; const d = q.d || [0, 0, 0]; show('field', { kind: q.kind, id: q.S && armOf(q.S) || 'hole', ...at(q), vx: tidyNo(d[0]), vy: tidyNo(d[1]), vz: tidyNo(d[2]), life: q.life - q.t, far: q.far || 0, size: q.size || 0, fling: q.fling || 0, reach: q.S?.reach || 0, color: q.C }); } else if (q.kind === 'beam' && !q.ghost) show('beam', at(q));
   for (const q of spells) if (!q.told && !q.ghost) { q.told = true; show('spell', { kind: q.kind, ...at(q), n: q.f?.n || 0 }); }
   for (const c of cars) if (c.dent > 0) { ask({ t: 'dent', c: c.n, n: Math.round(c.dent) }); c.dent = 0; }
 }
@@ -94,8 +94,8 @@ const COOP = {
   fx(o) { for (const [kind, ...a] of o.l) if (Object.hasOwn(SEEN, kind)) SEEN[kind](...a); },
   show(o) {
     const S = o.id && Object.assign(Object.create(ARMS[o.id]), { ghost: true, safe: true }), told = { ghost: true, told: true };
-    if (o.k === 'shell') { if (!S.shell) return; shells.push({ kind: S.shell, S, x: o.x, y: o.y, z: o.z, vx: o.vx, vy: o.vy, vz: o.vz, t: 0, n: 0, ...told }); heardGun(S, o); }
-    else if (o.k === 'field') { if (o.kind === 'hole') S.reach = o.reach; fields.push({ kind: o.kind, S, x: o.x, y: o.y, z: o.z, d: [o.vx, o.vy, o.vz], t: o.kind === 'beam' ? -0.4 : 0, life: clamp(o.life, 0, 6), range: ARMS.horn.range, far: o.far, size: o.size || undefined, C: o.color, fling: o.fling, tick: 0, by: o.by, ...told }); if (o.kind === 'horn' && hypot(o.x - me.x, o.z - me.z) < 60) sound.horn(); }
+    if (o.k === 'shell') { if (!S.shell) return; shells.push({ kind: S.shell, S, x: o.x, y: o.y, z: o.z, vx: o.vx, vy: o.vy, vz: o.vz, t: 0, n: 0, left: 3, ...told }); heardGun(S, o); }
+    else if (o.k === 'field') { if (o.kind === 'hole') S.reach = o.reach; fields.push({ kind: o.kind, S, x: o.x, y: o.y, z: o.z, d: [o.vx, o.vy, o.vz], t: o.kind === 'beam' ? -0.4 : 0, life: clamp(o.life, 0, 6), range: ARMS.sonic.range, spark: 0, far: o.far, size: o.size || undefined, C: o.color, fling: o.fling, tick: 0, by: o.by, ...told }); if (hypot(o.x - me.x, o.z - me.z) < 60) { if (o.kind === 'pulse') sound.pulse(); else if (o.kind === 'still') sound.halt(); } }
     else if (o.k === 'beam') { const q = fields.find(q => q.kind === 'beam' && q.by === o.by); if (q) { q.x = o.x; q.z = o.z; } }
     else if (o.k === 'spell') { const f = net.foes.get(o.n) || { hp: 0 }; spells.push(o.kind === 'fire' ? { kind: 'fire', f, x: o.x, y: o.y, z: o.z, t: 0, life: 4, tick: 0, ...told } : { kind: 'spikes', x: o.x, z: o.z, list: [], next: 0.2, n: 0, t: 0, life: 10, ...told }); }
     else if (o.k === 'zap') { net.quiet = true; zap([o.a, o.b, o.c], [o.d, o.e, o.f], o.color || [1, 1, 1], clamp(o.w, 0, 4), clamp(o.life, 0, 1)); net.quiet = false; }
@@ -112,7 +112,7 @@ const SEEN = {
   x(type, x, y, z) { if (TYPES[type]) explode({ type, x, y, z, scale: TYPES[type].scale, hp: 0 }); },
   f(x, y, z, vx, vy, vz, r, dmg, color, bomb) { balls.push({ x, y, z, vx, vy, vz, r, dmg, t: 0, color: color || undefined, bomb: bomb ? { x: bomb[0], z: bomb[1], time: bomb[2], gas: bomb[3] > 0 } : undefined }); },
   r(x, z, most, dmg) { ring(x, z, most, dmg); }, y(x, z) { if (net.alive) yank({ x, z }); }, v() { quake(); },
-  l(...v) { trails.push({ a: v.slice(0, 3), b: v.slice(3), t: 0, red: true }); }
+  l(...v) { tracer(v.slice(0, 3), v.slice(3), ARMS.rifle, [1, 0.34, 0.2], true); }
 };
 
 /* ---------- Where everything is, twenty times a second ---------- */
@@ -134,11 +134,11 @@ function heardHorde(buffer) {
   heardCars(b, o, buffer.byteLength, t); o += 1 + b.getUint8(o) * 15;
   const kinds = W.kinds ||= Object.keys(TYPES), here = new Set();
   for (let n = b.getUint16(o, true), i = (o += 2, 0); i < n; i++) {
-    const id = b.getUint16(o, true), type = kinds[b.getUint8(o + 2)], T = TYPES[type], flags = b.getUint32(o + 12, true), s = { t, x: at(o + 3), y: at(o + 5), z: at(o + 7), yaw: b.getUint8(o + 9) / 255 * TAU, flags, atk: b.getUint8(o + 16) / 255 * 0.6, wind: b.getUint8(o + 17) / 255 * 0.6, load: b.getUint8(o + 18) }, hp = b.getUint16(o + 10, true) / 65535 * T.hp; o += 19;
+    const id = b.getUint16(o, true), type = kinds[b.getUint8(o + 2)], T = TYPES[type], flags = b.getUint32(o + 12, true), s = { t, x: at(o + 3), y: at(o + 5), z: at(o + 7), yaw: b.getUint8(o + 9) / 255 * TAU, flags, atk: b.getUint8(o + 16) / 255 * 0.6, wind: b.getUint8(o + 17) / 255 * 0.6, load: b.getUint8(o + 18) }, max = T.hp * b.getUint8(o + 19) / 50, hp = b.getUint16(o + 10, true) / 65535 * max; o += 20;
     if (T.roam) { s.state = STATES[b.getUint8(o)]; s.st = b.getUint8(o + 1) / 255 * 5; s.morph = b.getUint8(o + 2) / 255; s.tilt = b.getInt8(o + 3) / 100; o += 4; }
     if (flags & 16384) { s.ax = at(o); s.ay = at(o + 2); s.az = at(o + 4); s.aim = b.getUint8(o + 6) / 255 * 2; o += 7; } here.add(id);
     const dead = net.gone.get(id); if (dead) { if (!heard(dead)) continue; net.gone.delete(id); net.foes.delete(id); }        // it had more left in it than it looked
-    let f = net.foes.get(id); if (!f) { f = newCopy(id, type, s.x, s.y, s.z); f.word = hp; if (hypot(s.x - me.x, s.z - me.z) < 90) puff(s.x, s.y + 0.3, s.z, 10, 3); }
+    let f = net.foes.get(id); if (!f) { f = newCopy(id, type, s.x, s.y, s.z); f.max = f.hp = max; f.word = hp; if (hypot(s.x - me.x, s.z - me.z) < 90) puff(s.x, s.y + 0.3, s.z, 10, 3); }
     if (hp < f.word - 0.5) f.hurt = Math.max(f.hurt, T.roam ? 0.3 : 0.8); f.word = hp; f.hp = Math.max(0.5, hp - (owed.get(id) || 0)); f.past.push(s); if (f.past.length > 8) f.past.shift();
   }
   for (const [id, f] of net.foes) if (!here.has(id)) { net.foes.delete(id); const i = foes.indexOf(f); if (i >= 0) foes.splice(i, 1); } for (const id of net.gone.keys()) if (!here.has(id)) net.gone.delete(id);

@@ -16,7 +16,7 @@ const FORCE = { vamp: 'Bled dry', sith: 'Force lightning', inferno: 'Burnt', sta
 // Hurt something with an effect rather than a bullet, pushed away from x, z
 function strike(f, amount, label, x, z) {
   if (f.hp <= 0 || f.turned > 0) return;
-  const a = f.x - x, b = f.z - z, l = hypot(a, b) || 1; if (damage(f, amount, 'blast', [a / l, 0, b / l])) { hitMark(true); award(TYPES[f.type].worth + 25, label); }
+  const a = f.x - x, b = f.z - z, l = hypot(a, b) || 1; if (damage(f, amount * extra(f), 'blast', [a / l, 0, b / l])) { hitMark(true); award(TYPES[f.type].worth + 25, label); }
 }
 function stun(f, t) { if (TYPES[f.type].roam) return; f.held = Math.max(f.held || 0, t); f.aim = f.wind = f.slide = f.dive = f.atk = 0; f.locked = false; }
 function slowDown(f, t, pace) { if (f.turned > 0) return; f.slowBy = f.slow > 0 ? Math.min(f.slowBy, pace) : pace; f.slow = Math.max(f.slow || 0, t); }

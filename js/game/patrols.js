@@ -41,5 +41,5 @@ function stroll(h) {
 }
 // A tank on its rounds, a bit the worse for wear, with outriders
 function patrol() {
-  if (!TYPES.tank || foes.some(f => f.type === 'tank')) return; const f = arrive('tank'); f.hp = TYPES.tank.hp * 0.45; for (let i = 0; i < 2; i++) if (TYPES.bike && foes.length < W.most + 10) spawn('bike', { x: f.x + rand(-9, 9), z: f.z + rand(-9, 9) });
+  if (!TYPES.tank || foes.some(f => f.type === 'tank')) return; const f = arrive('tank'); f.hp = f.max * 0.45; for (let i = 0; i < 2; i++) if (TYPES.bike && foes.length < W.most + 10) spawn('bike', { x: f.x + rand(-9, 9), z: f.z + rand(-9, 9) });
 }

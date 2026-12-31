@@ -2,7 +2,7 @@
 #door.full { --u: clamp(1px, .0926vh, 2.4px); /* a pixel, but bigger on bigger screens */ --page: #0b0e13; --ink: #eef1f5; --dim: #a9b2bf; --line: rgb(255 255 255 / .16); --edge: #76808f; --soft: rgb(255 255 255 / .07); --blue: #ff8f1f; --blue2: #ffa94d; --on: #170b00; --bad: #ffb4ab;
   color-scheme: dark; width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden; font-family: Bahnschrift, "Segoe UI", system-ui, sans-serif; }
 #door.full::backdrop { background: #0b0e13; }
-#door.full #d-lobby { position: relative; display: flex; flex-direction: column; gap: 3.4vh; height: 100%; overflow: clip; padding: 4vh max(3.2vw, calc(20 * var(--u))) 3vh; }
+#door.full #d-lobby, #door.full #d-hall { position: relative; display: flex; flex-direction: column; gap: 3.4vh; height: 100%; overflow: clip; padding: 4vh max(3.2vw, calc(20 * var(--u))) 3vh; }
 #d-back { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; filter: blur(14px) brightness(.32) saturate(.8); transform: scale(1.06); }
 #door.full [hidden] { display: none !important; } #door.full button { height: auto; border-radius: 3px; }
 #door.full p, #door.full h2, #door.full h3 { margin: 0; }
@@ -54,11 +54,26 @@
 #door.full .setup label:hover, #door.full .setup label:focus-within { box-shadow: inset 4px 0 var(--blue); background: rgb(24 30 40 / .9); }
 #door.full .setup input, #door.full .setup select { width: calc(250 * var(--u)); height: calc(42 * var(--u)); margin: 0; border-radius: 3px; font-size: calc(18 * var(--u)); } #door.full .setup input[type=checkbox] { width: calc(26 * var(--u)); height: calc(26 * var(--u)); accent-color: var(--blue); }
 #door.full #d-return { align-self: flex-start; padding: calc(13 * var(--u)) calc(34 * var(--u)); background: rgb(10 14 20 / .8); color: var(--ink); font-size: calc(19 * var(--u)); box-shadow: inset 4px 0 rgb(255 255 255 / .18); } #door.full #d-return:hover, #door.full #d-return:focus-visible { background: var(--blue); color: var(--on); outline: 0; }
-#door.full #d-said { position: absolute; left: max(3.2vw, 20px); bottom: 1vh; } #door.full #d-said:empty { display: none; }
+#door.full #d-said { position: absolute; left: max(3.2vw, 20px); bottom: 1vh; } #door.full #d-said:empty { display: none; } #door.full #d-hall:not([hidden]) ~ #d-said { top: 4vh; bottom: auto; left: 50%; transform: translateX(-50%); padding: calc(12 * var(--u)) calc(24 * var(--u)); background: #5c1a16; color: #fff; font-size: calc(18 * var(--u)); }
+
+/* Choosing a lobby: the ones that are open on the left, and making one on the right. See js/net/hall.js */
+.hall { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, calc(420 * var(--u))); gap: 3vw; }
+.ways { display: flex; gap: calc(8 * var(--u)); } #door.full .ways button { padding: calc(11 * var(--u)) calc(22 * var(--u)); background: var(--soft); color: var(--ink); font-size: calc(17 * var(--u)); } #door.full .ways button:hover, #door.full .ways button:focus-visible { background: var(--blue); color: var(--on); outline: 0; }
+#door.full #d-open, #door.full #d-none { font-size: calc(17 * var(--u)); } #door.full #d-open { margin-top: 8px; }
+.rows { min-height: 0; overflow: auto; } #door.full .rows ul { display: flex; flex-direction: column; gap: calc(8 * var(--u)); max-height: none; margin: 0; padding: 0; border: 0; overflow: visible; } #door.full .rows li { display: block; padding: 0; border: 0; background: rgb(18 23 31 / .9); }
+#door.full .rows li > button { display: flex; align-items: center; gap: calc(20 * var(--u)); width: 100%; padding: 0 calc(24 * var(--u)) 0 0; background: none; color: var(--ink); text-align: left; font-weight: 400; box-shadow: none; }
+#door.full .rows li > button:hover:not(:disabled), #door.full .rows li > button:focus-visible { background: var(--blue); color: var(--on); outline: 0; } #door.full .rows li > button:disabled { opacity: .5; }
+.rows img { flex: none; width: calc(142 * var(--u)); aspect-ratio: 16 / 9; object-fit: cover; background: #161b24; } .rows svg { flex: none; width: calc(24 * var(--u)); fill: currentColor; }
+.rows .text, .rows .side { display: flex; flex-direction: column; gap: calc(4 * var(--u)); min-width: 0; } .rows .text { flex: 1; } .rows .side { flex: none; min-width: calc(88 * var(--u)); text-align: right; } .rows b, .rows small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rows b { font-size: calc(22 * var(--u)); font-weight: 600; } .rows small { color: var(--dim); font-size: calc(16 * var(--u)); } #door.full .rows button:hover:not(:disabled) small, #door.full .rows button:focus-visible small { color: inherit; }
+.unlock { display: flex; gap: calc(10 * var(--u)); padding: calc(12 * var(--u)); } #door.full .hall form input:not([type=checkbox]) { width: 100%; height: calc(50 * var(--u)); margin: 0; border-radius: 3px; font-size: calc(18 * var(--u)); } #door.full .unlock button { flex: none; padding: 0 calc(30 * var(--u)); font-size: calc(18 * var(--u)); }
+.make { align-self: start; display: flex; flex-direction: column; gap: calc(16 * var(--u)); padding: calc(26 * var(--u)); background: rgb(18 23 31 / .9); } #door.full .make h3 { font-size: calc(26 * var(--u)); font-weight: 600; } #door.full .make label { margin: 0; font-size: calc(17 * var(--u)); } #door.full .make label input:not([type=checkbox]) { margin-top: calc(7 * var(--u)); }
+#door.full .make .flip { display: flex; align-items: center; justify-content: space-between; cursor: pointer; } #door.full .flip input { appearance: none; position: relative; flex: none; width: calc(52 * var(--u)); height: calc(28 * var(--u)); margin: 0; padding: 0; border: 0; border-radius: 99px; background: #4a5362; cursor: pointer; transition: background .15s; } .flip input::after { content: ''; position: absolute; top: 12%; left: 6%; height: 76%; aspect-ratio: 1; border-radius: 50%; background: #fff; transition: left .15s; } #door.full .flip input:checked { background: var(--blue); } .flip input:checked::after { left: 53%; }
+#door.full #d-create { padding: calc(15 * var(--u)); font-size: calc(22 * var(--u)); }
 
 @media (max-width: 960px) {
-  #door.full { overflow: auto; } #door.full #d-lobby { height: auto; min-height: 100%; gap: 18px; padding-top: 18px; } #d-back { position: fixed; }
+  #door.full { overflow: auto; } #door.full #d-lobby, #door.full #d-hall { height: auto; min-height: 100%; gap: 18px; padding-top: 18px; } #d-back { position: fixed; }
   .room { display: flex; flex-direction: column; } .menu, #door.full .folk, .tiles, .setup { flex: none; overflow: visible; } .menu .gap { display: none; } .now { order: -1; }
+  .hall { display: flex; flex-direction: column; } .rows { flex: none; overflow: visible; } .rows img { width: 96px; } .make { align-self: stretch; }
   .pick { display: flex; flex-direction: column; } .pick .shot { order: -1; flex: none; } .tiles.maps { grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); } .tiles.modes { grid-template-columns: 1fr; }
   #door.full .kinds button { padding: 8px 12px 10px; font-size: 16px; } .shot { aspect-ratio: 4 / 3; } .shot > div { padding: 40px 16px 14px; }
 }

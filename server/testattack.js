@@ -29,14 +29,14 @@ const ATTACKS = {
     check('not reading doesn’t fill the server’s memory', mb(S) - m0 < 60, `(${m0} to ${mb(S)} MB in 20 seconds)`); await calm(S, by, 'Not reading');
   },
   async names(S, by) {                                 // asking for thousands of lobbies that will be refused
-    const all = []; for (let i = 0; i < 40; i++) { const c = new Client(S.port, `203.0.113.${1 + i % 8}`); if (await c.ready) all.push(c); } const m0 = mb(S); let n = 0;
-    for (let i = 0; i < 80; i++) { for (const c of all) for (let k = 0; k < 8; k++) c.tell({ t: 'join', name: 'x', lobby: 'n' + n++, pass: 'abcd' }); await wait(100); }
+    const all = []; for (let i = 0; i < 40; i++) { const c = new Client(S.port, `203.0.113.${1 + i % 8}`); if (await c.ready) { c.tell({ t: 'hello', name: 'x' }); all.push(c); } } const m0 = mb(S); let n = 0;
+    for (let i = 0; i < 80; i++) { for (const c of all) for (let k = 0; k < 8; k++) c.tell({ t: 'make', lobby: 'n' + n++, pass: 'abcd' }); await wait(100); }
     const made = all.filter(c => c.said.some(o => o.t === 'in')).length, left = all.filter(c => !c.closed && !c.said.some(o => o.t === 'in')).length; check('made-up lobby names don’t pile up', mb(S) - m0 < 60 && !left, `(${n} asked for, ${made} made, ${m0} to ${mb(S)} MB, ${left} still asking)`);
     const c = new Client(S.port, '198.51.100.33'), r = await c.join('Real', 'A real one'); check('there’s still room for a real lobby', r?.t === 'in', r?.why || ''); await calm(S, by, 'Made-up names');
   },
   async guess(S, by) {                                 // guessing a password from one house with lots of IPv6 addresses
     const own = new Client(S.port, '203.0.113.9'); await own.join('Owner', 'Secret', 'the-real-one'); let tried = 0; const one = async (ip, i) => { const c = new Client(S.port, ip), r = await c.join('G', 'Secret', 'guess' + i); if (r?.why === 'Wrong password for that lobby') tried++; c.raw.destroy(); };
-    for (let i = 0; i < 60; i += 4) await Promise.all([0, 1, 2, 3].map(k => one(`2001:db8:1:2::${(i + k + 1).toString(16)}`, i + k))); check('one IPv6 house gets one set of guesses', tried <= 8, `(${tried} guesses got through)`);
+    for (let i = 0; i < 60; i += 4) await Promise.all([0, 1, 2, 3].map(k => one(`2001:db8:1:2::${(i + k + 1).toString(16)}`, i + k))); check('one IPv6 house gets one set of guesses', tried > 0 && tried <= 8, `(${tried} guesses got through)`);
     const mates = await Promise.all(Array.from({ length: 10 }, async (_, i) => { const c = new Client(S.port, '198.51.100.21'); return (await c.join('M' + i, 'Secret', 'the-real-one'))?.t; })); check('ten friends in one house can all get in at once', mates.every(t => t === 'in'), `(${mates.filter(t => t === 'in').length} did)`);
     const f = new Client(S.port, '198.51.100.20'), r = await f.join('Friend', 'Secret', 'the-real-one'); check('a friend can still get in', r?.t === 'in', r?.why || ''); await calm(S, by, 'Guessing');
   },
@@ -45,12 +45,16 @@ const ATTACKS = {
     const work = Promise.all(Array.from({ length: 8 }, go)); while (Date.now() < stop) { await wait(500); const c = new Client(S.port, `198.51.100.${50 + tries++}`), r = await c.join('N', 'New ' + tries); if (r?.t !== 'in') refused++; c.raw.destroy(); } await work;
     check('coming and going is limited', ins <= 85, `(${ins} in 6 seconds)`); check('others can still sign in meanwhile', refused <= 1, `(${refused} of ${tries} turned away)`); await calm(S, by, 'Rejoining');
   },
+  async list(S, by) {                                  // changing a lobby as fast as possible while a crowd watches the list
+    const all = []; for (let i = 0; i < 100; i++) { const c = new Client(S.port, `203.0.113.${1 + i % 6}`); await c.ready; c.tell({ t: 'hello', name: 'L' + i }); all.push(c); } const hosts = []; for (let i = 0; i < 20; i++) { const c = new Client(S.port, `203.0.114.${i + 1}`); await c.join('H' + i, 'Flicker ' + i, ''); hosts.push(c); } all.forEach(c => { c.bytes = 0; });
+    for (let i = 0; i < 60; i++) { for (const c of hosts) c.tell({ t: 'set', most: 2 + Math.floor(Math.random() * 11) }); await wait(100); } const kb = all.reduce((s, c) => s + c.bytes, 0) / 6000 / all.length; check('the list only goes out now and then', kb > 0.5 && kb < 12, `(${kb.toFixed(1)} kB/s each)`); await calm(S, by, 'Watching the list');
+  },
   async idle(S, by) {                                  // connecting and never signing in, to use up all the places
     const all = []; for (let i = 0; i < 480; i++) all.push(new Client(S.port, `203.0.113.${1 + i % 6}`)); await Promise.all(all.map(c => c.ready)); const held = all.filter(c => c.open).length;
     const c = new Client(S.port, '198.51.100.30'), r = await c.join('Real', 'Real people'); check('six addresses can’t fill it up', r?.t === 'in', `(they held ${held} places)`); await calm(S, by, 'Hogging');
   },
   async rubbish(S, by) {                               // random nonsense from people in a match
-    const kinds = ['join', 'set', 'start', 'side', 'enter', 'out', 'ready', 'reload', 'throw', 'hold', 'smoke', 'drink', 'buy', 'vote', 'at', 'car', 'fell', 'dent', 'open', 'wall', 'take', '__proto__', 'constructor'], vals = [undefined, null, -1, 0, 1, 1e308, -1e308, 0.5, '', '__proto__', 'x'.repeat(300), {}, [], [[]], true, { toString: 1 }], keys = ['n', 'i', 'k', 'id', 'on', 'yaw', 'pitch', 'map', 'mode', 'size', 'most', 'limit', 'bots', 'name', 'lobby', 'pass'];
+    const kinds = ['join', 'make', 'hello', 'lobbies', 'set', 'start', 'side', 'enter', 'out', 'ready', 'reload', 'throw', 'hold', 'smoke', 'drink', 'buy', 'vote', 'at', 'car', 'fell', 'dent', 'open', 'wall', 'take', '__proto__', 'constructor'], vals = [undefined, null, -1, 0, 1, 1e308, -1e308, 0.5, '', '__proto__', 'x'.repeat(300), {}, [], [[]], true, { toString: 1 }], keys = ['n', 'i', 'k', 'id', 'on', 'yaw', 'pitch', 'map', 'mode', 'size', 'most', 'limit', 'bots', 'name', 'lobby', 'pass'];
     const any = a => a[Math.floor(Math.random() * a.length)], all = []; for (let i = 0; i < 10; i++) { const c = new Client(S.port, `203.0.113.${i + 1}`); await c.join('R' + i, 'Rubbish'); all.push(c); } all[0].tell({ t: 'start' }); await wait(1200); let n = 0;
     for (let i = 0; i < 150; i++) { for (const c of all) { if (c.closed) continue; n += 3; const o = { t: any(kinds) }; for (let k = 0; k < 3; k++) o[any(keys)] = any(vals); c.tell(o); const b = crypto.randomBytes(any([0, 1, 12, 13, 14, 15, 29, 60])); if (b.length > 1) { b[0] = any([1, 3, 4, b[0]]); b[1] = c.epoch || 0; } c.send(2, b); if (c.x !== undefined) c.move(); } await wait(40); }
     check('nothing broke', !S.dead && !S.errors, `(${n} messages) ${S.errors.slice(0, 300)}`); await calm(S, by, 'Rubbish');

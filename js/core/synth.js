@@ -166,14 +166,35 @@ function takes(kind, of, many = 3) {
   if (!list.length) list.push(RECIPES[kind](of)); if (list.length < many && !later.some(q => q[0] === name)) later.push([name, kind, of, many]);
   if (list.next === undefined) list.next = 0; return list[list.next = (list.next + 1) % list.length];
 }
+/* All but the odd one is made on another thread, so that play never waits for it. It gets the same functions as here, written out */
+let smith, smithing = false, era = 0;                    // era: goes up when everything's thrown away, so that late arrivals are too
+function smithy() {
+  if (smith !== undefined) return smith; smith = null;
+  try {
+    const parts = { rand, lerp, clamp, hypot, bake, sieve, tube, lap, fuzz, drifting, gunshot, launch, motorRoar, explosion, flameRoar, ignite, footstep, runstep, winch, lobes, ventBoost, turning, firing };
+    const src = `'use strict'; const TAU = Math.PI * 2, SPEEDS = ${SPEEDS}, GROUND = ${JSON.stringify(GROUND)}, ENGINES = ${JSON.stringify(ENGINES)}; let ac;
+${Object.entries(parts).map(([k, f]) => `const ${k} = ${f};`).join('\n')}
+  const RECIPES = { ${Object.entries(RECIPES).map(([k, f]) => `${k}: ${f}`).join(', ')} };
+onmessage = e => { const [era, name, kind, of, rate] = e.data; ac = { sampleRate: rate, createBuffer: (c, n) => { const d = new Float32Array(n); return { d, getChannelData: () => d }; } }; const { d } = RECIPES[kind](of); postMessage([era, name, d], [d.buffer]); };`;
+    const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    w.onmessage = e => {
+      const [when, name, d] = e.data; smithing = false; if (when === era && ac) { const b = ac.createBuffer(1, d.length, ac.sampleRate), q = later.findIndex(j => j[0] === name); b.copyToChannel(d, 0); let list = baked.get(name); if (!list) baked.set(name, list = []); list.push(b); if (q >= 0 && list.length >= later[q][3]) later.splice(q, 1); }
+      bakeAhead();
+    };
+    w.onerror = () => { smith = null; smithing = false; bakeAhead(); };        // back to doing it here
+    smith = w;
+  } catch { smith = null; }
+  return smith;
+}
 function bakeAhead() {                                   // called when there's time, until everything's ready
-  const job = later[0]; if (!job || !ac) return; const [name, kind, of, many] = job; let list = baked.get(name); if (!list) baked.set(name, list = []);
+  const job = later[0]; if (!job || !ac || smithing) return; const S = smithy(); if (S) { smithing = true; S.postMessage([era, job[0], job[1], job[2], ac.sampleRate]); return; }
+  const [name, kind, of, many] = job; let list = baked.get(name); if (!list) baked.set(name, list = []);
   if (list.length < many) list.push(RECIPES[kind](of)); if (list.length >= many) later.shift(); if (later.length) setTimeout(bakeAhead, 30);
 }
 // Asks for something ahead of everything else, and says if it's ready
 function ready(kind, of) { const name = kind + of; if (baked.get(name)?.length) return true; if (!later.some(q => q[0] === name)) { later.unshift([name, kind, of, 1]); if (later.length === 1) setTimeout(bakeAhead, 30); } return false; }
 function stockUp() {
-  baked.clear(); later.length = 0; for (const on in GROUND) later.push(['run' + on, 'run', on, 5], ['step' + on, 'step', on, 4]);
+  baked.clear(); later.length = 0; era++; for (const on in GROUND) later.push(['run' + on, 'run', on, 5], ['step' + on, 'step', on, 4]);
   for (const S of [...Object.values(ARMS), ...Object.values(BIGGUNS)]) if (S.snd) later.push(['gun' + S.snd, 'gun', S.snd, 2]); later.push(['boom', 'boom', '', 2], ['winch', 'winch', '', 1], ['flame', 'flame', '', 1], ['ignite', 'ignite', '', 1], ['rocket', 'rocket', '', 1]); setTimeout(bakeAhead, 60);
 }
 

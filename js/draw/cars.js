@@ -414,7 +414,7 @@ function drawCar(car, L, G, D, far = false) {
     for (const s of [-1, 1]) {
       put('soft', trs(s * 0.67, (bt + 0.93) / 2, M.axles[1], 0, 0, 0, 0.3, 0.95 - bt, 0.9), ...LINER);                       // tubs over the back wheels, which come up through the floor this low
       put('box', trs(s * (bw - 0.075), rail + 0.004, -1.42, 0, 0, 0, 0.07, 0.016, 1.5), ...LINER);                         // caps along the rails
-      for (const m of patch(0.75, 0.875, 0.86, F ? 0.25 : 0.28, -1, s, 0.012)) box(m, ...RUBY); for (const m of patch(0.77, 0.86, 0.77, 0.055, -1, s, 0.02)) box(m, 0.9, 0.86, 0.83, 0.2);
+      put('soft', trs(s * 0.815, 0.85, tail + 0.05, 0, 0, 0, 0.15, F ? 0.25 : 0.28, 0.17), ...RUBY); put('box', trs(s * 0.812, 0.785, tail - 0.034, 0, 0, 0, 0.09, 0.05, 0.01), 0.9, 0.86, 0.83, 0.2);
       put('box', trs(s * 0.735, 0.76, tail - 0.004, 0, 0, 0, 0.01, 0.46, 0.012), ...DARK);                                   // tailgate shut lines
       put('box', trs(s * (wide(0) + 0.022), 0.225, 0.05, 0, 0, s * 0.14, 0.07, 0.1, 1.9), ...RED); for (const m of patch(0, 0.8, 0.4, 0.13, -1, s, 0.035)) box(m, ...RED);
       for (const m of patch(0, 0.76, 0.3, 0.06, 1, s, 0.03)) box(m, ...(F ? RED : CARBON));                               // chin, nearly on the road
@@ -425,7 +425,7 @@ function drawCar(car, L, G, D, far = false) {
     if (F) {                                             // Lightning: honeycomb mouth with a body-colour surround, round fogs, the blue oval, side pipes ahead of the back wheels
       for (const s of [-1, 1]) {
         for (const m of patch(0, 0.43, 0.77, 0.25, 1, s, 0.006)) box(m, ...DARK); for (const y of [0.69, 0.77, 0.85]) for (const m of patch(0, 0.42, y, 0.012, 1, s, 0.014)) box(m, 0.2, 0.2, 0.22);
-        for (const m of patch(0.5, 0.8, 0.78, 0.22, 1, s, 0.012)) box(m, 0.08, 0.09, 0.11, -2); for (const [x, r] of [[0.57, 0.062], [0.69, 0.068]]) put('sphere', trs(s * x, 0.785, skinZ(x, 0.78, 1) + 0.028, 0, 0, 0, r, r, 0.024), ...LAMP); for (const m of patch(0.76, 0.82, 0.78, 0.2, 1, s, 0.02)) box(m, ...AMBER);
+        for (const m of patch(0.5, 0.77, 0.78, 0.22, 1, s, 0.012)) box(m, 0.08, 0.09, 0.11, -2); for (const [x, r] of [[0.57, 0.062], [0.69, 0.068]]) put('sphere', trs(s * x, 0.785, skinZ(x, 0.78, 1) + 0.028, 0, 0, 0, r, r, 0.024), ...LAMP); for (const m of patch(0.745, 0.785, 0.79, 0.18, 1, s, 0.022)) box(m, ...AMBER);
         for (const m of patch(0, 0.4, 0.42, 0.14, 1, s, 0.006)) box(m, ...DARK); put('cyl', trs(s * 0.58, 0.42, skinZ(0.58, 0.42, 1) + 0.006, 0, flat, 0, 0.085, 0.03, 0.085), ...DARK); put('cyl', trs(s * 0.58, 0.42, skinZ(0.58, 0.42, 1) + 0.022, 0, flat, 0, 0.068, 0.03, 0.068), ...LAMP);
         for (const m of lay(0.2, 1.75, 0.5, 1.7, 0.07, s, 0.004)) box(m, ...DARK);
       }
@@ -435,7 +435,7 @@ function drawCar(car, L, G, D, far = false) {
       for (const s of [-1, 1]) {
         for (const m of patch(0, 0.45, 0.79, 0.38, 1, s, 0.006)) box(m, ...DARK); for (const y of [0.6, 0.975]) for (const m of patch(0, 0.47, y, 0.045, 1, s, 0.022)) box(m, ...RED); for (const m of patch(0.43, 0.48, 0.79, 0.4, 1, s, 0.022)) box(m, ...RED);
         for (const m of patch(0, 0.45, 0.79, 0.065, 1, s, 0.024)) box(m, ...RED); if (near) for (const y of [0.66, 0.7, 0.88, 0.92]) for (const m of patch(0.04, 0.43, y, 0.008, 1, s, 0.012)) box(m, 0.22, 0.22, 0.24);
-        for (const m of patch(0.54, 0.84, 0.77, 0.21, 1, s, 0.012)) box(m, 0.08, 0.09, 0.11, -2); for (const [x, r] of [[0.6, 0.066], [0.73, 0.054]]) put('sphere', trs(s * x, 0.785, skinZ(x, 0.77, 1) + 0.028, 0, 0, 0, r, r, 0.024), ...LAMP); for (const m of patch(0.57, 0.82, 0.69, 0.035, 1, s, 0.02)) box(m, ...AMBER);
+        for (const m of patch(0.54, 0.79, 0.78, 0.2, 1, s, 0.016)) box(m, 0.08, 0.09, 0.11, -2); for (const [x, r] of [[0.6, 0.066], [0.73, 0.054]]) put('sphere', trs(s * x, 0.785, skinZ(x, 0.77, 1) + 0.028, 0, 0, 0, r, r, 0.024), ...LAMP); for (const m of patch(0.57, 0.77, 0.7, 0.03, 1, s, 0.024)) box(m, ...AMBER);
         for (const m of patch(0, 0.5, 0.4, 0.17, 1, s, 0.006)) box(m, ...DARK); for (const m of patch(0.57, 0.78, 0.4, 0.14, 1, s, 0.006)) box(m, ...DARK); put('cyl', trs(s * 0.67, 0.4, skinZ(0.67, 0.4, 1) + 0.028, 0, flat, 0, 0.05, 0.03, 0.05), ...LAMP);
         pipe(s * 0.6, 0.31, tail - 0.03, 0.062);
       }

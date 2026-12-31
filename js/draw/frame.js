@@ -9,12 +9,18 @@
 const LEVELS = [[1, 2, 1, 4], [1, 2, 1.1, 2], [0.9, 2, 1.15, 2], [0.8, 2, 1.25, 2], [0.7, 2, 1.45, 2], [0.68, 1, 1.6, 2], [0.6, 1, 1.8, 2], [0.52, 0, 2.1, 2]];
 let samples = 4, better = false;                          // better: it's running well enough to try the next level up
 let level = 0, rough = 1, fancy = 2, sharp = 1, pace = 16, paceN = 0, paceAt = 0, easyFor = 0, wait = 8000, before = null, rising = false, slowFor = 0;
-function setLevel(n) { level = clamp(n, 0, LEVELS.length - 1); [sharp, fancy, rough, samples] = LEVELS[level]; better = false; paceN = easyFor = slowFor = 0; pace = 16.7; try { localStorage.setItem('grimsby-looks', level); } catch { /* no storage here */ } }
+// The level, on top of what's been picked in the graphics settings. With that turned off there, they're always just as picked
+function quality() {
+  const [s, f, r, m] = LEVELS[looks.auto ? level : 0]; sharp = s * looks.size; fancy = f; rough = r * looks.detail; samples = Math.min(looks.edges, looks.auto && level ? m : 8);
+}
+function setLevel(n) { level = clamp(n, 0, LEVELS.length - 1); quality(); better = false; paceN = easyFor = slowFor = 0; pace = 16.7; try { localStorage.setItem('grimsby-looks', level); } catch { /* no storage here */ } }
 let tried = false;                                       // whether this computer has a level that suits it yet
 try { tried = localStorage.getItem('grimsby-looks') !== null; setLevel(Math.round(+localStorage.getItem('grimsby-looks')) || 0); } catch { /* no storage here */ }
+const rate = { n: 0, ms: 0, el: document.createElement('div') }; rate.el.id = 'rate'; rate.el.hidden = true; ui.append(rate.el);
 function keepPace() {
   const now = performance.now(), ms = now - paceAt; paceAt = now;
-  if (ms > 400 || mode !== 'playing') return;            // paused or in the background
+  if (looks.count && mode === 'playing' && ms < 1000) { rate.n++; rate.ms += ms; if (rate.ms > 500) { rate.el.textContent = `${Math.round(rate.n * 1000 / rate.ms)} fps`; rate.n = rate.ms = 0; } } rate.el.hidden = !looks.count;
+  if (!looks.auto || ms > 400 || mode !== 'playing') return;            // paused or in the background
   pace += (Math.min(ms, 50) - pace) * 0.03; paceN++;     // one long pause says nothing about how fast it usually goes
   slowFor = pace > 18.8 ? slowFor + ms : 0;
   easyFor = pace < 17.8 ? easyFor + ms : 0;
@@ -28,12 +34,28 @@ function keepPace() {
 // menu, between rounds, or on respawning
 function polish() { if (better) { setLevel(level - 1); rising = true; } }
 
+// Shots, however far off, are never thinner than about a pixel. glow adds light, so a streak is a white-hot middle inside a soft coloured one
+function drawShot(t, eye, G, L) {
+  const at = q => t.a.map((v, i) => lerp(v, t.b[i], q)), thick = (p, r) => Math.max(r, hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]) * 0.0011), old = clamp(t.t / t.life, 0, 1);
+  if (t.v) {
+    const head = t.t * t.v + t.long * 0.6, h = Math.min(1, head / t.l), z = clamp((head - t.long) / t.l, 0, 1); if (z >= h) return; const A = at(z), M = at(lerp(z, h, 0.55)), H = at(h), r = thick(H, 0.011) * t.fat, C = t.color;
+    L.cylFar.add(between(A, M, r * 0.4), C[0], C[1] * 0.8, C[2] * 0.6, 1); L.cylFar.add(between(M, H, r * 0.75), C[0], C[1] * 0.8, C[2] * 0.6, 1); G.cylFar.add(between(A, M, r * 0.55), ...C, 0.4); G.cylFar.add(between(M, H, r), ...C, 0.8); G.cylFar.add(between(M, H, r * 0.45), 1, 0.92, 0.78, 1); G.cylFar.add(between(M, H, r * 2.6), ...C, 0.13);
+  } else if (t.wisp) {                                   // thins out from the gun's end first
+    const n = 6, k = (1 - old) ** 2; for (let i = 0; i < n; i++) { const p = at(i / n), q = at((i + 1) / n), up = old * 0.1; p[1] += up; q[1] += up; G.cylFar.add(between(p, q, thick(q, 0.008 + old * 0.02)), 0.72, 0.8, 0.9, 0.17 * k * (0.5 + 0.5 * (i + 1) / n)); }
+  } else if (t.laser) {
+    let a = t.a, b = t.b; if (t.own) { const o = eyePos(), d = facing(aimYaw(), aimPitch()); a = muzzleAt(o, d); b = o.map((v, i) => v + d[i] * t.far); }
+    const buzz = 0.85 + 0.15 * Math.sin(clock * 70), m = a.map((v, i) => lerp(v, b[i], 0.5)), r = Math.max(0.011, Math.min(thick(m, 0), 0.03));
+    L.cylFar.add(between(a, b, r), 1, 0.05, 0.03, 1); G.cyl.add(between(a, b, r * 0.45), 1, 0.72, 0.62, 0.8); G.cyl.add(between(a, b, r * 1.5), 1, 0.08, 0.04, 0.95 * buzz); G.cyl.add(between(a, b, r * 4), 1, 0.05, 0.02, 0.2 * buzz);
+    G.sphere.add(trs(...b, 0, 0, 0, 0.09 * buzz + r), 1, 0.45, 0.3, 1); G.sphere.add(trs(...b, 0, 0, 0, 0.3 * buzz), 1, 0.1, 0.05, 0.35); glim(...b, 3.5 * buzz, [1, 0.15, 0.08]);
+  } else { const k = 1 - old; G.cyl.add(between(t.a, t.b, 0.014 + 0.012 * k), 0.9, 0.97, 1, k); G.cyl.add(between(t.a, t.b, 0.05 * t.wide * (0.5 + old)), ...t.color, 0.5 * k); }
+}
 const aimFov = () => Math.min(spec().zoom || 58, config.fov * 0.725);       // aiming always brings things closer, however narrow the view is set
 function render() {
   up();
   keepPace();
-  const dpr = Math.min(devicePixelRatio || 1, 1.5) * sharp, w = Math.round(ui.clientWidth * dpr), h = Math.round(ui.clientHeight * dpr);
-  if (view.width !== w || view.height !== h) { view.width = w; view.height = h; paceN = easyFor = 0; pace = 16.7; }        // the canvas shrinks too: a big one is slow just to put on screen
+  // Smaller than the screen, the canvas is stretched to fit. Bigger, the picture's shrunk on to a canvas of the usual size, which smooths it
+  const most = (R.most ||= gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)) / Math.max(ui.clientWidth, ui.clientHeight, 1), dpr = Math.min((looks.auto ? Math.min(devicePixelRatio || 1, 1.5) : devicePixelRatio || 1) * sharp, most), flat = dpr / Math.max(1, sharp), w = Math.round(ui.clientWidth * dpr), h = Math.round(ui.clientHeight * dpr), vw = Math.round(ui.clientWidth * flat), vh = Math.round(ui.clientHeight * flat);
+  if (view.width !== vw || view.height !== vh) { view.width = vw; view.height = vh; paceN = easyFor = 0; pace = 16.7; }        // the canvas shrinks too: a big one is slow just to put on screen
   if (!w || !h) return;
   const eye = eyePos(), s = gun.scope, ease = s * s * (3 - 2 * s), fov = lerp(config.fov, aimFov(), ease), aspect = w / h;
   const slim = lens => aspect > 1.5 ? lens : Math.atan(Math.tan(lens * Math.PI / 360) * 1.5 / aspect) * 360 / Math.PI;       // tall windows see more up and down, so the sides aren't lost
@@ -48,10 +70,10 @@ function render() {
     eye[1] = Math.max(eye[1], terrain(eye[0], eye[2]) + 0.4);
     lens = fov + v * 0.55;
   }
-  const ship = shipView(), haze = W.haze; if (ship) { ship.eye.forEach((v, i) => { eye[i] = v; }); lens = ship.lens; W.haze *= 0.25; }        // through the AC-130's camera, which sees further
+  const ship = shipView(), haze = W.haze; if (ship) { ship.eye.forEach((v, i) => { eye[i] = v; }); lens = ship.lens; W.haze *= 0.25; } W.haze /= looks.far;        // through the AC-130's camera, which sees further
   const cam = trs(...eye, (ship ? ship.yaw : aimYaw()) + Math.sin(clock * 61) * j, (ship ? ship.pitch : aimPitch()) + Math.sin(clock * 53) * j, mode === 'dead' ? Math.min(0.5, clock - stats.end) : calm || ship ? 0 : me.bank + me.lean + me.drunk * me.drunk * Math.sin(clock * 0.8) * 0.13);
   lens = slim(Math.min(lens, 125));
-  const V = rigidInverse(cam), VP = mul(perspective(lens, aspect, 0.12, 1600), V), LP = lightMatrix(me.x, me.z); sights.eye = eye; sights.lens = VP;
+  const V = rigidInverse(cam), VP = mul(perspective(lens, aspect, 0.12, 1600), V), LP = lightMatrix(me.x, me.z), LP2 = looks.reach ? lightMatrix(me.x, me.z, looks.reach, 320) : null; sights.eye = eye; sights.lens = VP;
   Batch.eye = [...eye, Math.tan(lens * Math.PI / 360) / 0.767 * rough];
 
   if (!restock(me.x, me.z)) detail(me.x, me.z);
@@ -85,8 +107,8 @@ function render() {
         glow.sphere.add(trs(...o, 0, 0, 0, f.locked ? 0.4 : 0.16), 1, 0.25, 0.2, 1);
       }
   }
-  if (guest) { drawOthers(moving, simple, inView, VP, eye); drawBlades(moving, glow); }
-  if (fighting() && net.fallen) { drawOthers(moving, simple, inView, VP, eye); drawObjectives(moving, glow, VP); }
+  if (guest) { drawOthers(moving, simple, inView, VP, eye, glow); drawBlades(moving, glow); }
+  if (fighting() && net.fallen) { drawOthers(moving, simple, inView, VP, eye, glow); drawObjectives(moving, glow, VP); }
   drawProps(moving, inView); drawFair(moving, glow, inView); drawCars(moving, glow, simple, inView);
   for (const c of chests) { const d = hypot(c.x - me.x, c.z - me.z); if (d < 130 && inView(c.x, c.y + 7, c.z, 8)) drawChest(c, d > 28 ? simple : moving, glow, d); }
   for (const o of loot) {
@@ -104,27 +126,50 @@ function render() {
       const k = Math.min(1, q.t * 3, (q.life - q.t) * 5) * (q.size || 1), R0 = 1.15 * k * (1 + Math.sin(clock * 11) * 0.05), z = q.size || 1; glim(q.x, q.y, q.z, (q.C ? 3 : 7) * k, [0.55, 0.25, 1]); glow.sphere.add(trs(q.x, q.y, q.z, 0, 0, 0, R0 * 2.6), 0.42, 0.16, 0.9, 0.22); for (const s of [1, 1.12, 1.28]) glow.torus.add(trs(q.x, q.y, q.z, clock * 4 * s, 0.35, 0.2, R0 * 1.35 * s), 1, 0.75 - (s - 1) * 1.6, 0.95, 1.2); for (const s of [-1, 1]) glow.cyl.add(trs(q.x, q.y + s * R0 * 4, q.z, 0, 0, 0, R0 * 0.2, R0 * 7, R0 * 0.2), 0.8, 0.6, 1, (0.8 + 0.2 * Math.sin(clock * 40)) * (q.C ? 0.3 : 1)); moving.sphere.add(trs(q.x, q.y, q.z, 0, 0, 0, R0), 0.01, 0, 0.03, 0);
       for (let i = 0; i < 5; i++) glow.sphere.add(trs(q.x, q.y, q.z, clock * (3 + i), 0.3, 0.15, R0 * (1.5 + i * 0.55), 0.05, R0 * (1.5 + i * 0.55)), 0.7 - i * 0.08, 0.26, 1, 0.3 - i * 0.05);
       const motes = q.C ? 36 : 90; for (let i = 0; i < motes; i++) { const a = i * 2.4 + clock * 6, l = (1 - (clock * 0.8 + i / motes) % 1) * 7 * Math.max(1, z * 0.75); moving.sphereFar.add(trs(q.x + Math.cos(a) * l * k, q.y + Math.sin(i * 7) * l * 0.12, q.z + Math.sin(a) * l * k, 0, 0, 0, 0.09 + (i % 3) * 0.05), ...(i % 4 ? [0.55, 0.2, 1] : [1, 0.75, 1]), 0.9); }
-    } else if (q.kind === 'horn') {
-      for (let j = 0; j < 4; j++) { const l = (q.t / q.life - j * 0.12) * q.range, w = l * 0.6; if (l < 0) continue; const c = [q.x + q.d[0] * l, q.y + q.d[1] * l, q.z + q.d[2] * l], u = [q.d[2], 0, -q.d[0]], n = hypot(...u) || 1;
-        for (let i = 0; i < 28; i++) { const a = i / 28 * TAU, x = Math.cos(a) * w / n; moving.sphereFar.add(trs(c[0] + u[0] * x, Math.max(terrain(c[0] + u[0] * x, c[2] + u[2] * x) + 0.1, c[1] + Math.sin(a) * w), c[2] + u[2] * x, 0, 0, 0, 0.3 * (1 - q.t / q.life) + 0.06), 1, 0.93, 0.75, 0.7); } }
+    } else if (q.kind === 'storm') {
+      const k = Math.min(1, q.t * 6, (q.life - q.t) * 4), f = 0.8 + Math.random() * 0.4, C = q.S.glow; glim(q.x, q.y, q.z, 6 * k * f, C); glow.sphere.add(trs(q.x, q.y, q.z, 0, 0, 0, 0.34 * k * f), 1, 1, 1, 1.2); glow.sphere.add(trs(q.x, q.y, q.z, 0, 0, 0, 0.75 * k * f), ...C, 0.4); glow.sphere.add(trs(q.x, q.y, q.z, 0, 0, 0, 1.7 * k), ...C, 0.12);
+      for (let i = 0; i < 3; i++) glow.torus.add(trs(q.x, q.y, q.z, clock * (5 + i * 2), clock * 3 + i * 2.1, i, 0.95 * k * f), ...C, 0.9);
+    } else if (q.kind === 'pulse') {                     // tight rings of pressure, thinning as they spread
+      const yaw = Math.atan2(q.d[0], q.d[2]), tip = Math.PI / 2 - Math.asin(clamp(q.d[1], -1, 1)), gone = 1 - q.t / q.life, C = q.S.glow;
+      for (let j = 0; j < 9; j++) { const l = (q.t / q.life * 1.15 - j * 0.045) * q.range; if (l < 0.6 || l > q.range) continue; const w = l * 0.5; glow.torus.add(trs(q.x + q.d[0] * l, q.y + q.d[1] * l, q.z + q.d[2] * l, yaw, tip, 0, w, w * (j % 3 ? 0.05 : 0.11), w), ...C, gone * (j % 3 ? 0.13 : 0.32)); }
+    } else if (q.kind === 'shatter') { glow.sphere.add(trs(q.x, q.y, q.z, 0, 0, 0, 0.6 + q.t * 14), ...q.S.glow, 0.5 * (1 - q.t / q.life));
+    } else if (q.kind === 'scorch') {                    // glowing cracks, cooling
+      const k = clamp((q.life - q.t) / q.life, 0, 1); moving.cylFar.add(trs(q.x, q.y + 0.02, q.z, 0, 0, 0, 2.1 * Math.min(1, k * 4), 0.03, 2.1 * Math.min(1, k * 4)), 0.07, 0.05, 0.05, 0); glow.cylFar.add(trs(q.x, q.y + 0.05, q.z, 0, 0, 0, 2.3, 0.02, 2.3), 1, 0.2, 0.04, 0.3 * k);
+      for (let i = 0; i < 7; i++) { const a = q.turn + i * 0.9, l = 0.9 + (i * 37 % 10) / 10; glow.box.add(trs(q.x + Math.cos(a) * l * 0.6, q.y + 0.08, q.z + Math.sin(a) * l * 0.6, -a + (i % 3 - 1) * 0.5, 0, 0, l * 1.1, 0.02, 0.07), 1, 0.45 * k + 0.1, 0.08, k); }
+    } else if (q.kind === 'still') {                     // a dome with a clock face on the floor. The hand sweeps round to when it all starts again
+      const u = clamp(q.t / q.life, 0, 1), k = Math.min(1, q.t * 5), C = q.S.glow, R1 = q.S.reach * k * (1 + (1 - Math.min(1, q.t * 3)) * 0.1), y = q.y + 0.07; glim(q.x, q.y + 2, q.z, 5 * k, C);
+      glow.sphere.add(trs(q.x, q.y, q.z, 0, 0, 0, R1), ...C, 0.07); glow.torus.add(trs(q.x, y, q.z, 0, 0, 0, R1, 0.02, R1), ...C, 0.12);
+      // Thin hoops, one flat on the ground and three upright that click round with the hand
+      const hoop = (M, r, n, w, ...c) => { for (let i = 0; i < n; i++) { const a = i / n * TAU; moving.box.add(mul(M, trs(Math.cos(a) * r, 0, Math.sin(a) * r, -a, 0, 0, w, w, r * TAU / n * 1.03)), ...c); } };
+      hoop(trs(q.x, y, q.z), R1, 48, 0.09, 0.1, 0.1, 0.12, -4); hoop(trs(q.x, y, q.z), R1 * 0.76, 40, 0.05, 0.1, 0.1, 0.12, -4);
+      const click = Math.floor(q.t * 2) + Math.min(1, q.t * 2 % 1 * 5); for (let s = 0; s < 3; s++) hoop(trs(q.x, q.y, q.z, s * 1.05 + click * 0.13 * (s % 2 ? -1 : 1), Math.PI / 2), R1 * (1 - s * 0.03), 48, 0.055, ...(s ? [0.16, 0.16, 0.19] : C), s ? -4 : 0.8);
+      for (let i = 0; i < 60; i++) { const a = i / 60 * TAU, big = i % 5 === 0; if (i / 60 < u) continue; moving.box.add(trs(q.x + Math.sin(a) * R1 * (big ? 0.82 : 0.86), y, q.z - Math.cos(a) * R1 * (big ? 0.82 : 0.86), -a, 0, 0, big ? 0.09 : 0.035, 0.02, R1 * (big ? 0.13 : 0.05)), ...(big ? [1, 0.82, 0.5] : [0.12, 0.12, 0.14]), big ? 0.9 : 0); }
+      const a = u * TAU; moving.box.add(trs(q.x + Math.sin(a) * R1 * 0.36, y + 0.03, q.z - Math.cos(a) * R1 * 0.36, -a, 0, 0, 0.14, 0.04, R1 * 0.72), 1, 0.6, 0.2, 0.9);
+      for (let i = 0; i < 40; i++) { const b = i * 2.4, l = R1 * (0.25 + 0.7 * ((i * 53 % 40) / 40)); moving.box.add(trs(q.x + Math.cos(b) * l, q.y + 0.4 + (i * 29 % 40) / 40 * R1 * 0.6, q.z + Math.sin(b) * l, b, i, 0, 0.07, 0.07, 0.07), 1, 0.82, 0.5, 0.7); }       // dust, hanging where it was
     } else {
-      const y = terrain(q.x, q.z), k = q.t < 0 ? 0.06 : Math.min(1, (q.life - q.t) * 3) * (0.92 + Math.sin(clock * 50) * 0.08);
+      const y = terrain(q.x, q.z), k = q.t < 0 ? 0.06 : Math.min(1, (q.life - q.t) * 3) * (0.92 + Math.sin(clock * 50) * 0.08) * (q.wide || 1);
       for (const [w, a] of [[1, 0.9], [2, 0.35], [3.2, 0.18]]) glow.cyl.add(trs(q.x, y + 90, q.z, 0, 0, 0, w * k, 180, w * k), 1, 0.5 + 0.35 / w, 0.3, a);
-      glow.cylFar.add(trs(q.x, y + 0.15, q.z, 0, 0, 0, 3.8, 0.05, 3.8), 1, 0.35, 0.2, 0.5);
+      glow.cylFar.add(trs(q.x, y + 0.15, q.z, 0, 0, 0, 3.6 * (q.wide || 1), 0.05, 3.6 * (q.wide || 1)), 1, 0.35, 0.2, 0.5);
     }
   }
   for (const b of shells) {
     const M = trs(b.x, b.y, b.z, Math.atan2(b.vx, b.vz), Math.PI / 2 - Math.atan2(b.vy, hypot(b.vx, b.vz)));
-    if (b.kind === 'goose') {
-      const G = trs(b.x, b.y, b.z, Math.atan2(b.vx, b.vz), -Math.atan2(b.vy, hypot(b.vx, b.vz)) * 0.6, 0, 1.25), put = (mesh, m, ...c) => moving[mesh].add(mul(G, m), ...c, 0.1), beat = Math.sin(b.t * 26 + b.n) * 0.8;
-      put('sphere', trs(0, 0, 0, 0, 0, 0, 0.2, 0.18, 0.36), 0.96, 0.97, 1); put('cyl', trs(0, 0.1, 0.42, 0, 1.2, 0, 0.055, 0.4, 0.055), 0.96, 0.97, 1); put('sphere', trs(0, 0.19, 0.64, 0, 0, 0, 0.09, 0.085, 0.11), 0.96, 0.97, 1); put('cone', trs(0, 0.17, 0.81, 0, Math.PI / 2, 0, 0.045, 0.18, 0.035), 1, 0.5, 0.1); put('cone', trs(0, 0.04, -0.42, 0, -1.4, 0, 0.12, 0.24, 0.05), 0.9, 0.92, 0.95);
-      for (const s of [-1, 1]) { put('sphere', trs(s * 0.06, 0.23, 0.7, 0, 0, 0, 0.022), 0.9, 0.05, 0.05); put('box', mul(trs(s * 0.12, 0.08, 0, 0, 0, s * beat), trs(s * 0.34, 0, -0.02, 0, 0, 0, 0.68, 0.035, 0.28)), 0.93, 0.95, 0.98); }
+    if (b.kind === 'drone') {                            // a dark dart: four swept fins, one red eye, and a hot tail
+      const G = trs(b.x, b.y, b.z, Math.atan2(b.vx, b.vz), -Math.atan2(b.vy, hypot(b.vx, b.vz)) * 0.8, b.t * 7 + b.n), put = (mesh, m, ...c) => moving[mesh].add(mul(G, m), ...c), C = b.S.glow;
+      put('capsule', trs(0, 0, 0, 0, Math.PI / 2, 0, 0.075, 0.5, 0.075), 0.09, 0.1, 0.11, -4); put('cone', trs(0, 0, 0.36, 0, Math.PI / 2, 0, 0.066, 0.24, 0.066), 0.2, 0.21, 0.23, -4); put('cyl', trs(0, 0, -0.06, 0, Math.PI / 2, 0, 0.082, 0.05, 0.082), 0.32, 0.33, 0.35, -4);
+      for (let i = 0; i < 4; i++) { const f = trs(0, 0, 0, 0, 0, i * Math.PI / 2 + 0.78); put('box', mul(f, trs(0.15, 0, -0.14, 0.55, 0, 0, 0.2, 0.012, 0.11)), 0.13, 0.14, 0.15, -4); glow.box.add(mul(mul(G, f), trs(0.235, 0, -0.2, 0, 0, 0, 0.012, 0.016, 0.09)), ...C, 0.9); }
+      glow.sphere.add(mul(G, trs(0, 0, 0.3, 0, 0, 0, 0.055)), ...C, 1); glow.sphere.add(mul(G, trs(0, 0, -0.34, 0, 0, 0, 0.07, 0.07, 0.2)), 1, 0.6, 0.3, 0.9);
     } else if (b.kind === 'hole') { moving.sphere.add(trs(b.x, b.y, b.z, 0, 0, 0, 0.26), 0.02, 0, 0.05, 0); glow.sphere.add(trs(b.x, b.y, b.z, clock * 9, 0.4, 0, 0.62, 0.08, 0.62), 0.6, 0.25, 1, 0.9); }
     else if (b.kind === 'foam') moving.sphere.add(trs(b.x, b.y, b.z, 0, 0, 0, 0.42), 0.95, 0.97, 1, 0.1);
     else if (b.kind === 'grenade') moving.sphere.add(trs(b.x, b.y, b.z, 0, 0, 0, 0.12), 0.2, 0.35, 0.15, Math.sin(b.t * b.t * 30) > 0.3 ? 0.9 : 0);
     else { moving.cyl.add(mul(M, trs(0, 0, 0, 0, 0, 0, 0.08, 0.5, 0.08)), 0.3, 0.36, 0.26, 0); moving.cone.add(mul(M, trs(0, 0.34, 0, 0, 0, 0, 0.09, 0.2, 0.09)), 0.85, 0.2, 0.15, 0); glow.sphere.add(trs(b.x, b.y, b.z, 0, 0, 0, 0.4), 1, 0.55, 0.2, 0.8); }
   }
-  for (const f of foes) if (f.stalled > 0) {
+  for (const f of foes) if (f.primed > clock) {          // humming, and ready to come apart
+    const F = TYPES[f.type], h = heart(f), w = F.girth * f.scale * 1.25, k = 0.45 + 0.35 * Math.sin(clock * 22 + f.phase0); if (!inView(...h, 4)) continue;
+    for (const s of [-1, 1]) glow.torus.add(trs(h[0], h[1] + s * Math.max(0.3, F.mid * 0.45) * f.scale * Math.sin(clock * 5 + f.phase0), h[2], 0, 0, 0, w, 0.12, w), ...ARMS.sonic.glow, k);
+  }
+  const halts = fields.filter(q => q.kind === 'still');
+  for (const f of foes) if (f.stalled > 0 && !halts.some(q => hypot(f.x - q.x, f.z - q.z) < q.S.reach + 2)) {
     const F = TYPES[f.type], h = Math.max(1.5, F.mid * 2) * f.scale;
     glow.box.add(trs(f.x, F.mid ? f.y + h / 2 : f.y, f.z, f.yaw, 0, 0, F.girth * 2.5 * f.scale, F.mid ? h : f.scale, F.girth * 2.5 * f.scale + (F.nose > 0.8 ? f.scale * 1.4 : 0)), 0.02, 0.2, 0.4, 0.5);
   }
@@ -154,7 +199,7 @@ function render() {
     drawThrown(mul(tilt, mul(trs(0, 0, 0, saber.spin, 0, 0, 1.9), trs(0, 0, -0.45, 0, Math.PI / 2, 0))), me.arms.Thrown.id, moving, glow);
     if (me.arms.Thrown.id === 'saber') for (const [r, a] of [[1.25, 0.3], [1, 0.25]]) glow.sphere.add(mul(tilt, trs(0, 0, 0, 0, 0, 0, r, 0.09, r)), ...W.saber, a);
   }
-  for (const t of trails) { const k = (1 - t.t / (t.life || 0.35)) * (t.life ? 0.6 + 0.4 * Math.sin(clock * 90 + t.a[0] * 9) : 1); if (t.core) moving.cylFar.add(between(t.a, t.b, 0.045 * k), t.color[0] * 0.4, t.color[1] * 0.75, t.color[2] * 0.9, 0.8); glow.cyl.add(between(t.a, t.b, 0.035 * k * (t.wide || 1)), ...(t.color ? t.color : t.red ? [1, 0.25, 0.2] : t.gold ? [1, 0.75, 0.3] : [0.7, 0.85, 1]), 0.8 * k); }
+  for (const t of trails) { if (t.v || t.wisp || t.laser || t.ray) { drawShot(t, eye, glow, moving); continue; } const k = (1 - t.t / (t.life || 0.35)) * (t.life ? 0.6 + 0.4 * Math.sin(clock * 90 + t.a[0] * 9) : 1); if (t.core) moving.cylFar.add(between(t.a, t.b, 0.045 * k), t.color[0] * 0.4, t.color[1] * 0.75, t.color[2] * 0.9, 0.8); glow.cyl.add(between(t.a, t.b, 0.035 * k * (t.wide || 1)), ...(t.color ? t.color : t.red ? [1, 0.25, 0.2] : t.gold ? [1, 0.75, 0.3] : [0.7, 0.85, 1]), 0.8 * k); }
   // The world's glow goes in first; the weapon's glow is drawn on its own pass.
   const worldGlow = {}; for (const k in glow) worldGlow[k] = glow[k].n;
   const armed = !ship && mode !== 'dead' && !me.driving && mpAlive();
@@ -174,6 +219,12 @@ function render() {
   const near = onGun();                                  // the gun you're stood behind is too thin to shade itself cleanly up close
   for (const k in moving) if (!(near && /^(mount~\w+~gun|truck~\w+~mount)/.test(k)) && !/Glass$|Trim$|Dot$|Bit$|^rim|^eye~|~tiny~(ear|jaw|beak|hand|glove)/.test(k) && moving[k].n && moving[k].lands(LP)) moving[k].shade();       // eyes and other specks cast nothing you'd notice
 
+  if (LP2) {                                             // further out, in less detail
+    gl.bindFramebuffer(gl.FRAMEBUFFER, R.wide.on); gl.viewport(0, 0, R.wide.size, R.wide.size); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(R.shadow.u.VP, false, LP2);
+    for (const k in still) if (still[k].n) still[k].shade(still[k].cuts[SLICES * 2 + 1]);
+    for (const k in moving) if (!/Glass$|Trim$|Dot$|Bit$|^rim|^eye~|~tiny~(ear|jaw|beak|hand|glove)/.test(k) && moving[k].n && moving[k].lands(LP2)) moving[k].shade();
+  }
+
   const t = Math.tan(lens * Math.PI / 360);
   const side = [Math.cos(me.yaw), -Math.sin(me.yaw)], fw = facing(me.yaw, me.pitch), away = saber.state !== 'held' && me.arms.Thrown.id === 'saber';
   const lit = away ? [saber.x, saber.y, saber.z, 1.1] : [eye[0] - side[0] * 0.5 + fw[0] * 0.6, eye[1] - 0.1, eye[2] - side[1] * 0.5 + fw[2] * 0.6, 0];
@@ -181,22 +232,24 @@ function render() {
   const lc = [...W.saber, 1, 0.75, 0.4]; glims.sort((a, b) => b[3] / (9 + (b[0] - me.x) ** 2 + (b[2] - me.z) ** 2) - a[3] / (9 + (a[0] - me.x) ** 2 + (a[2] - me.z) ** 2));
   const beam = car && [car.x + Math.sin(car.yaw) * 4.2, car.y + 1, car.z + Math.cos(car.yaw) * 4.2, 0.28], lamps = [...lit, ...(me.driving ? beam : [eye[0] + fw[0], eye[1], eye[2] + fw[2], flash * 1.6])];
   for (const i of [away ? -1 : 0, me.driving || flash > 0.05 ? -1 : 1]) { const q = i < 0 ? null : glims.shift(); if (q) { for (let j = 0; j < 4; j++) lamps[i * 4 + j] = q[j]; for (let j = 0; j < 3; j++) lc[i * 3 + j] = q[4][j]; } }
+  for (let i = 2; i < looks.lamps; i++) { const q = glims.shift(); lamps.push(...(q ? q.slice(0, 4) : [0, 0, 0, 0])); lc.push(...(q ? q[4] : [0, 0, 0])); }
   glims.length = 0;
   const air = u => { gl.uniform3fv(u.fog, W.fog); gl.uniform3fv(u.hor, W.hor); gl.uniform3fv(u.zen, W.zen); gl.uniform3fv(u.sun, W.sun); gl.uniform3fv(u.sunlight, W.sunlight); gl.uniform1f(u.haze, W.haze); };
   const use = ({ p, u }, VP1 = VP, eye1 = eye, mirror = R.roundOf === W ? 1 : 0) => {
-    gl.useProgram(p); gl.uniform1i(u.sm, 0); gl.uniform1i(u.roads, 1); gl.uniform1i(u.grains, 2); gl.uniform1i(u.skins, 3); gl.uniform1i(u.around, 4); gl.uniform1i(u.lands, 5); gl.uniform3fv(u.pave, W.ground); gl.uniform1f(u.mirror, mirror); gl.uniform4fv(u.how, R.how); gl.uniform2f(u.road, W.roads.size, ROAD);
+    gl.useProgram(p); gl.uniform1i(u.sm, 0); gl.uniform1i(u.roads, 1); gl.uniform1i(u.grains, 2); gl.uniform1i(u.skins, 3); gl.uniform1i(u.around, 4); gl.uniform1i(u.lands, 5); gl.uniform1i(u.before, 6); gl.uniform1i(u.beforeFar, 7); gl.uniform1i(u.bare, 8); gl.uniform1i(u.sm2, 9); if (LP2) gl.uniformMatrix4fv(u.LP2, false, LP2); if (u.was) { gl.uniformMatrix4fv(u.was, false, N.was || VP); gl.uniform1f(u.had, mirror && N.was ? 1 : 0); } gl.uniform3fv(u.pave, W.ground); gl.uniform1f(u.mirror, mirror); gl.uniform4fv(u.how, R.how); gl.uniform2f(u.road, W.roads.size, ROAD);
     air(u); gl.uniform1f(u.now, clock); gl.uniform1f(u.mist, W.mist); gl.uniform3fv(u.low, W.low); gl.uniform3fv(u.high, W.high);
     gl.uniform3fv(u.rock, W.B.rock); gl.uniform3fv(u.alt, W.alt); gl.uniform3fv(u.bounce, W.B.bounce); gl.uniform1f(u.grain, W.B.grain); gl.uniform1f(u.wet, W.wet); gl.uniform2f(u.tops, ...W.tops); gl.uniform3fv(u.crags, W.crag); { const p = volcano(); if (p) { gl.uniform4f(u.cone, p.x, p.z, p.r, p.crater); gl.uniform4f(u.vent, p.lake ??= terrain(p.x, p.z), p.p, fury, p.run); } else gl.uniform4f(u.cone, 0, 0, 0, 0); } gl.uniform4f(u.city, W.city ? W.city.every : 0, W.city ? W.city.half : 0, W.mix ? -CORNERS.city : W.arena, W.stars > 0.3 ? 0.45 : W.stars > 0 ? 0.25 : 0.05);
     gl.uniformMatrix4fv(u.VP, false, VP1); gl.uniformMatrix4fv(u.LP, false, LP); gl.uniform3fv(u.eye, eye1);
     gl.uniform4fv(u.lp, lamps); gl.uniform3fv(u.lc, lc);
   };
+  gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, R.wide.x); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, R.depth); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, N.far || null); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, N.flat);
   gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, R.landTex); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D_ARRAY, R.skins); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, R.grains); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, R.roadTex); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R.depth);
   const ground = (from, look, reach, slack) => {
     Batch.oneSided(false); [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1], [...W.ground, 0]].forEach((q, i) => gl.vertexAttrib4f(2 + i, ...q));
     for (const c of R.chunks) {
       const x = c.mx - from[0], z = c.mz - from[2];
       if (x * look[0] + z * look[2] < -slack || x * x + z * z > reach * reach) continue;       // behind you, or lost in the haze
-      const near = c.near && c.d < 90, l = R.lod[near ? 0 : 1];
+      const near = c.near && c.d < 90 * finer(), l = R.lod[near ? 0 : 1];
       gl.bindVertexArray((near ? c.near : c.far).vao); gl.drawElements(gl.TRIANGLES, l.count, gl.UNSIGNED_SHORT, 0);
     }
   };
@@ -219,7 +272,7 @@ function render() {
   gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_CUBE_MAP, R.around[0]); gl.activeTexture(gl.TEXTURE0);
   const swapRound = () => { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_CUBE_MAP, R.around[1]); gl.generateMipmap(gl.TEXTURE_CUBE_MAP); gl.activeTexture(gl.TEXTURE0); R.around.reverse(); R.roundOf = W; R.face = 0; };
   // Nothing in the reflections moves, so they only need doing again once you have
-  if (R.roundOf !== W) { for (let i = 0; i < 6; i++) lookRound(i); swapRound(); } else if (fancy > 1 && (R.turn = (R.turn || 0) + 1) % 3 === 0 && (R.face || hypot((me.driving ? car.x : me.x) - R.roundAt[0], (me.driving ? car.z : me.z) - R.roundAt[2], (me.driving ? car.y : me.y) + 1.3 - R.roundAt[1]) > 1)) { lookRound(R.face++); if (R.face === 6) swapRound(); }
+  if (R.roundOf !== W) { for (let i = 0; i < 6; i++) lookRound(i); swapRound(); } else if (fancy > 1 && (looks.mirror > 1 || (R.turn = (R.turn || 0) + 1) % 3 === 0) && (R.face || hypot((me.driving ? car.x : me.x) - R.roundAt[0], (me.driving ? car.z : me.z) - R.roundAt[2], (me.driving ? car.y : me.y) + 1.3 - R.roundAt[1]) > 1)) { lookRound(R.face++); if (R.face === 6) swapRound(); }
   gl.bindFramebuffer(gl.FRAMEBUFFER, N.scene); gl.viewport(0, 0, w, h); gl.clear(gl.DEPTH_BUFFER_BIT);
   use(R.main);
   // Solid things first, then the ground, then the sky, so nothing that's covered up gets painted
@@ -231,7 +284,8 @@ function render() {
   }
   drawAll(moving); drawStill(way, wide, false, VP); drawStill(way, wide, true); if (fancy) { lawn(eye[0], eye[2]); for (const b of R.lawn.sets) b.draw(); } use(W.city ? R.city : R.land);
   R.chunks.sort((a, b) => a.d - b.d); ground(eye, look, reach, 34); heavens(cam, t * aspect, t);
-  if (fancy > 1 && N.nook) shadeNooks(N, t, aspect);
+  const nooks = looks.nooks && fancy > 1 && N.nook, shafts = looks.shafts && fancy > 1 && N.nook; if (nooks || shafts || N.far && (looks.mirror > 2 || N.other)) measure(N); if (nooks) shadeNooks(N, t, aspect);
+  gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, R.landTex); gl.activeTexture(gl.TEXTURE0); gl.bindFramebuffer(gl.FRAMEBUFFER, N.scene); gl.viewport(0, 0, w, h);
 
   gl.enable(gl.BLEND); gl.depthMask(false);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -242,7 +296,7 @@ function render() {
   gl.bindTexture(gl.TEXTURE_2D, R.depth); use(R.main); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); for (const k in moving) if (/Glass$/.test(k)) moving[k].draw();        // car windows
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); Batch.oneSided(false);
   gl.useProgram(R.motes.p); gl.bindVertexArray(R.moteVao); gl.uniformMatrix4fv(R.motes.u.VP, false, VP); gl.uniform3fv(R.motes.u.eye, eye);
-  gl.uniform1f(R.motes.u.t, clock); gl.uniform1f(R.motes.u.wind, W.wind); gl.uniform1f(R.motes.u.fall, W.B.motes[2]); gl.uniform3fv(R.motes.u.color, W.B.motes[1]); gl.uniform1f(R.motes.u.size, h * 0.035 / Math.min(1, t * 1.2)); gl.drawArrays(gl.POINTS, 0, W.motes);
+  gl.uniform1f(R.motes.u.t, clock); gl.uniform1f(R.motes.u.wind, W.wind); gl.uniform1f(R.motes.u.fall, W.B.motes[2]); gl.uniform3fv(R.motes.u.color, W.B.motes[1]); gl.uniform1f(R.motes.u.size, h * 0.035 / Math.min(1, t * 1.2)); gl.drawArrays(gl.POINTS, 0, Math.min(2600, W.motes * looks.dust | 0));
 
   const glowPass = own => {                              // own: what drawHands added, otherwise the world's
     Batch.allow = false; use(R.glowing); if (own) gl.uniformMatrix4fv(R.glowing.u.VP, false, lensVP); gl.blendFunc(gl.ONE, gl.ONE);
@@ -253,7 +307,8 @@ function render() {
   glowPass(false);
   if (drawn) { gl.depthRange(0, 0.02); glowPass(true); gl.depthRange(0, 1); }
   gl.depthMask(true); gl.disable(gl.BLEND);
-  Batch.oneSided(false); { const p = [0, 1, 3].map(k => VP[k] * W.sun[0] + VP[k + 4] * W.sun[1] + VP[k + 8] * W.sun[2]), x = p[0] / p[2] / 2 + 0.5, y = p[1] / p[2] / 2 + 0.5, k = clamp(1.5 - Math.max(Math.abs(x - 0.5), Math.abs(y - 0.5)) * 1.4, 0, 1); finish(N, fancy ? 0.075 : 0, fancy > 1 && N.nook && p[2] > 0 && k > 0 ? [x, y, 0.34 * k] : null); }; seeDouble(w, h);
+  Batch.oneSided(false); { const p = [0, 1, 3].map(k => VP[k] * W.sun[0] + VP[k + 4] * W.sun[1] + VP[k + 8] * W.sun[2]), x = p[0] / p[2] / 2 + 0.5, y = p[1] / p[2] / 2 + 0.5, k = clamp(1.5 - Math.max(Math.abs(x - 0.5), Math.abs(y - 0.5)) * 1.4, 0, 1); const air = looks.shafts > 1 && !ship, lens2 = { cam, eye, t, aspect, LP, LP2, was: N.was, aim: ship ? 0 : ease, at: looks.focus && ease > 0.05 ? Math.min(250, rayWorld(eye, look, 250)) : 0 };
+    finish(N, fancy ? 0.075 * looks.glow : 0, shafts && (air || p[2] > 0 && k > 0) ? [x, y, air ? 1 : 0.34 * k] : null, lens2); N.was = VP; }; seeDouble(vw, vh);
   W.haze = haze;
 }
 

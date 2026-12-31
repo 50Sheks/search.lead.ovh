@@ -1,27 +1,28 @@
-/* Signing in to a lobby, and talking to the server. See server/ for the other end */
+/* Signing in, and talking to the server. Choosing a lobby is in hall.js, and the lobby itself in lobby.js. See server/ for the other end */
 'use strict';
 
-// {ws, id, epoch, lobby, others, ...} while signed in to a lobby, otherwise null
+// {ws, name, list, id, epoch, lobby, others, ...} while signed in, otherwise null. lobby is null until you're in one
 let net = null;
 const door = document.getElementById('door'), D = Object.fromEntries([...door.querySelectorAll('[id]')].map(e => [e.id.replace('d-', ''), e]));
 
 function say(text) { setText(D.said, text || ''); }
 function showDoor() {
-  const inside = !!net?.lobby; D.form.hidden = inside; const fresh = inside && (D.lobby.hidden || !door.open); D.lobby.hidden = !inside; door.classList.toggle('full', inside);
-  if (inside) showLobby();
+  const inside = !!net?.lobby, choosing = !inside && !!net?.name; D.form.hidden = inside || choosing; const fresh = inside ? D.lobby.hidden || !door.open : choosing && (D.hall.hidden || !door.open); D.lobby.hidden = !inside; D.hall.hidden = !choosing; door.classList.toggle('full', inside || choosing);
+  if (inside) showLobby(); else if (choosing) showHall();
   if (!door.open) door.showModal();
-  if (!inside) (D.name.value ? D.lobbyname : D.name).focus(); else if (fresh) focusLobby();
+  if (inside) { if (fresh) focusLobby(); } else if (choosing) { if (fresh) focusHall(); } else D.name.focus();
 }
 function signIn(e) {
   e.preventDefault(); if (net) return;
   if (!location.host) { say('Multiplayer only works on the hosted site'); return; }
   say('Connecting\u2026'); D.join.disabled = true;
   let ws; try { ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/play`); } catch { say('Can\u2019t reach the server'); D.join.disabled = false; return; }
-  ws.binaryType = 'arraybuffer'; const mine = net = { ws, id: 0, epoch: 0, lobby: null, others: new Map(), at: 0, play: null, alive: false }; let why = 'Can\u2019t reach the server';
-  ws.onopen = () => { ws.send(JSON.stringify({ t: 'join', name: D.name.value, lobby: D.lobbyname.value, pass: D.pass.value })); };
-  ws.onmessage = m => { if (net !== mine) return; if (typeof m.data !== 'string') { heardFrom(m.data); return; } const o = JSON.parse(m.data); if (o.t === 'no') { why = o.why; ws.close(); } else told(o); };
-  ws.onclose = () => { if (net === mine) signedOut(mine.lobby ? 'Lost the connection to the server' : why); };
+  ws.binaryType = 'arraybuffer'; net = newNet(ws); let why = 'Can\u2019t reach the server';
+  ws.onopen = () => { ws.send(JSON.stringify({ t: 'hello', name: D.name.value })); };
+  ws.onmessage = m => { if (net?.ws !== ws) return; if (typeof m.data !== 'string') { heardFrom(m.data); return; } const o = JSON.parse(m.data); if (o.t === 'no' && !net.name) { why = o.why; ws.close(); } else told(o); };
+  ws.onclose = () => { if (net?.ws === ws) signedOut(net.name ? 'Lost the connection to the server' : why); };
 }
+const newNet = (ws, name = '') => ({ ws, name, list: [], id: 0, epoch: 0, lobby: null, others: new Map(), at: 0, play: null, alive: false });
 const ask = o => { if (net?.ws.readyState === 1) net.ws.send(JSON.stringify(o)); };
 function signedOut(why) {
   const ws = net?.ws; net = null; ws?.close(); D.join.disabled = false; lobbyPage = 'room'; clearTags();
@@ -29,7 +30,11 @@ function signedOut(why) {
   say(why); showDoor();
 }
 function told(o) {
-  if (o.t === 'in') { net.id = o.id; D.join.disabled = false; D.pass.value = ''; say(''); }
+  if (o.t === 'hello') { net.name = o.name; D.join.disabled = false; say(''); }
+  else if (o.t === 'lobbies') { const first = !D.form.hidden || !D.lobby.hidden; net.list = o.list; if (first && door.open) showDoor(); else if (door.open && !net.lobby) showHall(); }
+  else if (o.t === 'no') { net.trying = false; say(o.why); }
+  else if (o.t === 'left') { net = newNet(net.ws, net.name); lobbyPage = 'room'; say(''); }        // the list follows
+  else if (o.t === 'in') { net.id = o.id; net.trying = false; shutHall(); say(''); }
   else if (o.t === 'lobby') { net.lobby = o; for (const id of net.others.keys()) if (!o.players.some(p => p.id === id && p.in)) net.others.delete(id); if (door.open || mode === 'menu') showDoor(); }
   else if (o.t === 'busy') setText(D.wait, o.why);
   else if (o.t === 'play') {                             // into a match. The next one after a vote may be on the map that's already up

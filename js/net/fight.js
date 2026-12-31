@@ -3,7 +3,7 @@
 'use strict';
 
 const hudBox = ui.querySelector('[data-id=hud]'), make = (cls, tag = 'div', into = hudBox) => { const e = document.createElement(tag); e.className = cls; e.hidden = true; into.append(e); return e; };
-const F = { top: make('mptop'), feed: make('mpfeed'), from: make('mpfrom'), board: make('mpboard'), vote: make('mpvote'), shop: make('mpshop'), marks: make('names marks', 'div', ui) };
+const F = { top: make('mptop'), feed: make('mpfeed'), board: make('mpboard'), vote: make('mpvote'), shop: make('mpshop'), marks: make('names marks', 'div', ui) };
 ui.insertBefore(F.marks, hudBox);
 const nameOf = id => net.lobby?.players.find(p => p.id === id)?.name || 'Somebody', teamOf = id => net.lobby?.players.find(p => p.id === id)?.team ?? 0;
 const solo = () => !!MODES[net.mode]?.solo, mate = id => guest || !solo() && teamOf(id) === net.team, inkOf = id => guest ? css(SUITS[(id - 1) % SUITS.length].map(v => 0.35 + v)) : solo() ? id === net.id ? '#ffc861' : '#f2f7ff' : TEAMS[teamOf(id)].css;
@@ -13,7 +13,7 @@ function startFight(o) {                                 // a fresh match, befor
   Object.assign(net, { mode: o.mode, team: o.team, limit: o.limit, alive: false, table: [], scores: [0, 0], left: timeOf(o.mode, W?.mp?.big ? 'large' : 'small'), o: null, voting: null, diedAt: -9, killer: 0, feed: [], fallen: [], blades: [], level: 0, thrownBy: null, bornAt: -9, starts: -9, slowFor: 0, waiting: true }); clearStreaks();
   net.others.clear(); if (me) clearLarge(); clearTags(); F.feed.replaceChildren(); F.vote.hidden = true; if (W?.mp && me) { me.arms = { Pistol: full('sidearm'), Thrown: { id: 'saber' } }; gun.cls = 'Pistol'; me.cash = 0; banner(MODES[o.mode].name, `${MODES[o.mode].does}${MODES[o.mode].fixed ? '' : `. First to ${o.limit.toLocaleString()} ${o.limit === 1 ? MODES[o.mode].to.slice(0, -1) : MODES[o.mode].to}`}`); }
 }
-function endFight() { clearStreaks(); for (const k in F) F[k].hidden = true; F.marks.replaceChildren(); marks.clear(); shopping(false); }
+function endFight() { me.slow = me.numb = me.alight = 0; clearStreaks(); for (const k in F) F[k].hidden = true; F.marks.replaceChildren(); marks.clear(); shopping(false); }
 function carry(o) {                                      // what the server says you're holding
   const was = slot()?.id; me.arms = { Thrown: { id: o.thrown } }; for (const [id, ammo, spare, gild, place] of o.arms) me.arms[HOLDS[place]] = { id, ammo, spare, gild: gild ? 5 : 0 }; me.cash = o.cash;
   const to = placeOf(o.bought && ARMS[o.bought] ? o.bought : me.arms[gun.cls] && !o.level && !o.fresh ? slot().id : o.best);
@@ -23,15 +23,15 @@ function carry(o) {                                      // what the server says
 /* ---------- News from the server ---------- */
 const HEARD = {
   spawn(o) {
-    if (net.n || net.bornAt > 0) polish(); gun.heat = {}; net.strayed = false; net.home = [o.x, o.z]; net.epoch = o.epoch; me.driving = false; net.seat = -1; net.seed = o.seed; net.n = 0; net.alive = true; net.waiting = false; net.bornAt = clock; Object.assign(me, { hp: 100, hurtAt: -9, cigs: 5, drinks: 2, cig: 0, drunk: 0, sip: 0, low: 0, pitch: 0, slow: 0, ...STEADY }); saber.state = 'held'; putMe(o); carry({ ...o, fresh: true }); if ($.banner.textContent && clock > net.starts) bannerUntil = Math.min(bannerUntil, clock + 1.2); },
+    if (net.n || net.bornAt > 0) polish(); gun.heat = {}; net.strayed = false; net.home = [o.x, o.z]; net.epoch = o.epoch; me.driving = false; net.seat = -1; net.seed = o.seed; net.n = 0; net.alive = true; net.waiting = false; net.bornAt = clock; Object.assign(me, { hp: 100, hurtAt: -9, cigs: 5, drinks: 2, cig: 0, drunk: 0, sip: 0, low: 0, pitch: 0, slow: 0, numb: 0, alight: 0, ...STEADY }); saber.state = 'held'; putMe(o); carry({ ...o, fresh: true }); if ($.banner.textContent && clock > net.starts) bannerUntil = Math.min(bannerUntil, clock + 1.2); },
   fix(o) { net.epoch = o.epoch; putMe(o); },
   kit(o) { carry(o); if (o.crate) pop(`${ARMS[o.bought].name}, ${Math.round((STREAKS.crate.boost - 1) * 100)}% more damage`, 'gold'); if (o.level) { net.level = o.level; pop(`Gun ${o.level + 1} of ${LADDER.length}: ${ARMS[o.best].name}`, 'gold'); sound.prize(1); } else { sound.till(); sound.part('home'); } fillShop(); },
   cash(o) { me.cash = o.cash; fillShop(); },
   ammo(o) { const A = Object.values(me.arms).find(A => A.id === o.id); if (A) Object.assign(A, { ammo: o.ammo, spare: o.spare }); },
-  hurt(o) { me.hurtAt = clock; shake = Math.max(shake, 0.12 + Math.min(0.35, o.dmg / 120)); if (clock - (net.oof ?? -9) > 0.12) { net.oof = clock; sound.hurt(); } net.from = { x: o.x, z: o.z, t: clock }; },
+  hurt(o) { if (o.burn) { me.hurtAt = clock; sting(o.dmg, o.x, o.z, true, false); return; } me.hurtAt = clock; shake = Math.max(shake, 0.12 + Math.min(0.35, o.dmg / 120)); if (clock - (net.oof ?? -9) > 0.12) { net.oof = clock; sound.hurt(); } sting(o.dmg, o.x, o.z); },
   hit(o) { hitMark(o.dead, o.head); const p = net.others.get(o.id); if (p) puff(p.x, p.y + (o.head ? 1.65 : 1.2), p.z, o.dead ? 14 : 5, 3, [0.6, 0.04, 0.04], 0, 0.045); },
   act(o) { heardAct(o); },
-  slow(o) { me.slow = Math.max(me.slow || 0, o.s); if (o.s > 1.5) pop('Stuck fast'); },
+  slow(o) { me.slow = Math.max(me.slow || 0, o.s); if (o.numb) { if (!(me.numb > 0)) sound.numb(); me.numb = Math.max(me.numb || 0, o.s); } else if (o.s > 1.5) pop('Stuck fast'); },
   kill(o) {
     const p = net.others.get(o.who), gone = { bomb: 'bomb', car: 'car', bang: 'exploding car', sea: 'the sea', fall: 'a long fall' }[o.gun] || ITEM(o.gun)?.name || STREAKS[o.gun]?.name || '';
     if (p && p.x !== undefined) { net.fallen.push({ ...p, past: null, fell: clock, blown: ['rocket', 'grenade', 'bomb', 'bang', 'trawler', 'ac130'].includes(o.gun), way: Math.random() < 0.5 ? -1 : 1 }); net.others.delete(o.who); }
@@ -80,7 +80,7 @@ function fireAt(S, A, quick, hip) {
   const loose = looseness(S, aim, warm(gun.heat[A.id] ||= {}, A.id, S, at / 1000));
   for (let i = 0; i < (S.pellets || 1); i++) {
     const d = scatter(net.seed, net.n, i, yaw, pitch, loose, !!S.pellets), wall = rayWorld(o, d, 300), far = S.pierce ? wall : stopsAt(o, d, wall), end = o.map((v, k) => v + d[k] * far);
-    if (far === wall && wall < 299 && i < 5) puff(...end, S.cls === 'Sniper' ? 12 : 4, 3); if (i < 6) trails.push({ a: muzzleAt(o, d), b: end, t: S.auto ? 0.2 : S.cls === 'Sniper' ? 0 : 0.1, gold: true, color: S.beam, wide: S.beam ? 2.6 : 1 });
+    if (far === wall && wall < 299 && i < 5) puff(...end, S.cls === 'Sniper' ? 12 : 4, 3); if (i < 8) tracer(muzzleAt(o, d), end, S);
   }
 }
 // Somebody else's shot: a bang, quieter the further off, and a trail
@@ -91,11 +91,11 @@ function theyFired(id, i, yaw, pitch, aim) {
   const f = facing(yaw, pitch), truck = p.flags & 16 && cars.find(c => c.gunBy === id), o = truck ? bedPivot(truck) : [p.x, p.y + 1.45, p.z], m = truck ? muzzleOf(truck, f) : [o[0] + f[0] * 0.8 + Math.cos(yaw) * 0.12, o[1] - 0.08 + f[1] * 0.8, o[2] + f[2] * 0.8 - Math.sin(yaw) * 0.12];
   if (S.spray) {
     if (S.spray === 'flame') { const far = hypot(p.x - me.x, p.z - me.z); sound.flame('theirs', 0.75 / (1 + (far / 9) ** 1.6), panTo(p, far)); } else if (clock - (p.hiss ?? -9) > 0.12) { p.hiss = clock; const v = clamp(1 - hypot(p.x - me.x, p.z - me.z) / 40, 0, 1) ** 2; if (v > 0.02) S.spray === 'laser' ? tone('sawtooth', 210, 190, 0.14, 0.08 * v) : hiss(6500, 4200, 0.2, 0.35 * v); }
-    if (S.spray === 'laser') { const l = Math.min(STORE.laser.range, rayWorld(o, f, 80)); trails.push({ a: m, b: o.map((v, k) => v + f[k] * l), t: 0.24, color: [0.85, 0.35, 1], wide: 2.4 }); return; }
+    if (S.spray === 'laser') { const l = Math.min(STORE.laser.range, rayWorld(o, f, 80)); lase(m, o.map((v, k) => v + f[k] * l), l, false); return; }
     const stasis = S.spray === 'stasis'; for (let j = 0; j < 4 && bits.length < 500; j++) { const v = S.range * rand(1.4, 2); bits.push({ x: m[0], y: m[1], z: m[2], vx: (f[0] + rand(-0.1, 0.1)) * v, vy: (f[1] + rand(-0.1, 0.1)) * v + 1.5, vz: (f[2] + rand(-0.1, 0.1)) * v, r: stasis ? 0.045 : rand(0.05, 0.16), t: 0, life: rand(0.3, 0.5), color: stasis ? [0.65, 0.9, 1] : [1, rand(0.3, 0.75), 0.08], glow: stasis ? 0.6 : 1 }); } return;
   }
-  heardGun(S, p); const loose = looseness(S, aim); puff(...m, 1, 0.3, [1, 0.75, 0.3], 1, 0.1);
-  for (let j = 0; j < Math.min(5, S.pellets || 1); j++) { const a = rand(0, TAU), r = Math.random(), k = (S.pellets ? Math.sqrt(r) : r) * loose, d = facing(yaw + Math.cos(a) * k, clamp(pitch + Math.sin(a) * k, -1.55, 1.55)), l = rayWorld(o, d, 200); trails.push({ a: m, b: o.map((v, q) => v + d[q] * l), t: S.auto ? 0.18 : 0.06, gold: true, color: S.beam, wide: S.beam ? 2.4 : 1 }); if (l < 199 && j < 3) puff(o[0] + d[0] * l, o[1] + d[1] * l, o[2] + d[2] * l, 3, 2.5); }
+  heardGun(truck ? BIGGUNS.bed : S, p); const loose = looseness(S, aim); puff(...m, 1, 0.3, [1, 0.75, 0.3], 1, 0.1);
+  for (let j = 0; j < Math.min(5, S.pellets || 1); j++) { const a = rand(0, TAU), r = Math.random(), k = (S.pellets ? Math.sqrt(r) : r) * loose, d = facing(yaw + Math.cos(a) * k, clamp(pitch + Math.sin(a) * k, -1.55, 1.55)), l = rayWorld(o, d, 200); tracer(m, o.map((v, q) => v + d[q] * l), S); if (l < 199 && j < 3) puff(o[0] + d[0] * l, o[1] + d[1] * l, o[2] + d[2] * l, 3, 2.5); }
 }
 function stepNetShells(dt) {
   for (const b of shells) {
@@ -114,12 +114,12 @@ function stepDead(dt) {
   } else if (k && k.x !== undefined && t > 0.5) { const w = Math.atan2(me.x - k.x, me.z - k.z) - me.yaw, s = 1 - Math.exp(-4 * dt); me.yaw += Math.atan2(Math.sin(w), Math.cos(w)) * s; me.pitch += (Math.atan2(k.y + 1.2 - me.y - 0.4, hypot(k.x - me.x, k.z - me.z)) - me.pitch) * s; }
 }
 function stepFight(dt) {                                 // called with every step, before you move
-  stepStreaks(dt);   if (me.slow > 0) me.slow -= dt; if (net.alive && clock < net.starts) { const s = net.spot; if (s) { me.x = s.x; me.z = s.z; me.vx = me.vz = 0; me.slide = 0; gun.trigger = false; } }
+  stepStreaks(dt);   if (me.slow > 0) me.slow -= dt; if (me.numb > 0) { me.numb -= dt; me.slide = 0; me.slideWant = -9; } if (me.alight > 0) { me.alight -= dt; if (net.alive) sound.flame('skin', 0.4); } if (net.alive && clock < net.starts) { const s = net.spot; if (s) { me.x = s.x; me.z = s.z; me.vx = me.vz = 0; me.slide = 0; gun.trigger = false; } }
 }
 
 /* ---------- The shop: Q ---------- */
 const inShopTime = () => fighting() && MODES[net.mode].shop && !net.voting && net.alive && (clock < net.starts || !MODES[net.mode].rounds && !net.strayed && clock - net.bornAt < RULES.shopTime);
-const SHELVES = [...CLASSES.filter(c => c !== 'Wonder'), 'Thrown'].map(c => [c, Object.keys(STORE).filter(id => (ARMS[id] || THROWN[id]).cls === c)]);
+const SHELVES = [...CLASSES.filter(c => c !== 'Wonder'), 'Thrown'].map(c => [c, Object.keys(STORE).filter(id => (ARMS[id] || THROWN[id]).cls === c && forSale(id))]).filter(s => s[1].length);
 let shopCol = -1, shopHot = -1;                          // which class is open, if any, and which slice the mouse is over (99: the middle)
 const shopPaint = document.createElement('canvas'), shopSays = document.createElement('p'); shopPaint.width = shopPaint.height = 1040; F.shop.append(shopPaint, shopSays);
 const shopSlices = () => shopCol < 0 ? SHELVES.length : SHELVES[shopCol][1].length;
@@ -197,7 +197,6 @@ function drawFightHud() {
   if (!fighting()) return; F.feed.hidden = false; if (net.voting && F.vote.isConnected && clock - topAt > 0.5) { topAt = clock; drawVote(); }
   if (net.alive && net.home && clock >= net.starts && hypot(me.x - net.home[0], me.z - net.home[1]) > RULES.shopNear) net.strayed = true;
   if (net.shop && !inShopTime()) shopping(false);
-  const h = net.from, a = h ? 1 - (clock - h.t) / 1.1 : 0; F.from.hidden = !(a > 0 && net.alive); if (a > 0) { F.from.style.opacity = a; F.from.style.transform = `rotate(${-(Math.atan2(me.x - h.x, me.z - h.z) - me.yaw)}rad)`; }
   drawShipHud(); let say = ''; const t = clock - net.diedAt, o = net.o;
   if (net.voting || net.ship) say = ''; else if (net.alive) {
     if (streakPrompt()) say = streakPrompt(); else if (clock < net.starts) say = `Starts in ${Math.ceil(net.starts - clock)}${MODES[net.mode].shop ? '. Q to shop' : ''}`;

@@ -14,7 +14,7 @@ class Mate extends Client {
   read(b) {
     const s = { page: b[5], left: b.readUInt16LE(6), people: [], acks: {}, foes: [] }; let o = 8; for (let n = b[o++]; n > 0; n--, o += 14) s.people.push({ id: b[o], x: b.readInt16LE(o + 1) / 64, z: b.readInt16LE(o + 5) / 64, hp: b[o + 12] });
     for (let n = b[o++]; n > 0; n--, o += 3) s.acks[b[o]] = b.readUInt16LE(o + 1); o += 1 + b[o] * 7; o += 1 + b[o] * 15; let n = b.readUInt16LE(o); o += 2;
-    for (; n > 0; n--) { const f = { n: b.readUInt16LE(o), type: b[o + 2], x: b.readInt16LE(o + 3) / 64, z: b.readInt16LE(o + 7) / 64, hp: b.readUInt16LE(o + 10), flags: b.readUInt32LE(o + 12) }; s.foes.push(f); o += 19 + (f.flags & 67108864 ? 4 : 0) + (f.flags & 16384 ? 7 : 0); f.roam = !!(f.flags & 67108864); } return s;
+    for (; n > 0; n--) { const f = { n: b.readUInt16LE(o), type: b[o + 2], x: b.readInt16LE(o + 3) / 64, z: b.readInt16LE(o + 7) / 64, hp: b.readUInt16LE(o + 10), flags: b.readUInt32LE(o + 12) }; s.foes.push(f); o += 20 + (f.flags & 67108864 ? 4 : 0) + (f.flags & 16384 ? 7 : 0); f.roam = !!(f.flags & 67108864); } return s;
   }
   act(...ops) { this.seq = (this.seq || 0) + 1; const h = Buffer.alloc(3); h[0] = 5; h.writeUInt16LE(this.seq, 1); this.send(2, Buffer.concat([h, ...ops])); }
 }

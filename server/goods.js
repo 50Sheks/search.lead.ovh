@@ -26,7 +26,7 @@ class Goods {
 
   // A tier by its odds, then something from it that isn't in their hands already. No power-ups or wonder weapons
   roll(p, golden) {
-    const tiers = TIERS.map(t => ({ w: golden ? t.golden : t.odds, arms: t.arms.filter(id => STORE[id] && id !== 'sidearm') })).filter(t => t.w && t.arms.length); let n = Math.random() * tiers.reduce((s, t) => s + t.w, 0);
+    const tiers = TIERS.map(t => ({ w: golden ? t.golden : t.odds, arms: t.arms.filter(id => rules.forSale(id) && id !== 'sidearm') })).filter(t => t.w && t.arms.length); let n = Math.random() * tiers.reduce((s, t) => s + t.w, 0);
     const t = tiers.find(t => (n -= t.w) < 0) || tiers[0], fresh = t.arms.filter(id => p.thrown !== id && !Object.values(p.arms).some(A => A.id === id)); return pick(fresh.length ? fresh : t.arms);
   }
   open(p, n) {

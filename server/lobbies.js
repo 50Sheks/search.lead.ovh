@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const { rules } = require('./world'), { Match } = require('./match'), { Coop, running } = require('./coop'), { NAMES } = require('./bots');
 
 const { SIZES, MODES, mostOf, readyArenas, limitOf, modesFor, DIFFICULTY } = rules, lobbies = new Map();
-const LIMIT = { lobbies: 60, own: 3, tries: 8, guesses: 80, tryTime: 60e3, making: 5, makeTime: 600e3, joins: 80, starts: 6, startTime: 20e3, large: 5, coop: 4 };        // wrong passwords, and new lobbies, per address
+const LIMIT = { lobbies: 60, own: 3, tries: 8, guesses: 80, tryTime: 60e3, making: 12, makeTime: 600e3, joins: 80, starts: 6, startTime: 20e3, large: 5, coop: 4 };        // wrong passwords, and new lobbies, per address
 const ready = new Set();                                 // large maps that are built. They take a while after a restart
 const BOTS = 100;                                        // the first number given to a bot. People are numbered from 1
 
@@ -103,6 +103,8 @@ class Lobby {
   }
   halt() { this.match?.stop(); this.match = null; this.bots.clear(); for (const p of this.players.values()) p.in = p.alive = false; }
   end(p) { if (p.id !== this.host || !this.playing) return; this.halt(); this.tellAll({ t: 'end' }); this.news(); }
+  // Something went wrong in the match. Everyone goes back to the lobby, rather than being left in one that's stopped
+  broke() { this.halt(); this.tellAll({ t: 'end' }); this.tellAll({ t: 'busy', why: 'Something went wrong with that match' }); this.news(); }
   // Straight into whatever won the vote, with whoever stayed
   goOn(o) {
     const here = [...this.players.values()].filter(p => p.in); this.match.stop(); this.match = null; this.bots.clear(); this.map = o.map; if (this.mode !== o.mode) { this.mode = o.mode; this.limit = limitOf(o.mode, this.size); }
@@ -118,32 +120,40 @@ async function inTurn(who, f) {
   try { return await f(); } finally { done(); if (turns.get(who) === mine) turns.delete(who); }
 }
 
-// The first person to use a name makes the lobby, and sets its password. Everyone after that has to match it
-async function join(socket, o) {
-  const name = tidy(o.name, 16), title = tidy(o.lobby, 24), key = title.toLowerCase(), pass = typeof o.pass === 'string' ? o.pass.normalize('NFKC') : '', no = why => { socket.tell({ t: 'no', why }); return null; };
-  if (!name || !title) return no('Enter your name and a lobby name');
-  if (pass.length < 4 || pass.length > 64) return no('The password needs to be 4 to 64 characters');
-  if (used('try', socket.ip, LIMIT.tries, LIMIT.tryTime, 0) || used('lobby', key, LIMIT.guesses, LIMIT.tryTime, 0)) return no('Too many tries. Wait a minute');
-  if (used('join', socket.ip, LIMIT.joins, LIMIT.tryTime)) return no('Too many tries. Wait a minute');
-  let lobby = lobbies.get(key);
-  try {
-    if (!lobby) {
-      if (lobbies.size >= LIMIT.lobbies) return no('The server is full. Try again later');
-      let own = 0; for (const l of lobbies.values()) if (l.by === socket.ip) own++; if (own >= LIMIT.own) return no('You already have a few lobbies open. Join one of those');
-      if (used('make', socket.ip, LIMIT.making, LIMIT.makeTime)) return no('Too many new lobbies. Wait a few minutes');
-      const salt = crypto.randomBytes(16), hash = await scramble(pass, salt); if (!socket.open) return null;
-      lobby = lobbies.get(key);                          // somebody may have got there first in the meantime
-      if (!lobby) { if (lobbies.size >= LIMIT.lobbies) return no('The server is full. Try again later'); lobby = new Lobby(key, title, salt, hash); lobby.by = socket.ip; lobbies.set(key, lobby); return { lobby, player: lobby.add(socket, name) }; }
-    }
+/* ---------- The list of lobbies, for whoever's choosing one ---------- */
+const watching = new Set(); let shown = '';
+const list = () => [...lobbies.values()].map(l => ({ id: l.id, name: l.name, lock: !!l.hash, n: l.players.size, most: l.most, size: l.size, map: l.map, mode: l.mode, seed: l.coop && !l.hash ? l.seed : undefined, playing: l.playing }));
+const watch = socket => { watching.add(socket); socket.tell({ t: 'lobbies', list: list() }); }, unwatch = socket => { watching.delete(socket); };
+// Changes go out together, once a second at most
+setInterval(() => { if (!watching.size) return; const now = JSON.stringify(list()); if (now === shown) return; shown = now; for (const s of watching) s.tell({ t: 'lobbies', list: JSON.parse(now) }); }, 1000).unref();
+
+// Signing in is only giving a name
+function hello(socket, o) { const name = tidy(o.name, 16); if (!name) { socket.tell({ t: 'no', why: 'Enter your name' }); return null; } socket.tell({ t: 'hello', name }); watch(socket); return name; }
+
+const refusing = socket => why => { socket.tell({ t: 'no', why }); return null; }, SHUT = 'The server is full. Try again later';
+// pass: left out or empty for a lobby anyone can walk into
+async function make(socket, name, o) {
+  const no = refusing(socket), title = tidy(o.lobby, 24), key = title.toLowerCase(), pass = typeof o.pass === 'string' ? o.pass.normalize('NFKC') : '';
+  if (!title) return no('Give the lobby a name'); if (pass && (pass.length < 4 || pass.length > 64)) return no('The password needs to be 4 to 64 characters');
+  const taken = () => lobbies.has(key) ? 'There\u2019s already a lobby called that' : lobbies.size >= LIMIT.lobbies ? SHUT : [...lobbies.values()].filter(l => l.by === socket.ip).length >= LIMIT.own ? 'You already have a few lobbies open. Join one of those' : ''; if (taken()) return no(taken());
+  if (used('make', socket.ip, LIMIT.making, LIMIT.makeTime)) return no('Too many new lobbies. Wait a few minutes');
+  let salt = null, hash = null; if (pass) { salt = crypto.randomBytes(16); try { hash = await scramble(pass, salt); } catch { return no('The server is busy. Try again'); } }
+  if (!socket.open) return null; if (taken()) return no(taken());        // something may have been made in the meantime
+  const lobby = new Lobby(key, title, salt, hash); lobby.id = crypto.randomBytes(6).toString('hex'); lobby.by = socket.ip; lobbies.set(key, lobby); return { lobby, player: lobby.add(socket, name) };
+}
+async function join(socket, name, o) {
+  const no = refusing(socket), pass = typeof o.pass === 'string' ? o.pass.normalize('NFKC') : ''; let lobby = null; if (typeof o.id === 'string') for (const l of lobbies.values()) if (l.id === o.id) lobby = l;
+  if (used('join', socket.ip, LIMIT.joins, LIMIT.tryTime)) return no('Too many tries. Wait a minute'); const GONE = 'That lobby has closed'; if (!lobby) return no(GONE);
+  if (lobby.hash) {
+    const key = lobby.key; if (pass.length < 4 || pass.length > 64) return no('Wrong password for that lobby');
     const refused = await inTurn(socket.ip, async () => {
       if (!socket.open) return ''; if (used('try', socket.ip, LIMIT.tries, LIMIT.tryTime) || used('lobby', key, LIMIT.guesses, LIMIT.tryTime)) return 'Too many tries. Wait a minute';
-      if (!crypto.timingSafeEqual(await scramble(pass, lobby.salt), lobby.hash)) return 'Wrong password for that lobby';
+      try { if (!crypto.timingSafeEqual(await scramble(pass, lobby.salt), lobby.hash)) return 'Wrong password for that lobby'; } catch { return 'The server is busy. Try again'; }
       used('try', socket.ip, LIMIT.tries, LIMIT.tryTime, -1); used('lobby', key, LIMIT.guesses, LIMIT.tryTime, -1); return null;
     });
-    if (!socket.open) return null; if (refused !== null) return no(refused);
-  } catch { return no('The server is busy. Try again'); }
-  if (lobbies.get(key) !== lobby) return no('That lobby has just closed. Try again');
+    if (!socket.open) return null; if (refused !== null) return no(refused); if (lobbies.get(key) !== lobby) return no(GONE);
+  }
   if (lobby.players.size >= lobby.most) return no('That lobby is full');
   return { lobby, player: lobby.add(socket, name) };
 }
-module.exports = { join, lobbies, ready };
+module.exports = { hello, make, join, watch, unwatch, lobbies, ready };

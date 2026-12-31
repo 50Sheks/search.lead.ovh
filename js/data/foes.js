@@ -179,10 +179,10 @@ function muster(w, on, lab) {
   };
 
   /* How each round goes: its own stream, so round 7 is always the same round 7 */
-  const base = q(17, 22), growth = q(3.4, 5), slim = o => (o.pack || 1) ** 0.75;
+  const base = q(46, 56), growth = q(8, 11), slim = o => (o.pack || 1) ** 0.75;
   w.round = n => {
     const r = on('round ' + n), open = troops.filter(o => o.from <= n), late = n % 6 === 0, mini = !late && n % 3 === 0, twist = n < 3 ? '' : r.pick(['', '', '', 'beasts', 'air', 'rush']);
-    const flair = { beasts: o => o.body !== 'soldier' && !o.flies && !o.heavy, air: o => o.flies || o.drops || o.kind === 'jet' }[twist], list = [], many = clamp(Math.round((base + growth * (n - 1)) * r(0.92, 1.1)), 14, 130), left = new Map(open.map(o => [o, o.few ? Math.max(o.pack || 1, Math.ceil(o.few * (0.7 + n * 0.12))) : 999]));
+    const flair = { beasts: o => o.body !== 'soldier' && !o.flies && !o.heavy, air: o => o.flies || o.drops || o.kind === 'jet' }[twist], list = [], many = clamp(Math.round((base + growth * (n - 1)) * r(0.92, 1.1)), 40, 190), left = new Map(open.map(o => [o, o.few ? Math.max(o.pack || 1, Math.ceil(o.few * (0.7 + n * 0.12))) : 999]));
     const odds = o => left.get(o) > 0 ? o.share / slim(o) * (flair && flair(o) ? 5 : 1) : 0;
     while (list.length < many) {
       const total = open.reduce((t, o) => t + odds(o), 0); let at = r(0, total); const o = open.find(o => odds(o) > 0 && (at -= odds(o)) <= 0) || open[0];

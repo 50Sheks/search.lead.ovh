@@ -4,7 +4,7 @@
 const { rules, worldOf, canMove } = require('./world'), { think, outfit, navOf } = require('./bots'), { MODE } = require('./modes'), { Cars, SIZE } = require('./cars'), { Goods } = require('./goods'), { Streaks } = require('./streaks');
 const { fanned, ARENAS, MODES, PAY, RULES, STORE, LADDER, GUN_IDS, HOLDS, holdOf, ARMS, THROWN, LEAD, EACH, TAIL, LOADED, TAU, config, scatter, looseness, warm, bodyOf, runOf, struck, flyBlade, flyShell, facing } = rules;
 
-const TICK = 50, REWIND = 450, KEEP = 14;                // milliseconds: between updates, the furthest back a shot can be judged; and how many updates are remembered
+const TICK = 50, REWIND = 450, KEEP = 14, BURN = 250;    // milliseconds: between updates, the furthest back a shot can be judged; how many updates are remembered; and between burns
 const finite = (v, or) => typeof v === 'number' && Number.isFinite(v) ? v : or;
 const HANDS = 0.28;                                      // seconds to bring a gun up
 
@@ -17,7 +17,7 @@ class Match {
     // Everyone's held where they are to begin with, while they buy guns. Modes played in rounds do that before every one
     if (!this.M.rounds) { this.openAt = this.now(); this.hush = (this.M.shop ? RULES.open : RULES.brief) * 1000; this.playFor = this.ends - this.openAt; this.o.starts = this.openAt + this.hush; this.ends = this.o.starts + this.playFor; }
     // Aims for a fixed beat, as timers alone run late and the whole match would run slow
-    let due = Date.now() + TICK; const beat = () => { try { this.tick(); } catch (e) { console.error(e); lobby.halt(); } if (this.stopped) return; const t = Date.now(); due = t - due > 250 ? t + TICK : due + TICK; this.timer = setTimeout(beat, Math.max(5, due - t)); }; this.timer = setTimeout(beat, TICK);
+    let due = Date.now() + TICK; const beat = () => { try { this.tick(); } catch (e) { console.error(e); lobby.broke(); } if (this.stopped) return; const t = Date.now(); due = t - due > 250 ? t + TICK : due + TICK; this.timer = setTimeout(beat, Math.max(5, due - t)); }; this.timer = setTimeout(beat, TICK);
   }
   now() { return Date.now(); }
   get all() { return this.lobby.everyone(); }
@@ -59,10 +59,11 @@ class Match {
   spawn(p) {
     const s = this.spot(p), now = this.now();
     Object.assign(p, { alive: true, car: null, hp: 100, x: s.x, z: s.z, y: this.floorOf(s), yaw: s.yaw, pitch: 0, flags: 1, room: 4, movedAt: now, airAt: now, epoch: (p.epoch + 1) & 255, bornAt: now, safe: now + RULES.safe * 1000, hurtAt: 0, nextShot: 0, drawn: now, loading: null, aimAt: 0,
-      cigs: 5, drinks: 2, cig: 0, sip: 0, mend: false, drunk: 0, slowed: 0, seed: Math.floor(Math.random() * 2 ** 32), n: 0, held: false, home: s, strayed: false });
+      cigs: 5, drinks: 2, cig: 0, sip: 0, mend: false, drunk: 0, slowed: 0, numbed: 0, fire: null, seed: Math.floor(Math.random() * 2 ** 32), n: 0, held: false, home: s, strayed: false });
     if (!this.M.shop) { this.arm(p, LADDER[Math.min(p.level, LADDER.length - 1)], true); p.thrown = 'saber'; }
     else if (!p.arms) { p.arms = {}; this.arm(p, 'sidearm'); p.thrown = 'saber'; }
-    else for (const A of Object.values(p.arms)) if (this.keeps) { const S = ARMS[A.id]; A.boost = 0; A.ammo = S.mag; A.spare = S.spare ?? S.mag * 8; }        // free guns come back full. In rounds, whoever lived through the last one has what they had left
+    else if (this.keeps) this.handIn(p);
+    if (this.M.shop && this.keeps) for (const A of Object.values(p.arms)) { const S = ARMS[A.id]; A.boost = 0; A.ammo = S.mag; A.spare = S.spare ?? S.mag * 8; }        // free guns come back full. In rounds, whoever lived through the last one has what they had left
     p.hurtBy.clear(); p.fresh = false; this.streaks.fresh(p); p.gun = GUN_IDS.indexOf(p.best);
     p.socket?.tell({ t: 'spawn', x: p.x, y: p.y, z: p.z, yaw: p.yaw, epoch: p.epoch, seed: p.seed, ...this.kit(p) }); this.stale = true;
     if (p.bot) outfit(this, p);
@@ -71,7 +72,12 @@ class Match {
   // Where a gun is, or would go, and putting one in their hands
   place(p, id) { return holdOf(p.arms, id, HOLDS.find(h => p.arms[h]?.id === GUN_IDS[p.gun])); }
   draw(p, id) { p.gun = GUN_IDS.indexOf(id); p.loading = null; p.drawn = this.now() + 300; }
-  arm(p, id, only) { const S = ARMS[id]; if (only) p.arms = {}; p.arms ||= {}; p.arms[this.place(p, id)] = { id, ammo: S.mag, spare: S.spare ?? S.mag * 8 }; p.best = id; p.loading = null; }
+  // Guns from crates last one life, even where you keep the rest. You get back what they took the place of
+  handIn(p) {
+    for (const [h, A] of Object.entries(p.arms)) if (STORE[A.id].crate) { if (A.was) p.arms[h] = { id: A.was }; else delete p.arms[h]; if (p.best === A.id) p.best = A.was; }
+    if (!Object.keys(p.arms).length) this.arm(p, 'sidearm'); if (!this.own(p, p.best)) p.best = Object.values(p.arms)[0].id;
+  }
+  arm(p, id, only) { const S = ARMS[id]; if (only) p.arms = {}; p.arms ||= {}; const h = this.place(p, id), old = p.arms[h]; p.arms[h] = { id, ammo: S.mag, spare: S.spare ?? S.mag * 8 }; if (STORE[id].crate && old) p.arms[h].was = STORE[old.id].crate ? old.was : old.id; p.best = id; p.loading = null; }
 
   /* ---------- What people ask to do ---------- */
   hear(p, o) {
@@ -92,7 +98,7 @@ class Match {
   get keeps() { return !!this.M.shop && rules.freeGuns(this.mode); }
   canShop(p) { const now = this.now(); return this.M.shop && !this.over && p.in && p.alive && (now < (this.o.starts || 0) || !this.M.rounds && !p.strayed && now < p.bornAt + RULES.shopTime * 1000 + 300); }
   buy(p, id) {
-    if (typeof id !== 'string' || !Object.hasOwn(STORE, id) || !this.canShop(p)) return;
+    if (typeof id !== 'string' || !rules.forSale(id) || !this.canShop(p)) return;
     const T = THROWN[id], A = T ? null : ARMS[id]; if (!p.arms) { if (p.alive) return; this.arm(p, 'sidearm'); }
     const had = T ? null : p.arms[this.place(p, id)], mine = T ? p.thrown === id : had?.id === id, price = mine ? rules.refillOf(this.mode, id) : rules.priceOf(this.mode, id);
     if (mine && (T || (had.ammo >= A.mag && had.spare >= (A.spare ?? A.mag * 8))) || p.cash < price) return;
@@ -118,7 +124,7 @@ class Match {
   /* ---------- Guns ---------- */
   reload(p) {
     const A = this.inHand(p), S = A && ARMS[A.id]; if (!A) return; this.settle(p, A, S); if (p.loading || A.ammo >= S.mag || A.spare <= 0) return;
-    A.heat = 0; p.loading = { at: this.now(), n: Math.min(S.mag - A.ammo, A.spare), one: A.id === 'pump', got: 0 };
+    A.heat = 0; p.loading = { at: this.now(), n: Math.min(S.mag - A.ammo, A.spare), one: !!S.single, got: 0 };
   }
   own(p, id) { return Object.values(p.arms || {}).find(A => A.id === id); }
   inHand(p) { return this.own(p, GUN_IDS[p.gun]); }
@@ -146,10 +152,23 @@ class Match {
       hits.sort((a, b) => a[1].t - b[1].t); const sky = this.streaks.list.length && this.streaks.struck(p, o, d, t, Math.min(wall, reach, hits.length ? hits[0][1].t : 1e9)); if (sky) { this.streaks.hit(sky, dmg, p); continue; } if (!S.pierce) hits.length = Math.min(1, hits.length); if (metal && (S.pierce || !hits.length)) this.cars.hit(metal.c, dmg, p);
       for (const [v, h] of hits) { const r = took.get(v) || { dmg: 0, head: false }, fade = S.spray ? 1 : rules.faded(S, h.t, 0.35); r.dmg += dmg * fade * (h.part === 'head' ? F.head || 1 : h.part === 'legs' ? F.legs || 0.9 : 1); r.head ||= h.part === 'head'; took.set(v, r); }
     }
-    for (const [v, r] of took) { if (F.slow) this.slow(v, F.slow); this.hurt(v, r.dmg, p, { gun: A.id, head: r.head, trick: S.cls === 'Sniper' ? q.trick & 1 && aim > 0 ? 'quick' : aim < 0.15 ? 'hip' : '' : '' }); }
+    for (const [v, r] of took) { if (F.slow) this.slow(v, F.slow, F.numb); if (F.burn) this.light(v, p, A.id, F.burn, A.boost); this.hurt(v, r.dmg, p, { gun: A.id, head: r.head, trick: S.cls === 'Sniper' ? q.trick & 1 && aim > 0 ? 'quick' : aim < 0.15 ? 'hip' : '' : '' }); }
     return true;
   }
-  slow(v, s) { const until = this.now() + s * 1000; if (until > v.slowed + 200) v.socket?.tell({ t: 'slow', s }); v.slowed = Math.max(v.slowed, until); }
+  slow(v, s, numb = false) {
+    const now = this.now(), until = now + s * 1000; if (now < v.safe || v.car) return; if (until > (numb ? v.numbed : v.slowed) + 200) { v.socket?.tell({ t: 'slow', s, numb }); if (numb) { v.numbed = until; this.tell({ t: 'act', id: v.id, k: 'numb', s }); } }
+    v.slowed = Math.max(v.slowed, until);
+  }
+  // Sets somebody alight. More flame keeps it going rather than adding to it, and whoever lit it last gets the credit
+  light(v, by, gun, B, boost = 1) {
+    const now = this.now(); if (now < v.safe || v.car || !v.alive) return; const F = v.fire; v.fire = { by, gun, until: now + B.secs * 1000, next: F ? F.next : now + BURN, told: F ? F.told : 0, dmg: B.dps * BURN / 1000 * (boost || 1) };
+    if (now > v.fire.told + 400) { v.fire.told = now; this.tell({ t: 'act', id: v.id, k: 'burn', s: B.secs }); }
+  }
+  // One lick of the flames
+  burn(v, now) {
+    const F = v.fire; if (v.car || !F.by.in || now >= F.until + 1) { v.fire = null; if (now < F.until) this.tell({ t: 'act', id: v.id, k: 'burn', s: 0 }); return; }
+    if (now >= F.next) { F.next += BURN; this.hurt(v, F.dmg, F.by, { gun: F.gun, burn: true }); }
+  }
   // Where someone was, as the person shooting saw them: between two of the updates that were sent out
   bodyAt(v, t) {
     const h = this.snaps; let i = h.length - 1; while (i > 0 && h[i].t > t) i--; const a = h[i]?.at.get(v.id), b = h[i + 1]?.at.get(v.id) || a; if (!a || a.epoch !== v.epoch) return bodyOf(v.x, v.y, v.z, v.yaw, v.flags & 2 ? 1 : 0, 0, ducked(v));
@@ -183,12 +202,12 @@ class Match {
   hurt(v, dmg, by, how) {
     if (v.car) { this.cars.hit(v.car, dmg, by); return; }        // the car takes it instead
     const now = this.now(); if (!v.alive || this.over || now < v.safe || !(dmg > 0)) return; dmg *= 1 - 0.4 * v.drunk; if (by !== v && by.cig > 0 && ARMS[how.gun]) dmg *= config.rush.hurt;
-    dmg = Math.min(dmg, v.hp); v.hp -= dmg; v.hurtAt = now; v.mend = false; if (now - (v.jerkAt || 0) > 250) { v.jerkAt = now; this.tell({ t: 'act', id: v.id, k: 'hurt' }); } if (by !== v) { v.hurtBy.set(by, (v.hurtBy.get(by) || 0) + dmg); v.seen = by; }
-    const [x, z] = how.from || [by.x, by.z], dead = v.hp <= 0.01; v.socket?.tell({ t: 'hurt', dmg: Math.round(dmg), x: +x.toFixed(1), z: +z.toFixed(1) });
+    dmg = Math.min(dmg, v.hp); v.hp -= dmg; v.hurtAt = now; v.mend = false; if (!how.burn && now - (v.jerkAt || 0) > 250) { v.jerkAt = now; this.tell({ t: 'act', id: v.id, k: 'hurt' }); } if (by !== v) { v.hurtBy.set(by, (v.hurtBy.get(by) || 0) + dmg); v.seen = by; }
+    const [x, z] = how.from || [by.x, by.z], dead = v.hp <= 0.01; v.socket?.tell({ t: 'hurt', dmg: Math.round(dmg), x: +x.toFixed(1), z: +z.toFixed(1), burn: how.burn });
     if (by !== v) by.socket?.tell({ t: 'hit', id: v.id, head: how.head, dead, dmg: Math.round(dmg) }); if (dead) this.kill(v, by, how);
   }
   kill(v, by, how) {
-    const now = this.now(), own = by === v; this.goods?.dead(v); this.streaks.dead(v); v.alive = false; v.hp = 0; v.deaths++; v.held = false; v.backAt = now + RULES.back * 1000; if (!this.keeps) v.arms = null; this.blades = this.blades.filter(b => b.by !== v); this.stale = true;
+    const now = this.now(), own = by === v; this.goods?.dead(v); this.streaks.dead(v); v.alive = false; v.hp = 0; v.fire = null; v.deaths++; v.held = false; v.backAt = now + RULES.back * 1000; if (!this.keeps) v.arms = null; this.blades = this.blades.filter(b => b.by !== v); this.stale = true;
     if (!own) {
       if (!how.streak) this.streaks.kill(by); by.kills++; by.multi = now - by.multiAt < 4000 ? by.multi + 1 : 1; by.multiAt = now; by.cash += PAY.kill + (how.head ? PAY.head : 0);
       for (const [q, d] of v.hurtBy) if (q !== by && q.in && d >= 30) { q.cash += PAY.assist; this.owe(q); }
@@ -212,6 +231,7 @@ class Match {
       if (!p.alive) { if (now >= p.backAt && (!this.O.canSpawn || this.O.canSpawn(this, p))) this.spawn(p); continue; }
       if (p.sip > 0 && (p.sip -= dt) <= 0) { if (p.drunk > 0.85) { p.drunk = 0.45; p.hp = Math.max(5, p.hp - 15); p.hurtAt = now; p.mend = false; } else { p.drunk = Math.min(1, p.drunk + 0.3); p.hp = Math.min(100, p.hp + config.booze); p.mend = true; } }
       if (!p.up && rules.lethal(this.arena, p.x, p.y, p.z)) { const by = p.seen && p.seen !== p && p.seen.in && now - p.hurtAt < 5000 ? p.seen : p; this.kill(p, by, { gun: this.arena.hull ? 'sea' : 'fall' }); if (this.over) break; continue; }        // whoever hit you last gets the credit
+      if (p.fire) { this.burn(p, now); if (this.over) break; if (!p.alive) continue; }
       p.drunk = Math.max(0, p.drunk - dt / 90); if (p.cig > 0) p.cig -= dt; if (p.mend || now - p.hurtAt > config.healMatch.wait * 1000) p.hp = Math.min(100, p.hp + config.healMatch.rate * dt);
       if (p.loading) { const A = this.inHand(p); if (A && now - p.loading.at > 4000) this.settle(p, A, ARMS[A.id]); }
       if (p.bot) think(this, p, dt, now);

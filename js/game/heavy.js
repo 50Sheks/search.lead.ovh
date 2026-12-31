@@ -62,7 +62,7 @@ const BRAINS = {
     const s = Math.sin(f.yaw), c = Math.cos(f.yaw); f.tilt = lerp(f.tilt || 0, (f.vx * s + f.vz * c) * 0.02 + 0.03, k); f.bank = lerp(f.bank || 0, (f.vx * c - f.vz * s) * -0.022, k);
     let high = Math.max(terrain(f.x, f.z), f.awake ? me.y - 3 : -99) + 13 + Math.sin(clock * 0.7) * 1.2; if (blocked(f.x, f.air0 + terrain(f.x, f.z), f.z) || blocked(f.x + f.vx * 0.8, f.y, f.z + f.vz * 0.8)) f.climb = clock + 1.5; if (clock < f.climb) high += 14; f.air0 = clamp(high - terrain(f.x, f.z), (f.air0 ?? 40) - 6 * dt, (f.air0 ?? 40) + 7 * dt); f.air = f.air0;
     if (f.state === 'salvo') act(f, T, dt, d, dx, dz); else { if (f.awake) gunfire(f, T, dt, spotFrom(f, 3.1, 0, 0.8), sees(f, 0.8) && clock > f.noticed && Math.abs(off) < 0.7 && d < 60); choose(f, T, d, dx, dz); }
-    if (!(clock < f.chopAt)) { f.chopAt = clock + 0.105; if (farOff(f) < 90) sound.chop(clamp(13 / farOff(f), 0, 0.6)); } if (f.hp < T.hp * 0.3) f.yaw += Math.sin(clock * 3) * 0.6 * dt;
+    if (!(clock < f.chopAt)) { f.chopAt = clock + 0.105; if (farOff(f) < 90) sound.chop(clamp(13 / farOff(f), 0, 0.6)); } if (f.hp < f.max * 0.3) f.yaw += Math.sin(clock * 3) * 0.6 * dt;
   },
   tank(f, T, dt, d, dx, dz) {
     const w = bound(f, T, dt, d, dx, dz), a = awry(f, w[0], w[1]), clear = f.awake && sees(f, 2); swing(f, a, T.turn, dt); f.v = lerp(f.v || 0, Math.abs(a) > 0.8 ? 0.6 : f.awake ? d > 16 || !clear ? T.run : 0 : T.walk, 1 - Math.exp(-1.5 * dt)); push(f, f.v, dt);
@@ -75,7 +75,7 @@ const BRAINS = {
     if (!(clock < f.chuffAt)) { f.chuffAt = clock + clamp(2.4 / (f.v + 0.1), 0.14, 0.6); if (farOff(f) < 90) sound.chuff(clamp(14 / farOff(f), 0, 0.7)); } if (Math.random() < dt * 0.07) sound.horn();
   },
   mech(f, T, dt, d, dx, dz) {
-    const lame = f.hp < T.hp * 0.45; f.morph = clamp((f.morph || 0) + (lame ? dt * 0.8 : -dt), 0, 1); if (lame && !f.buckled) { f.buckled = true; pop('Its legs have gone. Go for the cockpit'); sound.stomp(); shake = 1; ring(f.x, f.z, 16, T.dmg * 0.5); begins(f, 'walk'); }
+    const lame = f.hp < f.max * 0.45; f.morph = clamp((f.morph || 0) + (lame ? dt * 0.8 : -dt), 0, 1); if (lame && !f.buckled) { f.buckled = true; pop('Its legs have gone. Go for the cockpit'); sound.stomp(); shake = 1; ring(f.x, f.z, 16, T.dmg * 0.5); begins(f, 'walk'); }
     const w = bound(f, T, dt, d, dx, dz), a = awry(f, w[0], w[1]); swing(f, a, T.turn * (lame ? 0.6 : 1), dt); if (f.awake) { gunfire(f, T, dt, spotFrom(f, 2, (f.shots || 0) & 1 ? 1.5 : -1.5, lame ? 2 : 3.2), sees(f, lame ? 2 : 3.2) && clock > f.noticed && Math.abs(awry(f, dx, dz)) < 1 && d < 70); if (act(f, T, dt, d, dx, dz)) return; if (!lame || d > 9) choose(f, T, d, dx, dz); }
     const v = lame ? 0 : !f.awake ? T.walk : d > 15 || !f.clear ? T.run : d < 8 ? 0 : 1.5; push(f, v, dt); f.steps = (f.steps || 0) + v * dt; if (f.steps > 1.85) { f.steps = 0; sound.tread(clamp(12 / farOff(f), 0, 0.9)); shake = Math.max(shake, clamp(0.35 - d / 70, 0, 0.3)); }
   },

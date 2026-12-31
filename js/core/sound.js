@@ -167,12 +167,20 @@ const sound = {
   croak(g) { for (let i = 0; i < 5; i++) tone('sawtooth', 150 + i * 6, 105, 0.045, 0.24 * g, i * 0.05); },
   whine(g) { tone('sawtooth', 620, 760, 0.35, 0.06 * g); },
   click(g) { for (let i = 0; i < 4; i++) hiss(2400 - i * 250, 900, 0.03, 0.3 * g, 'bandpass', i * 0.05); },
+  // The wonder weapons
+  pulse() { tone('sine', 190, 24, 0.9, 1); tone('triangle', 96, 34, 0.5, 0.5); hiss(900, 70, 0.55, 0.9); for (const f of [523, 659, 988]) tone('sine', f, f * 0.985, 1.3, 0.05, 0.05); },
+  sunder() { hiss(5200, 900, 0.16, 0.5, 'bandpass'); for (const f of [1870, 2790, 3310]) tone('triangle', f * rand(0.96, 1.04), f * 0.7, 0.22, 0.05); tone('sine', 120, 40, 0.2, 0.4); },
+  drone(g) { const f = rand(250, 330); tone('sawtooth', f, f * 1.5, 0.3, 0.05 * g); tone('sawtooth', f * 1.02, f * 1.47, 0.3, 0.05 * g); hiss(2600, 4200, 0.3, 0.14 * g, 'bandpass'); },
+  halt() { tone('sine', 420, 30, 1.2, 0.55); tone('triangle', 1600, 60, 0.8, 0.12); hiss(4200, 120, 1, 0.5, 'bandpass'); tone('square', 1300, 1300, 0.02, 0.12, 0.85); },
+  beat(k) { tone('square', 1500 + 500 * k, 1400, 0.018, 0.1); hiss(3200, 2400, 0.03, 0.3, 'bandpass'); },
+  resume() { tone('sine', 40, 260, 0.22, 0.5); tone('sine', 150, 26, 0.9, 0.9, 0.14); hiss(300, 3800, 0.2, 0.4, 'bandpass'); hiss(1500, 90, 0.7, 0.7, 'lowpass', 0.14); },
   honk() { for (const f of [392, 494]) tone('sawtooth', f, f * 0.995, 0.35, 0.12); },
   trick() { [660, 880, 1320].forEach((f, i) => tone('triangle', f, f, 0.18, 0.2, i * 0.07)); },
   light() { hiss(5200, 3000, 0.05, 0.4, 'bandpass'); hiss(3000, 900, 0.35, 0.16, 'bandpass', 0.09); },
   cough() { for (const t of [0, 0.17, 0.3]) { hiss(1100, 350, 0.12, 0.45, 'bandpass', t); tone('sawtooth', 150, 85, 0.1, 0.13, t); } },
   gulp() { for (const t of [0.15, 0.4, 0.65]) tone('sine', 170, 330, 0.11, 0.3, t); },
   burp() { tone('sawtooth', 95, 62, 0.5, 0.25); tone('square', 71, 50, 0.45, 0.1, 0.03); },
-  hurt() { tone('square', 150, 70, 0.16, 0.25); },
+  numb() { hiss(6500, 1400, 0.5, 0.45, 'bandpass'); tone('sine', 620, 90, 0.7, 0.22); },
+  hurt() { tone('sine', 130, 42, 0.2, 0.75); tone('square', 150, 60, 0.12, 0.2); hiss(900, 260, 0.13, 0.5); },
   wave() { [392, 523, 659].forEach((f, i) => tone('triangle', f, f, 0.3, 0.22, i * 0.12)); }
 };

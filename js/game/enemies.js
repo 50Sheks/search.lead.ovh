@@ -5,6 +5,11 @@
 // In co-op the server runs everything in this file, and what's in `foes` in a browser are copies of them (see js/net/coop.js)
 let guest = false;                                       // true in those browsers: how enemies behave, and what they do to each other, is up to the server
 let people = 1, chase = null;                            // on the server: how many are playing, and what picks out who each enemy is after
+/* How many times its usual health something has by now. The first two rounds are as listed, then it climbs quickly at first and levels off at
+   1.9 times: between a tier 2 gun (1.5x) and a tier 3 one (2.25x), so an upgraded gun is always ahead. Bosses get half the extra, having
+   plenty already. Rounds get smaller by the root of it, so tougher and more of them never both arrive at once */
+const TOUGH = { from: 2, most: 0.9, over: 7 }, tougher = (n = wave.n) => 1 + TOUGH.most * (1 - Math.exp(-Math.max(0, n - TOUGH.from) / TOUGH.over));
+const healthOf = T => Math.round(T.hp * (W.lab || T.still ? 1 : T.roam || T.boss ? (1 + tougher()) / 2 : tougher())), extra = f => f.max / TYPES[f.type].hp;        // extra: what blades, bumpers and effects are multiplied by, to keep up
 const more = each => 1 + (people - 1) * each;            // each: how much every extra person adds
 
 /* ---------- Enemies ---------- */
@@ -114,7 +119,7 @@ function spawn(type, home = arrival(), herd = herdAt(home)) {
   // Never more than a couple of snipers: any others are swapped for something ordinary, so rounds stay the same size
   if (!W.lab && !TYPES[type].roam && isSniper(type) && sniping() >= config.snipers) type = pick(W.species.filter(o => !isSniper(o.id) && !o.few && o.from <= Math.max(1, wave.n))).id;
   type = localTo(type, home, herd); herd.kind ||= type; const T = TYPES[type], fast = T.flies || T.kind === 'wheels' || T.wet ? 1 : T.roam ? 1.1 : (soldierly(T) ? 1.15 : 1.4) * config.enemyPace;
-  const f = { type, herd, on: false, x: home.x + rand(-1.6, 1.6), z: home.z + rand(-1.6, 1.6), y: 0, hp: T.hp, max: T.hp, scale: T.scale, yaw: rand(0, TAU), speed: (soldierly(T) && T.walk || T.speed) * fast * foeDial.feet * rand(0.88, 1.12) * (1 + Math.min(10, wave.n) * 0.03),
+  const f = { type, herd, on: false, x: home.x + rand(-1.6, 1.6), z: home.z + rand(-1.6, 1.6), y: 0, hp: healthOf(T), max: healthOf(T), scale: T.scale, yaw: rand(0, TAU), speed: (soldierly(T) && T.walk || T.speed) * fast * foeDial.feet * rand(0.88, 1.12) * (1 + Math.min(10, wave.n) * 0.03),
     phase: rand(0, TAU), hurt: 0, slide: 0, phase0: T.flies ? undefined : rand(0, TAU), cool: T.roam ? 1.5 : rand(2, 4), aim: 0, ax: 0, ay: 0, az: 0, dive: 0, wind: 0, air: 0, rise: 0, hopV: 0, fuse: 0, dodge: 0, side: 1, peck: 0, atk: 0, load: 0, loadFor: 1, jobs: 0, grab: 0, flap: 0, dx: 0, dz: 0, lx: 0, lz: 0, st: 0, prey: null, preyAt: 0, grudge: 0 };
   // `side` is also which way round an obstacle it goes, so whose side it's on is kept as `team` when that's not the usual
   if (!T.still) for (let t = 0; t < 8 && blocked(f.x, terrain(f.x, f.z) + 0.6, f.z); t++) { f.x = home.x + rand(-1.6, 1.6); f.z = home.z + rand(-1.6, 1.6); }
@@ -127,10 +132,10 @@ function spawn(type, home = arrival(), herd = herdAt(home)) {
 
 function nextWave() { polish();
   if (wave.n && !stats.hit && stats.kills > stats.pageKills + 9) medal('flawless'); stats.hit = false; stats.pageKills = stats.kills;
-  const q = W.round(++wave.n); const had = q.list.length, want = Math.round(had * more(0.6) * foeDial.many); q.gap /= foeDial.many;
+  const q = W.round(++wave.n); const had = q.list.length, want = Math.round(had * more(0.6) * foeDial.many / Math.sqrt(tougher())); q.gap /= foeDial.many;
   for (let i = 0; had + i < want; i++) if (!TYPES[q.list[i % had]].boss) q.list.push(q.list[i % had]);
   for (let i = q.list.length - 1; i >= 0 && q.list.length > want; i -= 2) if (!TYPES[q.list[i]].boss) q.list.splice(i, 1);
-  const n = q.list.length;
+  const n = wave.size = q.list.length;
   wave.queue = q.list; wave.next = 0; wave.gap = q.gap;
   if (wave.n > 1) { me.cigs += 2; me.drinks++; pop('Two smokes and a drink, on the house'); }
   banner(`Page ${wave.n}`, `About ${n} results (${q.seconds} seconds)${q.note ? '. ' + q.note : ''}`);
@@ -183,14 +188,22 @@ function bite(amount, f) {
   if (clock - (me.bitAt ?? -9) < 0.22 / Math.sqrt(foeDial.rate)) return false;
   me.bitAt = clock; hurtMe(amount, f.x, f.z); return true;
 }
+// What the screen shows when you're hurt: how much blood, and which way each hit came from
+let sores = [], blood = { n: 0, at: -9 };
+const bleeding = () => blood.n * Math.exp(-(clock - blood.at) * 1.1);
+function sting(amount, x, z, bleed = true, arc = true) {
+  if (bleed) blood = { n: Math.min(1, bleeding() + 0.3 + amount / 45), at: clock }; if (!arc) return;
+  sores = sores.filter(q => clock - q.at < 1.6); const w = Math.atan2(me.x - x, me.z - z), same = sores.find(q => Math.abs(Math.atan2(Math.sin(q.w - w), Math.cos(q.w - w))) < 0.3), n = clamp(amount / 40, 0.3, 1);
+  if (same) Object.assign(same, { x, z, w, at: clock, n: Math.min(1, same.n * 0.6 + n) }); else { sores.push({ x, z, w, at: clock, n }); if (sores.length > 5) sores.shift(); }
+}
 function hurtMe(amount, fx, fz) {
   if (victim) { maul(victim, amount, fx, fz, actor); return; }       // it's having a go at somebody else
   if ((mode !== 'playing' && !(guest && mode === 'paused')) || W.mp) return;       // in multiplayer the server says when you're hurt
   if (clock < me.safe) return;                           // your own nuke doesn't get you
-  if (me.driving) { hurtCar(car, amount, fx, fz); return; }       // the car takes it for you
+  if (me.driving) { sting(amount * 0.6, fx, fz, false); hurtCar(car, amount, fx, fz); return; }       // the car takes it for you
   amount *= 1 - 0.4 * me.drunk;                          // can't feel a thing
   stats.clean = 0; stats.hit = true;
-  me.hp -= amount; me.hurtAt = clock; me.mend = false; shake = Math.max(shake, 0.35);
+  me.hp -= amount; me.hurtAt = clock; me.mend = false; shake = Math.max(shake, 0.4 + Math.min(0.35, amount / 90)); sting(amount, fx, fz);
   const d = hypot(me.x - fx, me.z - fz) || 1;
   me.vx += (me.x - fx) / d * amount * 0.35; me.vz += (me.z - fz) / d * amount * 0.35;
   sound.hurt();
@@ -408,7 +421,7 @@ function foxAim(f, T, dt) {
   const o = muzzle(f), v = [f.ax - o[0], f.ay - o[1], f.az - o[2]], l = hypot(...v), d = v.map(q => q / l), wall = rayWorld(o, d, 220);
   const c = [me.x - o[0], me.y + (me.driving ? 0.6 : chest() - 0.1) - o[1], me.z - o[2]], t = c[0] * d[0] + c[1] * d[1] + c[2] * d[2], miss = hypot(c[0] - d[0] * t, (c[1] - d[1] * t) * (me.driving ? 1 : 0.6), c[2] - d[2] * t);
   const hit = t > 0 && t < wall + 0.5 && miss < (me.driving ? 1.4 : 0.6), end = hit ? t : wall;
-  trails.push({ a: o, b: o.map((q, i) => q + d[i] * end), t: 0, red: true });
+  tracer(o, o.map((q, i) => q + d[i] * end), ARMS.bolt, [1, 0.25, 0.16], true);
   sound.crack(clamp(60 / l, 0.35, 1)); f.shotAt = clock; f.flash = 1;
   if (hit) hurtMe(T.dmg, f.x, f.z); else puff(...o.map((q, i) => q + d[i] * end), 10, 3);
   f.aim = 0; f.locked = false;
@@ -433,7 +446,7 @@ function stepFoes(real) {
 function ailing(f, T, dt) {
   if (f.burn > 0) {
     f.burn -= dt; if (Math.random() < 0.3) puff(f.x, f.y + T.mid * f.scale, f.z, 1, 2.5, [1, rand(0.35, 0.7), 0.1], 1, 0.1);
-    if ((f.burnAt = (f.burnAt || 0) - dt) <= 0) { f.burnAt = 0.3; if (damage(f, 16, 'blast', [0, 0, 0])) { award(T.worth + 25, 'Roasted'); return true; } }
+    if ((f.burnAt = (f.burnAt || 0) - dt) <= 0) { f.burnAt = 0.3; if (damage(f, 16 * extra(f), 'blast', [0, 0, 0])) { award(T.worth + 25, 'Roasted'); return true; } }
   }
   if (f.stalled > 0) {                                   // no moves, no fuse
     f.stalled -= dt; f.hurt = 0; f.aim = f.wind = f.dive = f.slide = f.atk = f.shots = 0; f.locked = false; f.rise = 0;
@@ -447,7 +460,7 @@ function ailing(f, T, dt) {
 function turnOf(f, T, dt) {
   const dx = me.x - f.x, dz = me.z - f.z, raw = hypot(dx, dz) || 0.01, d = victim ? Math.max(0.01, raw - TYPES[victim.type].girth * victim.scale * 0.9) : raw, near = (me.driving ? 1.7 : 1) + T.nose * f.scale;
   if (T.roam && !soldierly(T)) { if (T.kind === 'lorry') stepGiant(f, T, dt, d, dx, dz); else stepHeavy(f, T, dt, d, dx, dz); return; }
-  f.hurt = Math.max(0, f.hurt - dt * 4); f.cool -= dt * config.temper * foeDial.rate; f.peck -= dt * config.temper * foeDial.rate; f.dodge -= dt; f.st += dt; f.awake = f.on; if (T.still) { stepStill(f, T, dt, d); return; } stepLoad(f, T, dt, farOff(f));
+  f.hurt = Math.max(0, f.hurt - dt * 4); f.cool -= dt * config.temper * foeDial.rate; f.peck -= dt * config.temper * foeDial.rate; f.dodge -= dt; f.st += dt; if (!T.still) f.awake = f.on; if (T.still) { stepStill(f, T, dt, d); return; } stepLoad(f, T, dt, farOff(f));
   if (f.atk > 0) {
     f.atk += dt;
     if (!f.struck && f.atk > BLOW && f.atk < BLOW + 0.17 && d < near + 0.45 && Math.abs(me.y - f.y) < 1.6 * Math.max(0.8, f.scale) && bite(Math.ceil(T.dmg * 0.65), f)) f.struck = true;
@@ -549,7 +562,9 @@ function turnOf(f, T, dt) {
 
 function damage(f, amount, how, dir) {
   if (f.hp <= 0 || (f.turned > 0 && how !== 'nuke')) return false;
+  if (how === 'saber' || how === 'bat' || how === 'car') amount *= extra(f);
   if (me?.cig > 0 && (how === 'shot' || how === 'blast')) amount *= config.rush.hurt;
+  if (f.owed !== undefined && !(f.stalled > 0)) delete f.owed; if (f.owed !== undefined && how !== 'nuke') { f.owed += amount * (how === 'shot' && blow?.part === 0 && TYPES[f.type].weak || 1); f.hurt = 0.6; return false; }        // time's stopped for them, so it waits: see stepFields
   const S = via, big = S && S.tier > 4, kind = proc(S, f); via = null;       // whatever the effect does mustn't set off another
   if (kind) announce(kind, f, big);
   if (kind === 'mutiny') { turnCoat(f, big); via = S; return false; }
@@ -562,7 +577,7 @@ const tipsOver = T => T.roam || T.heavy || T.kind === 'wheels';
 function felled(f, how, dir) {
   foes.splice(foes.indexOf(f), 1); const T = TYPES[f.type]; if (f.swapped) return;
   const y = f.y, look = { type: f.type, scale: f.scale, yaw: f.yaw, slide: f.slide > 0, rider: f.rider, gone: true, phase0: f.phase0, n: f.n };
-  const fling = how === 'saber' ? 2.5 : how === 'bat' ? 17 : how === 'horn' || how === 'nuke' ? 24 : how === 'car' ? 4 + (car ? hypot(car.vx, car.vz) : 10) * 0.6 : soldierly(T) ? 3.5 : 7;
+  const fling = how === 'saber' ? 2.5 : how === 'bat' ? 17 : how === 'sonic' || how === 'nuke' ? 24 : how === 'car' ? 4 + (car ? hypot(car.vx, car.vz) : 10) * 0.6 : soldierly(T) ? 3.5 : 7;
   const body = part => ({ ...look, part, x: f.x, y, z: f.z, vx: dir[0] * fling + rand(-1, 1), vy: part === 'low' ? 1 : how === 'shot' && soldierly(T) ? rand(1, 2.5) : rand(4, 6.5), vz: dir[2] * fling + rand(-1, 1),
     pitch: 0, spin: part === 'low' ? rand(-1, 1) : rand(5, 9) * (Math.random() < 0.5 ? -1 : 1), t: 0 });
   if (T.still) puff(f.x, y + 0.5, f.z, 10, 5, [1, 0.7, 0.3], 1, 0.06); else if (tipsOver(T) && !soldierly(T)) topple(f, how); else { if (how === 'saber') corpses.push(body('top'), body('low')); else corpses.push(body('all')); if (T.roam) prizes(f, T, how); }
@@ -578,11 +593,11 @@ function wound(f, amount, how, dir, dealt) {
     if (T.armour && how === 'shot' && !(f.stalled > 0) && !onTop && along < -0.35 && !(T.kit?.shield && part === 2)) { amount *= T.armour; ping(); }
     else if (T.weak && part === 0) { amount *= T.weak; f.sore = clock; }
     else if (T.plated && !onTop) { amount *= T.plated; if (how === 'shot') ping(); }
-    if (T.kit?.jugger && f.hp > T.hp * 0.5) { amount *= 0.65; ping(); }
+    if (T.kit?.jugger && f.hp > f.max * 0.5) { amount *= 0.65; ping(); }
     if (T.tank && how === 'shot' && part === 1 && along > 0.3) amount = 1e5;
   }
   const giant = T.roam, tanks = T.tank && how === 'shot' && amount >= 1e5; if (guest) tellHit(f, amount, how, dir, part === 0);
-  if (!guest && T.kit?.rider && f.rider !== false) { if (onTop) { f.crew = (f.crew ?? T.hp * 0.22) - amount; if (f.crew <= 0) unseat(f, T); amount *= 0.4; } else if (dealt && f.hp < T.hp * 0.5) unseat(f, T); }
+  if (!guest && T.kit?.rider && f.rider !== false) { if (onTop) { f.crew = (f.crew ?? f.max * 0.22) - amount; if (f.crew <= 0) unseat(f, T); amount *= 0.4; } else if (dealt && f.hp < f.max * 0.5) unseat(f, T); }
   f.hp -= amount; f.hurt = giant ? 0.3 : 1; if (part !== undefined) f.hitPart = part; upset(f); for (const g of foes) if (T.calm && g.herd === f.herd) upset(g);
   f.prey = null; f.grudge = clock + 3; f.preyAt = clock + 3; if (T.hides) f.sprung = true; if (T.shy) f.scared = clock + 5;
   if (giant && !soldierly(T)) { if (!(me.on.camo > 0)) f.awake = true; }
@@ -618,7 +633,7 @@ function topple(f, how) {
   if (T.roam) prizes(f, T, how);
 }
 
-// Nightmare only: back up where they fell. Not right on top of anybody, and never the same one twice
+// Darkest mode only: back up where they fell. Not right on top of anybody, and never the same one twice
 let grave = [];
 function rise() {
   const i = grave.findIndex(g => clock > g.at && hypot(g.x - me.x, g.z - me.z) > 9); if (i < 0) return;
@@ -638,8 +653,8 @@ function stepWave(dt) {
     return;
   }
   direct(dt);
-  // Don't make anyone mop up an empty map: once it thins out, the next page loads on top of what's left
-  if (!wave.queue.length && small <= Math.round((16 + Math.min(8, wave.n)) * config.pressure * more(0.4))) { if ((wave.soon = (wave.soon || 0) + dt) > 4) { wave.soon = 0; nextWave(); } } else wave.soon = 0;
+  // Don't make anyone mop up an empty map: once it's down to the last few of the round, the next page loads on top of what's left
+  if (!wave.queue.length && small <= Math.min(Math.round((16 + Math.min(8, wave.n)) * config.pressure * more(0.4)), Math.max(3, Math.round((wave.size || 0) * 0.13)))) { if ((wave.soon = (wave.soon || 0) + dt) > 4) { wave.soon = 0; nextWave(); } } else wave.soon = 0;
   wave.next -= dt;
   if (wave.queue.length && wave.next <= 0 && clock > hunt.peace && small < Math.min(W.most, (36 + wave.n * 6) * foeDial.many) * more(0.3)) {
     const home = haunt(TYPES[wave.queue[0]]), herd = herdAt(home);         // a clump at a time, all out of the same hole

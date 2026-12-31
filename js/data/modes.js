@@ -14,7 +14,7 @@ const MODES = {
   dom: { name: 'Domination', does: 'Stand by the flags to take them. Each one you hold earns points', to: 'points', limit: 200, time: 600, shop: true },
   kc: { name: 'Kill Confirmed', does: 'Pick up the tags of whoever your team kills', to: 'tags', limit: 60, big: 150, time: 600, shop: true },
   hard: { name: 'Hardpoint', does: 'Hold the marked area. It moves every minute', to: 'seconds', limit: 250, big: 500, time: 600, shop: true },
-  gun: { name: 'Gun Game', does: 'Every kill gives you the next gun. First to use them all wins', to: 'guns', limit: 18, time: 600, solo: true, fixed: true },
+  gun: { name: 'Gun Game', does: 'Every kill gives you the next gun. First to use them all wins', to: 'guns', limit: 16, time: 600, solo: true, fixed: true },
   snd: { name: 'Search and Destroy', does: 'One life a round. Plant the bomb, or stop it', to: 'rounds', limit: 4, time: 100, shop: true, rounds: true }
 };
 const limitOf = (mode, size) => MODES[mode][size === 'large' ? 'big' : 'limit'], modesFor = size => Object.keys(MODES).filter(m => limitOf(m, size)), timeOf = (mode, size) => MODES[mode].time * (size === 'large' ? 2 : 1);
@@ -29,22 +29,24 @@ const FIND = { chest: 400, golden: 900, roll: 1.5, shut: 45, lie: 35, reach: 3, 
 const GARAGE = { tough: 3, blast: 5, back: 30, left: 60, fuse: 2.2, reach: 7, dmg: 140, pace: 95 };
 
 /* What's for sale, cheapest first in each class. dmg: to a body, out of 100 health. head, legs: multiples of it. The rest of a gun is as it is in weapons.js.
-   splash: metres its blast reaches. slow: seconds it slows people down for */
+   splash: metres its blast reaches. slow: seconds it slows people down for. numb: it slows their aim as well. burn: sets them alight, for secs at dps.
+   crate: never for sale, only found in supply crates */
 const STORE = {
-  sidearm: { price: 0, dmg: 22.5, head: 2 }, burst: { price: 250, dmg: 12.6, head: 1.5 }, revolver: { price: 450, dmg: 55, head: 2 },
+  sidearm: { price: 0, dmg: 22.5, head: 2 }, burst: { price: 250, dmg: 12.6, head: 1.5 }, revolver: { price: 450, dmg: 55, head: 2 }, heavy: { price: 400, dmg: 34, head: 1.9 },
   smg: { price: 500, dmg: 14.5, head: 1.5 }, garand: { price: 750, dmg: 36, head: 2.2 }, rifle: { price: 800, dmg: 20.5, head: 1.7 }, minigun: { price: 1800, dmg: 9.5, head: 1.3 },
-  pump: { price: 500, dmg: 12.2, head: 1.2 }, double: { price: 650, dmg: 20, head: 1.2 }, sweeper: { price: 1100, dmg: 7.2, head: 1.2 },
-  bolt: { price: 700, dmg: 100, head: 2, legs: 0.7 }, marksman: { price: 750, dmg: 48, head: 2.2 }, rail: { price: 1600, dmg: 130, head: 2 },
-  grenade: { price: 1000, dmg: 95, splash: 4.5 }, foam: { price: 1200, dmg: 60, splash: 5, slow: 2.5 }, rocket: { price: 1500, dmg: 140, splash: 4.5 },
-  flame: { price: 900, dmg: 5.5, range: 10 }, stasis: { price: 900, dmg: 4, range: 18, slow: 1 }, laser: { price: 1300, dmg: 5.5, head: 1.5, range: 60 },
+  pump: { price: 500, dmg: 12.2, head: 1.2 }, tactical: { price: 900, dmg: 10.5, head: 1.2 }, double: { price: 650, dmg: 20, head: 1.2 }, sweeper: { price: 1100, dmg: 7.2, head: 1.2 },
+  bolt: { price: 700, dmg: 100, head: 2, legs: 0.7 }, enfield: { price: 650, dmg: 80, head: 2, legs: 0.8 }, marksman: { price: 750, dmg: 48, head: 2.2 }, rail: { price: 1600, dmg: 130, head: 2 },
+  grenade: { price: 1000, dmg: 95, splash: 4.5, crate: true }, foam: { price: 1200, dmg: 60, splash: 5, slow: 2.5, crate: true }, rocket: { price: 1500, dmg: 140, splash: 4.5, crate: true },
+  flame: { price: 900, dmg: 7, range: 13, burn: { secs: 3, dps: 14 }, crate: true }, stasis: { price: 900, dmg: 5.5, range: 24, slow: 1.5, numb: true, crate: true }, laser: { price: 1300, dmg: 8.5, head: 1.5, range: 80, crate: true },
   saber: { price: 0, dmg: 75 }, katana: { price: 250, dmg: 70 }, bat: { price: 250, dmg: 90 }, axe: { price: 350, dmg: 120 }
 };
+const forSale = id => Object.hasOwn(STORE, id) && !STORE[id].crate;
 /* Killstreaks. kills: how many in one life it takes. secs: how long it lasts. bot: whether bots get it too. G calls one in.
    crate: boost is how much harder the gun in it hits, until whoever has it dies. trawler: shells land wait seconds after you mark the spot, up
    to off metres from it. geese: rest is seconds between pecks. ac130: rate, dmg and splash as for guns, off: how far they stray, lens: its view */
 const STREAKS = {
   gull: { name: 'Spotter gull', kills: 3, secs: 20, hp: 60, bot: true, does: 'Shows the enemy on your minimap' },
-  crate: { name: 'Supply crate', kills: 4, secs: 40, fall: 3, reach: 2, boost: 1.4, bot: true, guns: ['minigun', 'rail', 'rocket', 'laser', 'sweeper', 'marksman', 'rifle'], does: 'Drops an upgraded gun anyone can take' },
+  crate: { name: 'Supply crate', kills: 4, secs: 40, fall: 3, reach: 2, boost: 1.4, bot: true, guns: ['flame', 'stasis', 'laser', 'rocket', 'grenade', 'foam'], does: 'Drops a special weapon anyone can take' },
   trawler: { name: 'Trawler strike', kills: 5, secs: 4, wait: 2, shells: 3, gap: 0.35, off: 3, range: 90, dmg: 150, splash: 6, reach: 6, does: 'Three shells where you point' },
   geese: { name: 'Goose flock', kills: 9, secs: 10, n: 5, hp: 30, dmg: 30, pace: 9.5, rest: 1.2, see: 45, does: 'Five geese go after the enemy' },
   ac130: { name: 'AC-130', kills: 13, secs: 25, hp: 900, speed: 190, low: -0.3, does: 'You man the guns', guns: [
@@ -57,7 +59,7 @@ const TURN = 0.1, planeAt = (s, t) => { const a = (t - s.at) / 1000 * TURN + s.k
 const AMMO_PRICE = id => Math.max(50, STORE[id].price * COST.refill);
 // What it costs in a mode. Only modes played in rounds charge for guns: in the rest they're free, and you keep them when you die
 const freeGuns = mode => !MODES[mode].rounds, priceOf = (mode, id) => freeGuns(mode) ? 0 : STORE[id].price, refillOf = (mode, id) => freeGuns(mode) ? 0 : AMMO_PRICE(id);
-const LADDER = ['sidearm', 'burst', 'revolver', 'pump', 'double', 'smg', 'sweeper', 'rifle', 'garand', 'marksman', 'bolt', 'minigun', 'flame', 'laser', 'grenade', 'rocket', 'rail', 'foam'];        // Gun Game
+const LADDER = ['sidearm', 'burst', 'heavy', 'revolver', 'pump', 'tactical', 'double', 'smg', 'sweeper', 'rifle', 'garand', 'marksman', 'enfield', 'bolt', 'minigun', 'rail'];        // Gun Game
 /* You carry two main guns and a pistol. Where a gun would go: where you've already got it, or an empty place, or in place of the one in
    your hands. arms: what's in each place. hand: which of them you're holding */
 const HOLDS = ['Main', 'Second', 'Pistol'];
@@ -71,15 +73,16 @@ function scatter(seed, n, i, yaw, pitch, loose, even = false) {        // even: 
 }
 /* Holding the trigger down makes a gun hotter, from 0 to 1, and its shots go wider. It cools once you let go, and reloading puts it
    right. HEAT: how many shots in a row it takes to get as bad as it gets. t: seconds. H: {heat, heatAt}, kept for each gun */
-const HEAT = { smg: 16, rifle: 12, burst: 12, minigun: 60, garand: 5, sidearm: 6, revolver: 3, pump: 3, double: 2, sweeper: 6 };
+const HEAT = { smg: 16, rifle: 12, burst: 12, minigun: 60, garand: 5, sidearm: 6, revolver: 3, pump: 3, double: 2, sweeper: 6, tactical: 4, heavy: 4 };
 const heatOf = (H, S, t) => H?.heat ? clamp(H.heat - Math.max(0, t - H.heatAt - S.rate * 1.3) * 2.2, 0, 1) : 0;
 function warm(H, id, S, t) { const h = heatOf(H, S, t); H.heat = HEAT[id] ? Math.min(1, h + 1 / HEAT[id]) : 0; H.heatAt = t; return h; }        // for one shot: how hot it was
 // From the hip, in degrees: a first shot, and after holding the trigger down. Aiming is what makes a gun accurate
-const HIP = { smg: [1.7, 3.8], rifle: [2.6, 5], garand: [2.8, 4.2], minigun: [2.4, 4.2], sidearm: [1.8, 3.4], revolver: [2.2, 4], burst: [1.8, 4.2] };
+const HIP = { smg: [1.7, 3.8], rifle: [2.6, 5], garand: [2.8, 4.2], minigun: [2.4, 4.2], sidearm: [1.8, 3.4], revolver: [2.2, 4], heavy: [2, 3.8], burst: [1.8, 4.2] };
 for (const id in HIP) ARMS[id].wild = HIP[id].map(d => d * Math.PI / 180);
 // How much of a gun's damage is left t metres away. drop: [all of it up to here, the least from here on, how much that is]. Other guns lose it slowly
 const faded = (S, t, least) => S.drop ? lerp(1, S.drop[2], clamp((t - S.drop[0]) / (S.drop[1] - S.drop[0]), 0, 1)) : S.range ? clamp(1.6 - t / S.range * 0.6, least, 1) : 1;
-const looseness = (S, aim, heat = 0) => S.wild ? lerp(lerp(S.wild[0], S.wild[1], heat), S.spread * (0.18 + heat * (S.spinUp ? 0.3 : 0.5)), aim) : S.cls === 'Sniper' ? aim >= 0.9 ? 0 : 0.055 * (1 - aim) + 0.01 : S.spray ? 0 : (S.spread || 0.004) * (S.pellets ? lerp(1, 0.75, aim) + heat * 0.2 : lerp(0.7, 0.18, aim) + heat * (S.spinUp ? 0.3 : 0.5));
+// noAim: some are only ever fired from the hip, so they're as steady there as if half aimed
+const looseness = (S, aim, heat = 0) => S.noAim && aim !== 0.6 ? looseness(S, 0.6, heat) : S.wild ? lerp(lerp(S.wild[0], S.wild[1], heat), S.spread * (0.18 + heat * (S.spinUp ? 0.3 : 0.5)), aim) : S.cls === 'Sniper' ? aim >= 0.9 ? 0 : 0.055 * (1 - aim) + 0.01 : S.spray ? 0 : (S.spread || 0.004) * (S.pellets ? lerp(1, 0.75, aim) + heat * 0.2 : lerp(0.7, 0.18, aim) + heat * (S.spinUp ? 0.3 : 0.5));
 // Where someone can be hit: [x, y, z, radius, which part], head first. slid: how far into a slide they are, 0 to 1
 // run: how fast they're running forwards, -1 to 1. It tips them over a little and stretches their legs out, just as it's drawn
 const runOf = (vx, vz, yaw) => clamp(-(vx * Math.sin(yaw) + vz * Math.cos(yaw)) / 11, -1, 1);

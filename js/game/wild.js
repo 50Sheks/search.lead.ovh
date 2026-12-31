@@ -56,7 +56,7 @@ function stepVolcano(dt) {
 // Where a runner's off to: away from whoever's nearest. Null if it's happy where it is
 function flee(f, T, d, dx, dz) {
   if (f.dash) { if (clock > f.dash.until) f.dash = null; else return [f.dash.x, f.dash.z, 1.25]; }
-  if (!T.shy) return null; if (d < 17 || f.hurt > 0 || clock < f.scared) { if (d < 17 || f.hurt > 0) f.scared = clock + 3; if (d < 2.2 && f.hp < T.hp) return null; const w = Math.atan2(-dx, -dz) + Math.sin(clock * 0.8 + f.phase0) * 0.5; return [Math.sin(w), Math.cos(w), 1.15]; }
+  if (!T.shy) return null; if (d < 17 || f.hurt > 0 || clock < f.scared) { if (d < 17 || f.hurt > 0) f.scared = clock + 3; if (d < 2.2 && f.hp < f.max) return null; const w = Math.atan2(-dx, -dz) + Math.sin(clock * 0.8 + f.phase0) * 0.5; return [Math.sin(w), Math.cos(w), 1.15]; }
   return null;
 }
 function stepSwimmer(f, T, dt, d, dx, dz) {

@@ -6,7 +6,7 @@ var tone = (...a) => note('t', ...a), hiss = (...a) => note('h', ...a), sound = 
 var polish = () => {}, stepMedals = () => {}, medal = () => {}, splatScreen = () => {}, earn = n => n, blow = null;
 var award = (points, label, style) => note('w', points, label, style), decorate = (f, how) => { if (!hitting) note('k', f.type, how, r2(f.x), r2(f.y), r2(f.z)); };
 var lines = 0, host = null, team = [], serial = 0, quiet = null, deaf = false, hush = false, hitting = false, puffs = 0, flown = [], byN = new Map();
-const HOWS = ['shot', 'blast', 'saber', 'bat', 'horn', 'nuke', 'car', 'rival'], r2 = v => typeof v === 'number' ? Math.round(v * 100) / 100 : v;
+const HOWS = ['shot', 'blast', 'saber', 'bat', 'sonic', 'nuke', 'car', 'rival'], r2 = v => typeof v === 'number' ? Math.round(v * 100) / 100 : v;
 // What someone can have done to an enemy, and the least and most each may be. In the same order as in js/net/coop.js
 const MARKS = [['stalled', 0, 6], ['burn', 0, 6], ['slow', 0, 8], ['slowBy', 0.3, 1], ['held', 0, 2], ['shove', 0, 30], ['sx', -1, 1], ['sz', -1, 1], ['spikes', 0, 1], ['volts', 0, 3], ['air', 0, 30], ['rise', -20, 20], ['hopV', 0, 30], ['dx', -1, 1], ['dz', -1, 1], ['x', -512, 512], ['y', -99, 400], ['z', -512, 512], ['turned', 0, 120], ['torch', 0, 1]];
 const STATES = ['walk', 'truck', 'stand', 'stomp', 'spew', 'bite', 'charge', 'ready', 'roar', 'howl', 'swipe', 'tail', 'pounce', 'gore', 'shell', 'salvo', 'fire', 'call', 'harpoon', 'reel', 'breach', 'warn', 'slam', 'throw', 'leapfish', 'spit', 'bombs', 'fuel', 'open', 'dig', 'spared', 'beached', 'crash'];
@@ -92,16 +92,16 @@ const inside = {
     for (let i = 1; i < 60; i++) { const a = i * 2.4, l = (mate ? 1.6 : 0.2) + 0.5 * Math.sqrt(i), x = x0 + Math.cos(a) * l, z = z0 + Math.sin(a) * l, y = floorAt(x, z, y0 + 0.6); if (hypot(x, z) < W.arena - 2 && Math.abs(y - y0) < 1.5 && [[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]].every(([u, v]) => !blocked(x + u, y + 0.5, z + v) && !blocked(x + u, y + 1.6, z + v))) return [x, y, z]; }
     return [W.start.x, terrain(W.start.x, W.start.z), W.start.z];
   },
-  /* 19 bytes each, and a few more for giants and for foxes taking aim. js/net/coop.js reads them back */
+  /* 20 bytes each, and a few more for giants and for foxes taking aim. js/net/coop.js reads them back */
   write(b, o) {
     b.writeUInt16LE(Math.min(foes.length, 400), o); o += 2; const share = (v, most) => Math.round(clamp(v / most, 0, 1) * 255);
     for (const f of foes.slice(0, 400)) {
       const T = TYPES[f.type], aim = f.aim > 0, at = v => Math.round(clamp(v, -511, 511) * 64);
       b.writeUInt16LE(f.n, o); b[o + 2] = this.kinds.indexOf(f.type); b.writeInt16LE(at(f.x), o + 3); b.writeInt16LE(at(f.y), o + 5); b.writeInt16LE(at(f.z), o + 7); b[o + 9] = Math.round(((f.yaw % TAU + TAU) % TAU) / TAU * 255);
-      b.writeUInt16LE(Math.max(1, Math.round(clamp(f.hp / T.hp, 0, 1) * 65535)), o + 10);
+      b.writeUInt16LE(Math.max(1, Math.round(clamp(f.hp / f.max, 0, 1) * 65535)), o + 10);
       b.writeUInt32LE(((T.roam || T.still ? f.awake : f.on) ? 1 : 0) | (f.slide > 0 ? 2 : 0) | (f.dive > 0 ? 4 : 0) | (f.air > 0 ? 8 : 0) | (f.fuse > 0 ? 16 : 0) | (f.locked ? 32 : 0) | (f.snap ? 64 : 0) | (f.stalled > 0 ? 128 : 0) | (f.spiked ? 256 : 0) | (f.burn > 0 ? 512 : 0) | (f.slow > 0 ? 1024 : 0) | (f.turned > 0 ? 2048 : 0) | (f.torch ? 4096 : 0) | (f.volts > clock ? 8192 : 0) | (aim ? 16384 : 0) | (f.held > 0 ? 32768 : 0)
         | (f.duck ? 65536 : 0) | (f.gunup ? 131072 : 0) | (f.jets ? 262144 : 0) | (f.state === 'call' ? 524288 : 0) | (f.team === 'wild' ? 1048576 : 0) | (f.shotAt > clock - 0.11 ? 2097152 : 0) | (f.chute ? 4194304 : 0) | (f.rider === false ? 8388608 : 0) | (f.tailless ? 16777216 : 0) | (f.threw > 0 ? 33554432 : 0) | (T.roam ? 67108864 : 0), o + 12);
-      b[o + 16] = share(f.atk || 0, 0.6); b[o + 17] = share(f.wind || 0, 0.6); b[o + 18] = f.load > 0 ? 1 + share(1 - f.load / f.loadFor, 1.01) : 0; o += 19;
+      b[o + 16] = share(f.atk || 0, 0.6); b[o + 17] = share(f.wind || 0, 0.6); b[o + 18] = f.load > 0 ? 1 + share(1 - f.load / f.loadFor, 1.01) : 0; b[o + 19] = Math.round(f.max / T.hp * 50); o += 20;
       if (T.roam) { b[o] = Math.max(0, STATES.indexOf(f.state)); b[o + 1] = share(f.st || 0, 5); b[o + 2] = T.kind === 'kraken' ? f.arm || 0 : share(f.morph || 0, 1); b.writeInt8(Math.round(clamp(f.tilt || 0, -1.2, 1.2) * 100), o + 3); o += 4; }
       if (aim) { b.writeInt16LE(at(f.ax), o); b.writeInt16LE(at(f.ay), o + 2); b.writeInt16LE(at(f.az), o + 4); b[o + 6] = share(f.aim, 2); o += 7; }
     }

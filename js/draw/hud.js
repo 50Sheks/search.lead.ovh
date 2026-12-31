@@ -121,11 +121,22 @@ function drawHud() {
   if (scoped()) { $.shade.style.setProperty('--sx', clamp(-me.lagX * 60, -5, 5).toFixed(2)); $.shade.style.setProperty('--sy', clamp(me.lagY * 60, -5, 5).toFixed(2)); }     // the eye-shadow slides as you swing it
   $.ring.style.strokeDashoffset = 1 - quickLeft(); $.ring.style.opacity = quickLeft() > 0 ? 1 : 0;
   $.aura.style.opacity = clamp(aura, 0, 0.8);
-  $.hurt.style.opacity = clamp(1 - (clock - me.hurtAt) * 1.6, 0, 1) * 0.8 + (me.hp < 35 ? 0.35 : 0);
+  // Blood round the edge: a splash with every hit, and more of it the less you've got left, beating once you're nearly done
+  const low = clamp((65 - me.hp) / 65, 0, 1), beat = me.hp < 35 && !calm ? 0.12 * Math.max(0, Math.sin(clock * 7)) ** 3 : 0, gone = net?.ship || W.mp && !net?.alive;
+  $.hurt.style.opacity = gone ? 0 : clamp(Math.max(bleeding(), low * 0.95) + beat, 0, 1).toFixed(3);
+  // All at once as you light up or swallow, then a slow pulse for as long as the ciggie lasts or the drink's still healing you
+  { const hit = gone ? 0 : clamp(1 - (clock - (me.perkAt ?? -9)) / 1.1, 0, 1), on = !gone && (me.cig > 0 || me.mend && me.hp < 100 && clock - (me.perkAt ?? -9) < 6), stay = on ? (me.cig > 0 ? Math.min(1, me.cig) : 1) * (calm ? 0.36 : 0.36 + 0.1 * Math.sin(clock * 5)) : 0, k = Math.max(hit, stay);
+    if (k !== $.perk.was) { $.perk.style.opacity = ($.perk.was = k).toFixed(3); $.perk.style.transform = calm ? '' : `scale(${(1 + 0.22 * (1 - hit) * (hit > 0)).toFixed(3)})`; } }
+  { const hot = gone ? 0 : clamp((me.alight || 0) * 2, 0, 1) * (calm ? 0.7 : 0.72 + 0.12 * Math.sin(clock * 19) + 0.08 * Math.sin(clock * 31)), cold = gone ? 0 : clamp((me.numb || 0) * 2, 0, 1); if (hot !== $.lit.was) $.lit.style.opacity = ($.lit.was = hot).toFixed(3); if (cold !== $.numb.was) $.numb.style.opacity = ($.numb.was = cold).toFixed(3); }
+  for (let i = 0; i < 5; i++) {                          // and an arc towards whoever did it, which stays put as you turn
+    const q = sores[i], e = $.sores.children[i], a = q && !gone ? clamp(1.6 - (clock - q.at), 0, 1) : 0; if (e.hidden !== !(a > 0)) e.hidden = !(a > 0); if (!(a > 0)) continue;
+    if (!q.seen) { q.seen = true; if (!calm && !me.driving) me.bank += Math.sin(Math.atan2(me.x - q.x, me.z - q.z) - me.yaw) * 0.05 * q.n; }
+    e.style.opacity = (a * (0.6 + 0.4 * q.n)).toFixed(3); e.style.transform = `rotate(${(me.yaw - Math.atan2(me.x - q.x, me.z - q.z)).toFixed(3)}rad) scale(${(1 + 0.18 * Math.exp(-(clock - q.at) * 14)).toFixed(3)})`;
+  }
   let foe = null, close = 1e9;                           // the nearest boss that's after you
   for (const f of foes) { const T = TYPES[f.type]; if (!T.boss || !(T.roam ? f.awake : f.on)) continue; const d = hypot(f.x - me.x, f.z - me.z); if (d < close) { close = d; foe = f; } }
   $.boss.hidden = !foe;
-  if (foe) { const T = TYPES[foe.type]; setText($.bossname, `${T.name}  ${Math.ceil(foe.hp).toLocaleString()}`); $.bossbar.style.transform = `scaleX(${clamp(foe.hp / T.hp, 0, 1)})`; }
+  if (foe) { const T = TYPES[foe.type]; setText($.bossname, `${T.name}  ${Math.ceil(foe.hp).toLocaleString()}`); $.bossbar.style.transform = `scaleX(${clamp(foe.hp / foe.max, 0, 1)})`; }
   if (W.mp) drawFightHud();
   if (clock > bannerUntil && $.banner.textContent) $.banner.textContent = '';
   if (tick++ % 2 === 0) return;

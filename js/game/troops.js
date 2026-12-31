@@ -68,7 +68,7 @@ function shotFrom(f, o, id, spread, dmg, loud = true) {
   const S = ARMS[id], v = [f.ax - o[0], f.ay - o[1], f.az - o[2]], l0 = hypot(...v) || 1, a = rand(0, TAU), r = Math.sqrt(Math.random()) * spread, d = v.map(k => k / l0), up = Math.sin(a) * r, over = Math.cos(a) * r, m = hypot(d[0], d[2]) || 1;
   d[0] += over * -d[2] / m; d[2] += over * d[0] / m; d[1] += up; const n = hypot(...d); for (let i = 0; i < 3; i++) d[i] /= n;
   const wall = rayWorld(o, d, 200), c = [me.x - o[0], me.y + (me.driving ? 0.6 : chest() - 0.1) - o[1], me.z - o[2]], t = c[0] * d[0] + c[1] * d[1] + c[2] * d[2], fat = victim ? Math.max(0.45, TYPES[victim.type].girth * victim.scale) : me.driving ? 1.4 : 0.42, miss = hypot(c[0] - d[0] * t, (c[1] - d[1] * t) * (me.driving || victim ? 1 : 0.55), c[2] - d[2] * t), hit = t > 0 && t < wall + 0.4 && miss < fat, end = o.map((q, i) => q + d[i] * (hit ? t : wall));
-  if (loud && (S.pellets || !(f.shots & 1) || spread < 0.02)) trails.push({ a: o, b: end, t: 0, red: true }); f.flash = 1; f.shotAt = clock;
+  if (loud && (S.pellets || !(f.shots & 1) || spread < 0.02)) tracer(o, end, S, [1, 0.36, 0.2], true); f.flash = 1; f.shotAt = clock;
   sound.foeGun(id, farOff(f), panOf(f)); if (hit) hurtMe(Math.max(1, Math.round(dmg * (S.pellets ? clamp(1.25 - t / 13, 0.12, 1) : t > 30 ? 0.7 : 1))), f.x, f.z); else if (Math.random() < 0.5) puff(...end, 4, 2.5);
 }
 // Bursts with a rest in between. o: where the gun is. ready: whether it may start another
@@ -118,7 +118,7 @@ function march(f, T, dt, d, dx, dz) {
     f.air -= 4.8 * dt; f.yaw = Math.atan2(dx, dz); f.gunup = sees(f); gunfire(f, T, dt, gunAt(f), d < 45);
     if (f.air <= 0) { f.air = 0; f.chute = false; puff(f.x, terrain(f.x, f.z) + 0.1, f.z, 14, 3); sound.flump(0.5); } return [Math.sin(clock * 0.7 + f.phase0) * 1.2, Math.cos(clock * 0.6 + f.phase0) * 1.2];
   }
-  if (T.hides && !f.sprung) { if (d < T.hides || f.hp < T.hp) { f.sprung = true; f.noticed = clock + 0.35; } else { f.duck = true; return [0, 0]; } }
+  if (T.hides && !f.sprung) { if (d < T.hides || f.hp < f.max) { f.sprung = true; f.noticed = clock + 0.35; } else { f.duck = true; return [0, 0]; } }
   if (K === 'defector' && surrender(f, T, dt)) return [0, 0];
   const clear = sees(f), hasty = K === 'baton' || K === 'flamer' || near < 3;
   // Which way to face, and how quickly it can
@@ -174,10 +174,10 @@ function harpoon(f, T, dt, d, ready) {
 function yank(f) { if (victim) return; const dx = f.x - me.x, dz = f.z - me.z, l = hypot(dx, dz) || 1, v = Math.min(26, 8 + l * 0.9); if (me.driving) return; me.vx = dx / l * v; me.vz = dz / l * v; me.vy = Math.max(me.vy || 0, 4.5); me.ground = false; pop('Reeled in'); }
 // At half health the defector drops the gun and thinks it over. Leave them be and they're yours
 function surrender(f, T, dt) {
-  if (f.hp > T.hp * 0.5 || f.refused) return false; if (!f.plea) { f.plea = 4; f.pleaHp = f.hp; pop(`${T.name}: "Don\u2019t shoot! I\u2019m done with this lot"`); }
+  if (f.hp > f.max * 0.5 || f.refused) return false; if (!f.plea) { f.plea = 4; f.pleaHp = f.hp; pop(`${T.name}: "Don\u2019t shoot! I\u2019m done with this lot"`); }
   if (f.hp < f.pleaHp - 60) { f.refused = true; pop(`${T.name} has changed their mind back`); return false; }
   f.state = 'spared'; f.duck = true; f.gunup = false; f.aim = 0; f.shots = 0; f.plea -= dt; if (f.plea > 0) return true;
-  Object.assign(f, { turned: 1e4, prey: null, preyAt: 0, on: false, awake: false, duck: false, team: 'yours', hp: Math.max(f.hp, T.hp * 0.8), herd: herdAt(f) }); f.lookX = f.x; pop(`${T.name} has joined you`, 'gold'); sound.prize(1); return true;
+  Object.assign(f, { turned: 1e4, prey: null, preyAt: 0, on: false, awake: false, duck: false, team: 'yours', hp: Math.max(f.hp, f.max * 0.8), herd: herdAt(f) }); f.lookX = f.x; pop(`${T.name} has joined you`, 'gold'); sound.prize(1); return true;
 }
 // Out of the sky, a few at a time
 function paradrop(n, x, z) {
@@ -201,7 +201,7 @@ function stepWheels(f, T, dt, d, dx, dz) {
 function stepStill(f, T, dt, d) {
   f.y = terrain(f.x, f.z); f.on = false;
   if (T.kind === 'mine') { if (f.fuse > 0) { f.fuse -= dt; if (f.fuse <= 0) { f.hp = 0; foes.splice(foes.indexOf(f), 1); explode(f); } } else if (d < T.trigger + (me.driving ? 1.4 : 0) && Math.abs(me.y - f.y) < 1.6 && !(f.age < 1.2)) { f.fuse = T.fuse; sound.lock(); } f.age = (f.age || 0) + dt; return; }
-  // The alarm: goes off when you're seen near it, and brings a helicopter unless it's cut off
-  if (!f.awake && !f.spent && !(me.on.camo > 0) && (d < 24 || d < 70 && foes.some(g => g.on && campOf(g) === 'army' && hypot(g.x - f.x, g.z - f.z) < 40))) { f.awake = true; f.rings = 14; pop('Alarm! Shoot it before the helicopter gets here'); }
-  if (f.awake) { f.rings -= dt; if (!(clock < f.wail)) { f.wail = clock + 1.1; sound.wail(clamp(26 / farOff(f), 0, 0.7)); } if (f.rings <= 0) { f.awake = false; f.spent = true; if (!foes.some(g => g.type === 'chopper')) arrive('chopper'); } }
+  // The alarm: goes off when you're seen near it, and brings a helicopter unless it's cut off: a worn one, and only one a game
+  if (!f.awake && !f.spent && !(me.on.camo > 0) && (d < 24 || d < 70 && foes.some(g => g.on && campOf(g) === 'army' && hypot(g.x - f.x, g.z - f.z) < 40))) { f.awake = true; f.rings = 14; pop('Alarm! Shoot it to stop the helicopter'); }
+  if (f.awake) { f.rings -= dt; if (!(clock < f.wail)) { f.wail = clock + 1.1; sound.wail(clamp(26 / farOff(f), 0, 0.7)); } if (f.rings <= 0) { for (const g of foes) if (g.type === f.type) { g.awake = false; g.spent = true; } if (!foes.some(g => g.type === 'chopper')) { const g = arrive('chopper'); g.hp = g.max * 0.45; } } }
 }

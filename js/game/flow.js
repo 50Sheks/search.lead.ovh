@@ -55,7 +55,7 @@ function stepLab(dt) {
 let spied = '', spiedAt = -9;
 function spy() {
   if (me.driving) return '';
-  if (clock - spiedAt > 0.1 || clock < spiedAt) { spiedAt = clock; const h = lineUp(eyePos(), facing(aimYaw(), aimPitch())).hits[0], T = h && TYPES[h.f.type]; spied = T ? `${T.name}: ${T.does || 'boss'}. ${Math.ceil(h.f.hp).toLocaleString()} / ${T.hp.toLocaleString()} health` : ''; }
+  if (clock - spiedAt > 0.1 || clock < spiedAt) { spiedAt = clock; const h = lineUp(eyePos(), facing(aimYaw(), aimPitch())).hits[0], T = h && TYPES[h.f.type]; spied = T ? `${T.name}: ${T.does || 'boss'}. ${Math.ceil(h.f.hp).toLocaleString()} / ${Math.ceil(h.f.max).toLocaleString()} health` : ''; }
   return spied;
 }
 
@@ -157,7 +157,7 @@ function describe() {
     line('Map:', `${W.skyName} ${W.B.title.toLowerCase()}, ${W.arena * 2} m across`);
     line('Enemies:', `the army, its machines, and ${W.fauna.map(o => o.name.toLowerCase()).join(', ')}`);
     line('First boss:', `${W.bosses[0].name}, round ${W.bossEvery}`);
-    line('Difficulty:', foeDial.doom);
+    line('Difficulty:', foeDial.name);
   }
   line('Esc:', 'controls and settings');
 }
@@ -202,7 +202,7 @@ async function openMap(query, plan, hard = themeDial()) {        // plan: a mult
       gl.deleteSync(done);
     }
     // The first time ever, find how good a picture this computer can manage, rather than changing it while you play
-    for (; !tried; setLevel(level + 1)) {
+    for (; !tried && looks.auto; setLevel(level + 1)) {
       render(); await cardIdle(); if (mine !== search) return; const since = performance.now(); for (let i = 0; i < 6; i++) render(); await cardIdle(); if (mine !== search) return;
       if ((performance.now() - since) / 6 < 14 || level > 4) tried = true; if (tried) break;
     }
@@ -275,7 +275,7 @@ addEventListener('mousemove', e => {
     return;
   }
   // Firefox counts in page pixels, which are bigger than one count if the page or the screen is scaled up. The limits catch the odd wild jump some browsers send
-  const unit = FIREFOX ? devicePixelRatio : 1, most = raw ? 5000 : 800, k = unit * config.sensitivity * lerp(1, Math.min(1, aimFov() / config.fov * 1.35) * config.aimSpeed, gun.scope) * (onGun() ? 1 - 0.45 * (me.zoom || 0) : 1);
+  const unit = FIREFOX ? devicePixelRatio : 1, most = raw ? 5000 : 800, k = unit * config.sensitivity * lerp(1, Math.min(1, aimFov() / config.fov * 1.35) * config.aimSpeed, gun.scope) * (onGun() ? 1 - 0.45 * (me.zoom || 0) : 1) * (me.numb > 0 ? 0.4 : 1);
   if (Math.abs(e.movementX) + Math.abs(e.movementY) > 1) me.lookAt = clock;
   me.turnX -= clamp(e.movementX, -most, most) * k; me.turnY -= clamp(e.movementY, -most, most) * k;
 });

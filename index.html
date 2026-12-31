@@ -72,6 +72,7 @@
   .buttons button:hover { border-color: var(--line); color: var(--ink); box-shadow: 0 1px 1px rgb(0 0 0 / .1); }
   .buttons button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
   .top { position: absolute; top: 14px; right: 20px; display: flex; align-items: center; gap: 16px; }
+  .dots { -webkit-text-security: disc; }                 /* hidden, without the browser taking it for a login */
   /* The light, dark and darkest switch: a sun that rolls over into a moon, then goes into an eclipse, and the sky changing behind it */
   #lights { --to: 0px; --lean: 0px; position: relative; width: 108px; height: 36px; margin: 0; padding: 0; border: 0; border-radius: 18px; overflow: hidden; background: #5aa9e6; box-shadow: inset 0 2px 5px rgb(10 25 60 / .35); view-transition-name: lights; transition: background-color .5s; }
   #lights:has(:focus-visible) { outline: 2px solid var(--blue); outline-offset: 3px; }
@@ -112,11 +113,12 @@
 </style>
 <link rel="stylesheet" href="css/game.css">
 <link rel="stylesheet" href="css/lobby.css">
+<link rel="stylesheet" href="css/looks.css">
 </head>
 <body>
 
   <div class="top">
-    <fieldset id="lights" aria-label="Colours and difficulty"><i class="clouds"></i><i class="stars"></i><b></b><input type="radio" name="lights" value="light" aria-label="Light: I’m too young to die" title="Light: I’m too young to die" autocomplete="off"><input type="radio" name="lights" value="dark" aria-label="Dark: Hurt me plenty" title="Dark: Hurt me plenty" autocomplete="off"><input type="radio" name="lights" value="darkest" aria-label="Darkest: Nightmare" title="Darkest: Nightmare" autocomplete="off"></fieldset>
+    <fieldset id="lights" aria-label="Colours and difficulty"><i class="clouds"></i><i class="stars"></i><b></b><input type="radio" name="lights" value="light" aria-label="Light mode" title="Light mode" autocomplete="off"><input type="radio" name="lights" value="dark" aria-label="Dark mode" title="Dark mode" autocomplete="off"><input type="radio" name="lights" value="darkest" aria-label="Darkest mode" title="Darkest mode" autocomplete="off"></fieldset>
     <button id="signin" type="button">Sign in</button>
   </div>
 
@@ -127,6 +129,7 @@
       <circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>
     </svg>
     <input type="text" aria-label="Search" autocomplete="off" spellcheck="false" autofocus>
+    <button id="byimage" type="button" aria-label="Image search" title="Image search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 10V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v12A2.5 2.5 0 0 0 6 20.5h5M3.8 17l4.7-5 3 3"/><circle cx="16.5" cy="16" r="3.5"/><path d="m19.2 18.7 2.3 2.3"/><circle cx="14.5" cy="8" r=".8"/></svg></button>
   </label>
 
   <div class="buttons">
@@ -135,16 +138,37 @@
   </div>
   <p id="status" role="alert"></p>
 
+  <!-- The graphics settings. Filled in by js/core/looks.js -->
+  <dialog id="pictures" aria-labelledby="p-title">
+    <header><h2 id="p-title">Image search</h2><div id="p-presets" role="group" aria-label="Quality"></div></header>
+    <div id="p-rows"></div>
+    <button type="button" id="p-close">Done</button>
+  </dialog>
+
   <!-- Multiplayer: signing in, then the lobby. Run by js/net/connect.js -->
   <dialog id="door" aria-label="Multiplayer">
     <form id="d-form" autocomplete="off">
       <h2>Sign in</h2>
-      <p>Use the same lobby name and password as your friends. A new name makes a new lobby.</p>
       <label>Your name <input id="d-name" maxlength="16" required spellcheck="false"></label>
-      <label>Lobby name <input id="d-lobbyname" maxlength="24" required spellcheck="false"></label>
-      <label>Lobby password <input id="d-pass" type="password" minlength="4" maxlength="64" required autocomplete="off"></label>
       <div class="row"><button class="plain" type="button" id="d-close">Cancel</button><button id="d-join">Sign in</button></div>
     </form>
+    <!-- Choosing a lobby, or making one -->
+    <div id="d-hall" hidden>
+      <div class="lobbytop">
+        <div><h2>Lobbies</h2><p id="d-open"></p></div>
+        <div class="ways"><button type="button" id="d-away">Back to search</button><button type="button" id="d-signout">Change name</button></div>
+      </div>
+      <div class="hall">
+        <div class="rows"><ul id="d-rows"></ul><p id="d-none">No lobbies yet. Make the first one</p></div>
+        <form class="make" id="d-make" autocomplete="off">
+          <h3>New lobby</h3>
+          <label>Name <input id="d-lobbyname" maxlength="24" required spellcheck="false"></label>
+          <label class="flip">Password <input id="d-locked" type="checkbox" role="switch"></label>
+          <input id="d-code" class="dots" type="text" minlength="4" maxlength="64" hidden aria-label="Password" placeholder="At least 4 characters" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other">
+          <button id="d-create">Create lobby</button>
+        </form>
+      </div>
+    </div>
     <div id="d-lobby" hidden>
       <img id="d-back" alt="">
       <div class="lobbytop">
@@ -190,6 +214,7 @@
 <!-- The game. These share one set of names and run in this order, so a file that needs another as it loads must come after it -->
 <script src="js/core/settings.js"></script>
 <script src="js/core/page.js"></script>
+<script src="js/core/looks.js"></script>
 <script src="js/data/maps.js"></script>
 <script src="js/data/foes.js"></script>
 <script src="js/data/weapons.js"></script>
@@ -252,6 +277,7 @@
 <script src="js/net/coop.js"></script>
 <script src="js/net/connect.js"></script>
 <script src="js/net/lobby.js"></script>
+<script src="js/net/hall.js"></script>
 <script src="js/game/flow.js"></script>
 </body>
 </html>

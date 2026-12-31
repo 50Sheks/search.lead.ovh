@@ -33,6 +33,8 @@ class Batch {                       // many copies of one mesh, drawn in a singl
     const dx = x - Batch.eye[0], dy = y - Batch.eye[1], dz = z - Batch.eye[2]; if (this.n >= this.cap || r * r < (dx * dx + dy * dy + dz * dz) * Batch.eye[3] * Batch.eye[3] * 5e-7) return;
     const o = this.n++ * 20, d = this.data; d.fill(0, o, o + 20); d[o] = d[o + 5] = d[o + 10] = r; d[o + 12] = x; d[o + 13] = y; d[o + 14] = z; d[o + 15] = 1; d[o + 16] = c[0]; d[o + 17] = c[1]; d[o + 18] = c[2]; d[o + 19] = e;
   }
+  // Makes room for more copies. What's in it now is lost
+  grow(cap) { this.cap = cap; this.data = new Float32Array(cap * 20); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferData(gl.ARRAY_BUFFER, this.data.byteLength, gl.DYNAMIC_DRAW); }
   upload() { if (!this.n) return; gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data, 0, this.n * 20); }
   // Draw copies from..to only
   range(from, to) {
@@ -104,7 +106,7 @@ function built({ p, parts }) {
   return { p, u };
 }
 
-const SHADOW = 2048;
+let SHADOW = 2048;                                       // dots across the shadow map
 
 /* Everything the picture needs that is the same on every map: shapes, shaders and textures. It's made in small steps while
    the search page sits there. Searching doesn't wait for it: the results come up straight away and say "Loading" until it's done.
@@ -123,7 +125,8 @@ function warmUp() {
   if (step.done) return; if (step.value) setTimeout(warmUp, 30); else next.port2.postMessage(0);
 }
 const FULL = { main: '', land: 'LAND', city: 'LAND CITY' };
-const kind = names => program(VS, FS.replace('\n', '\n' + names.split(' ').map(n => n && `#define ${n}\n`).join('')));
+const withDefines = (src, more) => src.replace('\n', '\n' + more);
+const kind = names => { const more = names.split(' ').map(n => n && `#define ${n}\n`).join('') + (/QUICK|GLOW/.test(names) ? '' : lookDefines()); return program(withDefines(VS, more), withDefines(FS, more)); };
 const marker = () => { const m = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); return m; };
 let patience = 8000;         // if a marker's never reached, stop waiting and go on regardless, and don't wait long for the next
 function* reach(m) {
@@ -188,12 +191,12 @@ function skins(grains) {
   } };
 }
 function* initRenderer() {
-  stages = 0; at('starting WebGL'); gl = view.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+  const fits = JSON.stringify(looks), defines = lookDefines(); stages = 0; at('starting WebGL'); gl = view.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
   if (!gl) throw new Error('This browser has no WebGL2.');
   const buffer = data => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data instanceof Float32Array ? data : new Float32Array(data), gl.STATIC_DRAW); return b; };
   const slow = gl.getExtension('KHR_parallel_shader_compile'), shaders = {};
   if (slow) for (const k in FULL) shaders[k] = kind(FULL[k] + ' QUICK');        // first in the queue
-  Object.assign(shaders, { glowing: kind('GLOW'), shadow: program(SHADOW_VS, SHADOW_FS), sky: program(SKY_VS, SKY_FS), motes: program(MOTE_VS, MOTE_FS), dome: program(DOME_VS, DOME_FS), sign: program(SIGN_VS, SIGN_FS), far: program(FULL_VS, FAR_FS), nook: program(FULL_VS, NOOK_FS), even: program(FULL_VS, EVEN_FS), shade: program(FULL_VS, SHADE_FS), glare: program(FULL_VS, GLARE_FS), last: program(FULL_VS, LAST_FS), rays: program(FULL_VS, RAYS_FS) });
+  Object.assign(shaders, { glowing: kind('GLOW'), shadow: program(SHADOW_VS, SHADOW_FS), motes: program(MOTE_VS, MOTE_FS), dome: program(DOME_VS, DOME_FS), sign: program(SIGN_VS, SIGN_FS), far: program(FULL_VS, FAR_FS), shade: program(FULL_VS, SHADE_FS), glare: program(FULL_VS, GLARE_FS), last: program(FULL_VS, LAST_FS), rays: program(FULL_VS, RAYS_FS) });
   const asked = {}; at('small shaders');
   if (!slow) {        // get the small ones out of the way, then leave the big one building while the shapes are made
     yield* reach(marker()); for (const k in shaders) shaders[k] = built(shaders[k]);
@@ -230,7 +233,7 @@ function* initRenderer() {
   hands.finger = new Batch(vbo.fineFinger, 300); hands.sphere.round = hands.pill.slab = hands.oval.slab = true; hands.sphere.slim = [[0.007, hands.sphereFar], [0.03, hands.sphereMid], [0.08, hands.sphereOk]]; hands.capsule.slim = [[0.009, hands.finger]];
   hands.torus.slim = [[0.011, hands.torusFar], [0.06, hands.ring = new Batch(vbo.fineRing, 300)]]; hands.cyl.slim = [[0.009, hands.cylMid], [0.03, hands.cylSlim = new Batch(vbo.cyl, 400)]]; hands.pill.slim = [[0.034, hands.pillSmall = new Batch(vbo.finePill, 250)]]; hands.oval.slim = [[0.032, hands.ovalSmall = new Batch(vbo.fineOval, 250)]];
   at('shaders'); if (slow) for (const k in shaders) { while (slow && !gl.getProgramParameter(shaders[k].p, slow.COMPLETION_STATUS_KHR)) yield true; shaders[k] = built(shaders[k]); yield; }
-  R = { ...shaders, slow, how: sheet.how, full: {}, asked, still, spare, moving, hands, glow, empty: gl.createVertexArray() };
+  R = { ...shaders, fits, defines, slow, how: sheet.how, full: {}, asked, still, spare, moving, hands, glow, empty: gl.createVertexArray() };
   R.close = Object.fromEntries(MESHES.map(k => [k, new Batch(vbo[k], k === 'box' ? 5000 : 1500)])); yield;       // what's in sight of the scenery nearest you
   R.lawn = { sets: [new Batch(vbo.grass, 1500), new Batch(vbo.grassFar, 3500)], of: null };
   // One index list each for near (1.25 m) and far (5 m) ground squares
@@ -256,12 +259,6 @@ function* initRenderer() {
   buffer([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
 
-  R.depth = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, R.depth);
-  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SHADOW, SHADOW);
-  for (const [k, v] of [['MIN_FILTER', 'LINEAR'], ['MAG_FILTER', 'LINEAR'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE'], ['COMPARE_MODE', 'COMPARE_REF_TO_TEXTURE']]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl[v]);
-  R.fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, R.fbo);
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, R.depth, 0);
-  gl.drawBuffers([gl.NONE]); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   R.grains = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, R.grains); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, n, n, 0, gl.RED, gl.UNSIGNED_BYTE, all);
   for (const [k, v] of [['MIN_FILTER', 'LINEAR'], ['MAG_FILTER', 'LINEAR'], ['WRAP_S', 'REPEAT'], ['WRAP_T', 'REPEAT']]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl[v]);
   R.skins = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, R.skins); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 10, gl.RGBA8, SKIN, SKIN, sheet.layers);
@@ -270,55 +267,116 @@ function* initRenderer() {
   gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
   R.signTex = gl.createTexture(); R.roadTex = gl.createTexture();
   R.deep = !!gl.getExtension('EXT_color_buffer_float');                        // can it draw light brighter than white?
-  // Two pictures of the surroundings, a square for each way you can look: one to reflect while the other's being redrawn
-  R.around = [0, 1].map(() => { const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_CUBE_MAP, x); gl.texStorage2D(gl.TEXTURE_CUBE_MAP, 7, R.deep ? gl.R11F_G11F_B10F : gl.RGBA8, ROUND, ROUND); for (const [k, v] of [['MIN_FILTER', 'LINEAR_MIPMAP_LINEAR'], ['MAG_FILTER', 'LINEAR'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE']]) gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl['TEXTURE_' + k], gl[v]); return x; });
-  R.roundFbo = gl.createFramebuffer(); R.roundZ = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, R.roundZ); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, ROUND, ROUND);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, R.roundFbo); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, R.roundZ); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  R.face = 0; R.roundOf = null;
+  R.bare = gl.createSampler(); for (const [k, v] of [['MIN_FILTER', 'NEAREST'], ['MAG_FILTER', 'NEAREST'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE']]) gl.samplerParameteri(R.bare, gl['TEXTURE_' + k], gl[v]);
+  gl.bindSampler(8, R.bare);                             // the shadows again, read as plain depths
+  yield* tailor();
   at('main shader, finishing'); yield* detailed('main'); made = true; at('ground shader');
   yield* detailed(W && W.city ? 'city' : 'land'); at('done');           // most maps want the second. If a search has already turned up a city, that instead
+  while (R.fits !== JSON.stringify(looks)) yield* refit();            // changed while all that was going on
+  settled = true;
+}
+
+/* Everything that depends on the graphics settings (see looks.js). Only what's different from last time is made again */
+let settled = false;                                     // nothing is being made, so a change can start straight away
+function refitted() { if (R && settled && R.fits !== JSON.stringify(looks)) { settled = made = false; making = again(); warmUp(); } }
+function* again() { while (R.fits !== JSON.stringify(looks)) yield* refit(); at('done'); settled = true; }
+function* refit() {
+  const from = JSON.stringify(looks), more = lookDefines(); made = false; at('graphics settings'); yield* tailor();
+  if (R.defines !== more) {
+    R.defines = more; R.asked = {}; R.full = {};         // any still being built are left for the browser to clear up
+    if (R.slow) yield* detailed('main');                 // the old ones do until these are ready
+    else { const old = []; for (const k in FULL) if (R[k]) { old.push(R[k].p); delete R[k]; } yield* detailed('main'); yield* detailed(W && W.city ? 'city' : 'land'); for (const p of old) gl.deleteProgram(p); }
+  }
+  R.fits = from; made = true;
+}
+const shadowMap = (size, old) => {
+  if (old) { gl.deleteTexture(old.x); gl.deleteFramebuffer(old.on); }
+  const x = gl.createTexture(), on = gl.createFramebuffer(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, x); gl.texStorage2D(gl.TEXTURE_2D, 1, size > 2048 ? gl.DEPTH_COMPONENT16 : gl.DEPTH_COMPONENT24, size, size);       // the big ones take a lot of memory, and 4 mm steps are fine enough
+  for (const [k, v] of [['MIN_FILTER', 'LINEAR'], ['MAG_FILTER', 'LINEAR'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE'], ['COMPARE_MODE', 'COMPARE_REF_TO_TEXTURE']]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl[v]);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, on); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, x, 0); gl.drawBuffers([gl.NONE]); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return { x, on, size };
+};
+// The light ones: shadow maps, the picture of the surroundings, the grass and the small shaders
+function* tailor() {
+  quality();
+  const size = Math.min(looks.shadow, gl.getParameter(gl.MAX_TEXTURE_SIZE)), round = looks.mirror > 1 ? 512 : 256;
+  if (R.near?.size !== size) { R.near = shadowMap(size, R.near); SHADOW = size; R.depth = R.near.x; R.fbo = R.near.on; }
+  const wide = looks.reach ? Math.min(size, 4096) : 1; if (R.wide?.size !== wide) R.wide = shadowMap(wide, R.wide);
+  if (ROUND !== round || !R.around) {
+    // Two pictures of the surroundings, a square for each way you can look: one to reflect while the other's being redrawn
+    ROUND = round; for (const x of R.around || []) gl.deleteTexture(x); if (R.roundFbo) { gl.deleteFramebuffer(R.roundFbo); gl.deleteRenderbuffer(R.roundZ); }
+    R.around = [0, 1].map(() => { const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_CUBE_MAP, x); gl.texStorage2D(gl.TEXTURE_CUBE_MAP, Math.log2(ROUND) - 1, R.deep ? gl.R11F_G11F_B10F : gl.RGBA8, ROUND, ROUND); for (const [k, v] of [['MIN_FILTER', 'LINEAR_MIPMAP_LINEAR'], ['MAG_FILTER', 'LINEAR'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE']]) gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl['TEXTURE_' + k], gl[v]); return x; });
+    R.roundFbo = gl.createFramebuffer(); R.roundZ = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, R.roundZ); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, ROUND, ROUND);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, R.roundFbo); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, R.roundZ); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    R.face = 0; R.roundOf = null;
+  }
+  R.lawn.of = null; if (looks.grass > 1) { const [a, b] = looks.grass > 2 ? [12000, 48000] : [3500, 16000]; if (R.lawn.sets[1].cap < b) { R.lawn.sets[0].grow(a); R.lawn.sets[1].grow(b); } }
+  const wants = {
+    sky: [SKY_VS, SKY_FS, looks.sky ? '#define FINE\n' : ''], nook: [FULL_VS, NOOK_FS, looks.nooks > 1 ? `#define TAPS ${looks.nooks > 2 ? 24 : 14}\n${looks.nooks > 2 ? '#define WHOLE\n' : ''}` : ''], even: [FULL_VS, EVEN_FS, ''],
+    ...(looks.shafts > 1 && { airy: [FULL_VS, AIRY_FS, `#define STEPS ${looks.shafts > 2 ? 48 : 24}\n${looks.reach ? '#define FARSHADE\n' : ''}`], calm: [FULL_VS, EVEN_FS, '#define AIRY\n'] }), ...(looks.focus && { focus: [FULL_VS, FOCUS_FS, ''] }), ...(looks.blur && { blur: [FULL_VS, BLUR_FS, ''] })
+  }, fresh = {}; R.as ||= {};
+  for (const k in wants) { const [vs, fs, more] = wants[k]; if (R.as[k] !== more) fresh[k] = program(vs, withDefines(fs, more)); }
+  if (Object.keys(fresh).length) { if (R.slow) for (const k in fresh) while (!gl.getProgramParameter(fresh[k].p, R.slow.COMPLETION_STATUS_KHR)) yield true; else yield* reach(marker()); }
+  for (const k in fresh) { const p = built(fresh[k]); if (R[k]) gl.deleteProgram(R[k].p); R[k] = p; R.as[k] = wants[k][2]; }
 }
 
 /* Where the picture is made before it's shown: at full size with smoothed edges, then plain (so it can be read back), then
    smaller and smaller for the shade and the glare. Made again whenever the window changes size */
-const ROUND = 256;
+let ROUND = 256;
 function canvases(w, h) {
-  const fine = samples, T = R.pics; if (T && T.w === w && T.h === h && T.fine === fine) return T;       // samples for each dot. All this takes a good deal of the card's memory, and once that's full everything crawls
+  const fine = samples, extra = `${looks.nooks > 2} ${looks.shafts > 1} ${looks.focus || looks.blur}`, T = R.pics; if (T && T.w === w && T.h === h && T.fine === fine && T.extra === extra) return T;       // samples for each dot. All this takes a good deal of the card's memory, and once that's full everything crawls
   if (T) { for (const x of T.tex) gl.deleteTexture(x); for (const x of T.fbo) gl.deleteFramebuffer(x); for (const x of T.rb) gl.deleteRenderbuffer(x); }
-  const N = R.pics = { w, h, fine, tex: [], fbo: [], rb: [] }, color = R.deep ? gl.R11F_G11F_B10F : gl.RGBA8, most = Math.min(fine, ...[color, gl.DEPTH_COMPONENT24].map(f => (gl.getInternalformatParameter(gl.RENDERBUFFER, f, gl.SAMPLES) || [0])[0] || 0));
+  const N = R.pics = { w, h, fine, extra, tex: [], fbo: [], rb: [] }, color = R.deep ? gl.R11F_G11F_B10F : gl.RGBA8, most = Math.min(fine, ...[color, gl.DEPTH_COMPONENT24].map(f => (gl.getInternalformatParameter(gl.RENDERBUFFER, f, gl.SAMPLES) || [0])[0] || 0));
   const pic = (a, b, f, soft) => { const x = gl.createTexture(); N.tex.push(x); gl.bindTexture(gl.TEXTURE_2D, x); gl.texStorage2D(gl.TEXTURE_2D, 1, f, a, b); for (const k of ['MIN', 'MAG']) gl.texParameteri(gl.TEXTURE_2D, gl[`TEXTURE_${k}_FILTER`], soft ? gl.LINEAR : gl.NEAREST); for (const k of 'ST') gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_WRAP_' + k], gl.CLAMP_TO_EDGE); return x; };
   const onto = (tex, z) => { const f = gl.createFramebuffer(); N.fbo.push(f); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); if (z) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, z, 0); return f; };
   const f = N.scene = gl.createFramebuffer(); N.fbo.push(f); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
   for (const [at, kind] of [[gl.COLOR_ATTACHMENT0, color], [gl.DEPTH_ATTACHMENT, gl.DEPTH_COMPONENT24]]) { const x = gl.createRenderbuffer(); N.rb.push(x); gl.bindRenderbuffer(gl.RENDERBUFFER, x); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, most, kind, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, at, gl.RENDERBUFFER, x); }
   N.flat = pic(w, h, color, true); N.z = pic(w, h, gl.DEPTH_COMPONENT24, false); N.plain = onto(N.flat, N.z);
-  N.hw = Math.max(1, w >> 1); N.hh = Math.max(1, h >> 1); if (R.deep) { N.far = pic(N.hw, N.hh, gl.R32F, false); N.farOn = onto(N.far); N.nook = pic(N.hw, N.hh, gl.RG16F, false); N.nookOn = onto(N.nook); N.even = pic(N.hw, N.hh, gl.RG16F, false); N.evenOn = onto(N.even); }
+  N.hw = Math.max(1, w >> 1); N.hh = Math.max(1, h >> 1); if (R.deep) { N.far = pic(N.hw, N.hh, gl.R32F, false); N.farOn = onto(N.far); const big = looks.nooks > 2; N.nw = big ? w : N.hw; N.nh = big ? h : N.hh; N.nook = pic(N.nw, N.nh, gl.RG16F, false); N.nookOn = onto(N.nook); N.even = pic(N.nw, N.nh, gl.RG16F, false); N.evenOn = onto(N.even);
+    if (looks.shafts > 1) { N.airy = pic(N.hw, N.hh, gl.RG16F, false); N.airyOn = onto(N.airy); N.calm = pic(N.hw, N.hh, gl.RG16F, true); N.calmOn = onto(N.calm); } if (looks.focus || looks.blur) { N.other = pic(w, h, color, true); N.otherOn = onto(N.other); } }
   N.rays = pic(Math.max(1, w >> 3), Math.max(1, h >> 3), R.deep ? gl.R16F : gl.RGBA8, true); N.raysOn = onto(N.rays); N.glare = []; for (let i = 0, a = w, b = h; i < 6; i++) { a = Math.max(1, a >> 1); b = Math.max(1, b >> 1); const x = pic(a, b, color, true); N.glare.push({ w: a, h: b, x, on: onto(x) }); }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); return N;
 }
 const cover = () => { gl.bindVertexArray(R.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); };
-// Darkens the corners and undersides of everything drawn so far
-function shadeNooks(N, t, aspect) {
+// How far off everything drawn so far is, for whatever needs to know
+function measure(N) {
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, N.scene); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, N.plain); gl.blitFramebuffer(0, 0, N.w, N.h, 0, 0, N.w, N.h, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
   gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(false); gl.activeTexture(gl.TEXTURE0);
-  let u = R.far.u; gl.bindFramebuffer(gl.FRAMEBUFFER, N.farOn); gl.viewport(0, 0, N.hw, N.hh); gl.useProgram(R.far.p); gl.bindTexture(gl.TEXTURE_2D, N.z); gl.uniform1i(u.z, 0); gl.uniform2f(u.k, 0.12, 1600); cover();
-  u = R.nook.u; gl.bindFramebuffer(gl.FRAMEBUFFER, N.nookOn); gl.useProgram(R.nook.p); gl.uniform1i(u.z, 0); gl.uniform1i(u.wide, 5); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, N.far); gl.activeTexture(gl.TEXTURE0); gl.uniform4f(u.k, t * aspect, t, 0.12, 1600); gl.uniform2f(u.px, 1 / N.w, 1 / N.h); cover();
+  const u = R.far.u; gl.bindFramebuffer(gl.FRAMEBUFFER, N.farOn); gl.viewport(0, 0, N.hw, N.hh); gl.useProgram(R.far.p); gl.bindTexture(gl.TEXTURE_2D, N.z); gl.uniform1i(u.z, 0); gl.uniform2f(u.k, 0.12, 1600); cover();
+  gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.bindTexture(gl.TEXTURE_2D, R.depth);
+}
+// Darkens the corners and undersides of it
+function shadeNooks(N, t, aspect) {
+  gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.viewport(0, 0, N.nw, N.nh); gl.bindTexture(gl.TEXTURE_2D, N.z);
+  let u = R.nook.u; gl.bindFramebuffer(gl.FRAMEBUFFER, N.nookOn); gl.useProgram(R.nook.p); gl.uniform1i(u.z, 0); gl.uniform1i(u.wide, 5); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, N.far); gl.activeTexture(gl.TEXTURE0); gl.uniform4f(u.k, t * aspect, t, 0.12, 1600); gl.uniform2f(u.px, 1 / N.w, 1 / N.h); cover();
   gl.bindFramebuffer(gl.FRAMEBUFFER, N.evenOn); gl.useProgram(R.even.p); gl.bindTexture(gl.TEXTURE_2D, N.nook); gl.uniform1i(R.even.u.a, 0); cover();
   u = R.shade.u; gl.bindFramebuffer(gl.FRAMEBUFFER, N.scene); gl.viewport(0, 0, N.w, N.h); gl.useProgram(R.shade.p); gl.bindTexture(gl.TEXTURE_2D, N.z); gl.uniform1i(u.z, 0); gl.uniform1i(u.a, 5); gl.uniform2f(u.k, 0.12, 1600); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, N.even); gl.activeTexture(gl.TEXTURE0);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ZERO, gl.SRC_COLOR); cover(); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.bindTexture(gl.TEXTURE_2D, R.depth);
 }
 // Adds the glare, sets the contrast, and puts it on the screen
-function finish(N, glare, sun) {
+// lens: what the settings for the camera need to know, from frame.js
+function finish(N, glare, sun, lens) {
   gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(false); gl.activeTexture(gl.TEXTURE0);
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, N.scene); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, N.plain); gl.blitFramebuffer(0, 0, N.w, N.h, 0, 0, N.w, N.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
   gl.bindFramebuffer(gl.FRAMEBUFFER, N.scene); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
+  let shown = N.flat; const bind = (p, tex) => { gl.useProgram(p.p); gl.uniform1i(p.u.a, 0); gl.uniform1i(p.u.far, 5); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, N.far); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); return p.u; };
+  // Both of these read one picture and write the other, so the result goes back and forth
+  if (N.other && looks.blur && R.blur && lens.was) { const v = bind(R.blur, shown); gl.uniformMatrix4fv(v.cam, false, lens.cam); gl.uniformMatrix4fv(v.was, false, lens.was); gl.uniform3fv(v.eye, lens.eye); gl.uniform3f(v.k, lens.t * lens.aspect, lens.t, looks.blur); gl.bindFramebuffer(gl.FRAMEBUFFER, N.otherOn); gl.viewport(0, 0, N.w, N.h); cover(); shown = N.other; }
+  if (N.other && looks.focus && R.focus && lens.aim > 0.05) {
+    const to = shown === N.flat ? [N.other, N.otherOn] : [N.flat, N.plain], v = bind(R.focus, shown), r = lens.aim * N.h * 0.011; gl.uniform4f(v.k, lens.at, r, 1 / N.w, 1 / N.h); gl.bindFramebuffer(gl.FRAMEBUFFER, to[1]); gl.viewport(0, 0, N.w, N.h); cover(); shown = to[0];
+  }
+  let air = null; if (sun && looks.shafts > 1 && N.airy && R.airy) {
+    air = N.calm; const v = R.airy.u; gl.useProgram(R.airy.p); gl.uniform1i(v.sm, 0); gl.uniform1i(v.sm2, 9); gl.uniform1i(v.far, 5); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, N.far); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R.depth);
+    gl.uniformMatrix4fv(v.LP, false, lens.LP); if (lens.LP2) gl.uniformMatrix4fv(v.LP2, false, lens.LP2); gl.uniformMatrix4fv(v.cam, false, lens.cam); gl.uniform3fv(v.eye, lens.eye); gl.uniform3fv(v.sun, W.sun); gl.uniform3f(v.k, lens.t * lens.aspect, lens.t, 0.028);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, N.airyOn); gl.viewport(0, 0, N.hw, N.hh); cover(); gl.useProgram(R.calm.p); gl.uniform1i(R.calm.u.a, 0); gl.bindTexture(gl.TEXTURE_2D, N.airy); gl.bindFramebuffer(gl.FRAMEBUFFER, N.calmOn); cover();
+  }
   const G = N.glare, u = R.glare.u, pass = (from, a, b, to, mode) => { gl.bindFramebuffer(gl.FRAMEBUFFER, to.on); gl.viewport(0, 0, to.w, to.h); gl.bindTexture(gl.TEXTURE_2D, from); gl.uniform3f(u.px, 1 / a, 1 / b, mode); cover(); };
   if (glare) {
-    gl.useProgram(R.glare.p); gl.uniform1i(u.a, 0); pass(N.flat, N.w, N.h, G[0], 1); for (let i = 1; i < G.length; i++) pass(G[i - 1].x, G[i - 1].w, G[i - 1].h, G[i], 0);
+    gl.useProgram(R.glare.p); gl.uniform1i(u.a, 0); pass(shown, N.w, N.h, G[0], 1); for (let i = 1; i < G.length; i++) pass(G[i - 1].x, G[i - 1].w, G[i - 1].h, G[i], 0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = G.length - 1; i > 0; i--) pass(G[i].x, G[i].w, G[i].h, G[i - 1], -1); gl.disable(gl.BLEND);
   }
-  if (sun) { const v = R.rays.u; gl.bindFramebuffer(gl.FRAMEBUFFER, N.raysOn); gl.viewport(0, 0, Math.max(1, N.w >> 3), Math.max(1, N.h >> 3)); gl.useProgram(R.rays.p); gl.uniform1i(v.far, 0); gl.uniform3f(v.sun, sun[0], sun[1], N.w / N.h); gl.bindTexture(gl.TEXTURE_2D, N.far); cover(); }
-  const q = R.last.u; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, view.width, view.height); gl.useProgram(R.last.p); gl.uniform3f(q.px, N.w, N.h, sharp < 1 ? 1 : 0); gl.uniform1i(q.a, 0); gl.uniform1i(q.b, 1); gl.uniform1f(q.glare, glare); gl.uniform1i(q.rays, 2); gl.uniform3fv(q.beam, W.sunlight.map(v => sun ? v * sun[2] : 0)); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, N.rays);
-  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G[0].x); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, N.flat); cover();
+  if (sun && !air) { const v = R.rays.u; gl.bindFramebuffer(gl.FRAMEBUFFER, N.raysOn); gl.viewport(0, 0, Math.max(1, N.w >> 3), Math.max(1, N.h >> 3)); gl.useProgram(R.rays.p); gl.uniform1i(v.far, 0); gl.uniform3f(v.sun, sun[0], sun[1], N.w / N.h); gl.bindTexture(gl.TEXTURE_2D, N.far); cover(); }
+  const q = R.last.u; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, view.width, view.height); gl.useProgram(R.last.p); gl.uniform3f(q.px, N.w, N.h, Math.max(sharp < 1 ? 0.18 : 0, looks.crisp)); gl.uniform3f(q.taste, looks.corners ? 0.2 : 0, looks.grain ? 0.055 : 0, (performance.now() / 41 | 0) % 97); gl.uniform1i(q.a, 0); gl.uniform1i(q.b, 1); gl.uniform1f(q.glare, glare); gl.uniform1i(q.rays, 2); gl.uniform3fv(q.beam, W.sunlight.map(v => sun ? v * sun[2] : 0)); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, air || N.rays);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G[0].x); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shown); cover();
   gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
 }
 
@@ -352,11 +410,11 @@ function up() {
   }
 }
 
-function lightMatrix(cx, cz) {
-  const yaw = Math.atan2(W.sun[0], W.sun[2]), pitch = -Math.asin(W.sun[1]), half = 46;
+function lightMatrix(cx, cz, half = 46, deep = 130) {      // half: how far out it reaches
+  const yaw = Math.atan2(W.sun[0], W.sun[2]), pitch = -Math.asin(W.sun[1]);
   const v = rigidInverse(trs(0, 0, 0, yaw, pitch));
   const step = half * 2 / SHADOW;                 // move in whole texels so edges don't shimmer
   const lx = Math.round((v[0] * cx + v[8] * cz) / step) * step, ly = Math.round((v[1] * cx + v[9] * cz) / step) * step, lz = v[2] * cx + v[10] * cz;
   v[12] = -lx; v[13] = -ly; v[14] = -lz;
-  return mul(new Float32Array([1 / half, 0, 0, 0, 0, 1 / half, 0, 0, 0, 0, -1 / 130, 0, 0, 0, 0, 1]), v);
+  return mul(new Float32Array([1 / half, 0, 0, 0, 0, 1 / half, 0, 0, 0, 0, -1 / deep, 0, 0, 0, 0, 1]), v);
 }

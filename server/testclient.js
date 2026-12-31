@@ -29,7 +29,11 @@ class Client {
   send(kind, body) { if (!this.closed) this.raw.write(this.frame(kind, body)); }
   tell(o) { this.send(1, Buffer.from(JSON.stringify(o))); }
   async until(f, ms = 8000) { const e = Date.now() + ms; while (Date.now() < e) { const o = this.said.find(f); if (o) return o; if (this.closed) return null; await wait(10); } return null; }
-  async join(name, lobby, pass = 'let-me-in') { if (!await this.ready) return null; this.said.length = 0; this.tell({ t: 'join', name, lobby, pass }); return this.until(o => o.t === 'in' || o.t === 'no'); }
+  // Into the lobby of that name, making it if there isn't one
+  async join(name, lobby, pass = 'let-me-in') {
+    if (!await this.ready) return null; this.tell({ t: 'hello', name }); if (!await this.until(o => o.t === 'lobbies')) return null;
+    for (let i = 0; ; i++) { const l = (seen => seen && seen.list.find(l => l.name.toLowerCase() === lobby.toLowerCase()))(this.said.filter(o => o.t === 'lobbies').at(-1)); const n = this.said.length; this.tell(l ? { t: 'join', id: l.id, pass } : { t: 'make', lobby, pass }); const r = await this.until(o => (o.t === 'in' || o.t === 'no') && this.said.indexOf(o) >= n); if (i > 3 || !/already a lobby/.test(r?.why)) return r; await wait(1100); }
+  }
   move() { const b = Buffer.alloc(13); b[0] = 1; b[1] = this.epoch; [this.x, this.y, this.z].forEach((v, i) => b.writeInt16LE(Math.round(v * 64), 2 + i * 2)); this.send(2, b); }
 }
 const serve = async (port, maps = 'small') => {

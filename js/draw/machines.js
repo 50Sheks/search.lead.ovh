@@ -32,7 +32,18 @@ DRAWN.truck = (M, q, L, T) => {
 function bedGun(M, q, L, T) {
   const tools = begin(M, q, L, T), { put, clay, from } = tools, G0 = trs(0, 1.04, -1.32, 0, 0, 0, 0.9), G1 = mul(G0, trs(0, 0.86, 0)), [a, b] = trained(mul(M, G1), T, q, Math.PI), turned = mul(G0, trs(0, 0, 0, a));
   put('cyl', trs(0, 0.86, -1.32, 0, 0, 0, 0.1, 0.4, 0.1), IRON, -4); put('cyl', trs(0, 0.69, -1.32, 0, 0, 0, 0.34, 0.03, 0.34), IRON, -4); clay('mount', turned, painted_(T, 0.8));
-  const gun = mul(turned, trs(0, 0.86, 0.22, 0, b, 0, 1.6)); from('mount')('gun', gun, IRON, IRON, painted_(T, 0.6)); flare(put, mul(gun, trs(0, 0.01, 0.5)), 0.12, q.flash); if (!q.gone) crew(tools, T, mul(turned, trs(0, 0.1, -0.42, 0, 0, 0, 1.05)), 'helmet');
+  const back = q.kick ?? (q.flash > 0 ? 0.05 * q.flash : 0), gun = mul(turned, mul(trs(0, 0.86, 0.22, 0, b, 0, 1.6), trs(0, 0, -back)));
+  if (q.mine) gripped(put, gun, q); from('mount')('gun', gun, IRON, IRON, painted_(T, 0.6)); flare(put, mul(gun, trs(0, 0.01, 0.5)), 0.12, q.flash); if (!q.gone) crew(tools, T, mul(turned, trs(0, 0.1, -0.42, 0, 0, 0, 1.05)), 'helmet');
+}
+// Your own hands on it, seen from behind: a pair of upright handles, and the barrel starting to glow
+function gripped(put, gun, q) {
+  put('cyl', mul(gun, trs(0, 0.005, -0.235, 0, 0, Math.PI / 2, 0.014, 0.2, 0.014)), IRON, -4);
+  for (const s of [-1, 1]) {
+    const H = mul(gun, trs(s * 0.1, 0, -0.245)); put('cyl', mul(H, trs(0, 0, 0, 0, 0.1, 0, 0.016, 0.12, 0.016)), [0.05, 0.05, 0.055], -7);
+    put('sphere', mul(H, trs(s * 0.006, 0, -0.012, 0, 0.1, 0, 0.036, 0.046, 0.034)), GLOVE, -7); for (let i = 0; i < 4; i++) put('sphere', mul(H, trs(-s * 0.004, 0.032 - i * 0.021, 0.02, 0, 0, 0, 0.026, 0.0125, 0.018)), GLOVE, -7);
+    put('sphere', mul(H, trs(-s * 0.03, 0.03, -0.018, s * 0.5, 0, 0, 0.022, 0.012, 0.014)), GLOVE, -7); put('cyl', mul(H, trs(s * 0.05, -0.055, -0.1, s * -0.45, Math.PI / 2 - 0.45, 0, 0.032, 0.2, 0.032)), SLEEVE, -7);
+  }
+  if (q.hot > 0.35) put('cyl', mul(gun, trs(0, 0.01, 0.4, 0, Math.PI / 2, 0, 0.021, 0.16, 0.021)), [1, 0.24, 0.05], (q.hot - 0.35) * 0.9);
 }
 // Somebody sat at the controls: only a body, arms out in front, with a hat on
 function crew(tools, T, S, hat, gold) { const kit = tools.from('kit'), on = tools.from('mount'), C = T.camo[0], skin = SKINS[T.id.length % 4]; on('rider', S, gold ? [0.14, 0.15, 0.18, -7] : [...C, -7], [...dim(C, 0.55), -7], [0.05, 0.05, 0.05, -2.1], skin); const H = mul(S, trs(0, 0.79, 0.02, Math.PI)); on('skull', mul(H, trs(0, 0, 0, Math.PI)), skin); wearing(kit, H, hat, T, gold); }

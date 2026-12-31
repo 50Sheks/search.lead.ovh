@@ -48,23 +48,25 @@ function uploadWorld() {
   for (const [k, v] of [['MIN_FILTER', 'LINEAR'], ['MAG_FILTER', 'LINEAR'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE']]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl[v]);
   packScenery(); detail(W.start.x, W.start.z, 40); stock(W.start.x, W.start.z);
 }
+const finer = () => Math.max(1, Math.min(2, 1 / rough));    // how much further out the detailed things go
 // Swap in fine ground around the player, nearest first, one square per frame so it never stalls
 function detail(x, z, most = 1) {
   while (most--) {
     let best = null;
-    for (const c of R.chunks) { c.d = hypot(c.mx - x, c.mz - z); if (!c.near && c.d < 85 && (!best || c.d < best.d)) best = c; }
+    for (const c of R.chunks) { c.d = hypot(c.mx - x, c.mz - z); if (!c.near && c.d < 85 * finer() && (!best || c.d < best.d)) best = c; }
     if (!best) return;
     best.near = groundPiece(best.x, best.z, 0);
   }
 }
 /* Grass underfoot, on top of the scenery: worked out in 8 m squares as you come near them, and kept. It has no effect on play */
 const LAWN = { forest: [26, 0.5, 0.95], tropics: [20, 0.5, 1.05], desert: [3, 0.4, 0.8], city: [30, 0.3, 0.5] }, TILE = 8;
+const LUSH = [1, 1, 2, 3.2], WIDE = [42, 42, 60, 74];     // for each setting: how many times more, and how far out
 function mixedLawn(i, j) {                               // each blade to suit whatever it's growing in
   const g = rngOf(`${W.key}|lawn|${i},${j}`), out = [];
-  for (let n = 0; n < 26; n++) {
+  for (let n = 0; n < 26 * LUSH[looks.grass]; n++) {
     const x = (i + g(0, 1)) * TILE, z = (j + g(0, 1)) * TILE, a = g(0, 6), w = g(0.8, 1.35), u = g(0, 1), t = g(0, 0.5), k = g(0.85, 1.3), land = landAt(x, z), L = W.mix.lands[land], [many, low, tall] = LAWN[land === 'coast' ? 'desert' : L.biome];
-    if (n >= many || hypot(x, z) > W.arena - 2 || onRoad(x, z) || rampAt(x, z) || padAt(x, z) || bareAt(x, z) || land === 'coast' && Math.abs(seaward(x, z) - 206) > 20) continue; const y = terrain(x, z); if (Math.abs(terrain(x + 0.6, z) - y) + Math.abs(terrain(x, z + 0.6) - y) > 0.5) continue;
-    const G = land === 'city' ? L.B.top : land === 'forest' ? L.leaf.map((v, q) => lerp(v, L.ground[q], 0.55)) : [0.74, 0.62, 0.36], A = land === 'city' ? L.B.top : L.alt, m = trs(x, y - 0.03, z, a, 0, 0, w, lerp(low, tall, u), w); m[3] = 40; out.push(...m, ...G.map((v, q) => lerp(v, A[q], t) * k), -13);
+    if (n >= many * LUSH[looks.grass] || hypot(x, z) > W.arena - 2 || onRoad(x, z) || rampAt(x, z) || padAt(x, z) || bareAt(x, z) || land === 'coast' && Math.abs(seaward(x, z) - 206) > 20) continue; const y = terrain(x, z); if (Math.abs(terrain(x + 0.6, z) - y) + Math.abs(terrain(x, z + 0.6) - y) > 0.5) continue;
+    const G = land === 'city' ? L.B.top : land === 'forest' ? L.leaf.map((v, q) => lerp(v, L.ground[q], 0.55)) : [0.74, 0.62, 0.36], A = land === 'city' ? L.B.top : L.alt, m = trs(x, y - 0.03, z, a, 0, 0, w, lerp(low, tall, u), w); m[3] = WIDE[looks.grass] - 2; out.push(...m, ...G.map((v, q) => lerp(v, A[q], t) * k), -13);
   }
   return new Float32Array(out);
 }
@@ -77,22 +79,22 @@ function paintLands() {
 function lawnTile(i, j) {
   if (W.mix) return mixedLawn(i, j);
   const [many, low, tall] = LAWN[W.biome], g = rngOf(`${W.key}|lawn|${i},${j}`), out = [], G = W.city ? W.B.top : W.biome === 'desert' ? [0.74, 0.6, 0.34] : W.leaf.map((v, k) => lerp(v, W.ground[k], W.biome === 'forest' ? 0.55 : 0.35)), A = W.city ? W.B.top : W.alt;
-  for (let n = 0; n < many; n++) {
+  for (let n = 0; n < many * LUSH[looks.grass]; n++) {
     const x = (i + g(0, 1)) * TILE, z = (j + g(0, 1)) * TILE, bare = Math.sin(x * 0.21 + 1) * Math.sin(z * 0.17) + Math.sin(x * 0.07 - z * 0.09), a = g(0, 6), w = g(0.8, 1.35), h = g(low, tall), t = g(0, 0.5), k = g(0.85, 1.3); if (bare < -0.35 || hypot(x, z) > W.arena - 2 || onRoad(x, z) || rampAt(x, z) || padAt(x, z) || bareAt(x, z)) continue;
     const y = terrain(x, z); if (y < W.wet + 0.12 || Math.abs(terrain(x + 0.6, z) - y) + Math.abs(terrain(x, z + 0.6) - y) > 0.5) continue;
-    const m = trs(x, y - 0.03, z, a, 0, 0, w, h, w); m[3] = 40; out.push(...m, lerp(G[0], A[0], t) * k, lerp(G[1], A[1], t) * k, lerp(G[2], A[2], t) * k, -13);
+    const m = trs(x, y - 0.03, z, a, 0, 0, w, h, w); m[3] = WIDE[looks.grass] - 2; out.push(...m, lerp(G[0], A[0], t) * k, lerp(G[1], A[1], t) * k, lerp(G[2], A[2], t) * k, -13);
   }
   return new Float32Array(out);
 }
 function lawn(x, z) {
-  const L = R.lawn; if (!W.mix && !LAWN[W.biome] || W.mp?.bare) { for (const b of L.sets) b.n = 0; return; }
+  const L = R.lawn; if (!W.mix && !LAWN[W.biome] || W.mp?.bare || !looks.grass) { for (const b of L.sets) b.n = 0; return; }
   if (L.of !== W) { L.of = W; L.tiles = new Map(); L.at = [1e9, 0]; } if (hypot(x - L.at[0], z - L.at[1]) < 2.5 && !L.short) return;
-  const R0 = 42, near = [], ci = Math.floor(x / TILE), cj = Math.floor(z / TILE), first = !L.tiles.size, t0 = performance.now(); L.short = false;
-  for (let i = ci - 6; i <= ci + 6; i++) for (let j = cj - 6; j <= cj + 6; j++) { const d = hypot((i + 0.5) * TILE - x, (j + 0.5) * TILE - z); if (d < R0 + 5) near.push([d, i, j]); }
+  const R0 = WIDE[looks.grass], out = Math.ceil(R0 / TILE), near = [], ci = Math.floor(x / TILE), cj = Math.floor(z / TILE), first = !L.tiles.size, t0 = performance.now(); L.short = false;
+  for (let i = ci - out; i <= ci + out; i++) for (let j = cj - out; j <= cj + out; j++) { const d = hypot((i + 0.5) * TILE - x, (j + 0.5) * TILE - z); if (d < R0 + 5) near.push([d, i, j]); }
   near.sort((a, b) => a[0] - b[0]); for (const b of L.sets) b.n = 0;
   for (const [d, i, j] of near) {
     const key = i * 4096 + j; let t = L.tiles.get(key); if (!t) { if (!first && performance.now() - t0 > 1) { L.short = true; continue; } L.tiles.set(key, t = lawnTile(i, j)); }
-    const b = L.sets[d < 15 ? 0 : 1], n = Math.min(t.length / 20, b.cap - b.n); b.data.set(n * 20 === t.length ? t : t.subarray(0, n * 20), b.n * 20); b.n += n;
+    const b = L.sets[d < 15 * (looks.grass > 1 ? 1.6 : 1) ? 0 : 1], n = Math.min(t.length / 20, b.cap - b.n); b.data.set(n * 20 === t.length ? t : t.subarray(0, n * 20), b.n * 20); b.n += n;
   }
   for (const b of L.sets) b.upload(); L.at = [x, z];
 }
@@ -121,8 +123,8 @@ function packScenery() {                                 // everything in flat a
     const d = P.data, o = i * 20, half = (Math.abs(d[o + 1]) + Math.abs(d[o + 5]) + Math.abs(d[o + 9])) / 2; if (d[o + 13] - half > terrain(P.x[i], P.z[i]) + 0.8) continue;
     for (let j = Math.max(0, i - 12); j < Math.min(n, i + 13); j++) if (!owned[j] && P.see[j] > seen[i] && touch(i, j)) seen[i] = Math.min(P.big[i], P.see[j]);
   }
-  const sight = Math.min(430, THICK / W.haze), tuft = MESHES.indexOf('grass'), bloom = MESHES.indexOf('daisy');
-  for (let i = 0; i < n; i++) { const s = seen[i] / 0.0135; P.data[i * 20 + 3] = P.reach[i] = clamp(s < 80 ? s : Math.max(80, seen[i] / 0.021), 20, P.kind[i] === tuft || P.kind[i] === bloom ? 64 : sight); }
+  const sight = Math.min(430 * Math.max(1, looks.far), THICK * looks.far / W.haze), tuft = MESHES.indexOf('grass'), bloom = MESHES.indexOf('daisy');
+  for (let i = 0; i < n; i++) { const s = seen[i] / 0.0135 * looks.far; P.data[i * 20 + 3] = P.reach[i] = clamp(s < 80 ? s : Math.max(80, seen[i] / 0.021 * looks.far), 20, P.kind[i] === tuft || P.kind[i] === bloom ? 64 * Math.max(1, looks.far) : sight); }
 }
 // It is worked out a bit at a time into a spare set of batches, which is swapped in once it's all there, so no frame has to wait
 let stocking = null;
@@ -138,10 +140,10 @@ function* fill(x, z) {
   P.slot2.fill(-1);
   for (let i = 0; i < P.n; i++) {
     if (i % 8192 === 8191) yield;
-    const dx = P.x[i] - x, dz = P.z[i] - z, d = Math.sqrt(dx * dx + dz * dz), D = d * rough, big = P.big[i], see = P.see[i], kind = P.kind[i], green = kind === tuft || kind === bloom;
+    const dx = P.x[i] - x, dz = P.z[i] - z, d = Math.sqrt(dx * dx + dz * dz), D = d * rough, e = d * Math.min(1, rough), big = P.big[i], see = P.see[i], kind = P.kind[i], green = kind === tuft || kind === bloom;
     P.group[i] = 255; if (P.gone[i] || d > P.reach[i] + 18) continue;       // loaded a little before it can be seen, so nothing pops up
     const small = d < 75 && (green || see < 0.24), way = small ? d < 24 : d < 45 || big > 12, g = (small ? SMALL : 0) + (way ? 0 : 1 + (d < 75 ? 0 : SLICES) + Math.floor((Math.atan2(dx, dz) / TAU + 1) * SLICES) % SLICES);
-    P.group[i] = g; counts[(P.into2[i] = kind === leafy ? (D < 22 ? leafy : D < 46 && big > D * 0.026 ? leafy + 1 : D < 88 && big > D * 0.024 ? leafy + 2 : leafy + 3) : kind === tuft ? (D < 20 ? tuft : tuft + 1) : big > 12 && P.see[i] > 12 ? kind : d >= 65 || (kind === palm && D > 20) || big < d * 0.028 || see < d * 0.015 ? plain[kind] : kind === round && big < D * 0.09 ? (big < D * 0.045 ? less : ok) : kind) * G + g]++;
+    P.group[i] = g; counts[(P.into2[i] = kind === leafy ? (D < 22 ? leafy : D < 46 && big > D * 0.026 ? leafy + 1 : D < 88 && big > D * 0.024 ? leafy + 2 : leafy + 3) : kind === tuft ? (D < 20 ? tuft : tuft + 1) : big > 12 && P.see[i] > 12 ? kind : e >= 65 || (kind === palm && D > 20) || big < e * 0.028 || see < e * 0.015 ? plain[kind] : kind === round && big < D * 0.09 ? (big < D * 0.045 ? less : ok) : kind) * G + g]++;
   }
   const at = new Int32Array(G * K);
   MESHES.forEach((k, j) => {
@@ -149,6 +151,7 @@ function* fill(x, z) {
     for (let g = 0; g < G; g++) { at[j * G + g] = n; n += counts[j * G + g]; b.cuts.push(Math.min(n, b.cap)); }
     b.n = Math.min(n, b.cap); b.close = b.cuts[SLICES + 1];
   });
+  MESHES.forEach((k, j) => { let n = 0; for (let g = 0; g < G; g++) n += counts[j * G + g]; const b = R.spare[k]; if (n > b.cap) { b.grow(Math.ceil(n * 1.3)); b.n = n; b.cuts = [0]; for (let g = 0, m = 0; g < G; g++) b.cuts.push(m += counts[j * G + g]); b.close = b.cuts[SLICES + 1]; } });       // more than it was made for
   const into = MESHES.map(k => R.spare[k].data), room = MESHES.map(k => R.spare[k].cap);
   for (let i = 0; i < P.n; i++) {
     if (i % 8192 === 8191) yield;

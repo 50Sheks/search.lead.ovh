@@ -42,7 +42,7 @@ function showRoom(L, M, coop, host, me0, spot) {
   D.tomap.hidden = D.tomode.hidden = !host || coop; D.tosetup.hidden = !host; D.side.hidden = coop || !!M.solo || L.playing || !me0; if (me0) setText(D.side, `Join ${TEAMS[1 - sideOf(me0)].name}`);
   setText(D.mapname, coop ? '' : ARENAS[L.map].name); setText(D.modename, M.name); D.now.classList.toggle('pickable', host && !coop);
   picture(D.pic, spot, true); setText(D.what, coop ? 'Co-op' : M.name); setText(D.where, coop ? L.seed || 'Surprise map' : ARENAS[L.map].name); setText(D.about, coop ? 'Together against the enemies' : M.does);
-  factsIn(D.facts, coop ? [DIFFICULTY[L.difficulty].doom, L.friendly && 'Friendly fire'] : [goal(L.mode, L.limit), L.bots ? `${DIFFICULTY[L.difficulty].name} bots` : 'No bots', hasStreaks(L.mode) && (L.streaks ? 'Killstreaks' : 'No killstreaks')]);
+  factsIn(D.facts, coop ? [DIFFICULTY[L.difficulty].name, L.friendly && 'Friendly fire'] : [goal(L.mode, L.limit), L.bots ? `Bots: ${DIFFICULTY[L.difficulty].name}` : 'No bots', hasStreaks(L.mode) && (L.streaks ? 'Killstreaks' : 'No killstreaks')]);
   D.seedbox.hidden = !coop || !host; if (document.activeElement !== D.seed) D.seed.value = L.seed;
   // Everyone here, by team when there are teams
   const row = p => { const li = document.createElement('li'); li.append(elt('span', p.name)); if (p.id === net.id) li.className = 'me'; const tag = p.bot ? 'Bot' : p.id === L.host ? 'Host' : ''; if (tag) li.append(elt('small', tag)); return li; };
@@ -63,7 +63,7 @@ function showSetup(L, M, coop) {
   const put = (e, v) => { if (document.activeElement !== e) e.value = v; };
   put(D.most, L.most); D.most.max = coop ? 4 : SIZES[L.size].most; D.most.min = coop ? 1 : 2;
   D.limitbox.hidden = coop || !!M.fixed; put(D.limit, L.limit); if (!coop) D.limit.max = mostOf(L.mode, L.size); setText(D.to, `${M.to[0].toUpperCase()}${M.to.slice(1)} to win`);
-  D.difficultybox.hidden = !coop && !L.bots; setText(D.hard, coop ? 'Difficulty' : 'Bot difficulty'); for (const o of D.difficulty.options) setText(o, DIFFICULTY[o.value][coop ? 'doom' : 'name']); D.difficulty.value = L.difficulty;
+  D.difficultybox.hidden = !coop && !L.bots; setText(D.hard, coop ? 'Difficulty' : 'Bot difficulty'); for (const o of D.difficulty.options) setText(o, DIFFICULTY[o.value].name); D.difficulty.value = L.difficulty;
   D.botsbox.hidden = coop; D.bots.checked = L.bots; D.streaksbox.hidden = coop || !hasStreaks(L.mode); D.streaks.checked = L.streaks; D.friendlybox.hidden = !coop; D.friendly.checked = L.friendly;
 }
 
@@ -78,13 +78,13 @@ for (const [b, to] of [[D.tomap, 'maps'], [D.tomode, 'modes'], [D.tosetup, 'setu
 D.pic.parentNode.addEventListener('click', () => { if (D.now.classList.contains('pickable')) turnTo('maps'); });
 // Escape goes back a page before it closes the lobby, and the arrow keys go to the nearest thing that way
 door.addEventListener('keydown', e => {
-  if (D.lobby.hidden) return; if (e.key === 'Escape' && lobbyPage !== 'room') { e.preventDefault(); turnTo('room'); return; }
+  const on = D.lobby.hidden ? D.hall : D.lobby; if (on.hidden) return; if (e.key === 'Escape' && !D.lobby.hidden && lobbyPage !== 'room') { e.preventDefault(); turnTo('room'); return; }
   const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!way || e.target.matches('select, input:not([type=checkbox])')) return;
   e.preventDefault(); const mid = q => { const r = q.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, [x, y] = mid(e.target); let best = null, least = Infinity;
-  for (const q of D.lobby.querySelectorAll('button, input, select')) { if (q === e.target || q.disabled || !q.getClientRects().length) continue; const [X, Y] = mid(q), on = (X - x) * way[0] + (Y - y) * way[1], off = Math.abs((X - x) * way[1]) + Math.abs((Y - y) * way[0]), far = on + off * 3; if (on > 4 && far < least) { least = far; best = q; } }
+  for (const q of on.querySelectorAll('button, input, select')) { if (q === e.target || q.disabled || !q.getClientRects().length) continue; const [X, Y] = mid(q), along = (X - x) * way[0] + (Y - y) * way[1], off = Math.abs((X - x) * way[1]) + Math.abs((Y - y) * way[0]), far = along + off * 3; if (along > 4 && far < least) { least = far; best = q; } }
   best?.focus();
 });
-D.hide.addEventListener('click', () => door.close()); D.leave.addEventListener('click', () => signedOut('')); D.side.addEventListener('click', swapSide);
+D.hide.addEventListener('click', () => door.close()); D.leave.addEventListener('click', () => ask({ t: 'leave' })); D.side.addEventListener('click', swapSide);
 D.start.addEventListener('click', () => { const L = net?.lobby; if (!L) return; if (L.size === 'coop' && !D.seedbox.hidden) ask({ t: 'set', seed: D.seed.value.trim() }); setText(D.wait, ''); ask({ t: L.playing ? 'enter' : 'start' }); });
 D.end.addEventListener('click', () => ask({ t: 'end' }));
 D.size.addEventListener('click', e => { const size = e.target.closest('button')?.dataset.size; if (size && size !== net?.lobby?.size) ask({ t: 'set', size }); });

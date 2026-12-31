@@ -11,8 +11,8 @@ function crook(a, b, one, two, px, py, pz) {
   return [a[0] + x * at * s + px / m * out, a[1] + y * at * s + py / m * out, a[2] + z * at * s + pz / m * out];
 }
 function heardAct(o) {
-  const p = net.others.get(o.id); if (!p) return;
-  if (o.k === 'hurt') { p.hurtAt = clock; p.jerk = Math.random() < 0.5 ? -1 : 1; } else if (Object.hasOwn(WORKS, o.k)) { p.work = o.k; p.workAt = clock; if (o.k === 'smoke') p.litAt = clock; }
+  if (o.id === net.id && o.k === 'burn') me.alight = o.s; const p = net.others.get(o.id); if (!p) return;
+  if (o.k === 'burn') p.alight = clock + o.s; else if (o.k === 'numb') p.numb = clock + o.s; else if (o.k === 'hurt') { p.hurtAt = clock; p.jerk = Math.random() < 0.5 ? -1 : 1; } else if (Object.hasOwn(WORKS, o.k)) { p.work = o.k; p.workAt = clock; if (o.k === 'smoke') p.litAt = clock; }
 }
 /* What somebody's body is doing, from one frame to the next. Whether they're on a wall or climbing isn't sent: it's plain enough from how they're moving
    and what's next to them */
@@ -66,7 +66,7 @@ function drawPerson(p, L, near, tiny) {
   const far = near ? '' : 'Far', add = (mesh, m, col, e = 0) => L[mesh].add(mul(M, m), col[0], col[1], col[2], e), limb = (a, b, r, col) => add('cyl' + far, between(a, b, r), col), ball = (at, r, col) => add('sphere' + far, trs(at[0], at[1], at[2], 0, 0, 0, r), col);
 
   /* Hips and shoulders. They turn against each other as they run, and the hips face more the way they're going */
-  const id = GUN_IDS[p.gun], S = ARMS[id], two = S?.cls !== 'Pistol', heads = Math.atan2(R, Math.abs(F) + 0.05) * (F < -0.2 ? -1 : 1), stay = Math.atan2(Math.sin((p.feet ?? p.yaw) - p.yaw), Math.cos((p.feet ?? p.yaw) - p.yaw)) * (1 - go) * alive, hipYaw = -heads * 0.6 * go + stay * 0.6;
+  const id = GUN_IDS[p.gun], mini = id === 'minigun', S = ARMS[id], two = S?.cls !== 'Pistol', heads = Math.atan2(R, Math.abs(F) + 0.05) * (F < -0.2 ? -1 : 1), stay = Math.atan2(Math.sin((p.feet ?? p.yaw) - p.yaw), Math.cos((p.feet ?? p.yaw) - p.yaw)) * (1 - go) * alive, hipYaw = -heads * 0.6 * go + stay * 0.6;
   const hip = lerp(lerp(lerp(0.9, 0.42, slid), 0.43, duck) + n('dip') * (1 - slid) + go * (0.025 - 0.05 * pace * C0 * C0) + breath * 0.004 * (1 - go), lerp(0.52, 0.88, drop), limp);
   const T = trs(0.02 * go * C0, hip, 0, (two ? -0.24 : -0.08) * (1 - slid * 0.6) * alive + hipYaw * 0.25 - 0.17 * go * pace * C0 + p.jerk * 0.3 * hit || 0, ((-0.05 - 0.05 * aim - 0.09 * tote - 0.13 * duck + 0.08 * climb - 0.16 * jets) * (1 - slid) + 0.13 * hit + 0.035 * shot + breath * 0.008) * alive + (p.fell ? (p.die === 'back' ? -0.45 : 0.3) * limp * (1 - drop) : 0), 0.045 * go * S0 - 0.05 * go * R);
   const neck = spotOn(T, 0, 0.56, 0), skull = spotOn(T, 0, 0.75, -0.015), pelvis = trs(0, hip, 0, hipYaw, 0, 0.05 * go * C0);
@@ -87,10 +87,10 @@ function drawPerson(p, L, near, tiny) {
 
   /* Hands. The gun's held out from the chest and points where they look; the left hand comes off it when there's something else to do */
   const gp = toward('gp', tote ? -tote * (two ? 0.5 : 0.85) : 0, 14), loadK = p.loading && !p.fell ? clamp((clock - p.loadAt) / ((S?.reload || 1.6) * config.reloadPace), 0, 1) : -1, busy = loadK >= 0 ? Math.min(1, loadK * 9, (1 - loadK) * 7) : 0, swap = since('swapAt') < 0.36 ? Math.sin(since('swapAt') / 0.36 * Math.PI) : 0, reloads = toward('reloads', busy, 14);
-  const chest = spotOn(T, 0.1, lerp(0.43, 0.555, aim) - 0.06 * tote - swap * 0.22 - reloads * 0.03, -0.05), jog = tote * go * S0;
+  const chest = spotOn(T, 0.1, lerp(0.43, 0.555, aim) - 0.06 * tote - swap * 0.22 - reloads * 0.03 - (mini ? 0.2 : 0), -0.05), jog = tote * go * S0;
   const G = mul(trs(chest[0], chest[1] + 0.012 * go * Math.abs(S0), chest[2], tote * (two ? 0.75 : 0.25) + jog * 0.12 + reloads * 0.22, clamp(p.pitch, -1.4, 1.4) * (1 - tote * 0.8) - nod + gp + 0.09 * shot - swap * 0.9 + reloads * 0.28 + jog * 0.05, reloads * 0.4 + tote * (two ? 0.25 : 0) - jets * 0.1), trs(lerp(0.05, 0, aim), 0, -0.3 + 0.055 * shot + tote * 0.07 + swap * 0.1));
   const work = p.work && since('workAt') < WORKS[p.work] && !p.fell ? p.work : null, wk = work ? since('workAt') / WORKS[work] : 0, calls = p.callAt > clock - 1.1 && !p.fell, tablet = !p.fell && !p.foe && net.skies?.some(s => s.id === 'ac130' && s.by === p.id), mouth = spotOn(trs(skull[0], skull[1], skull[2], 0, clamp(p.pitch - nod, -0.8, 0.8)), -0.03, -0.07, -0.16);
-  const grip = two ? id === 'pump' && since('shotAt') > 0.12 && since('shotAt') < 0.5 ? [-0.01, -0.04, -0.27 + 0.13 * Math.sin((since('shotAt') - 0.12) / 0.38 * Math.PI)] : [-0.01, -0.04, -0.27] : [-0.03, -0.06, 0.03]; let left = spotOn(G, ...grip), right = spotOn(G, 0, -0.05, 0.03), quick = 26;
+  const grip = mini ? [0, 0.13, -0.1] : two ? id === 'pump' && since('shotAt') > 0.12 && since('shotAt') < 0.5 ? [-0.01, -0.04, -0.27 + 0.13 * Math.sin((since('shotAt') - 0.12) / 0.38 * Math.PI)] : [-0.01, -0.04, -0.27] : [-0.03, -0.06, 0.03]; let left = spotOn(G, ...grip), right = spotOn(G, 0, mini ? 0 : -0.05, mini ? 0.22 : 0.03), quick = 26;
   if (S?.bolt && since('shotAt') > 0.14 && since('shotAt') < 0.62 && !p.fell) { const k = (since('shotAt') - 0.14) / 0.48; right = spotOn(G, 0.05, 0.035 + 0.03 * Math.sin(k * Math.PI), 0.02 + 0.13 * Math.sin(k * Math.PI)); }        // working the bolt
   if (loadK >= 0) { let i = 1; while (i < RELOAD.length - 1 && RELOAD[i][0] < loadK) i++; const spot = q => q[1] === 'g' ? spotOn(G, q[2], q[3], q[4]) : spotOn(T, q[2], q[3], q[4]), a = RELOAD[i - 1], b = RELOAD[i]; left = blend(spot(a), spot(b), easeIn((loadK - a[0]) / (b[0] - a[0]))); }
   else if (tote > 0.3 && !two) left = [-0.27, hip + 0.27 + 0.1 * S0 * pace, -0.12 - 0.3 * S0 * pace];        // one-handed: the other arm pumps

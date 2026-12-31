@@ -1,0 +1,24 @@
+/* The graphics settings, dressed up as searching by picture */
+#byimage { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin-right: -10px; padding: 0; border: 0; border-radius: 18px; background: none; color: var(--blue); cursor: pointer; }
+#byimage:hover { background: var(--soft); }
+#byimage:focus-visible, #pictures button:focus-visible, #pictures select:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.search #byimage svg { width: 22px; height: 22px; color: inherit; }
+#pictures { width: min(860px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 28px 32px 24px; overflow: auto; border: 1px solid var(--line); border-radius: 16px; color: var(--ink); background: var(--page); box-shadow: 0 8px 40px rgb(32 33 36 / .2); }
+#pictures::backdrop { background: rgb(32 33 36 / .35); }
+#pictures header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-bottom: 20px; }
+#pictures h2 { margin: 0 auto 0 0; font-size: 24px; font-weight: 600; }
+#p-presets { display: flex; border: 1px solid var(--edge); border-radius: 20px; overflow: hidden; }
+#p-presets button { height: 38px; padding: 0 18px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+#p-presets button + button { border-left: 1px solid var(--edge); }
+#p-presets button:hover { background: var(--soft); }
+#p-presets [aria-pressed=true] { background: var(--blue); color: var(--on); font-weight: 600; }
+#p-presets button:focus-visible { outline-offset: -4px; outline-color: currentColor; }
+#p-rows { columns: 2; column-gap: 40px; }
+#p-rows fieldset { margin: 0 0 18px; padding: 0; border: 0; break-inside: avoid; }
+#p-rows legend { padding: 0 0 4px; font-size: 15px; font-weight: 600; }
+#p-rows label { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 40px; font-size: 14px; }
+#p-rows select { flex: none; width: 136px; height: 32px; padding: 0 8px; border: 1px solid var(--edge); border-radius: 6px; background: var(--page); color: inherit; font: inherit; font-size: 14px; }
+#p-close { display: block; height: 40px; margin: 8px 0 0 auto; padding: 0 24px; border: 0; border-radius: 20px; background: var(--blue); color: var(--on); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+#p-close:hover { background: var(--blue2); }
+#rate { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); font-size: 14px; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 1px 3px #000; pointer-events: none; }
+@media (max-width: 700px) { #p-rows { columns: 1; } #pictures { padding: 20px; } }
