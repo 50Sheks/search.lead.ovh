@@ -38,6 +38,20 @@ function happen(what) {
   }
 }
 
+/* ---------- The volcano ---------- */
+let blowAt = 0, spits = 0, spitAt = 0, landing = [];
+// Every minute or so it goes off, and throws lava about its slopes and at anybody on them. Where each lump will land is marked, as with any bomb
+function stepVolcano(dt) {
+  const p = volcano(); if (!p || W.lab) return; const from = hypot(me.x - p.x, me.z - p.z);
+  if (clock > blowAt) { if (blowAt) { quake(); spits = 14; spitAt = clock + 1.6; } blowAt = clock + (blowAt ? rand(55, 90) : rand(25, 45)); }
+  if (spits > 0 && clock > spitAt) {
+    spitAt = clock + rand(0.12, 0.45); spits--; const aimed = spits % 4 === 0 && from < p.r * 1.25 && from > p.crater, a = rand(0, TAU), d = p.r * rand(0.25, 1.05), x = aimed ? me.x + rand(-4, 4) : p.x + Math.cos(a) * d, z = aimed ? me.z + rand(-4, 4) : p.z + Math.sin(a) * d;
+    const time = rand(2.6, 3.6), y0 = terrain(p.x, p.z) + LAVA + 3, y = terrain(x, z); if (hypot(x, z) > W.arena - 3) return;
+    balls.push({ x: p.x, y: y0, z: p.z, vx: (x - p.x) / time, vz: (z - p.z) / time, vy: (y - y0) / time + 4.5 * time, r: rand(0.3, 0.5), dmg: 32, t: 0, color: [1, 0.36, 0.05], bomb: { x, z, time } }); landing.push({ x, z, at: clock + time });
+  }
+  if (landing.length) { for (const q of landing) if (clock >= q.at) for (const g of [...foes]) { const l = hypot(g.x - q.x, g.z - q.z); if (l < 3.6 + TYPES[g.type].girth * g.scale && !(g.air > 4) && !(g.turned > 0)) maul(g, 45, q.x, q.z, null); } landing = landing.filter(q => clock < q.at); }
+}
+
 /* ---------- What makes some animals different ---------- */
 // Where a runner's off to: away from whoever's nearest. Null if it's happy where it is
 function flee(f, T, d, dx, dz) {

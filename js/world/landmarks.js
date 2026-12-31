@@ -118,7 +118,7 @@ function siteFloor(x, z) {
 const lakeAt = (x, z) => sitesBy(x, z).find(s => s.R && hypot(x - s.x, z - s.z) < shoreOf(s, x, z));
 const iceAt = (x, z) => !!lakeAt(x, z)?.frozen;
 const wetAt = (x, z) => { const s = lakeAt(x, z); return s && !s.frozen ? levelOf(s) - ground(x, z) : 0; };         // metres of water
-const bareAt = (x, z) => { const m = W.mp && LAYOUT[W.mp.id]?.inside; const G = W.mp?.grow || 1; return m && Math.abs(x) < m[0] * G && Math.abs(z) < m[1] * G || sitesBy(x, z).some(s => s.R ? hypot(x - s.x, z - s.z) < shoreOf(s, x, z) + 0.4 : s.a && Math.abs(x - s.x) < s.ex && Math.abs(z - s.z) < s.ez); };       // nothing grows here
+const bareAt = (x, z) => { const m = W.mp && LAYOUT[W.mp.id]?.inside; const G = W.mp?.grow || 1; return m && Math.abs(x) < m[0] * G && Math.abs(z) < m[1] * G || ashen(x, z) || sitesBy(x, z).some(s => s.R ? hypot(x - s.x, z - s.z) < shoreOf(s, x, z) + 0.4 : s.a && Math.abs(x - s.x) < s.ex && Math.abs(z - s.z) < s.ez); };       // nothing grows here
 const pumpsAt = (x, z) => sitesBy(x, z).some(s => { if (s.kind !== 'petrol') return false; const [u, v] = siteFrame(s, x, z); return Math.abs(u) < 6.5 && Math.abs(v + 3.2) < 4.5; });
 function seatSites() {
   for (const s of W.sites) s.y = null;

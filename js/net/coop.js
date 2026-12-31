@@ -111,7 +111,7 @@ const SEEN = {
   d(n, how, dx, dz) { const f = net.foes.get(n); if (!f) return; net.foes.delete(n); if (!foes.includes(f)) return; f.hp = 0; if (TYPES[f.type].boss && !TYPES[f.type].roam) dropChest(f.x + 0.8, f.z, true); felled(f, HOWS[how], [dx, 0, dz]); if (TYPES[f.type].steals) tidyTrucks(); },
   x(type, x, y, z) { if (TYPES[type]) explode({ type, x, y, z, scale: TYPES[type].scale, hp: 0 }); },
   f(x, y, z, vx, vy, vz, r, dmg, color, bomb) { balls.push({ x, y, z, vx, vy, vz, r, dmg, t: 0, color: color || undefined, bomb: bomb ? { x: bomb[0], z: bomb[1], time: bomb[2], gas: bomb[3] > 0 } : undefined }); },
-  r(x, z, most, dmg) { ring(x, z, most, dmg); }, y(x, z) { if (net.alive) yank({ x, z }); },
+  r(x, z, most, dmg) { ring(x, z, most, dmg); }, y(x, z) { if (net.alive) yank({ x, z }); }, v() { quake(); },
   l(...v) { trails.push({ a: v.slice(0, 3), b: v.slice(3), t: 0, red: true }); }
 };
 

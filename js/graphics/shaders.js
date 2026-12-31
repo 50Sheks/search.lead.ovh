@@ -36,7 +36,7 @@ precision highp float; precision highp sampler2DShadow;
 in vec3 vN, vL; in vec4 vP; flat in vec4 vC; flat in vec3 vK; out vec4 o; uniform mat4 LP;
 #define vW vP.xyz
 ${AIR}
-uniform vec3 eye, low, high; uniform float now, mist; uniform vec4 lp[2]; uniform vec3 lc[2]; uniform sampler2DShadow sm; uniform mediump sampler2D grains; uniform float grain, wet; uniform vec3 rock, alt, bounce; uniform vec2 tops; uniform vec3 crags; uniform vec4 city; uniform vec3 pave; uniform sampler2D lands; uniform sampler2D roads; uniform vec2 road; uniform samplerCube around; uniform float mirror;
+uniform vec3 eye, low, high; uniform float now, mist; uniform vec4 lp[2]; uniform vec3 lc[2]; uniform sampler2DShadow sm; uniform mediump sampler2D grains; uniform float grain, wet; uniform vec3 rock, alt, bounce; uniform vec2 tops; uniform vec3 crags; uniform vec4 cone; uniform vec4 vent; uniform vec4 city; uniform vec3 pave; uniform sampler2D lands; uniform sampler2D roads; uniform vec2 road; uniform samplerCube around; uniform float mirror;
 float hash(vec2 p) { p = fract(p * vec2(.1031, .1137)); p += dot(p, p.yx + 33.3); return fract((p.x + p.y) * p.x * 7.3); }
 float noise(vec2 p) { return textureLod(grains, p / 256., 0.).r; }        // a random height at every whole number, and smooth in between
 #ifndef QUICK
@@ -153,6 +153,24 @@ void main() {
       line = max(line, 1. - smoothstep(.07, .07 + px, abs(q.x - H + .55))) * fade * join;
       tar = mix(tar, vec3(.82, .82, .78), line * (.6 + .35 * noise(vW.xz * 3.)));
       base = mix(base, tar, on); gloss *= 1. - on;
+    }
+  }
+#endif
+#ifdef LAND
+  if (cone.w > 0.) {                                 // the volcano: ash, then lava in the lake and the streams. The same sums as streamGap in volcano.js
+    vec2 c = vW.xz - cone.xy; float d = length(c);
+    if (d < cone.z) {
+      float t = (d - cone.w) / vent.w, f = max(t, 0.), a = atan(c.y, c.x) - vent.y - sin(f * 7.) * .18, lava = 0., big = noise(vW.xz * .8);
+      float ash = 1. - smoothstep(.52, .84, d / cone.z + (noise(vW.xz * .11) - .5) * .3); base = mix(base, vec3(.115, .098, .1) * (.6 + .55 * big + .35 * noise(vW.xz * 2.9)), ash); gloss *= 1. - ash;
+      if (d < cone.w) lava = 1. - smoothstep(vent.x + .45, vent.x + .95, vW.y); vec2 u = vW.xz + now * vec2(.1, .07);
+      if (t > -.12 && t < 1.) {
+        vec3 k = abs(mod(a - vec3(0., 2.1, 4.2) + 3.14159, 6.28318) - 3.14159) * d - cone.w / 14. * vec3(2.7, 1.6, 1.6) * (1. - .65 * f) * (1. - smoothstep(.85, 1., f)) * (t < 0. ? vec3(1., 0., 0.) : vec3(1.));
+        float s = min(k.x, min(k.y, k.z)) + (big - .5) * .7, on = 1. - smoothstep(-.35, .1, s); if (on > lava) { lava = on; u = vec2(a * d * 1.3, d * .8 - now * .9); } base *= 1. - .6 * (1. - smoothstep(0., 1.4, s));
+      }
+      if (lava > 0.) {                                  // dark skin on top, splitting along bright seams
+        float p = noise(u * .55 + 3.), w = noise(u * 1.1 + p * 2.2 + now * .04), seam = pow(1. - abs(w * 2. - 1.), 3.), heat = clamp(seam * .95 + (p - .5) * 1.1 + .1 + vent.z * .5, 0., 1.);
+        lamp = mix(vec3(.2, .018, .008), vec3(1., .24, .02), smoothstep(.08, .6, heat)); lamp = mix(lamp, vec3(1.1, .72, .2), smoothstep(.62, 1., heat)); lit = lava; gloss = 0.;
+      }
     }
   }
 #endif

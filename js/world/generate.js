@@ -188,7 +188,7 @@ function makeWorld(query, only, plan) {
   // Buildings you can go inside, on levelled ground. a and b are half the width and depth, before turning.
   const sights = on('landmarks'); if (!only && !lab && !plan) {
     if (!mixed) w.sites = planGrand(w, on('grand')); if (!w.city) { planTowns(w, on('towns')); planPeaks(w, on('peaks')); } w.sites = [...w.sites, ...planSites(w, sights, inner)];
-    for (const p of w.peaks || NONE) { w.hills.push(p); keep.push({ x: p.x, z: p.z, r: p.r * 0.56 }); }
+    for (const p of w.peaks || NONE) { w.hills.push(p); keep.push({ x: p.x, z: p.z, r: p.r * 0.56 }); if (p.crater) w.loot.push(...volcanoLoot(p)); }
   }
   w.crag = { tropics: [0.27, 0.235, 0.22], desert: [0.52, 0.27, 0.17], forest: [0.4, 0.4, 0.39], arctic: [0.4, 0.44, 0.5] }[biome] || [0.42, 0.39, 0.35];       // the mountains' rock
   w.tops = w.peaks?.length && !mixed ? { arctic: [0.3, 0.42], desert: [0.34, 9], tropics: [0.22, 9] }[biome]?.map(v => v * w.peaks[0].h) || [w.peaks[0].h * 0.42, w.peaks[0].h * 0.68] : [1e6, 1e6];       // how high up the bare rock starts, and the snow
@@ -307,7 +307,7 @@ function makeWorld(query, only, plan) {
   for (const p of w.pads) note(p, p.x, p.z, Math.max(p.a, p.b) + 9, 'pads');
   for (const s of w.sites) note(s, s.x, s.z, (s.R ? s.flat : Math.max(s.a, s.b)) + s.ease, 'sites');
 
-  muster(w, on, lab);
+  letRun(w); muster(w, on, lab);
   return plan ? layArena(w, plan) : lab ? testMap(w) : w;
 }
 /* The test map: flat and empty, with one of everything set out in rows and a tarmac loop round the edge. Nothing in it

@@ -150,6 +150,9 @@ function drawHud() {
     const dx = s.x - me.x, dz = s.z - me.z; if ((s.grand ? siteGap(s, me.x, me.z) : hypot(dx, dz)) > 82 || !(s.R || s.a)) continue; g.save(); g.beginPath(); g.arc(110, 110, 104, 0, TAU); g.clip(); g.translate(110 + (dx * c - dz * turnS) * 1.25, 110 + (dx * turnS + dz * c) * 1.25); g.rotate(me.yaw);
     if (s.R) { g.fillStyle = s.frozen ? 'rgb(190 232 250 / .5)' : 'rgb(60 170 200 / .55)'; g.beginPath(); g.arc(0, 0, s.R * 1.25, 0, TAU); g.fill(); } else { g.fillStyle = s.kind === 'glacier' ? 'rgb(170 225 250 / .5)' : s.kind === 'bigpark' ? 'rgb(120 200 110 / .4)' : 'rgb(255 214 150 / .34)'; g.fillRect(-s.ex * 1.25, -s.ez * 1.25, s.ex * 2.5, s.ez * 2.5); } g.restore();
   }
+  { const p = volcano(), dx = p ? p.x - me.x : 0, dz = p ? p.z - me.z : 0; if (p && hypot(dx, dz) < 84 + p.r * 0.5) {       // and the volcano
+    g.save(); g.beginPath(); g.arc(110, 110, 104, 0, TAU); g.clip(); for (const [r, c1] of [[p.r * 0.5, 'rgb(70 58 60 / .55)'], [p.crater * 0.8, 'rgb(255 110 30 / .8)']]) { g.fillStyle = c1; g.beginPath(); g.arc(110 + (dx * c - dz * turnS) * 1.25, 110 + (dx * turnS + dz * c) * 1.25, r * 1.25, 0, TAU); g.fill(); } g.restore();
+  } }
   const at = (x, z) => { const dx = x - me.x, dz = z - me.z, k = Math.min(1.25, 100 / (hypot(dx, dz) || 1)); return [110 + (dx * c - dz * s) * k, 110 + (dx * s + dz * c) * k]; };
   const mark = (color, r) => (x, z) => { const [X, Y] = at(x, z); g.fillStyle = color; g.beginPath(); g.moveTo(X, Y - r); g.lineTo(X + r, Y); g.lineTo(X, Y + r); g.lineTo(X - r, Y); g.fill(); };
   const dot = (color, r) => (x, z) => { g.fillStyle = color; g.beginPath(); g.arc(...at(x, z), r, 0, TAU); g.fill(); };

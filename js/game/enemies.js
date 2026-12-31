@@ -23,7 +23,7 @@ function arrival() {
 // Animals arrive in herds, which wander about together until one of them spots you
 const herdAt = o => ({ x: o.x, z: o.z, gx: o.x, gz: o.z, rest: rand(0, 2), t: -1, moved: -9, hunt: -9, tired: -9, aimAt: 0 });
 let hunt = { wait: 0, calm: 0, lonely: false, peace: -9 };
-const sightOf = T => config.sight * foeDial.sight * (T.roam ? T.sight : T.kind === 'fox' ? 55 : T.heavy ? 45 : T.flies ? 36 : T.gun ? 34 : 26);
+const sightOf = T => config.sight * foeDial.sight * (T.roam ? T.sight : T.kind === 'fox' ? 55 : T.heavy ? 45 : T.flies ? 36 : T.gun ? 34 : T.wary ? 19 : 26);
 let muffle = 1;                                          // how loud things are that don't already allow for how far off they are
 function lockOn(f, T = TYPES[f.type]) {
   if (f.on || T.roam && !soldierly(T) || T.still || mild(f) || f.turned > 0 || me.on.camo > 0 || W.lab) return;
@@ -248,6 +248,15 @@ function throwBall(f, spread) {
   const time = Math.max(0.2, hypot(tx - x, tz - z) / speed);
   balls.push({ x, y, z, vx: (tx - x) / time, vz: (tz - z) / time, vy: (me.y + chest() - y) / time + 4.5 * time, r: T.ball, dmg: Math.round(T.dmg * 0.9), t: 0, color: T.toss }); landLater(time, tx, tz, 1.2, T.dmg);
   cry(T, 0.4);
+}
+
+/* Dogs take their time: they circle, and every so often one makes up its mind. Usually it's a bluff or a quick bite, and now and then a leap.
+   No more than two of them have a go at once */
+function dogged(f, T, d) {
+  if (f.plan && (clock > f.planned || f.atk > BLOW && f.plan === 'bite')) { f.plan = null; f.cool = T.rest * rand(0.8, 1.4); }
+  if (f.plan || f.cool > 0 || d > 14) return;
+  const roll = Math.random(), going = foes.reduce((n, g) => n + (g !== f && g.plan && g.plan !== 'bluff'), 0);
+  f.plan = going > 1 || roll < 0.35 ? 'bluff' : roll < 0.75 || d < 3 ? 'bite' : 'leap'; f.planned = clock + (f.plan === 'bluff' ? rand(0.5, 0.9) : 2.6); cry(T, f.plan === 'bluff' ? 0.45 : 0.6);
 }
 
 // Start whichever special move suits the distance; false if none does
@@ -498,18 +507,19 @@ function turnOf(f, T, dt) {
     if (T.gun && !soldier) gunfire(f, T, dt, [f.x + Math.sin(f.yaw) * 0.5 * f.scale, f.y + 1.18 * f.scale, f.z + Math.cos(f.yaw) * 0.5 * f.scale], sees(f, 1.1 * f.scale) && clock > f.noticed && d > 3.5 && d < 30);
     if (T.kind === 'spitter') { go = d > 19 ? 1 : d < 9 ? -0.7 : 0; side = d <= 19 ? Math.sin(clock * 0.6 + f.phase) * 0.8 : 0; if (block === null && inTown(f.x, f.z) && f.hid && d > 5) { go = 1; side = 0; } }
     if (T.kind === 'mob') side = Math.sin(clock * 1.7 + f.phase0) * 0.4;
-    if (T.kind === 'wolf' && f.cool > 0 && d < 13) { go = d < 7 ? -0.4 : 0.15; side = f.phase0 > Math.PI ? 1 : -1; }
+    if (T.wary) dogged(f, T, d); const shyly = T.wary && !(f.plan && f.plan !== 'bluff');
+    if (T.kind === 'wolf' && (f.cool > 0 || shyly) && d < 13) { go = f.plan === 'bluff' && d > 4.5 ? 0.8 : d < 7 ? -0.4 : 0.15; side = (f.phase0 > Math.PI ? 1 : -1) * (f.plan === 'bluff' ? 0.3 : T.wary ? 0.7 : 1); }
     if (T.kind === 'raptor') { const behind = -(dx * Math.sin(ears().yaw || 0) + dz * Math.cos(ears().yaw || 0)) / raw, way = f.phase0 > Math.PI ? 1 : -1; if (d > 13) side = way * (d < 40 ? 0.75 : 0.25); else if (f.cool > 0) { go = d < 6 ? -0.3 : 0.2; side = way * (behind > 0.6 ? 0.25 : 1.1); } }        // wide of you, and round the back
     if (T.kind === 'boar' && f.cool > 0 && d < 9) { go = d < 5 && f.peck > 0 ? -0.35 : 0.5; side = f.phase0 > Math.PI ? 0.7 : -0.7; }
     if (T.kind === 'bomb' && !(clock < f.beepAt)) { f.beepAt = clock + clamp(d / 28, 0.1, 1); f.beeps = clock; sound.beep(clamp(9 / farOff(f), 0, 1)); }
     if (f.wind > 0) {                                    // rears back, then lets go
       f.wind -= dt; go = side = 0; f.flap = 2.4;
       if (f.wind <= 0) { for (let i = 0; i < T.shots; i++) throwBall(f, T.shots > 1 ? 0.8 + T.shots * 0.3 : 0.8); f.cool = T.rest * rand(0.8, 1.4); loadUp(f, 1.5); }
-    } else if (f.cool <= 0 && !way) makeMove(f, T, d, dx, dz);
+    } else if (f.cool <= 0 && !way && (!T.wary || f.plan === 'leap') && makeMove(f, T, d, dx, dz)) f.plan = null;
     if (level && d < near + (T.boom ? T.trigger || 0.8 : 0)) {
       go = 0;
       if (T.boom) { f.fuse = T.fuse || 0.7; if (T.id === 'postie') pop(pick(['Nigel: "Special delivery!"', 'Nigel: "Sign here!"', 'Nigel: "Handle with care!"'])); }
-      else if (f.peck <= 0 && Math.abs(me.y - f.y) < 1.6 * Math.max(0.8, f.scale)) { if (!(f.atk > 0)) { f.atk = 0.001; f.struck = false; f.peck = 0.9; } }
+      else if (!shyly && f.peck <= 0 && Math.abs(me.y - f.y) < 1.6 * Math.max(0.8, f.scale)) { if (!(f.atk > 0)) { f.atk = 0.001; f.struck = false; f.peck = 0.9; } }
     }
     if (f.dodge > 0) { side = f.side; go *= 0.3; }       // walk around whatever is in the way
     const pace = f.speed;
@@ -544,7 +554,7 @@ function damage(f, amount, how, dir) {
   if (kind) announce(kind, f, big);
   if (kind === 'mutiny') { turnCoat(f, big); via = S; return false; }
   if (kind === 'lock') spikeUp(f, big);
-  const dead = wound(f, amount, how, dir); if (CAST[kind]) CAST[kind](f, big);
+  const dead = wound(f, amount, how, dir); if (CAST[kind]) CAST[kind](f, big); if (dead && S && S.fx === 'vamp') drain(f, big);
   via = S; return dead;
 }
 // Gone, leaving a body behind
@@ -616,11 +626,11 @@ function rise() {
 }
 // The start of a game: nothing left over from the last one, and an alarm by anywhere the army would mind you going
 function clearOut() {
-  grave = []; dues = []; wounded = []; clouds = []; happening = null; wildAt = clock + 0.5; let n = 0;
+  blowAt = spits = 0; landing = []; grave = []; dues = []; wounded = []; clouds = []; happening = null; wildAt = clock + 0.5; let n = 0;
   for (const s of W.sites) if (/airport|bunker/.test(s.kind) && n < 4) for (let i = 0; i < 24; i++) { const a = i * 2.4, r = Math.max(s.ex || 6, s.ez || 6) * (0.75 + i * 0.03), x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r; if (blocked(x, terrain(x, z) + 1, z) || denAt(x, z) || hypot(x, z) > W.arena - 6) continue; spawn('siren', { x, z }); foes[foes.length - 1].loose = true; n++; break; }
 }
 function stepWave(dt) {
-  stepMedals(); if (W.lab) { stepLab(dt); return; } if (!wave.set) { wave.set = true; clearOut(); }
+  stepMedals(); if (W.lab) { stepLab(dt); return; } if (!wave.set) { wave.set = true; clearOut(); } stepVolcano(dt);
   if (grave.length && foes.length < W.most) rise(); if (happening && clock > happening.at) happen(happening.what);
   const small = foes.reduce((n, f) => n + tallied(f), 0);       // mutineers, giants and wildlife don't hold a round up
   if (!small && !wave.queue.length) {

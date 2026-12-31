@@ -19,7 +19,7 @@ function note(kind, ...a) {
 }
 puff = (x, y, z, n, speed, color, glow, size) => { if (hush || puffs++ > 40) return; const a = ['p', r2(x), r2(y), r2(z), n, r2(speed), color ? color.map(r2) : 0, glow || 0, size || 0.09]; for (const p of team) if (p.in && p !== quiet && p.notes.length < 60 && hypot(p.me.x - x, p.me.z - z) < 100) p.notes.push(a); };
 pop = (text, style, color) => note('o', text, style || '', color || ''); banner = (text, sub) => note('b', text, sub || '');
-hitMark = zap = burst = () => {}; dropChest = topple = prizes = () => {}; ring = (x, z, max, dmg) => { rings.push({ x, z, max, dmg }); }; hurtCar = (c, amount) => host.dent(c, amount);
+hitMark = zap = burst = () => {}; var quake = () => { for (const p of team) if (p.in) p.notes.push(['v']); }; dropChest = topple = prizes = () => {}; ring = (x, z, max, dmg) => { rings.push({ x, z, max, dmg }); }; hurtCar = (c, amount) => host.dent(c, amount);
 
 /* ---------- Who's playing ---------- */
 const someone = p => ({ p, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, hp: 100, on: { camo: 0 }, arms: {}, driving: false, ground: true, low: 0, drunk: 0, safe: -9, hurtAt: -9 });
@@ -71,7 +71,7 @@ const inside = {
   // Somebody's shot, blast, blade or bumper
   hit(p, n, amount, how, dx, dz) {
     const f = byN.get(n), k = HOWS[how & 127]; if (!f || f.hp <= 0 || !foes.includes(f) || !k || !(amount > 0) || amount > 1e9 || (f.turned > 0 && k !== 'nuke')) return;
-    be(p); quiet = p; hitting = true; stepped = null; via = null; f.part = how & 128 ? 0 : 1; try { wound(f, amount, k, [dx, 0, dz], true); if (!TYPES[f.type].roam) { f.who = p; f.whoAt = clock + 1; } } finally { quiet = null; hitting = false; }
+    be(p); quiet = p; hitting = true; stepped = null; via = null; f.hitPart = how & 128 ? 0 : 1; try { wound(f, amount, k, [dx, 0, dz], true); if (!TYPES[f.type].roam) { f.who = p; f.whoAt = clock + 1; } } finally { quiet = null; hitting = false; }
     if (f.hp <= 0) p.kills++;
   },
   mark(p, n, key, v) {

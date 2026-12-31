@@ -31,7 +31,7 @@ function planGrand(w, q) {
   }
   return out;
 }
-/* Mountains go against the edge of the map, where there's most room. One in the tropics is a volcano */
+/* Mountains go against the edge of the map, where there's most room. The biggest is always a volcano in the tropics, and sometimes is elsewhere */
 function planPeaks(w, q) {
   const A = w.arena; w.peaks = [];
   for (let i = 0, m = A < 250 ? 1 : A < 370 ? 2 : 3; i < m; i++) {
@@ -40,18 +40,16 @@ function planPeaks(w, q) {
       const o = q(0, TAU), d = q(0.45, 0.84) * A, x = Math.cos(o) * d, z = Math.sin(o) * d; if (hypot(x - w.start.x, z - w.start.z) < r + 22 || Math.abs(x) < r * 0.7 && z < 0 && z > w.sign - r) continue;
       const room = Math.min(grandGap(w, x, z) - r * 0.94, ...w.peaks.map(p => hypot(p.x - x, p.z - z) - (p.r + r) * 0.72)); if (room > most) { most = room; best = { x, z }; }
     }
-    if (best && most > 0) w.peaks.push({ ...best, h, r, up: true, peak: true, n: q.int(4, 6), p: q(0, TAU), ...(w.biome === 'tropics' && !i ? { crater: r * 0.17 } : {}) });
+    if (best && most > 0) w.peaks.push({ ...best, h, r, up: true, peak: true, n: q.int(4, 6), p: q(0, TAU) });
   }
+  if (w.peaks.length && (w.biome === 'tropics' || q.chance({ desert: 0.45, arctic: 0.4 }[w.biome] || 0.3))) { const p = w.peaks[0]; p.crater = p.r * 0.17; p.p = Math.atan2(-p.z, -p.x) + q(-0.5, 0.5); }       // it spills towards the middle of the map, where you can see it
   w.ranges = w.peaks.map(p => ({ x: p.x, z: p.z, r: p.r * 0.8 }));
 }
-// A mountain's height over a spot: ridges running down it, and a hole in the top if it's a volcano. q: how far out, squared, as a share of its size
+// A mountain's height over a spot: ridges running down it, and a crater in the top if it's a volcano. q: how far out, squared, as a share of its size
 const slopes = q => 0.55 * (1 - q) * (1 - q) + 0.45 * (1 - Math.sqrt(q)) ** 1.3;
 function peakAt(p, x, z, q) {
-  const k = slopes(q), a = Math.atan2(z - p.z, x - p.x), y = p.h * (k + 0.13 * Math.sin(a * p.n + p.p + q * 3) * 4 * q * (1 - q) + 0.035 * Math.sin(a * 11 + p.p * 3) * 4 * q * (1 - q)); if (!p.crater) return y;
-  const d = Math.sqrt(q) * p.r / p.crater, rim = p.h * slopes((p.crater / p.r) ** 2); return d < 1 ? Math.min(y, rim - 6.5 * ease01((1 - d) * 2.2)) : y;
+  const k = slopes(q), a = Math.atan2(z - p.z, x - p.x), y = p.h * (k + 0.13 * Math.sin(a * p.n + p.p + q * 3) * 4 * q * (1 - q) + 0.035 * Math.sin(a * 11 + p.p * 3) * 4 * q * (1 - q)); return p.crater ? craterAt(p, y, a, Math.sqrt(q) * p.r / p.crater) : y;
 }
-const LAVA = 6.1;                                        // metres below the rim
-const lavaAt = (x, z) => (W.peaks || NONE).find(p => p.crater && hypot(x - p.x, z - p.z) < p.crater * 0.72);
 
 /* The glacier: a tongue of ice you can walk up from the back, with cliffs round the rest of it and two canyons right through */
 const ICE = 8.5, crevasse = (s, i, u) => s.b * (i ? 0.42 : -0.12) + 5 * Math.sin(u * 0.13 + s.seed + i * 2);
@@ -242,19 +240,15 @@ function buildGrand(s, q, t) {
   }
   return make;
 }
-/* What's on the mountains: crags, a flag on top, and lava in the volcano. The chests are in generate.js */
+/* What's on the mountains: crags, and a flag on top. Volcanoes are in volcano.js. The chests are in generate.js */
 function buildPeaks(add, here) {
   for (const p of W.peaks || NONE) {
-    if (!here(p.x, p.z)) continue; const q = rngOf(`${W.key}|peak ${Math.round(p.x)}`), rock = W.crag.map(v => v * 1.1), snow = W.tops[1];
+    if (!here(p.x, p.z)) continue; const q = rngOf(`${W.key}|peak ${Math.round(p.x)}`), rock = W.crag.map(v => v * 1.1), snow = W.tops[1]; if (p.crater) { buildVolcano(p, add, here, q); continue; }
     for (let i = 0, n = Math.round(p.r * 1.3); i < n; i++) {
-      const a = q(0, TAU), d = p.r * (p.crater ? q(0.2, 0.7) : q(0.05, 0.68)), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, r = q(0.8, 1) * (i % 4 ? q(0.9, 2.2) : q(2.6, 5)); if (!here(x, z) || hypot(x, z) > W.arena + 20 || W.roads.gap(x, z) < ROAD + r + 1 || W.sites.some(s => siteGap(s, x, z) < r + 2) || W.pads.some(o => hypot(o.x - x, o.z - z) < 14 + r) || W.loot.some(o => hypot(o.x - x, o.z - z) < r + 2.4)) continue;
+      const a = q(0, TAU), d = p.r * q(0.05, 0.68), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, r = q(0.8, 1) * (i % 4 ? q(0.9, 2.2) : q(2.6, 5)); if (!here(x, z) || hypot(x, z) > W.arena + 20 || W.roads.gap(x, z) < ROAD + r + 1 || W.sites.some(s => siteGap(s, x, z) < r + 2) || W.pads.some(o => hypot(o.x - x, o.z - z) < 14 + r) || W.loot.some(o => hypot(o.x - x, o.z - z) < r + 2.4)) continue;
       const y = terrain(x, z); for (let j = 0; j < 3; j++) add('rock', trs(x + q(-0.45, 0.45) * r, y + r * (0.18 + j * 0.16), z + q(-0.45, 0.45) * r, q(0, 6), q(-0.2, 0.2), 0, r * (0.95 - j * 0.16), r * q(0.7, 1.1), r * (0.9 - j * 0.14)), ...rock.map(v => v * q(0.85, 1.12)), -18); if (y > snow) add('sphere', trs(x, y + r * 1.02, z, 0, 0, 0, r * 0.62, r * 0.26, r * 0.6), 0.93, 0.96, 1); solid({ x, z, r: r * 0.84, h: y + r * 1.1 });
     }
     const y = terrain(p.x, p.z);
-    if (p.crater) {
-      const Y = y + 0.38, R0 = p.crater * 0.74; add('cyl', trs(p.x, Y - 0.1, p.z, 0, 0, 0, R0, 0.2, R0), 1, 0.32, 0.05, 0.85); for (let i = 0; i < 26; i++) { const a = i * 2.4, d = R0 * Math.sqrt(i / 27); add('sphere', trs(p.x + Math.cos(a) * d, Y, p.z + Math.sin(a) * d, a, 0, 0, q(0.6, 1.7), 0.09, q(0.5, 1.3)), ...(i % 3 ? [0.16, 0.08, 0.07] : [1, 0.75, 0.2]), i % 3 ? 0 : 1); }
-      for (let i = 0; i < 22; i++) { const a = i / 22 * TAU, d = p.crater * q(0.96, 1.1), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, r = q(0.8, 1.8); add('rock', trs(x, terrain(x, z) + r * 0.2, z, a, 0, 0, r), 0.18, 0.15, 0.15, -18); if (i % 3) solid({ x, z, r: r * 0.8, h: terrain(x, z) + r }); }
-      for (let t = 0; t < 2; t++) { const a0 = p.p + t * 2.6; for (let i = 0; i < 30; i++) { const f = i / 30, d = p.crater * 1.02 + f * p.r * 0.5, a = a0 + Math.sin(f * 7 + t) * 0.16, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; if (!here(x, z) || W.roads.gap(x, z) < ROAD + 2) break; const w = 1.7 * (1 - f * 0.75); add('sphere', trs(x, terrain(x, z) - 0.02, z, -a, 0, 0, p.r * 0.013 + 0.6, 0.2, w), ...(i % 4 === 3 ? [1, 0.7, 0.15] : [1, 0.3, 0.05]), 0.9 - f * 0.5); add('rock', trs(x - Math.sin(a) * (w + 0.4), terrain(x, z), z + Math.cos(a) * (w + 0.4), i, 0, 0, 0.7, 0.4, 0.7), 0.16, 0.13, 0.13, -18); } }
-    } else { add('cylFar', trs(p.x + 1.6, y + 2.2, p.z, 0, 0, 0, 0.06, 4.6, 0.06), 0.8, 0.8, 0.82, -4); add('soft', trs(p.x + 2.5, y + 4, p.z, 0.2, 0, 0, 1.7, 1, 0.05), 0.85, 0.16, 0.12, -7); for (let i = 0; i < 7; i++) add('rock', trs(p.x + 1.6 + Math.cos(i) * 0.5, y + (i % 3) * 0.24, p.z + Math.sin(i) * 0.5, i, 0, 0, 0.42 - (i % 3) * 0.08), ...rock, -18); }
+    { add('cylFar', trs(p.x + 1.6, y + 2.2, p.z, 0, 0, 0, 0.06, 4.6, 0.06), 0.8, 0.8, 0.82, -4); add('soft', trs(p.x + 2.5, y + 4, p.z, 0.2, 0, 0, 1.7, 1, 0.05), 0.85, 0.16, 0.12, -7); for (let i = 0; i < 7; i++) add('rock', trs(p.x + 1.6 + Math.cos(i) * 0.5, y + (i % 3) * 0.24, p.z + Math.sin(i) * 0.5, i, 0, 0, 0.42 - (i % 3) * 0.08), ...rock, -18); }
   }
 }

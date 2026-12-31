@@ -77,7 +77,9 @@ const FX = {
   sith: { name: 'Sith Lord', chance: 22, rest: 2.5, color: [0.55, 0.62, 1] },
   inferno: { name: 'Towering Inferno', chance: 24, rest: 2.5, color: [1, 0.45, 0.1] },
   star: { name: 'Interstellar', chance: 13, rest: 5, color: [0.7, 0.35, 1] },
-  lock: { name: 'Lockdown', chance: 18, rest: 4, color: [0.6, 0.9, 1] }
+  lock: { name: 'Lockdown', chance: 18, rest: 4, color: [0.6, 0.9, 1] },
+  // This one isn't down to luck: every kill gives you health back. Each is [tier 4, tier 5]. blast: the harm tier 5 does to anyone within reach
+  vamp: { name: 'Vampirism', chance: 0, rest: 0, color: [1, 0.12, 0.2], minor: [10, 15], major: [50, 70], reach: 8, blast: 110 }
 };
 // The big iron's hammer can be fanned from the hip: automatic, but each shot does less
 const fanned = (S, aim) => !!S.fan && aim < 0.5;

@@ -220,12 +220,14 @@ function stepMe(dt) {
   if (me.driving) {                                      // you are wherever the car is
     me.climb = me.wall = null;
     Object.assign(me, { x: car.x, y: car.y, z: car.z, vx: car.vx, vy: 0, vz: car.vz });
+    if (!(clock < me.burnAt) && lavaAt(car.x, car.z) && car.y < terrain(car.x, car.z) + 1) { me.burnAt = clock + 0.35; hurtMe(14, car.x, car.z); puff(car.x, car.y + 0.3, car.z, 14, 4, [1, 0.45, 0.1], 0.6, 0.1); }
     if (me.gunner) stepBedGun(dt);
     else if (clock - me.lookAt > 1 && hypot(car.vx, car.vz) > 3) {     // camera drifts back behind the car
       const d = car.yaw + Math.PI - me.yaw, k = Math.min(1, dt * 3.5);
       me.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * k; me.pitch += (-0.13 - me.pitch) * k;
     }
   } else walk(dt);
+  if (me.leech > 0 && me.hp > 0) { const n = Math.min(me.leech, 45 * dt); me.leech = me.hp < 100 ? me.leech - n : 0; me.hp = Math.min(100, me.hp + n); }
   if (me.hp >= 100) me.mend = false;
   if ((me.mend || clock - me.hurtAt > config.heal.wait) && !W.mp) me.hp = Math.min(100, me.hp + config.heal.rate * dt);
 

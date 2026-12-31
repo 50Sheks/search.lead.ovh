@@ -70,7 +70,7 @@ function step(dt, lastOne = true) {
   const on = mode === 'playing' || guest && mode === 'paused';
   if (on && !W.mp && !guest) { foeTime += dt; if (lastOne || foeTime > 0.012) { const t = foeTime; foeTime = 0; stepFoes(t); } }
   if (on) { stepSaber(dt); stepShells(dt); stepRings(dt); stepFields(dt); stepSpells(dt); stepClouds(dt); if (guest) claim(); }
-  stepThings(dt);
+  stepThings(dt); fury = Math.max(0, fury - dt / 7);
 }
 // Waits for the graphics card to finish what it's been given
 async function cardIdle() { const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), since = performance.now(); gl.flush(); do await breathe(1); while (gl.getSyncParameter(done, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - since < 1500); gl.deleteSync(done); }

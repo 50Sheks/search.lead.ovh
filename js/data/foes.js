@@ -44,7 +44,7 @@ const ARMY = {
 };
 // What they bring with them
 const BEASTS = {
-  wardog: { noun: 'Attack Dog', does: 'circles, then lunges', body: 'wolf', kind: 'wolf', hp: 70, speed: 7.6, worth: 130, dmg: 11, moves: ['hop'], from: 1, share: 0.8, pack: 2, few: 8, scale: [0.9, 1.02], rest: [1.3, 2.4], coat: [0.3, 0.2, 0.12], belly: [0.62, 0.43, 0.24], kit: { vest: true } },
+  wardog: { noun: 'Attack Dog', does: 'circles, bluffs, and sometimes bites or leaps', body: 'wolf', kind: 'wolf', hp: 70, speed: 7.6, worth: 130, dmg: 11, moves: ['hop'], from: 1, share: 0.8, pack: 2, few: 8, scale: [0.9, 1.02], rest: [1.8, 3], wary: true, coat: [0.3, 0.2, 0.12], belly: [0.62, 0.43, 0.24], kit: { vest: true } },
   warbear: { noun: 'Armoured Bear', does: 'charges through anything in body armour', body: 'bear', kind: 'bear', hp: 620, speed: 3.6, worth: 550, dmg: 28, moves: ['slide'], armour: 0.4, from: 4, share: 0.25, few: 2, scale: [1.25, 1.5], rest: [2.6, 4.4], coat: [0.26, 0.17, 0.11], belly: [0.45, 0.32, 0.22], kit: { plates: true } },
   warboar: { noun: 'Attack Boar', does: 'charges in a straight line', body: 'boar', kind: 'boar', hp: 160, speed: 5.4, worth: 210, dmg: 17, moves: ['slide'], from: 2, share: 0.4, pack: 2, few: 5, scale: [1.05, 1.25], rest: [1.6, 2.8], coat: [0.22, 0.17, 0.14], belly: [0.34, 0.27, 0.22], kit: { plates: true } },
   wargull: { noun: 'Trained Seagull', does: 'drops grenades for chips', body: 'owl', skin: 'gull', flies: true, drops: 'grenade', hp: 45, speed: 10.5, worth: 170, dmg: 16, from: 2, share: 0.35, pack: 2, few: 5, where: ['mix', 'tropics', 'greatlake'], scale: [1.2, 1.45], rest: [3, 5], coat: [0.93, 0.94, 0.95], belly: [0.6, 0.64, 0.7], kit: { bomb: true } },
@@ -60,7 +60,7 @@ for (const id in BEASTS) BEASTS[id] = { side: 'army', moves: [], ...BEASTS[id] }
 
 // Wildlife. shy: runs from you. calm: leaves you alone until you hurt it
 const WILDLIFE = {
-  wolf: { noun: 'Wolf', does: 'circles, then lunges', body: 'wolf', kind: 'wolf', hp: 95, speed: 7.4, worth: 150, dmg: 13, moves: ['hop'], pack: 4, share: 1, scale: [1.05, 1.3], rest: [1.3, 2.4], coat: [0.4, 0.38, 0.38], belly: [0.8, 0.78, 0.75], where: ['arctic', 'forest'] },
+  wolf: { noun: 'Wolf', does: 'circles, bluffs, and sometimes bites or leaps', body: 'wolf', kind: 'wolf', hp: 95, speed: 7.4, worth: 150, dmg: 13, moves: ['hop'], pack: 4, share: 1, scale: [1.05, 1.3], rest: [1.8, 3], wary: true, coat: [0.4, 0.38, 0.38], belly: [0.8, 0.78, 0.75], where: ['arctic', 'forest'] },
   brown: { noun: 'Bear', does: 'soaks up damage and charges', body: 'bear', kind: 'bear', hp: 520, speed: 3.6, worth: 400, dmg: 28, moves: ['slide'], share: 0.5, scale: [1.1, 1.45], rest: [2.6, 4.4], coat: [0.33, 0.2, 0.12], belly: [0.62, 0.45, 0.3], where: ['forest'] },
   polar: { noun: 'Polar Bear', does: 'soaks up damage and charges', body: 'bear', kind: 'bear', hp: 620, speed: 3.6, worth: 450, dmg: 30, moves: ['slide'], share: 0.6, scale: [1.25, 1.6], rest: [2.6, 4.4], coat: [0.92, 0.92, 0.88], belly: [0.8, 0.76, 0.68], where: ['arctic'] },
   fox: { noun: 'Fox', does: 'mostly runs away', body: 'fox', kind: 'wolf', shy: true, hp: 40, speed: 8, worth: 60, dmg: 5, share: 0.5, scale: [0.95, 1.15], rest: [2, 3], coat: [0.8, 0.32, 0.08], belly: [0.97, 0.93, 0.88], where: ['arctic', 'forest', 'city'] },
@@ -73,7 +73,7 @@ const WILDLIFE = {
   gator: { noun: 'Crocodile', does: 'lunges, jaws first', body: 'gator', kind: 'boar', hp: 260, speed: 4.4, worth: 260, dmg: 22, moves: ['slide'], share: 0.7, scale: [1.2, 1.7], rest: [1.6, 2.8], armour: 0.7, coat: [0.3, 0.36, 0.2], belly: [0.8, 0.76, 0.54], where: ['tropics'] },
   gorilla: { noun: 'Gorilla', does: 'calm until you annoy it', body: 'ape', kind: 'boar', calm: true, hp: 420, speed: 5.4, worth: 340, dmg: 26, moves: ['slide', 'hop'], pack: 2, share: 0.5, scale: [1.05, 1.3], rest: [1.6, 2.8], coat: [0.07, 0.07, 0.08], belly: [0.34, 0.35, 0.37], where: ['tropics', 'city'] },
   tiger: { noun: 'Escaped Tiger', does: 'pounces', body: 'cat', skin: 'tiger', kind: 'wolf', hp: 230, speed: 7.2, worth: 280, dmg: 20, moves: ['hop'], share: 0.6, scale: [1.3, 1.5], rest: [1.3, 2.4], coat: [0.82, 0.4, 0.09], belly: [0.94, 0.88, 0.78], where: ['city', 'tropics'] },
-  stray: { noun: 'Feral Dog', does: 'circles, then lunges', body: 'wolf', kind: 'wolf', hp: 70, speed: 7.4, worth: 120, dmg: 11, moves: ['hop'], pack: 4, share: 0.9, scale: [0.85, 1.05], rest: [1.3, 2.4], coat: [0.5, 0.38, 0.27], belly: [0.85, 0.76, 0.62], where: ['city', 'desert'] },
+  stray: { noun: 'Feral Dog', does: 'circles, bluffs, and sometimes bites or leaps', body: 'wolf', kind: 'wolf', hp: 70, speed: 7.4, worth: 120, dmg: 11, moves: ['hop'], pack: 4, share: 0.9, scale: [0.85, 1.05], rest: [1.8, 3], wary: true, coat: [0.5, 0.38, 0.27], belly: [0.85, 0.76, 0.62], where: ['city', 'desert'] },
   rat: { noun: 'Giant Rat', does: 'comes in swarms', body: 'rat', kind: 'mob', hp: 26, speed: 6.8, worth: 40, dmg: 5, pack: 7, share: 0.8, scale: [1, 1.35], rest: [2, 3], coat: [0.24, 0.21, 0.2], belly: [0.5, 0.42, 0.4], where: ['city'] },
   shark: { noun: 'Shark', does: 'keeps you out of the lake', body: 'shark', kind: 'swims', wet: true, hp: 380, speed: 9, worth: 350, dmg: 32, share: 0.8, few: 3, scale: [1.3, 1.7], rest: [1.6, 2.6], coat: [0.32, 0.37, 0.42], belly: [0.86, 0.88, 0.88], where: ['greatlake'] }
 };

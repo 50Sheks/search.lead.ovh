@@ -12,7 +12,7 @@ function puff(x, y, z, n, speed, color = W.dust, glow = 0, size = 0.09) {
 /* ---------- Special effects ---------- */
 let bursts = [], glims = [], aura = 0;                   // flashes of coloured light, everything that lights up what's around it this frame, and the tint round the screen
 let via = null, spells = [];                             // via: the weapon behind whatever damage is being done right now
-const FORCE = { sith: 'Force lightning', inferno: 'Burnt', star: 'Sent to space', mutiny: 'Mutiny' };
+const FORCE = { vamp: 'Bled dry', sith: 'Force lightning', inferno: 'Burnt', star: 'Sent to space', mutiny: 'Mutiny' };
 // Hurt something with an effect rather than a bullet, pushed away from x, z
 function strike(f, amount, label, x, z) {
   if (f.hp <= 0 || f.turned > 0) return;
@@ -24,7 +24,7 @@ const canTurn = f => !TYPES[f.type].boss && !TYPES[f.type].roam && foes.reduce((
 const nearest = (x, z, most, ok) => { let best = null; for (const g of foes) { if (g.hp <= 0 || g.turned > 0 || (TYPES[g.type].roam && g.air < -1.2) || !ok(g)) continue; const l = hypot(g.x - x, g.z - z); if (l < most) { most = l; best = g; } } return best; };
 // Does this hit set it off?
 function proc(S, f) {
-  if (!S || !S.fx || f.hp <= 0 || clock < me.fxAt || (S.fx === 'mutiny' && !canTurn(f))) return null;
+  if (!S || !S.fx || S.fx === 'vamp' || f.hp <= 0 || clock < me.fxAt || (S.fx === 'mutiny' && !canTurn(f))) return null;
   if (me.fxGun === S && clock < me.fxRoll) return null;  // this shot has had its go
   me.fxGun = S; me.fxRoll = clock + S.rate * 0.9;
   if (Math.random() * 100 >= fxOdds(S, S.fx)) return null;
@@ -61,6 +61,14 @@ const CAST = {
       : { kind: 'hole', S: { shell: 'hole', dmg: 130, reach: 6, safe: true, gentle: true, label: FORCE.star }, x: H[0], y: Math.min(top, H[1] + 2.5), z: H[2], t: 0, life: 1.3, far: 9, size: 0.8, C: FX.star.color, fling: 8 });
   }
 };
+// Vampirism: what a kill's worth, given back over a second or so. At tier 5 it also takes it out of everybody round about
+function drain(f, big) {
+  const V = FX.vamp, T = TYPES[f.type], major = T.boss || T.roam, i = big ? 1 : 0, H = heart(f); if (T.still) return;
+  me.leech = Math.min(100, (me.leech || 0) + (major ? V.major : V.minor)[i]); tone('sine', 70, 48, 0.28, 0.3); spells.push({ kind: 'blood', told: true, x: H[0], y: H[1], z: H[2], n: major ? 26 : 10, t: 0, life: 0.75 });
+  puff(...H, major ? 26 : 12, 4, V.color, 0.7, 0.07); if (!big) return; if (guest) showCast('vamp', f, true);
+  burst(...H, V.color, 2.6, 0.45); shock(f.x, f.z, V.reach, V.color, 22); hiss(700, 180, 0.35, 0.25);
+  for (const g of [...foes]) { const l = Math.max(0, hypot(g.x - f.x, g.z - f.z) - TYPES[g.type].girth * g.scale); if (g === f || l > V.reach || Math.abs(g.y - f.y) > 6) continue; const h = heart(g); zap(H, h, V.color, 1.6, 0.3); strike(g, V.blast * (1 - l / V.reach * 0.6), FORCE.vamp, f.x, f.z); }
+}
 // Lockdown has to get in before the damage, so that a kill counts as a kill while stalled
 function spikeUp(f, big) { f.spiked = true; stall(f, TYPES[f.type].boss ? 1.2 : 3.5); if (big) spells.push({ kind: 'spikes', x: f.x, z: f.z, list: [], next: 0.2, n: 0, t: 0, life: 10 }); }
 // The spikes come out: the nearer, the worse
@@ -79,7 +87,7 @@ function stepSpells(dt) {
   const spiked = foes.filter(f => f.spiked && f.stalled > 0);
   for (const f of spiked) for (const g of foes) if (g !== f && !(g.stalled > 0) && hypot(g.x - f.x, g.z - f.z) < 0.9 + (TYPES[f.type].girth * f.scale + TYPES[g.type].girth * g.scale) * 1.15 && Math.abs(g.y - f.y) < 3) slowDown(g, 2.5, 0.4);
   for (const q of spells) {
-    q.t += dt;
+    q.t += dt; if (q.kind === 'blood') continue;
     if (q.kind === 'fire') {                             // the ring goes wherever its victim goes
       if (q.f.hp > 0) { q.x = q.f.x; q.y = q.f.y; q.z = q.f.z; }
       q.r = 4 * Math.min(1, q.t * 2.5); if ((q.tick -= dt) > 0) continue; q.tick = 0.4; hiss(700, 300, 0.3, 0.16);
@@ -147,7 +155,11 @@ function drawBursts(L, G) {
 function drawSpells(L, G) {
   drawBursts(L, G);
   const many = spells.reduce((n, q) => n + (q.kind === 'fire'), 0) > 1 ? 32 : 56;
-  for (const q of spells) if (q.kind === 'fire') {
+  for (const q of spells) if (q.kind === 'blood') for (let i = 0; i < q.n; i++) {       // drops of it, on their way to you
+    const k = clamp((q.t / q.life) * 1.5 - i / q.n * 0.5, 0, 1); if (k <= 0 || k >= 1) continue; const e = k * k, w = Math.sin(k * Math.PI), a = i * 2.4;
+    const x = lerp(q.x, me.x, e) + Math.cos(a) * w * 0.8, y = lerp(q.y, me.y + 1, e) + w * (0.5 + 0.4 * Math.sin(a)), z = lerp(q.z, me.z, e) + Math.sin(a) * w * 0.8; L.sphereFar.add(trs(x, y, z, 0, 0, 0, 0.03 + 0.05 * w), 0.8, 0.03, 0.07, 0.6);
+  }
+  for (const q of spells) if (q.kind === 'blood') continue; else if (q.kind === 'fire') {
     const r = q.r || 0.1, fade = Math.min(1, (q.life - q.t) * 2);
     for (let i = 0; i < many; i++) {                     // teardrops: they swell, climb, lean and go out
       const a = i / many * TAU + clock * 0.35, k = (clock * 1.9 + i * 0.37) % 1, l = r + Math.sin(i * 7.3) * 0.35, x = q.x + Math.cos(a) * l, z = q.z + Math.sin(a) * l, y = Math.max(terrain(x, z), q.y - 0.6), close = clamp((hypot(x - Batch.eye[0], z - Batch.eye[2]) - 1.2) / 10, 0.06, 1), w = (0.07 + 0.11 * Math.sin(Math.min(1, k * 1.6) * Math.PI)) * fade * close * (1 + (i % 3) * 0.3), M = trs(x, y + 0.12 + k * 2.1, z, a * 3, Math.sin(clock * 8 + i) * 0.3, Math.cos(clock * 7 + i * 2) * 0.3), C = [1, 0.75 - 0.6 * k, 0.12 * (1 - k)];
