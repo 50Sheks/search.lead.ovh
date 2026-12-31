@@ -20,7 +20,6 @@ function placeOthers(dt) {
 // On fire, or slowed by a stasis ray
 function smitten(p, L, G, d) {
   if (p.alight > clock) { const k = Math.min(1, (p.alight - clock) * 2); for (const [y, r, tall, n, fat] of [[0.05, 0.44, 1.1, 9, 0.12], [0.6, 0.42, 1.1, 9, 0.12], [1.1, 0.34, 1, 7, 0.1]]) flames(p.x, p.y + y, p.z, r, tall * k, d < 45 ? n : 3, fat * k, L, G, p.id + y); glim(p.x, p.y + 1, p.z, (3 + Math.sin(clock * 21) * 0.6) * k, [1, 0.45, 0.12]); }
-  if (p.split > clock) splitMark(p.x, p.y + 1.1, p.z, 0.42, Math.min(1, (p.split - clock) * 2), G);
   if (p.numb > clock) {
     const k = Math.min(1, (p.numb - clock) * 2); glim(p.x, p.y + 0.9, p.z, 1.6 * k, [0.3, 0.65, 1]); G.sphereFar.add(trs(p.x, p.y + 0.8, p.z, 0, 0, 0, 0.85, 1.55, 0.85), 0.35, 0.7, 1, 0.24 * k);        // a chill about the legs and arms, not a block of ice: they can still move
     if (d < 45) for (let i = 0; i < 16; i++) { const a = i * 2.4 + p.id + clock * 0.9, t = (i * 0.37 + clock * 0.22) % 1, r = 0.36 + 0.1 * (i % 3); L.box.add(trs(p.x + Math.cos(a) * r, p.y + 1.35 * (1 - t) + 0.08, p.z + Math.sin(a) * r, a, i + clock, 0, (i % 3 ? 0.022 : 0.036) * k * Math.sin(t * Math.PI)), 0.6, 0.88, 1, 0.85); }

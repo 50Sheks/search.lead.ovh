@@ -201,6 +201,7 @@ function render() {
     const small = Math.min(1, (p.life - p.t) * 4), P = trs(p.x, p.y + 0.012, p.z, p.yaw, p.spin ? p.t * p.spin : Math.PI / 2, 0, small), [r0, l, c, e] = p.case === 'shell' ? [0.0125, 0.055, [0.78, 0.1, 0.07], -2] : p.case === 'cell' ? [0.014, 0.05, [0.45, 0.8, 1], 0.9] : p.case === 'rifle' ? [0.0085, 0.055, [0.86, 0.62, 0.24], -4] : [0.007, 0.028, [0.86, 0.62, 0.24], -4];
     if (p.case === 'clip') { for (const q of [-1, 1]) moving.soft.add(mul(P, trs(q * 0.0105, 0, 0, 0, 0, 0, 0.0025, 0.034, 0.044)), 0.5, 0.52, 0.57, -4); moving.soft.add(mul(P, trs(0, 0, 0.021, 0, 0, 0, 0.022, 0.034, 0.0025)), 0.5, 0.52, 0.57, -4); } else moving.cyl.add(mul(P, trs(0, 0, 0, 0, 0, 0, r0, l, r0)), ...c, e); if (p.case !== 'case' && p.case !== 'clip') moving.cyl.add(mul(P, trs(0, -l * 0.42, 0, 0, 0, 0, r0 * 1.08, l * 0.2, r0 * 1.08)), 0.86, 0.62, 0.24, -4);
   } else moving.sphereFar.ball(p.x, p.y, p.z, p.r * (1 - p.t / p.life * 0.7), p.color, p.glow);
+  drawSlashes(moving, glow);
   if (saber.state !== 'held') {                          // spinning blade, tipped towards you, inside its own blur
     const tilt = trs(saber.x, saber.y, saber.z, me.yaw, 0.5, 0.2);
     drawThrown(mul(tilt, mul(trs(0, 0, 0, saber.spin, 0, 0, 1.9), trs(0, 0, -0.45, 0, Math.PI / 2, 0))), me.arms.Thrown.id, moving, glow);

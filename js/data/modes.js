@@ -38,7 +38,7 @@ const STORE = {
   bolt: { price: 700, dmg: 100, head: 2, legs: 0.7 }, enfield: { price: 650, dmg: 80, head: 2, legs: 0.8 }, marksman: { price: 750, dmg: 48, head: 2.2 }, rail: { price: 1600, dmg: 130, head: 2 },
   grenade: { price: 1000, dmg: 95, splash: 4.5, crate: true }, foam: { price: 1200, dmg: 60, splash: 5, slow: 2.5, crate: true }, rocket: { price: 1500, dmg: 140, splash: 4.5, crate: true },
   flame: { price: 900, dmg: 7, range: 13, burn: { secs: 3, dps: 14 }, crate: true }, stasis: { price: 900, dmg: 5.5, range: 24, slow: 1.5, numb: true, crate: true }, laser: { price: 1300, dmg: 8.5, head: 1.5, range: 80, crate: true },
-  saber: { price: 0, dmg: 75 }, katana: { price: 250, dmg: 70 }, bat: { price: 250, dmg: 90 }, axe: { price: 350, dmg: 120 }
+  saber: { price: 0, dmg: 75 }, katana: { price: 250, dmg: 90 }, bat: { price: 250, dmg: 90 }, axe: { price: 350, dmg: 65 }
 };
 const forSale = id => Object.hasOwn(STORE, id) && !STORE[id].crate;
 /* Killstreaks. kills: how many in one life it takes. secs: how long it lasts. bot: whether bots get it too. G calls one in.
@@ -101,6 +101,9 @@ function struck(o, d, body, wide = 1) {
 }
 // The lightsaber at the far end of a throw. dmg is what each cut does to another player
 const SPIN = { time: 1.3, beat: 0.26, reach: 2.6, dmg: 26 };
+// The katana's slash: how far it reaches, how far against other players, and how far round to each side of straight ahead
+const SLASH = { reach: 6.5, versus: 4.5, side: 1.3 };
+const inSlash = (x, z, yaw, x1, z1, reach) => { const a = x1 - x, b = z1 - z, l = hypot(a, b); return l < reach && (l < 0.8 || -(a * Math.sin(yaw) + b * Math.cos(yaw)) / l > Math.cos(SLASH.side)); };
 /* A thrown blade: out in a line, then back to whoever threw it. to: where they are now. Says whether it's been caught */
 function flyBlade(b, dt, to, stops) {
   const T = THROWN[b.id]; b.t += dt; b.spin = (b.spin || 0) + dt * 22;

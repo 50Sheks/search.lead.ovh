@@ -284,7 +284,7 @@ function think(m, p, dt, now) {
     if (now > p.metAt && now - p.sawAt < 350 && Math.abs(q) < 0.12 && A && d < (F.range || 200)) {
       if (!p.fireAt || now >= p.fireAt) { if (!(p.left > 0)) p.left = Math.round(between(K.burst)); const ok = m.fire(p, { at: now - m.lobby.born, yaw: p.yaw, pitch: p.pitch, eye: 1.6, aim: S.cls === 'Sniper' ? 1 : 0.88, trick: 0, n: (p.n + 1) & 255 }); if (ok) p.fireAt = now + Math.max(S.rate * 1000, S.auto ? 0 : (340 + Math.random() * 260) * K.tap) + (S.auto ? --p.left > 0 ? 0 : between(K.rest) * (d < 8 ? 0.4 : 1) : m.big ? Math.random() * 300 : 0); }
     }
-    if (d < 9 && !m.blades.some(b => b.by === p) && Math.random() < dt * 0.06 * K.toss) m.throw(p, p.yaw, p.pitch);
+    if (d < (p.thrown === 'katana' ? 4 : 9) && !m.blades.some(b => b.by === p) && Math.random() < dt * 0.06 * K.toss) m.throw(p, p.yaw, p.pitch);
   } else {
     if (dx || dz) p.turnTo = Math.atan2(-dx, -dz); else if (Math.random() < dt * 0.6) p.turnTo = p.yaw + (Math.random() - 0.5) * 2.6;
     if (p.seen && p.hurtAt !== p.felt) { p.felt = p.hurtAt; p.from = [p.seen.x, p.seen.z]; } if (p.from && now - p.hurtAt > 150 && now - p.hurtAt < 1200) p.turnTo = Math.atan2(p.x - p.from[0], p.z - p.from[1]);        // towards where it came from

@@ -5,7 +5,7 @@
 
 const HOWS = ['shot', 'blast', 'saber', 'bat', 'sonic', 'nuke', 'car', 'rival'];
 // What can be done to an enemy, and what giants get up to, each sent as its place in the list. In the same order as in server/horde.inside.js
-const MARKS = ['stalled', 'burn', 'slow', 'slowBy', 'held', 'shove', 'sx', 'sz', 'spikes', 'volts', 'air', 'rise', 'hopV', 'dx', 'dz', 'x', 'y', 'z', 'turned', 'torch', 'split'];
+const MARKS = ['stalled', 'burn', 'slow', 'slowBy', 'held', 'shove', 'sx', 'sz', 'spikes', 'volts', 'air', 'rise', 'hopV', 'dx', 'dz', 'x', 'y', 'z', 'turned', 'torch'];
 const STATES = ['walk', 'truck', 'stand', 'stomp', 'spew', 'bite', 'charge', 'ready', 'roar', 'howl', 'swipe', 'tail', 'pounce', 'gore', 'shell', 'salvo', 'fire', 'call', 'harpoon', 'reel', 'breach', 'warn', 'slam', 'throw', 'leapfish', 'spit', 'bombs', 'fuel', 'open', 'dig', 'spared', 'beached', 'crash'];
 const together = () => !!(W?.coop && net?.play);
 
@@ -43,7 +43,7 @@ function sendActs() {
   // Anything of an enemy's that isn't as it was left when they were last put in their places was done by something here
   const acts = net.sent; net.sent = [];
   for (const q of net.hits) if (q.seq === undefined) acts.push([1, q]);
-  for (const f of foes) { if (!f.base) continue; for (let i = 0; i < MARKS.length; i++) { const k = MARKS[i], v = +f[k] || 0; if (Math.abs(v - f.base[k]) < 0.01) continue; f.base[k] = v; f.hold[k] = clock + 0.45; acts.push([2, f.n, i, k === 'volts' || k === 'split' ? Math.max(0, v - clock) : v]); } }
+  for (const f of foes) { if (!f.base) continue; for (let i = 0; i < MARKS.length; i++) { const k = MARKS[i], v = +f[k] || 0; if (Math.abs(v - f.base[k]) < 0.01) continue; f.base[k] = v; f.hold[k] = clock + 0.45; acts.push([2, f.n, i, k === 'volts' ? Math.max(0, v - clock) : v]); } }
   for (const s of net.shots.splice(0)) acts.push([3, s]);
   const b = actBytes; let o = 0; const start = () => { net.seq = net.seq + 1 & 65535; b.setUint8(0, 5); b.setUint16(1, net.seq, true); o = 3; }, send = () => { if (o > 3 && net.ws.readyState === 1) net.ws.send(b.buffer.slice(0, o)); }, tight = v => Math.round(clamp(v || 0, -1, 1) * 127);
   if (acts.length) start();
@@ -162,7 +162,7 @@ function placeFoes(dt) {
     if (!bird) f.flap = f.fuse > 0 ? 2.2 : f.wind > 0 ? 2.4 : air > 0 ? 1.8 : lerp(f.flap, moved > 0.002 ? 0.35 : 0.1, soft);
     // Anything done to it here holds for as long as the news takes to go there and back. After that it's as the server says
     const H = f.hold, B = f.base, mark = (key, v, runs) => { if (H[key] > clock) { if (runs && f[key] > 0) f[key] = Math.max(0.001, f[key] - dt); } else f[key] = v; B[key] = +f[key]; };
-    mark('stalled', flag(128) ? 1 : 0, true); mark('spikes', flag(256) ? 1 : 0); mark('burn', flag(512) ? 1 : 0, true); mark('slow', flag(1024) ? 1 : 0, true); mark('slowBy', 0.6); mark('turned', flag(2048) ? 1 : 0); mark('torch', flag(4096) ? 1 : 0); mark('volts', flag(8192) ? clock + 0.2 : 0); mark('split', flag(134217728) ? clock + 0.2 : 0); mark('held', flag(32768) ? 0.1 : 0, true);
+    mark('stalled', flag(128) ? 1 : 0, true); mark('spikes', flag(256) ? 1 : 0); mark('burn', flag(512) ? 1 : 0, true); mark('slow', flag(1024) ? 1 : 0, true); mark('slowBy', 0.6); mark('turned', flag(2048) ? 1 : 0); mark('torch', flag(4096) ? 1 : 0); mark('volts', flag(8192) ? clock + 0.2 : 0); mark('held', flag(32768) ? 0.1 : 0, true);
     mark('air', air); for (const key of ['shove', 'sx', 'sz', 'rise', 'hopV', 'dx', 'dz']) mark(key, 0); B.x = f.x; B.y = f.y; B.z = f.z;
     if (big && net.alive && !me.driving) { const px = me.x - f.x, pz = me.z - f.z, l = hypot(px, pz) || 0.01, room = T.girth * f.scale * 0.9 + 0.4; if (T.kind === 'tank' ? (roomFor(f, T, f.scale), false) : !T.wet && l < room && Math.abs(f.air) < 1.5 && me.y - f.y < T.mid * 2 * f.scale) { me.x += px / l * (room - l); me.z += pz / l * (room - l); } }        // you can't stand inside one
   }

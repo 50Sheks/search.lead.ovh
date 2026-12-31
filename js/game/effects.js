@@ -21,8 +21,21 @@ function strike(f, amount, label, x, z) {
 function stun(f, t) { if (TYPES[f.type].roam) return; f.held = Math.max(f.held || 0, t); f.aim = f.wind = f.slide = f.dive = f.atk = 0; f.locked = false; }
 function slowDown(f, t, pace) { if (f.turned > 0) return; f.slowBy = f.slow > 0 ? Math.min(f.slowBy, pace) : pace; f.slow = Math.max(f.slow || 0, t); }
 const canTurn = f => !TYPES[f.type].boss && !TYPES[f.type].roam && foes.reduce((n, g) => n + (g.turned > 0), 0) < 5;
-// Glowing cracks round something the climbing axe has split
-function splitMark(x, y, z, w, k, G) { glim(x, y, z, 2 * k, [1, 0.45, 0.12]); for (let i = 0; i < 9; i++) { const a = i * 2.4, up = ((i * 5) % 9 / 9 - 0.5) * 1.1; G.box.add(trs(x + Math.cos(a) * w, y + up, z + Math.sin(a) * w, -a, 0, (i % 3 - 1) * 0.9, 0.03, 0.34, 0.045), 1, 0.45, 0.12, 0.85 * k); } }
+// The katana's slash, from the right round to the left. own: yours, where the sword itself is in your hand
+let slashes = [];
+function slashAt(x, y, z, yaw, reach, own) { slashes.push({ x, y, z, yaw, reach, own, at: clock }); }
+function drawSlashes(L, G) {
+  slashes = slashes.filter(q => clock - q.at < 0.38 && clock >= q.at);
+  for (const q of slashes) {
+    const t = (clock - q.at) / 0.38, front = Math.min(1, t * 2.4), n = 26, gone = 1 - clamp((t - 0.4) / 0.6, 0, 1), M = trs(q.x, q.y, q.z, q.yaw, 0, -0.2);
+    for (let i = 0; i < n; i++) {
+      const k = (i + 0.5) / n; if (k > front) break; const a = lerp(-SLASH.side, SLASH.side, k), fade = Math.max(0, 1 - (front - k) * 1.1) * gone * Math.sin(Math.min(1, k * 4) * Math.PI / 2); if (fade < 0.03) continue;
+      for (const [r, w, c, s] of [[0.93, 0.14, [1, 1, 1], 0.75], [0.84, 0.9, [1, 0.35, 0.28], 0.3], [0.62, 1.5, [1, 0.2, 0.16], 0.12]]) { const R = q.reach * r; G.box.add(mul(M, trs(-Math.sin(a) * R, 0, -Math.cos(a) * R, a, 0, 0, SLASH.side * 2 * R / n * 1.04, 0.02, w)), ...c, s * fade); }
+    }
+    glim(q.x - Math.sin(q.yaw) * 2, q.y, q.z - Math.cos(q.yaw) * 2, 2.5 * gone, [1, 0.45, 0.35]);
+    if (!q.own && t < 0.6) drawThrown(mul(mul(M, trs(0, 0, 0, lerp(-SLASH.side, SLASH.side, front))), trs(0, 0, -0.6, 0, -Math.PI / 2, 0, 1.2)), 'katana', L, G);
+  }
+}
 const nearest = (x, z, most, ok) => { let best = null; for (const g of foes) { if (g.hp <= 0 || g.turned > 0 || (TYPES[g.type].roam && g.air < -1.2) || !ok(g)) continue; const l = hypot(g.x - x, g.z - z); if (l < most) { most = l; best = g; } } return best; };
 // Does this hit set it off?
 function proc(S, f) {
@@ -183,8 +196,6 @@ function drawSpells(L, G) {
       for (let i = 0; i < 4; i++) { const at = () => { const a = rand(0, TAU); return [H[0] + Math.cos(a) * w, H[1] + rand(-0.9, 1) * T.mid * f.scale, H[2] + Math.sin(a) * w]; }, a = at(), b = a.map((v, j) => lerp(v, at()[j], 0.6)); L.cylFar.add(between(a, b, 0.022), 0.75, 0.85, 1, 1); G.cyl.add(between(a, b, 0.07), ...C, 0.5); }
     }
     if (f.spiked && f.stalled > 0) { const w = T.girth * f.scale; glim(f.x, f.y + 1, f.z, 2.5, FX.lock.color); G.cylFar.add(trs(f.x, f.y + 0.06, f.z, 0, 0, 0, w + 0.9, 0.04, w + 0.9), 0.45, 0.8, 1, 0.25); G.sphere.add(trs(f.x, f.y + T.mid * f.scale, f.z, 0, 0, 0, w * 2, T.mid * f.scale * 2, w * 2), 0.4, 0.75, 1, 0.2); for (let i = 0; i < 8; i++) { const a = i * 2.4 + f.phase, l = w * (0.7 + (i % 3) * 0.25); spike(trs(f.x + Math.cos(a) * l, f.y + (i > 4 ? T.mid * f.scale : -0.05), f.z + Math.sin(a) * l, -a + Math.PI / 2, 0.5), (0.75 + (i * 5 % 4) * 0.22) * Math.max(0.8, f.scale), 0.23 * Math.max(0.8, f.scale), L, G); } }
-    if (clock < f.split) splitMark(...heart(f), (T.girth + 0.15) * f.scale, Math.min(1, (f.split - clock) * 2), G);
-    if (saber?.marked?.has(f)) { const H = heart(f), w = (T.girth + 0.2) * f.scale; G.box.add(trs(...H, me.yaw, 0, 0.7, w * 2.2, 0.035, 0.035), 1, 0.25, 0.2, 0.9); }
     if (f.turned > 0) {
       const C = FX.mutiny.color, low = f.y - f.air; G.cylFar.add(trs(f.x, (T.flies ? f.y - 0.6 * f.scale : low) + 0.06, f.z, 0, 0, 0, T.girth * f.scale + 0.45, 0.04, T.girth * f.scale + 0.45), ...C, 0.4);
       // a halo, an arrow over its head and motes rising round it, so you can pick your own side out of a crowd

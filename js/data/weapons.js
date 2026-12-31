@@ -45,12 +45,12 @@ const GRIPS = {
 };
 const OWN_GRIP = { rocket: { aim: 0.4, out: 0.35, draw: 0.55, move: 0.92, slow: 0.45 }, grenade: { aim: 0.4, out: 0.35, draw: 0.55, move: 0.92, slow: 0.45 }, foam: { out: 0.35, draw: 0.55, move: 0.92, slow: 0.45 }, smg: { aim: 0.2, out: 0.25, draw: 0.38, move: 1, slow: 0.78 }, minigun: { aim: 0.35, out: 0.35, draw: 0.6, move: 0.9, slow: 0.4 }, burst: { aim: 0.15 }, sidearm: { aim: 0.08, out: 0.12, draw: 0.19, slow: 0.95 }, heavy: { aim: 0.14, draw: 0.33 }, enfield: { aim: 0.25, out: 0.27, draw: 0.42, slow: 0.5 }, revolver: { aim: 0.16, draw: 0.34 }, rail: { aim: 0.36 } };
 for (const id in ARMS) ARMS[id].grip = { ...GRIPS[ARMS[id].cls], ...OWN_GRIP[id] };
-// Things you throw with F. These come back.
-// What each does when it's thrown is in stepSaber, and bladeHit in server/match.js. rest: how long after catching it before it can go again
+// Things you throw with F. These come back, apart from the katana, which never leaves your hand: see slash.
+// What each does is in stepSaber, and bladeHit in server/match.js. rest: how long after catching it, or slashing, before it can go again
 const THROWN = {
-  saber: { cls: 'Thrown', name: 'Lightsaber', does: 'hangs in the air, cutting whatever\u2019s near', rest: 5, dmg: 180, reach: 1, speed: 1, time: 1, verb: 'Sliced' },
-  axe: { cls: 'Thrown', name: 'Climbing axe', does: 'splits armour, so everything hurts them more', rest: 6, dmg: 340, reach: 0.8, speed: 0.8, time: 0.9, verb: 'Chopped' },
-katana: { cls: 'Thrown', name: 'Katana', does: 'cuts everyone it hit again when you catch it', rest: 5, dmg: 150, reach: 1.5, speed: 1.4, time: 1, verb: 'Carved' },
+  saber: { cls: 'Thrown', name: 'Lightsaber', does: 'hangs in the air, cutting whatever\u2019s near', rest: 2.5, dmg: 180, reach: 1, speed: 1, time: 1, verb: 'Sliced' },
+  axe: { cls: 'Thrown', name: 'Ice axe', does: 'freezes whoever it hits, then slows them', rest: 6, dmg: 340, reach: 0.8, speed: 0.8, time: 0.9, verb: 'Chopped' },
+  katana: { cls: 'Thrown', name: 'Katana', does: 'slashes everyone in front of you', rest: 4, dmg: 420, verb: 'Carved' },
   bat: { cls: 'Thrown', name: 'Spiked bat', does: 'launches one into the rest', rest: 6, dmg: 240, reach: 1.1, speed: 0.95, time: 1.1, verb: 'Batted' }
 };
 // Power-ups from chests. `odds` is each one's share of 100; those with a `time` run for that many seconds.

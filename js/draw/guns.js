@@ -489,7 +489,12 @@ function drawHands(cam, H, G) {
     const grip = mul(hand, mini ? trs(0, 0.008, 0.29) : trs(0, -0.083, 0.133, 0, -LEAN)); fist(h.right ? mix(grip, mul(P, trs(...h.knob, 0, 0.1, -0.5)), h.right) : grip, 1, !mini && (!h.right || h.right < 0.3));
     const low = mul(M, trs(-0.17, -0.5, 0.02, 0.3, -0.4, 0.5)), fore = mini ? mul(P, trs(0, 0.128, -0.078, 0, -Q90)) : mul(P, trs(0, S.shell === 'rocket' ? -0.075 : -0.062, id === 'pump' ? -0.35 + h.part.pump * 0.11 : -0.27, 0, -0.12));
     const fling = saber.state === 'out' && saber.t < 0.24 ? Math.sin(saber.t / 0.24 * Math.PI) : 0;
+    const cut = clamp((clock - (saber.slashAt ?? -9)) / 0.42, 0, 1), swing2 = 1 - (1 - Math.min(1, cut * 1.7)) ** 3;
     if (net?.calls) drawCalling(cam, H, G);
+    else if (cut < 1) {                                  // the katana, across you and out to the left
+      const down = Math.max(0, cut - 0.65) / 0.35, B = mul(mul(trs(lerp(0.14, -0.34, swing2), lerp(-0.3, -0.21, swing2) - down * 0.45, -0.55, lerp(-0.9, 0.7, swing2), 0.12, 0), trs(0, 0, 0, 0, -Q90, 0)), trs(0, 0, 0, Q90));
+      const K = mul(cam, B), e = [-0.3 - B[12], -0.62 - B[13], 0.05 - B[14]]; drawThrown(K, 'katana', H, G); drawFist(K, H, -1, 0.02, [0, 4, 8].map(k => (e[0] * B[k] + e[1] * B[k + 1] + e[2] * B[k + 2]) * 0.8));        // the elbow stays down by your side
+    }
     else if (fling) drawFist(mul(cam, trs(-0.34 + fling * 0.16, -0.5 + fling * 0.3, -0.45 - fling * 0.3, -0.2, -0.5, 0.3)), H, -1, 0.024, [-0.09, -0.24, 0.2]);       // the other hand flings whatever you throw
     else if (me.climb) {                                 // a hand on the ledge, going down past you as you rise
       const q = me.climb.t / me.climb.time, y = clamp(me.climb.h - cam[13], -0.2, 0.08) - q * q * 0.3; drawFist(mul(cam, trs(-0.16, y, -0.5 + q * 0.12, -0.25, -1.1, 0.15)), H, -1, 0.024, [-0.1, -0.2, 0.24]);

@@ -362,7 +362,7 @@ function finish(N, glare, sun, lens) {
   // Both of these read one picture and write the other, so the result goes back and forth
   if (N.other && looks.blur && R.blur && lens.was) { const v = bind(R.blur, shown); gl.uniformMatrix4fv(v.cam, false, lens.cam); gl.uniformMatrix4fv(v.was, false, lens.was); gl.uniform3fv(v.eye, lens.eye); gl.uniform3f(v.k, lens.t * lens.aspect, lens.t, looks.blur); gl.bindFramebuffer(gl.FRAMEBUFFER, N.otherOn); gl.viewport(0, 0, N.w, N.h); cover(); shown = N.other; }
   if (N.other && looks.focus && R.focus && lens.aim > 0.05) {
-    const to = shown === N.flat ? [N.other, N.otherOn] : [N.flat, N.plain], v = bind(R.focus, shown), r = lens.aim * N.h * 0.011; gl.uniform4f(v.k, lens.at, r, 1 / N.w, 1 / N.h); gl.bindFramebuffer(gl.FRAMEBUFFER, to[1]); gl.viewport(0, 0, N.w, N.h); cover(); shown = to[0];
+    const to = shown === N.flat ? [N.other, N.otherOn] : [N.flat, N.plain], v = bind(R.focus, shown), r = lens.aim * N.h * 0.0035; gl.uniform4f(v.k, lens.at, r, 1 / N.w, 1 / N.h); gl.bindFramebuffer(gl.FRAMEBUFFER, to[1]); gl.viewport(0, 0, N.w, N.h); cover(); shown = to[0];
   }
   let air = null; if (sun && looks.shafts > 1 && N.airy && R.airy) {
     air = N.calm; const v = R.airy.u; gl.useProgram(R.airy.p); gl.uniform1i(v.sm, 0); gl.uniform1i(v.sm2, 9); gl.uniform1i(v.far, 5); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, N.far); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R.depth);

@@ -501,26 +501,33 @@ function hitMark(kill, head) {
 /* ---------- Lightsaber ---------- */
 function throwSaber() {
   if (saber.state === 'held' && clock < saber.readyAt) return;
+  if (me.arms.Thrown.id === 'katana') { slash(); return; }
   if (W.mp) { if (!mpAlive() || saber.state === 'back') return; ask({ t: 'throw', yaw: aimYaw(), pitch: aimPitch() }); }
   if (saber.state === 'out' || saber.state === 'spin') { comeBack(); return; }
   if (saber.state !== 'held') return; if (guest) ask({ t: 'throw', id: me.arms.Thrown.id, yaw: aimYaw(), pitch: aimPitch() });
   const d = facing(aimYaw(), aimPitch()), o = eyePos(), v = config.saberSpeed * THROWN[me.arms.Thrown.id].speed;
   Object.assign(saber, { state: 'out', t: 0, x: o[0] + d[0] * 0.8, y: o[1] - 0.25 + d[1] * 0.8, z: o[2] + d[2] * 0.8,
     vx: d[0] * v, vy: d[1] * v, vz: d[2] * v });
-  saber.cut.clear(); saber.marked = new Set();
+  saber.cut.clear();
   if (me.arms.Thrown.id === 'saber') sound.saber(); else hiss(500, 1800, 0.22, 0.35, 'bandpass');
 }
 function comeBack() { saber.state = 'back'; saber.t = 0; saber.cut.clear(); }   // it cuts again on the way home
 // As far as it goes: the lightsaber stays there a while first. See flyBlade too
 function farEnd() { if (me.arms.Thrown.id !== 'saber') { comeBack(); return; } Object.assign(saber, { state: 'spin', t: 0, beat: 0 }); saber.cut.clear(); }
-function caught() {
-  saber.state = 'held'; saber.readyAt = clock + THROWN[me.arms.Thrown.id].rest; sound.catch(); const S = THROWN.katana, C = [1, 0.25, 0.2]; let n = 0;
-  for (const f of saber.marked || []) {                  // the katana's cuts all open at once
-    if (f.hp <= 0 || !foes.includes(f)) continue; const h = heart(f), w = 0.7 + TYPES[f.type].girth * f.scale, x = f.x - me.x, z = f.z - me.z, l = hypot(x, z) || 1; n++;
-    for (const s of [1, -1]) trails.push({ a: [h[0] - z / l * w, h[1] + w * 0.7 * s, h[2] + x / l * w], b: [h[0] + z / l * w, h[1] - w * 0.7 * s, h[2] - x / l * w], t: 0, color: C, wide: 2, core: true, life: 0.25 }); puff(...h, 18, 6, C, 0.6, 0.06);
-    const dead = damage(f, S.dmg * 2.5, 'saber', [x / l, 0, z / l]); hitMark(dead); if (dead) award(TYPES[f.type].worth + 100, 'Final cut', 'green');
+function caught() { saber.state = 'held'; saber.readyAt = clock + THROWN[me.arms.Thrown.id].rest; sound.catch(); }
+// The katana cuts everybody in front of you at once, unless there's a wall in the way. Against other players the server says who's hit
+function slash() {
+  if (saber.state !== 'held' || W.mp && !mpAlive()) return; const S = THROWN.katana, o = eyePos(), yaw = aimYaw(), reach = W.mp ? SLASH.versus : SLASH.reach; let n = 0;
+  if (W.mp || guest) ask({ t: 'throw', id: 'katana', yaw, pitch: aimPitch() });
+  saber.readyAt = clock + S.rest; saber.slashAt = clock; slashAt(me.x, o[1] - 0.75, me.z, yaw, reach, true); hiss(900, 5200, 0.2, 0.4, 'bandpass'); tone('triangle', 2600, 900, 0.22, 0.1); shake = Math.max(shake, 0.12);
+  if (W.mp) return; const clearTo = (x, y, z, near) => { const d = [x - o[0], y - o[1], z - o[2]], l = hypot(...d) || 0.01; return rayWorld(o, d.map(v => v / l), l) >= l - near; };
+  for (const f of [...foes]) {
+    const T = TYPES[f.type], h = heart(f), wide = T.girth * f.scale, tall = Math.max(T.mid * f.scale, 0.4); if (f.hp <= 0 || f.turned > 0 || !inSlash(me.x, me.z, yaw, f.x, f.z, reach + wide) || Math.abs(h[1] - o[1] + 0.4) > tall + 2.2 || !clearTo(...h, wide + 0.4)) continue;
+    const x = f.x - me.x, z = f.z - me.z, l = hypot(x, z) || 1, dead = damage(f, S.dmg, 'saber', [x / l, 0, z / l]); n++; puff(...h, 16, 6, [1, 0.3, 0.24], 0.6, 0.06); hitMark(dead); if (dead) award(T.worth + 75, S.verb, 'green');
   }
-  if (n) { sound.slice(); tone('triangle', 2400, 900, 0.3, 0.14); shake = Math.max(shake, 0.25); } saber.marked = null;
+  if (guest && W.coop.friendly) for (const p of net.others.values()) if (p.x !== undefined && !(p.flags & 16) && inSlash(me.x, me.z, yaw, p.x, p.z, SLASH.versus) && Math.abs(p.y - me.y) < 2.2 && clearTo(p.x, p.y + 1, p.z, 0.4)) { hitMark(false); tellFriend(p.id, STORE.katana.dmg); }
+  for (const b of balls) if (!b.gone && inSlash(me.x, me.z, yaw, b.x, b.z, reach) && Math.abs(b.y - o[1]) < 2.5) { b.gone = true; puff(b.x, b.y, b.z, 16, 4); pop(`Shot sliced +${earn(25)}`, 'green'); n++; }
+  if (n) { sound.slice(); shake = Math.max(shake, 0.25); }
 }
 // What the bat and the axe do besides hurting
 function smash(f, S, x, z) {
@@ -529,7 +536,9 @@ function smash(f, S, x, z) {
     shock(f.x, f.z, 5.5, [1, 0.8, 0.45], 26); tone('sine', 120, 34, 0.35, 0.6); shake = Math.max(shake, 0.3);
     if (f.hp > 0 && !T.roam) { stun(f, 0.1); f.sx = x; f.sz = z; if (T.boss || T.flies || T.kind === 'wheels') f.shove = 16; else Object.assign(f, { held: 0, air: Math.max(0.1, f.y - terrain(f.x, f.z)), rise: 7, dx: x, dz: z, hopV: 15 }); }
     for (const g of [...foes]) { const a = g.x - f.x, b = g.z - f.z, l = hypot(a, b) || 1; if (g === f || g.hp <= 0 || g.turned > 0 || saber.cut.has(g) || l > 4.8 + TYPES[g.type].girth * g.scale || Math.abs(g.y - f.y) > 3) continue; const dead = damage(g, S.dmg * 0.6, 'bat', [a / l, 0, b / l]); hitMark(dead); if (dead) award(TYPES[g.type].worth + 60, 'Bowled over', 'green'); else if (!TYPES[g.type].roam) { stun(g, 1.4); g.shove = 12; g.sx = a / l; g.sz = b / l; } }
-  } else if (S === THROWN.axe) { f.split = clock + 7; puff(...h, 22, 7, [1, 0.6, 0.2], 1, 0.06); shock(f.x, f.z, 3, [1, 0.5, 0.15], 16); sound.crash(0.6); shake = Math.max(shake, 0.2); }
+  } else if (S === THROWN.axe) {                         // frozen solid, then slow for a while. The biggest shrug it off sooner
+    const big = T.boss || T.roam; if (f.hp > 0) { slowDown(f, big ? 3.5 : 6.5, 0.45); stall(f, big ? 0.8 : 2.5); } puff(...h, 26, 7, [0.75, 0.93, 1], 0.6, 0.08); shock(f.x, f.z, 3, [0.45, 0.8, 1], 16); sound.crash(0.4); shake = Math.max(shake, 0.2);
+  }
 }
 
 function stepSaber(dt) {
@@ -560,7 +569,7 @@ function stepSaber(dt) {
       const l = wide ? hypot(f.x - saber.x, f.z - saber.z) || 1 : hypot(saber.vx, saber.vz) || 1, away = wide ? [(f.x - saber.x) / l, 0, (f.z - saber.z) / l] : [saber.vx / l, 0, saber.vz / l];
       const bat = S === THROWN.bat; if (bat) { sound.flump(1); tone('square', 520, 210, 0.07, 0.25); } else sound.slice();
       puff(f.x, f.y + m, f.z, 10, 4, isSaber ? [1, 0.6, 0.2] : [0.9, 0.95, 1], isSaber ? 1 : 0, 0.05);
-      const dead = damage(f, S.dmg * (wide ? 0.5 : 1), bat ? 'bat' : 'saber', away); smash(f, S, away[0], away[2]); if (!dead && S === THROWN.katana) saber.marked.add(f);
+      const dead = damage(f, S.dmg * (wide ? 0.5 : 1), bat ? 'bat' : 'saber', away); smash(f, S, away[0], away[2]);
       hitMark(dead);
       if (dead && saber.state === 'back') medal('back');
       if (dead) award(TYPES[f.type].worth + 75, saber.state === 'back' ? `${S.verb} on the return` : S.verb, 'green');

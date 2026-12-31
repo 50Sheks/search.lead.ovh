@@ -456,7 +456,7 @@ void main() {
 // Blurs whatever isn't at the distance being aimed at. The gun in your hands stays sharp
 const FOCUS_FS = `#version 300 es
 precision highp float; in vec2 u; out vec4 o; uniform sampler2D a; uniform highp sampler2D far; uniform vec4 k;       // k: the distance, how much, and one dot across and up
-float off(vec2 p) { float d = textureLod(far, p, 0.).r; return d < 1.3 ? 0. : clamp(abs(1. / d - 1. / k.x) * k.x * 1.1 - .12, 0., 1.) * k.y; }
+float off(vec2 p) { float d = textureLod(far, p, 0.).r; return d < 1.3 ? 0. : clamp(abs(1. / d - 1. / k.x) * k.x * .8 - .3, 0., 1.) * k.y; }
 void main() {
   float r = off(u); vec4 t = vec4(textureLod(a, u, 0.).rgb, 1.); if (r < .4) { o = t; return; }
   float w = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) * 6.2832;

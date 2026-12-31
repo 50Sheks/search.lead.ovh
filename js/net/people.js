@@ -12,7 +12,7 @@ function crook(a, b, one, two, px, py, pz) {
 }
 function heardAct(o) {
   if (o.id === net.id && o.k === 'burn') me.alight = o.s; const p = net.others.get(o.id); if (!p) return;
-  if (o.k === 'burn') p.alight = clock + o.s; else if (o.k === 'split') p.split = clock + o.s; else if (o.k === 'numb') p.numb = clock + o.s; else if (o.k === 'hurt') { p.hurtAt = clock; p.jerk = Math.random() < 0.5 ? -1 : 1; } else if (Object.hasOwn(WORKS, o.k)) { p.work = o.k; p.workAt = clock; if (o.k === 'smoke') p.litAt = clock; }
+  if (o.k === 'burn') p.alight = clock + o.s; else if (o.k === 'numb') p.numb = clock + o.s; else if (o.k === 'hurt') { p.hurtAt = clock; p.jerk = Math.random() < 0.5 ? -1 : 1; } else if (Object.hasOwn(WORKS, o.k)) { p.work = o.k; p.workAt = clock; if (o.k === 'smoke') p.litAt = clock; }
 }
 /* What somebody's body is doing, from one frame to the next. Whether they're on a wall or climbing isn't sent: it's plain enough from how they're moving
    and what's next to them */

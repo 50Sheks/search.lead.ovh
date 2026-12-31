@@ -557,7 +557,6 @@ function turnOf(f, T, dt) {
 function damage(f, amount, how, dir) {
   if (f.hp <= 0 || (f.turned > 0 && how !== 'nuke')) return false;
   if (how === 'saber' || how === 'bat' || how === 'car') amount *= extra(f);
-  if (clock < f.split) amount *= 1.75;                   // split by the climbing axe: see smash
   if (me?.cig > 0 && (how === 'shot' || how === 'blast')) amount *= config.rush.hurt;
   const S = via, big = S && S.tier > 4, kind = proc(S, f); via = null;       // whatever the effect does mustn't set off another
   if (kind) announce(kind, f, big);
