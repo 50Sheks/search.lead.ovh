@@ -105,13 +105,13 @@ function* meshes() {
       }
     };
     const round = (half, z) => [...half, ...half.slice(1, -1).reverse().map(([x, y]) => [-x, y])].map(([x, y]) => [x, y, z]), spread = (list, gap) => list.sort((a, b) => a - b).filter((z, i, l) => !i || z - l[i - 1] > gap);
-    // --- the body. Arches: R0 across, centred a wheel's height up, with a lip flared out round them
-    const R0 = 0.392, CY = 0.5, FLARE = M.cls === 'super' ? 0.045 : M.wide ? 0.07 : 0.032, ends = [M.shell[0][0], M.shell[M.shell.length - 1][0]];
+    // --- the body. Arches: R0 across, centred CY up, lower where the body sits higher over its wheels, with a lip flared out round them
+    const [R0, CY] = M.cls === 'super' ? [0.38, 0.478] : [0.392, M.cls === 'rally' ? 0.46 : 0.5], FLARE = M.arch ?? (M.cls === 'super' ? 0.045 : M.wide ? 0.07 : 0.032), ends = [M.shell[0][0], M.shell[M.shell.length - 1][0]];
     // The side, from the sill (0) to the top of the wing (1): somewhere between a pebble and a brick, with a crease along it
     const SIDE = [[0, 0.915, 0.968], [0.08, 0.95, 0.984], [0.2, 0.978, 0.992], [0.34, 0.995, 0.997], [0.5, 1.003, 1], [0.66, 0.996, 1], [0.8, 0.973, 0.994], [0.9, 0.944, 0.982], [0.96, 0.915, 0.964]], plainSide = flowing(SIDE.map(([t, a, b]) => [t, lerp(a, b, SQ)])), round1 = t => [plainSide(t)[0] + DEEP * (t < CREASE ? 0.009 * Math.max(0, 1 - (CREASE - t) / 0.13) ** 2 : -0.007 * clamp((t - CREASE) / 0.022, 0, 1) * Math.max(0, 1 - (t - CREASE) / 0.3))];
     const LEVELS = [0, 0.04, 0.08, 0.16, 0.28, CREASE - 0.12, CREASE - 0.05, CREASE, CREASE + 0.022, (CREASE + 0.84) / 2, 0.84, 0.9, 0.935, 0.96].sort((a, b) => a - b), TOPS = [0.9, 0.875, 0.835, 0.78, 0.72, 0.65, 0.58, 0.52, 0.465, 0.45, 0.3, 0.15, 0];
     const form = z => {
-      let [w, lo, wing, mid] = M.at(z); for (const a of M.axles) { const k = clamp(1 - Math.abs(z - a) / 0.62, 0, 1); wing += Math.max(0, 0.93 - M.at(a)[2]) * k * k * (3 - 2 * k); }        // low noses bulge up over the wheels
+      let [w, lo, wing, mid] = M.at(z); for (const a of M.axles) { const k = clamp(1 - Math.abs(z - a) / 0.62, 0, 1); wing += Math.max(0, CY + R0 + 0.038 - M.at(a)[2]) * k * k * (3 - 2 * k); }        // low noses bulge up over the wheels
       const e = 1 - Math.min(z - ends[0], ends[1] - z) / 0.08; if (e > 0) { const s = lerp(0.1, 0.035, SQ) * (1 - Math.sqrt(Math.max(0, 1 - e * e))); w -= s; wing -= s * 0.6; mid -= s * 0.6; lo += s * 0.4; }
       const dz = Math.min(...M.axles.map(a => Math.abs(z - a)));
       const flare = y => { const r = y > CY ? hypot(dz, y - CY) : dz, k = clamp(1 - (r - R0) / 0.16, 0, 1); return FLARE * k * k * (3 - 2 * k); };
@@ -135,7 +135,7 @@ function* meshes() {
     };
     M.bend = bend; M.face = face; if (outline) return;                  // whatever's fitted later follows the same curves
     const bodyRow = (z, open) => {
-      const q = form(z), ay = open ? Math.max(q.lo, Math.min(q.wing - 0.045, CY + Math.sqrt(Math.max(0, R0 * R0 - q.dz * q.dz)))) : q.lo, xi = q.w - 0.33, half = [[0, q.lo], [xi, q.lo], [xi, ay]];
+      const q = form(z), ay = open ? Math.max(q.lo, Math.min(q.wing - 0.045, CY + Math.sqrt(Math.max(0, R0 * R0 - q.dz * q.dz)))) : q.lo, xi = q.w - 0.33, half = [[0, q.lo], [xi, q.lo], [xi, Math.min(ay, Math.max(q.lo, q.over(xi / q.w) - 0.03))]];        // the lining stays under the bonnet
       for (const t of LEVELS) { const y = Math.max(ay, lerp(q.lo, q.wing, t)); half.push([q.x(y), y]); }
       const f = q.flare(q.wing); for (const k of TOPS) half.push([q.w * k + f * clamp((k - 0.7) * 4, 0, 1), q.over(k) - (k > 0.87 ? 0.004 : 0)]);
       return round(half, z).map(([x, y, z]) => [x, y, bend(x, y, z)]);
@@ -154,7 +154,7 @@ function* meshes() {
       for (let i = 1; i < Z.length; i++) { const a = Z[i - 1], b = Z[i], [p, h] = edge(a), [q, g] = edge(b), U = [0, 1, 0]; quad(dark, [-X, F, a], [X, F, a], [X, F, b], [-X, F, b], U, U, U, U); for (const s of [-1, 1]) { const N = [-s * 0.9, 0.44, 0]; quad(dark, [s * X, F, a], [s * X, F, b], [s * q, g, b], [s * p, h, a], N, N, N, N); } }
       for (const [z, d] of [[Z[0], 1], [Z[Z.length - 1], -1]]) { const [p, h] = edge(z), N = [0, 0.3, d]; quad(dark, [-X, F, z], [X, F, z], [p, h, z], [-p, h, z], N, N, N, N); } }
     // --- the cabin
-    const zs = M.cabin.map(q => q[0]), front = zs[0], back = zs[zs.length - 1], [r0, r1] = M.roof, S = M.sides, four = M.doors === 4, post = four ? -0.22 : !S || S[0] < -0.9 ? -0.66 : null, light = (M.hatch || M.diesel) && !['golf', 'mk4r32', 'delta'].includes(M.id) ? M.quarter || [S[0] - 0.13, S[0] - 0.45] : null, UP = [0, 0.05, 0.18, 0.31, 0.44, 0.57, 0.7, 0.83, 0.93, 1], J = UP.length;
+    const zs = M.cabin.map(q => q[0]), front = zs[0], back = zs[zs.length - 1], [r0, r1] = M.roof, S = M.sides, four = M.doors === 4, post = four || (!S || S[0] < -0.9) && M.kit !== 'muscle' ? M.post : null, light = (M.hatch || M.diesel) && !['golf', 'mk4r32', 'delta'].includes(M.id) ? M.quarter || [S[0] - 0.13, S[0] - 0.45] : null, UP = [0, 0.05, 0.18, 0.31, 0.44, 0.57, 0.7, 0.83, 0.93, 1], J = UP.length;
     const cabinRow = (z, g) => {
       const [a, b, h] = M.roofAt(z), y0 = M.base - 0.02, y1 = h - 0.06, m = (a + b) / 2 + 0.022, half = [[0, y0]];
       for (const u of UP) half.push([(1 - u) * (1 - 2 * u) * a + 4 * u * (1 - u) * m + u * (2 * u - 1) * b + g, lerp(y0, y1, u)]);
@@ -173,10 +173,10 @@ function* meshes() {
     });
     // --- shut lines: thin strips laid just proud of the paint
     const seam = (pts, N, across, wide = 0.011) => { pts = pts.map(([x, y, z]) => [x, y, bend(x, y, z)]); for (let i = 1; i < pts.length; i++) { const at = (p, k) => p.map((v, c) => v + N[c] * 0.0055 + across[c] * k * wide / 2); quad(dark, at(pts[i - 1], -1), at(pts[i], -1), at(pts[i], 1), at(pts[i - 1], 1), N, N, N, N); } };
-    const run = (a, b, n, f) => Array.from({ length: n + 1 }, (_, i) => f(lerp(a, b, i / n))), zf = 0.52, zb = M.bed ? -0.42 : Math.max(M.kit === 'muscle' || four ? -0.8 : -0.7, M.axles[1] + (four ? 0.5 : 0.57)), bonnet = [Math.max(front - 0.05, 0.7), ends[1] - 0.2];
+    const run = (a, b, n, f) => Array.from({ length: n + 1 }, (_, i) => f(lerp(a, b, i / n))), [zf, zb] = M.doorway, bonnet = [Math.max(front - 0.05, 0.7), ends[1] - 0.2];
     for (const s of [-1, 1]) {
       const N = [s, 0, 0], side = (z, t) => { const q = form(z), y = lerp(q.lo, q.wing, t); return [s * q.x(y), y, z]; };
-      seam(run(0.17, 0.955, 14, t => side(zf + 0.05 * (1 - t), t)), N, [0, 0, 1]); seam(run(0.17, 0.955, 14, t => side(zb - 0.03 * t, t)), N, [0, 0, 1]); seam(run(zf + 0.04, zb, 10, z => side(z, 0.17)), N, [0, 1, 0]); if (four) seam(run(0.17, 0.955, 14, t => side(-0.2 - 0.02 * t, t)), N, [0, 0, 1]);
+      seam(run(0.17, 0.955, 14, t => side(zf + 0.05 * (1 - t), t)), N, [0, 0, 1]); seam(run(0.17, 0.955, 14, t => side(zb - 0.03 * t, t)), N, [0, 0, 1]); seam(run(zf + 0.04, zb, 10, z => side(z, 0.17)), N, [0, 1, 0]); if (four) seam(run(0.17, 0.955, 14, t => side(M.post + 0.02 - 0.02 * t, t)), N, [0, 0, 1]);
       if (M.wide || M.modern) for (const [a, b] of [[ends[1] - 0.09, M.axles[0] + 0.44], [ends[0] + 0.09, M.axles[1] - 0.44]]) seam(run(a, b, 8, z => { const q = form(z); return [s * q.x(0.58), 0.58, z]; }), N, [0, 1, 0]);        // where the bumpers meet the wings
       const lid = f => z => { const q = form(z); return [s * q.w * f, q.over(f), z]; }; seam(run(...bonnet, 16, lid(0.77)), [0, 1, 0], [1, 0, 0]);
       if (back - ends[0] > 0.3 && !M.bed) seam(run(ends[0] + 0.1, back + 0.02, 6, lid(0.75)), [0, 1, 0], [1, 0, 0]);

@@ -45,7 +45,7 @@ function carKit(car, L, G, D, far) {
   const flat = Math.PI / 2, RED = [...car.paint.slice(1), MAT.gloss], DARK = [0.03, 0.03, 0.04], CHROME = [0.75, 0.78, 0.82, MAT.gloss], lit = car === mineNow();
   const plain = far || D === R.simple || !R.moving[id + 'Paint'];
   const put = (mesh, m, r, g, b, e = 0) => D[mesh === 'box' && near ? 'soft' : mesh].add(mul(shell, m), r, g, b, e);        // close to, no hard corners
-  const LAMP = [0.95, 0.97, 1, lit ? 1 : 0.45], TAIL = car.brake && lit ? [1, 0.2, 0.16, 1] : [0.62, 0.03, 0.04, lit ? 0.8 : 0.35], AMBER = [1, 0.5, 0.08, 0.3];
+  const LAMP = lit ? [0.95, 0.97, 1, 1] : [0.72, 0.75, 0.78, 0.12], TAIL = car.brake && lit ? [1, 0.2, 0.16, 1] : lit ? [0.62, 0.03, 0.04, 0.8] : [0.46, 0.015, 0.025, 0.22], AMBER = [1, 0.5, 0.08, 0.3];
   const wide = z => M.at(z)[0];
   const GOLD = car.kit && !M.black ? [...KIT_RIMS[Math.floor(Math.abs(Math.sin((car.x0 ?? 0) * 7.7 + id.length + car.kit * 2.3) * 999)) % KIT_RIMS.length], MAT.gloss] : M.rim ? [...M.rim, MAT.gloss] : id === 'skyline' ? [0.62, 0.64, 0.68, MAT.gloss] : [0.8, 0.83, 0.88, MAT.gloss];
   const near = !far && D !== R.simple && hypot(car.x - me.x, car.z - me.z) < 28;
@@ -68,7 +68,7 @@ function panelKit({ car, D, M, id, shell, flat, RED, DARK, CHROME, lit, plain, p
   const c0 = M.cabin[0], rf = M.cabin[2];
   // Yellow plate with its own made-up number
   const plate = (y, z) => { z = Math.min(z, M.shell[0][0] - 0.006) + M.face(0.2, y, -1) - M.shell[0][0]; put('box', trs(0, y, z, 0, 0, 0, 0.5, 0.12, 0.02), 0.95, 0.85, 0.3); if (near) for (let i = 0; i < 7; i++) { const n = (id.charCodeAt(i % id.length) * 7 + i * 5) % 4, x = -0.185 + i * 0.058 + (i > 3 ? 0.02 : 0); put('box', trs(x - 0.013, y, z - 0.011, 0, 0, 0, 0.008, 0.07, 0.004), ...DARK); if (n) put('box', trs(x + 0.013, y + (n === 2 ? 0.018 : 0), z - 0.011, 0, 0, 0, 0.008, n === 2 ? 0.035 : 0.07, 0.004), ...DARK); for (const q of [-1, 0, 1]) if ((n + q) % 3) put('box', trs(x, y + q * 0.031, z - 0.011, 0, 0, 0, 0.032, 0.008, 0.004), ...DARK); } };
-  const pipe = (x, y, z, r) => { z += M.face(x, y, -1) - M.shell[0][0]; tips.push([x, y, z - 0.09, r, 0]); put('cyl', trs(x, y, z, 0, flat, 0, r, 0.18, r), ...CHROME); put('cyl', trs(x, y, z - 0.005, 0, flat, 0, r * 0.76, 0.18, r * 0.76), 0.02, 0.02, 0.03); };
+  const pipe = (x, y, z, r) => { z += M.face(x, y, -1) - M.shell[0][0]; tips.push([x, y, z - 0.09, r, 0]); z += 0.045; put('cyl', trs(x, y, z, 0, flat, 0, r, 0.18, r), ...CHROME); put('cyl', trs(x, y, z - 0.005, 0, flat, 0, r * 0.8, 0.18, r * 0.8), 0.02, 0.02, 0.03); };
   const wing = (y, z, w, chord, legs, up = 0) => { if (car.kit) return; put('box', trs(0, y, z, 0, -0.1, 0, w * 2, 0.035, chord), ...RED); for (const s of [-1, 1]) { put('box', trs(s * legs, y - 0.12, z + 0.03, 0, 0.2, 0, 0.04, 0.26, chord * 0.6), ...RED); put('box', trs(s * w, y - up, z, 0, 0, 0, 0.03, 0.09 + up * 2, chord), ...RED); } };
   // A stripe laid along the top of the car, following its curves
   const strip = (x, w, from, to, c) => {
@@ -101,6 +101,10 @@ function panelKit({ car, D, M, id, shell, flat, RED, DARK, CHROME, lit, plain, p
   // Big wing on uprights
   const CARBON = [0.05, 0.05, 0.058, MAT.carbon];
   const gt = (y, w, z = tail + 0.26, fit = own) => { if (!fit) return; put('box', trs(0, y, z, 0, -0.14, 0, w * 2, 0.03, 0.3), ...CARBON); for (const s of [-1, 1]) { put('box', trs(s * w, y - 0.03, z, 0, 0, 0, 0.02, 0.19, 0.36), ...CARBON); const y0 = topAt(z + 0.1) - 0.02; put('box', trs(s * 0.42, (y0 + y) / 2, z + 0.07, 0, 0, 0, 0.025, y - y0, 0.13), ...(kit ? CARBON : CHROME)); } };
+  // A low spoiler across the boot lid: how high off it, half width, depth
+  const lip = (up, w, chord, c = RED, z = tail + chord / 2 + 0.03) => { if (own) put('soft', trs(0, topAt(z) + up, z, 0, 0.2, 0, w * 2, 0.035, chord), ...c); };
+  // One on feet: the boot lid wing most of them left the factory with
+  const bootWing = (up, w, chord, c = RED, z = tail + chord / 2 + 0.06) => { if (!own) return; const y = topAt(z) + up; put('soft', trs(0, y, z, 0, -0.06, 0, w * 2, 0.04, chord), ...c); for (const s of [-1, 1]) put('soft', trs(s * (w - 0.03), y - up / 2, z + 0.01, 0, 0.1, 0, 0.06, up + 0.03, chord * 0.85), ...c); };
   // A roots blower standing up through the bonnet, with a belt on the front and flaps that open with the throttle
   const blower = (z, y, k = 1) => {
     put('box', trs(0, y + 0.09 * k, z, 0, 0, 0, 0.4 * k, 0.2 * k, 0.62 * k), ...CHROME); for (let i = -2; i < 3; i++) put('box', trs(0, y + 0.1 * k, z + i * 0.11 * k, 0, 0, 0, 0.43 * k, 0.17 * k, 0.03), 0.4, 0.42, 0.46, MAT.gloss);
@@ -111,7 +115,9 @@ function panelKit({ car, D, M, id, shell, flat, RED, DARK, CHROME, lit, plain, p
   // Lines along the doors that follow the curve of the body
   const band = (y, h, z0, z1, c) => { for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const a = lerp(z0, z1, i / 4), b = lerp(z0, z1, (i + 1) / 4), p = wide(a), q = wide(b); put('box', trs(s * ((p + q) / 2 + 0.003), y, (a + b) / 2, s * Math.atan2(q - p, b - a), 0, 0, 0.014, h, b - a + 0.01), ...c); } };
   const SMOKED = M.black ? car.brake && lit ? TAIL : [0.34, 0.012, 0.018, lit ? 0.55 : 0.14] : TAIL, FACE = { L: M.black ? [0.02, 0.021, 0.026, MAT.gloss] : [0.05, 0.056, 0.07, MAT.gloss], l: LAMP, T: SMOKED, H: M.black ? [0.045, 0.045, 0.052, MAT.gloss] : CHROME, A: AMBER };
-  const popup = (x, y, z) => { const up = lit ? 1 : 0; for (const s of [-1, 1]) { put('box', trs(s * x, y + up * 0.09 - 0.004, z, 0, up ? 0.05 : 0.17, 0, 0.32, up ? 0.15 : 0.02, 0.22), ...RED); if (up) put('box', trs(s * x, y + 0.1, z + 0.115, 0, 0, 0, 0.26, 0.1, 0.02), ...LAMP); } };
+  const popup = (x, y, z) => {                         // lamps that pop up when it's running. Shut, just a lid flush with the bonnet
+    for (const s of [-1, 1]) if (lit) { put('box', trs(s * x, y + 0.086, z, 0, 0.05, 0, 0.32, 0.15, 0.22), ...RED); put('box', trs(s * x, y + 0.1, z + 0.115, 0, 0, 0, 0.26, 0.1, 0.02), ...LAMP); } else { for (const m of lay(x - 0.16, z, x + 0.16, z, 0.214, s, -0.0075)) box(m, ...DARK); for (const m of lay(x - 0.153, z, x + 0.153, z, 0.2, s, -0.003)) box(m, ...RED); }
+  };
   const louvres = (y0, z0, n, dy, dz, w) => { for (let i = 0; i < n; i++) put('box', trs(0, y0 - i * dy, z0 - i * dz, 0, -0.2, 0, w, 0.018, 0.1), ...DARK); };
   const scoop = (w, h, l, z, lift = 0.02, c = RED) => { const y = topAt(z) + lift, a = Math.atan2(topAt(z - l / 2) - topAt(z + l / 2), l); put('soft', trs(0, y, z, 0, a, 0, w, h, l), ...c); put('box', trs(0, y - Math.sin(a) * l / 2 + 0.004, z + l / 2 * Math.cos(a) + 0.002, 0, a, 0, w * 0.86, h * 0.55, 0.012), ...DARK); };
   const vents = (x, w, z, l, n = 4) => { for (const s of [-1, 1]) for (let i = 0; i < n; i++) for (const m of lay(x, z - i * l, x + w, z - i * l - 0.01, 0.026, s, 0.002)) box(m, ...DARK); };
@@ -120,6 +126,6 @@ function panelKit({ car, D, M, id, shell, flat, RED, DARK, CHROME, lit, plain, p
   const badge = (y, end, r = 0.05, c = CHROME) => put('cyl', trs(0, y, M.face(0, y, end) + end * 0.006, 0, flat, 0, r, 0.02, r), ...c);
   const INK = car.paint[0] === 'black' ? [0.88, 0.89, 0.9] : [0.03, 0.03, 0.035], WHITE = car.paint[0] === 'white' || car.paint[0] === 'silver' ? INK : [0.9, 0.9, 0.92];
   const dark7 = (y, z) => { z += M.face(0.2, y, -1) - tail; put('box', trs(0, y, z, 0, 0, 0, 0.5, 0.12, 0.03), 0.02, 0.02, 0.024, MAT.gloss); for (let i = 0; i < 6; i++) put('box', trs((i - 2.5) * 0.068, y, z - 0.018, 0, 0, 0, 0.042, 0.062, 0.006), 0.2, 0.2, 0.22); };        // a blacked-out plate
-  return { c0, rf, plate, pipe, wing, strip, roofStrip, nose, tail, topAt, skinZ, kept, box, patch, lay, gill, kit, own, CARBON, gt, blower, band, SMOKED, FACE, popup, louvres, scoop, vents, hatchWing, bigPipe, badge, INK, WHITE, dark7 };
+  return { c0, rf, plate, pipe, wing, strip, roofStrip, nose, tail, topAt, skinZ, kept, box, patch, lay, gill, kit, own, CARBON, gt, blower, band, SMOKED, FACE, lip, bootWing, popup, louvres, scoop, vents, hatchWing, bigPipe, badge, INK, WHITE, dark7 };
 }
 const mineNow = () => me.driving ? car : null;
