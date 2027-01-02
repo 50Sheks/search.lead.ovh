@@ -190,7 +190,7 @@ async function openMap(query, plan, hard = themeDial()) {        // plan: a mult
     for (const k of need) if (!models[k]) { const work = sculpt(k, first); let step; while (!(step = work.next()).done) if (performance.now() - since > 24) { await breathe(); tell(); if (mine !== search) return; since = performance.now(); } moulds[k] = step.value; }
     do { await breathe(); tell(); if (mine !== search) return; if (broken) throw broken; } while (!made);
     for (const k in moulds) cast(k, first, moulds[k]);
-    uploadWorld(); paintSign(query);
+    rehearse(true); uploadWorld(); paintSign(query);
     for (const wait of detailed(W.city ? 'city' : 'land')) { await breathe(); tell(); if (mine !== search) return; }
     await breathe(); if (mine !== search) return;
     // The first few frames are the slow ones, so they're drawn, and finished, before there's anything to press
@@ -206,7 +206,7 @@ async function openMap(query, plan, hard = themeDial()) {        // plan: a mult
       render(); await cardIdle(); if (mine !== search) return; const since = performance.now(); for (let i = 0; i < 6; i++) render(); await cardIdle(); if (mine !== search) return;
       if ((performance.now() - since) / 6 < 14 || level > 4) tried = true; if (tried) break;
     }
-    mode = 'paused'; last = performance.now();
+    rehearse(false); mode = 'paused'; last = performance.now();
   } catch (e) {
     if (mine !== search) return;
     console.error(e); quit(); status.textContent = `The game can't start: ${e.message}`; return;
@@ -245,7 +245,7 @@ function ending(title, text, button) {
   }, 1100);
 }
 function quit() {
-  const match = (W?.mp || net?.play) && mode !== 'menu'; mode = 'menu'; search++; ui.hidden = true; document.exitPointerLock?.();
+  const match = (W?.mp || net?.play) && mode !== 'menu'; mode = 'menu'; search++; ui.hidden = true; rehearse(false); document.exitPointerLock?.();
   hushAll();
   if (match) leftMatch();
 }
@@ -288,7 +288,7 @@ ui.addEventListener('mousedown', e => {
   if (e.button === 2 && !atWheel()) { gun.want = true; gun.mustRelease = false; }
   if (e.button === 1) throwSaber();
 });
-addEventListener('mouseup', e => { if (e.button === 0 && gun) gun.trigger = false; if (e.button === 2 && gun) { gun.want = gun.trigger = gun.wheel = false; gun.mustRelease = false; } });
+addEventListener('mouseup', e => { if (e.button === 0 && gun) gun.trigger = false; if (e.button === 2 && gun) { gun.want = gun.wheel = false; gun.mustRelease = false; } });
 addEventListener('keydown', e => {
   if (mode !== 'playing') return;
   if (e.code === 'Escape') { if (net?.shop) shopping(false); else pause(); return; }
@@ -301,6 +301,8 @@ addEventListener('keydown', e => {
   if (e.code.startsWith('Digit') && !me.driving) { const c = places()[e.code.slice(5) - 1]; if (c) switchTo(c); }
   if (e.code === 'KeyE') { if (nearLoot && !me.driving) takeLoot(nearLoot); else if (nearMachine && !me.driving) useMachine(nearMachine); else if (nearWall && !me.driving) buyWall(nearWall); else if (nearChest && !me.driving) openChest(nearChest); else useCar(); }
   if (e.code === 'KeyC' && !me.driving && !e.repeat) duckOrSlide();
+  if (e.code === 'KeyZ' && !me.driving) lie();
+  if (me.flat && /^(Shift|Space)/.test(e.code)) getUp();
   if (e.code === 'KeyV') smoke();                        // C is the handbrake in a car
   if (e.code === 'KeyB') drink();
   if (e.code === 'Space' && atWheel()) kickflip();

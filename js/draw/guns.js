@@ -3,7 +3,7 @@
 
 /* ---------- What you carry ----------
    Everything points along -z with its grip about 12 cm behind the origin. The last number of a colour is what it's made of. */
-const Q90 = Math.PI / 2, METAL = -4, WOOD = -5, GRIPPY = -6, KNIT = -7, GLOSS = -2, LENS = -2.1, shadeOf = (c, k) => c.map(v => v * k);
+const Q90 = Math.PI / 2, METAL = MAT.metal, WOOD = MAT.wood, GRIPPY = MAT.grip, KNIT = MAT.knit, GLOSS = MAT.gloss, LENS = MAT.wet, shadeOf = (c, k) => c.map(v => v * k);
 const LEAN = 0.32;          // how far a grip slopes back towards you as it goes down
 const GUNMETAL = [0.2, 0.21, 0.25], COAL = [0.1, 0.105, 0.125], STEEL = [0.5, 0.52, 0.57], RUBBER = [0.07, 0.07, 0.085], BRASS = [0.85, 0.6, 0.22], COPPER = [0.8, 0.42, 0.22], VOID = [0.012, 0.012, 0.016];
 // What each tier of a weapon is finished in. The dark, bare and glowing parts, and anything small, stay as they are
@@ -11,7 +11,7 @@ const CAMOS = [null, null, [0.74, 0.75, 0.78, -1.6], [1.0, 0.68, 0.2, -1.6], [0.
 const HERE = trs(0, 0, 0);
 const BARE = new Set([COAL, STEEL, RUBBER, BRASS, COPPER, VOID]);
 function finishOf(camo, mesh, m, c, e) {
-  if (e > -2 || e === KNIT || e === LENS || BARE.has(c) || c === GUNMETAL && !/soft|pill|nose|cut_/.test(mesh)) return null;
+  if (e > MAT.gloss || e === KNIT || e === LENS || BARE.has(c) || c === GUNMETAL && !/soft|pill|nose|cut_/.test(mesh)) return null;
   const v = Math.max(c[0], c[1], c[2]), [, b, a] = [0, 4, 8].map(i => hypot(m[i], m[i + 1], m[i + 2])).sort((p, q) => p - q); if (v < 0.12 || a < 0.03 || b < 0.012) return null;
   return 0.84 + 0.3 * Math.min(1, v);                     // darker parts stay a little darker
 }
@@ -22,13 +22,13 @@ function toolkit(M, L, camo) {
     cut(name, c, e = METAL, m = HERE) { k.put('cut_' + name, m, c, e - 0.02); },
     // Anything big enough to notice gets properly rounded, along whichever way it's longest
     box(x, y, z, w, h, l, c, e = 0, pitch = 0, yaw = 0, roll = 0) {
-      const big = e <= -2 && e !== KNIT && Math.min(w, h, l) >= 0.018 && w + h + l - Math.min(w, h, l) - Math.max(w, h, l) >= 0.028;
+      const big = e <= MAT.gloss && e !== KNIT && Math.min(w, h, l) >= 0.018 && w + h + l - Math.min(w, h, l) - Math.max(w, h, l) >= 0.028;
       if (!big || l >= w && l >= h) k.put(big ? 'pill' : 'soft', trs(x, y, z, yaw, pitch, roll, w, h, l), c, e);
       else k.put('pill', mul(trs(x, y, z, yaw, pitch, roll), h >= w ? trs(0, 0, 0, 0, Q, 0, w, l, h) : trs(0, 0, 0, Q, 0, 0, l, h, w)), c, e);
     },
     pill(x, y, z, w, h, l, c, e = 0, pitch = 0, yaw = 0, roll = 0) { k.put('pill', trs(x, y, z, yaw, pitch, roll, w, h, l), c, e); },
     oval(x, y, z, w, h, l, c, e = 0, pitch = 0, yaw = 0, roll = 0) { k.put('oval', trs(x, y, z, yaw, pitch, roll, w, h, l), c, e); },
-    wedge(x, y, z, w, h, l, c, e = 0, pitch = 0, yaw = 0, roll = 0) { k.put(e <= -2 && Math.min(w, h, l) >= 0.028 ? 'nose' : 'wedge', trs(x, y, z, yaw, pitch, roll, w, h, l), c, e); },
+    wedge(x, y, z, w, h, l, c, e = 0, pitch = 0, yaw = 0, roll = 0) { k.put(e <= MAT.gloss && Math.min(w, h, l) >= 0.028 ? 'nose' : 'wedge', trs(x, y, z, yaw, pitch, roll, w, h, l), c, e); },
     // One of the ready-made shapes, m: moved to somewhere else
     ware(name, c, e, m, s = 1) { const { at, size } = wareBox(name), q = WARE[name].down ? trs(0, -at[2] * s, at[1], 0, 0, 0, size[0], size[2] * s, size[1]) : trs(...at, 0, 0, 0, ...size); k.put(name, m ? mul(m, q) : q, c, e); },
     ball(x, y, z, r, c, e = 0, ry = r, rz = r) { k.put('sphere', trs(x, y, z, 0, 0, 0, r, ry, rz), c, e); },
@@ -477,7 +477,7 @@ function drawHands(cam, H, G) {
   }
   if (!scoped()) {
     const mini = id === 'minigun', M = mul(cam, trs(lerp(mini ? 0.2 : 0.24, -(S.eyeX || 0), ease) + bx + me.lagX * loose - tote * (short ? 0.08 : 0.07) + beat * swing * 0.035, lerp(mini ? -0.33 : -0.23, -(S.eye || 0.1), ease) + by - dip * 0.3 - me.lagY * loose + Math.sin(clock * 1.6) * 0.003 * loose - tote * (short ? 0.03 : 0.085) - Math.abs(beat) * swing * 0.028, lerp(mini ? -0.78 : -0.66, -0.3, ease) + me.jolt * 1.6 + tote * 0.1,
-      lerp(0.045, 0, ease) + me.lagX * 1.6 * loose + tote * 0.85 * one + beat * swing * 0.07, me.jolt * lerp(1.9, 0.35, ease) - dip * 0.8 - me.lagY * 1.5 * loose - tote * (short ? 0.62 : 0.42) + Math.abs(beat) * swing * 0.05, tote * 0.3 * one + me.lagX * 2.4 * loose + me.low * 0.4 * loose + me.twist * lerp(1, 0.4, ease)));
+      lerp(0.045, 0, ease) + me.lagX * 1.6 * loose + tote * 0.85 * one + beat * swing * 0.07, me.jolt * lerp(1.9, 0.35, ease) - dip * 0.8 - me.lagY * 1.5 * loose - tote * (short ? 0.62 : 0.42) + Math.abs(beat) * swing * 0.05, tote * 0.3 * one + me.lagX * 2.4 * loose + (me.low > 0.85 ? 0.85 - (me.low - 0.85) * 1.9 : me.low) * 0.4 * loose + me.twist * lerp(1, 0.4, ease)));
     const h = gun.show > 0 ? { ...IDLE, pose: swag(S, p), left: 0, loose: true } : handle(S, id, p), twirl = dip * dip * 2.2 * (S.cls === 'Pistol' ? 2.5 : 1), about = m => mul(trs(0, -0.06, 0.1), mul(m, trs(0, 0.06, -0.1)));
     const calmer = 1 - ease * 0.8, [ax, ay, az, yw, pt, rl] = h.pose.map(v => v * calmer), P = mul(M, about(trs(ax, ay, az, yw, pt, rl + twirl))), spun = mul(P, about(trs(0, 0, 0, h.turn, h.flip, h.roll))), hand = h.loose ? M : P;       // your hands go with the gun, but not round with its spins
     const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t)), LEFT = [-0.16, -0.24, 0.32], fist = (m, s, ...a) => drawFist(m, H, s, 0.021, s < 0 ? LEFT : [0.12, -0.2, 0.25], ...a);

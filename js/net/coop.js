@@ -182,7 +182,7 @@ function goDown() {
 // Friends in the way of a shot, if that counts. Everything hits them as hard as it hits people in the other modes, not enemies
 function hitFriends(S, id, o, reach = 300) {
   if (!W.coop.friendly) return; const d = facing(aimYaw(), aimPitch()), wall = Math.min(reach, rayWorld(o, d, reach)), foe = S.pierce ? null : lineUp(o, d).hits[0], P = STORE[id]; let best = null;
-  for (const p of net.others.values()) { if (p.x === undefined || p.flags & 16) continue; const h = struck(o, d, bodyOf(p.x, p.y, p.z, p.yaw, p.slid || 0, 0, p.duck || 0), S.spray ? 1.8 : 1); if (h && h.t < wall && !(foe && foe.t < h.t) && (!best || h.t < best.t)) best = { ...h, p }; }
+  for (const p of net.others.values()) { if (p.x === undefined || p.flags & 16) continue; const h = struck(o, d, bodyOf(p.x, p.y, p.z, p.yaw, p.slid || 0, 0, (p.duck || 0) + (p.flat || 0)), S.spray ? 1.8 : 1); if (h && h.t < wall && !(foe && foe.t < h.t) && (!best || h.t < best.t)) best = { ...h, p }; }
   if (best) { hitMark(false, best.part === 'head'); tellFriend(best.p.id, (P ? P.dmg * (best.part === 'head' ? P.head || 1 : 1) : 30) * (S.pellets ? S.pellets * 0.6 * faded(S, best.t, 0.35) : 1)); }
 }
 function blastFriends(x, y, z, S) { if (!W.coop.friendly) return; for (const p of net.others.values()) { if (p.x === undefined || p.flags & 16) continue; const l = hypot(p.x - x, p.y + 0.8 - y, p.z - z); if (l < S.reach) tellFriend(p.id, (S.hurt || 45) * 1.4 * (1 - l / S.reach)); } }

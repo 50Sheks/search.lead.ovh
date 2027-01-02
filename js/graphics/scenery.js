@@ -66,7 +66,7 @@ function mixedLawn(i, j) {                               // each blade to suit w
   for (let n = 0; n < 26 * LUSH[looks.grass]; n++) {
     const x = (i + g(0, 1)) * TILE, z = (j + g(0, 1)) * TILE, a = g(0, 6), w = g(0.8, 1.35), u = g(0, 1), t = g(0, 0.5), k = g(0.85, 1.3), land = landAt(x, z), L = W.mix.lands[land], [many, low, tall] = LAWN[land === 'coast' ? 'desert' : L.biome];
     if (n >= many * LUSH[looks.grass] || hypot(x, z) > W.arena - 2 || onRoad(x, z) || rampAt(x, z) || padAt(x, z) || bareAt(x, z) || land === 'coast' && Math.abs(seaward(x, z) - 206) > 20) continue; const y = terrain(x, z); if (Math.abs(terrain(x + 0.6, z) - y) + Math.abs(terrain(x, z + 0.6) - y) > 0.5) continue;
-    const G = land === 'city' ? L.B.top : land === 'forest' ? L.leaf.map((v, q) => lerp(v, L.ground[q], 0.55)) : [0.74, 0.62, 0.36], A = land === 'city' ? L.B.top : L.alt, m = trs(x, y - 0.03, z, a, 0, 0, w, lerp(low, tall, u), w); m[3] = WIDE[looks.grass] - 2; out.push(...m, ...G.map((v, q) => lerp(v, A[q], t) * k), -13);
+    const G = land === 'city' ? L.B.top : land === 'forest' ? L.leaf.map((v, q) => lerp(v, L.ground[q], 0.55)) : [0.74, 0.62, 0.36], A = land === 'city' ? L.B.top : L.alt, m = trs(x, y - 0.03, z, a, 0, 0, w, lerp(low, tall, u), w); m[3] = WIDE[looks.grass] - 2; out.push(...m, ...G.map((v, q) => lerp(v, A[q], t) * k), MAT.leaves);
   }
   return new Float32Array(out);
 }

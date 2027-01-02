@@ -34,7 +34,7 @@ function drawOthers(L, simple, inView, VP, eye, glow) {
     if (!mate(p.id)) { const f = facing(aimYaw(), aimPitch()), v = [p.x - eye[0], p.y + 1.1 - eye[1], p.z - eye[2]]; if ((v[0] * f[0] + v[1] * f[1] + v[2] * f[2]) / (hypot(...v) || 1) < Math.cos(Math.max(0.05, 0.9 / d))) continue; }
     if (d > 45 || d < 0.6) continue; if (clock - (p.looked ?? -9) > 0.15) { p.looked = clock; const o = [p.x - eye[0], p.y + 1.6 - eye[1], p.z - eye[2]], l = hypot(...o); p.plain = rayWorld(eye, o.map(k => k / l), l) >= l - 0.4; }
     if (!p.plain) continue;
-    const y = p.y + (p.flags & 16 && p.flags & 8 ? 3.3 : 2.15), q = [0, 1, 3].map(i => VP[i] * p.x + VP[i + 4] * y + VP[i + 8] * p.z + VP[i + 12]); if (q[2] < 0.1) continue;
+    const y = p.y + (p.flags & 16 && p.flags & 8 ? 3.3 : 2.15 - 1.2 * (p.flat || 0)), q = [0, 1, 3].map(i => VP[i] * p.x + VP[i + 4] * y + VP[i + 8] * p.z + VP[i + 12]); if (q[2] < 0.1) continue;
     let el = tags.get(p.id); if (!el) { tags.set(p.id, el = document.createElement('span')); nameless.append(el); }
     seen.add(p.id); setText(el, nameOf(p.id)); el.style.color = inkOf(p.id); el.style.transform = `translate(-50%, -100%) translate(${((q[0] / q[2] + 1) / 2 * w).toFixed(1)}px, ${((1 - q[1] / q[2]) / 2 * h).toFixed(1)}px)`; el.style.opacity = clamp((45 - d) / 12, 0, 1);
   }

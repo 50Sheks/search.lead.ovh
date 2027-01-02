@@ -32,7 +32,7 @@ const volcanoLoot = p => [[p.p + Math.PI * 0.9, p.crater * 1.12, true], [p.p + 1
 
 function buildVolcano(p, add, here, q) {
   const DARK = [0.13, 0.11, 0.115], clear = (x, z, r) => here(x, z) && hypot(x, z) < W.arena + 20 && W.roads.gap(x, z) > ROAD + r + 1 && !W.loot.some(o => hypot(o.x - x, o.z - z) < r + 2.2);
-  const lump = (x, z, r, solidly) => { const y = terrain(x, z); for (let j = 0; j < 2; j++) add('rock', trs(x + q(-0.3, 0.3) * r, y + r * (0.12 + j * 0.2), z + q(-0.3, 0.3) * r, q(0, 6), q(-0.2, 0.2), 0, r * (1 - j * 0.25), r * q(0.6, 0.95), r * (0.95 - j * 0.2)), ...DARK.map(v => v * q(0.8, 1.35)), -18); if (solidly) solid({ x, z, r: r * 0.82, h: y + r * 0.9 }); };
+  const lump = (x, z, r, solidly) => { const y = terrain(x, z); for (let j = 0; j < 2; j++) add('rock', trs(x + q(-0.3, 0.3) * r, y + r * (0.12 + j * 0.2), z + q(-0.3, 0.3) * r, q(0, 6), q(-0.2, 0.2), 0, r * (1 - j * 0.25), r * q(0.6, 0.95), r * (0.95 - j * 0.2)), ...DARK.map(v => v * q(0.8, 1.35)), MAT.concrete); if (solidly) solid({ x, z, r: r * 0.82, h: y + r * 0.9 }); };
   // Jagged rocks round the rim, with a gap where it spills and room to get through elsewhere
   for (let i = 0; i < 26; i++) { const a = (i + q(-0.3, 0.3)) / 26 * TAU, d = p.crater * q(1.02, 1.14), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, r = p.crater / 15 * q(0.6, 1.5); if (streamGap(p, x, z) < r + 0.6 || i % 5 === 2 || !clear(x, z, r)) continue; lump(x, z, r, r > 0.8); }
   // Banks of cooled lava down either side of each stream
@@ -41,5 +41,5 @@ function buildVolcano(p, add, here, q) {
   }
   // Boulders it's thrown out, and a few columns of black glass
   for (let i = 0, n = Math.round(p.r * 0.5); i < n; i++) { const a = q(0, TAU), d = p.r * q(0.24, 0.68), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, r = i % 5 ? q(0.6, 1.6) : q(2, 3.6); if (streamGap(p, x, z) < r + 1 || !clear(x, z, r) || W.sites.some(s => siteGap(s, x, z) < r + 2) || W.pads.some(o => hypot(o.x - x, o.z - z) < 14 + r)) continue; lump(x, z, r, true); }
-  for (let i = 0; i < 7; i++) { const a = q(0, TAU), d = p.r * q(0.3, 0.55), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; if (streamGap(p, x, z) < 3 || !clear(x, z, 2)) continue; const y = terrain(x, z); for (let j = 0; j < 5; j++) { const h = q(1.4, 3.8), w = q(0.3, 0.55), b = j * 2.4; add('spike', trs(x + Math.cos(b) * 0.7, y + h / 2 - 0.3, z + Math.sin(b) * 0.7, b, 0.16, 0, w, h, w), 0.05, 0.045, 0.06, -2); } solid({ x, z, r: 1.1, h: y + 2.4 }); }
+  for (let i = 0; i < 7; i++) { const a = q(0, TAU), d = p.r * q(0.3, 0.55), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; if (streamGap(p, x, z) < 3 || !clear(x, z, 2)) continue; const y = terrain(x, z); for (let j = 0; j < 5; j++) { const h = q(1.4, 3.8), w = q(0.3, 0.55), b = j * 2.4; add('spike', trs(x + Math.cos(b) * 0.7, y + h / 2 - 0.3, z + Math.sin(b) * 0.7, b, 0.16, 0, w, h, w), 0.05, 0.045, 0.06, MAT.gloss); } solid({ x, z, r: 1.1, h: y + 2.4 }); }
 }

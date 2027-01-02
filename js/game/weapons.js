@@ -120,7 +120,8 @@ function muzzleAt(o, d) {
 
 function fire() {
   if (me.climb) return;                                  // hands full
-  if (lowered()) { if (!spec().auto && gun.reload <= 0 && gun.draw <= 0) gun.asked = clock; return; }
+  if (lowered()) { if (gun.reload <= 0 && gun.draw <= 0) gun.asked = clock; return; }
+  gun.asked = -9;
   const S = spec(), before = stats.shots;
   via = S; shoot(); via = null;
   if (stats.shots !== before) recoil(S);         // only once the shot has left

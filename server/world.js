@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 
 const ROOT = path.join(__dirname, '..', 'js');
-const FILES = ['core/settings', 'data/maps', 'data/foes', 'data/weapons', 'data/cars', 'data/arenas', 'data/modes', 'world/generate', 'world/buildings', 'world/landmarks', 'world/wonders', 'world/volcano', 'world/regions', 'world/seafront', 'world/arenas', 'world/pieces', 'world/suburb', 'world/skatepark', 'world/smallmaps', 'world/outskirts', 'world/middles', 'world/largemaps'];
+const FILES = ['core/settings', 'data/materials', 'data/maps', 'data/foes', 'data/weapons', 'data/cars', 'data/arenas', 'data/modes', 'world/generate', 'world/buildings', 'world/plants', 'world/houses', 'world/downtown', 'world/landmarks', 'world/sights', 'world/wonders', 'world/volcano', 'world/regions', 'world/seafront', 'world/arenas', 'world/pieces', 'world/suburb', 'world/skatepark', 'world/smallmaps', 'world/outskirts', 'world/middles', 'world/largemaps'];
 // The height of the ground, worked out once every half metre: many times quicker to look up than to work out for every bullet
 // given: the heights, if they've been worked out already
 const bake = `function bake([w, d], given) {
@@ -22,7 +22,7 @@ const walled = (x, y, z) => around(x, z).some(s => !s.loose && y < s.h && !(y < 
 // All inside one function, as names shared across a whole context are slow to look up
 const read = files => files.map(f => fs.readFileSync(path.join(ROOT, f + '.js'), 'utf8').replace("'use strict';", '')).join('\n');
 const code = new vm.Script('(function () {' + read(FILES) + '\n'
-  + ';var me = null, clock = 0;' + bake + 'var tools = { fanned, ARENAS, SIZES, MODES, TEAMS, mostOf, PAY, RULES, STORE, SPIN, SLASH, inSlash, forSale, STREAKS, hasStreaks, gullAt, planeAt, AMMO_PRICE, freeGuns, priceOf, refillOf, LADDER, HOLDS, holdOf, FIND, GARAGE, TIERS, STOREY, MODELS, PAINTS, PROPS, rollCar, painted, limitOf, modesFor, timeOf, props, use, walled, pumpsAt, GUN_IDS, ARMS, THROWN, LEAD, EACH, TAIL, LOADED, TAU, scatter, looseness, faded, warm, lethal, bodyOf, runOf, struck, flyBlade, flyShell, facing, config, DIFFICULTY, readyArenas, load(id, bare) { W = makeWorld(ARENAS[id].seed, null, { id, ...ARENAS[id] }); build(); scenery.length = 0; if (!bare) bake(ARENAS[id].edge); return W; }, raise(H) { bake(ARENAS[W.mp.id].edge, H); }, terrain, floorAt, blocked, around, rayWorld }; window.tools = tools; })();', { filename: 'maps' });
+  + ';var me = null, clock = 0;' + bake + 'var tools = { fanned, ARENAS, SIZES, MODES, TEAMS, mostOf, PAY, RULES, STORE, SPIN, SLASH, inSlash, forSale, STREAKS, hasStreaks, gullAt, planeAt, AMMO_PRICE, freeGuns, priceOf, refillOf, LADDER, HOLDS, holdOf, FIND, GARAGE, TIERS, STOREY, MODELS, PAINTS, PROPS, rollCar, painted, limitOf, modesFor, timeOf, props, use, walled, pumpsAt, GUN_IDS, ARMS, THROWN, LEAD, EACH, TAIL, LOADED, TAU, scatter, looseness, faded, warm, lethal, bodyOf, lowness, sliding, runOf, struck, flyBlade, flyShell, facing, config, DIFFICULTY, readyArenas, load(id, bare) { W = makeWorld(ARENAS[id].seed, null, { id, ...ARENAS[id] }); build(); scenery.length = 0; if (!bare) bake(ARENAS[id].edge); return W; }, raise(H) { bake(ARENAS[W.mp.id].edge, H); }, terrain, floorAt, blocked, around, rayWorld }; window.tools = tools; })();', { filename: 'maps' });
 function fresh() {
   const room = { window: {}, matchMedia: () => ({ matches: false }), console };
   vm.createContext(room); code.runInContext(room); return room.window.tools;

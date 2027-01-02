@@ -1,6 +1,13 @@
 /* The heads-up display: radar, weapon wheel and numbers */
 'use strict';
 
+/* The first time a browser paints a new kind of thing, such as the blood round the edge, it stops to work out how: a quarter of a second in
+   the middle of a fight. So while the map's loading there's one of each on the screen, too faint to see */
+function rehearse(on) {
+  if (ui.classList.contains('rehearse') === on) return; ui.classList.toggle('rehearse', on);
+  $.pops.textContent = $.medals.textContent = $.splats.textContent = ''; if (!on) return;
+  pop('0', 'gold'); $.splats.innerHTML = '<div class="splat" style="left:40%;top:40%;width:20vmin;height:16vmin;border-radius:40% 60% 50% 45%"></div>'; for (const id of ['first', 'quick']) { const d = document.createElement('div'); d.innerHTML = badge(id); d.append('0'); $.medals.append(d); }
+}
 function splatScreen() {
   for (let i = 0; i < 7; i++) {
     const s = document.createElement('div'), w = rand(6, 24);

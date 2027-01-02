@@ -10,7 +10,7 @@ const post = (id, data) => parentPort.postMessage([id, data]);        // id 0: e
 const say = (p, o) => post(p.id, JSON.stringify(o)), now = () => Date.now(), num = (v, or = 0) => typeof v === 'number' && Number.isFinite(v) ? v : or;
 
 const room = { window: {}, matchMedia: () => ({ matches: false }), console, setTimeout, document: {} }; vm.createContext(room);
-new vm.Script(`(function () {${read([...FILES.slice(0, 6), 'core/state', ...FILES.slice(6), 'game/weapons', 'game/effects', 'game/enemies', 'game/troops', 'game/wild', 'game/patrols', 'game/garrison', 'game/heavy', 'game/cars'])}\n;${bake}\n${fs.readFileSync(path.join(__dirname, 'horde.inside.js'), 'utf8')}\n})();`, { filename: 'horde' }).runInContext(room);
+new vm.Script(`(function () {${read([...FILES.slice(0, 7), 'core/state', ...FILES.slice(7), 'game/weapons', 'game/effects', 'game/enemies', 'game/turns', 'game/giants', 'game/hurt', 'game/troops', 'game/wild', 'game/patrols', 'game/garrison', 'game/heavy', 'game/cars'])}\n;${bake}\n${fs.readFileSync(path.join(__dirname, 'horde.inside.js'), 'utf8')}\n})();`, { filename: 'horde' }).runInContext(room);
 const game = room.window.inside, map = game.begin(workerData.seed, workerData.difficulty), friendly = !!workerData.friendly;
 if (!map) { parentPort.postMessage([0, null, 'That one\u2019s for playing on your own']); return; }
 
@@ -62,7 +62,7 @@ function heard(p, b) {
     else { p.x = b.readInt16LE(2) / 64; p.y = b.readInt16LE(4) / 64; p.z = b.readInt16LE(6) / 64; const l = Math.hypot(p.x, p.z), most = map.arena + 3; if (l > most) { p.x *= most / l; p.z *= most / l; } p.yaw = b.readUInt16LE(8) / 65535 * TAU; p.pitch = b.readInt8(10) / 127 * 1.5; p.flags = b[11] & 231; p.gun = b[12] < GUN_IDS.length ? b[12] : 0; }
     const o = kind === 4 ? 15 : 13, k = 1 - Math.exp(-dt * 12), m = p.me; p.hp = Math.min(100, b[o]); p.state = b[o + 1]; p.look = b[o + 2];
     if (dt < 1 && Math.hypot(p.x - x, p.z - z) < 6) { m.vx += ((p.x - x) / dt - m.vx) * k; m.vz += ((p.z - z) / dt - m.vz) * k; } else m.vx = m.vz = 0;
-    Object.assign(m, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, hp: p.hp }); m.on.camo = p.state & 1; m.ground = !!(p.flags & 1); m.low = p.flags & 2 ? 0.85 : p.flags & 32 ? 0.55 : 0;
+    Object.assign(m, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, hp: p.hp }); m.on.camo = p.state & 1; m.ground = !!(p.flags & 1); m.low = (p.flags & 34) === 34 ? 1.25 : p.flags & 2 ? 0.85 : p.flags & 32 ? 0.55 : 0;
   } else if (kind === 5 && b.length >= 4) {              // hits, things done to enemies, shots for show, and hits on friends
     p.ack = b.readUInt16LE(1); let o = 3;
     while (o < b.length) {

@@ -42,6 +42,9 @@ If the site is behind Cloudflare or another proxy, everyone will seem to come fr
 
 These need Node.js 22 or newer, and start a server of their own, so run them on your own computer rather than the live one.
 
+    node server/testnames.js        every script: names that don't exist, or are used twice, and files nothing loads
+    node server/testsame.js         whether the game draws, sounds and plays exactly as it did at the last commit, for changes that shouldn't show.
+                                    Takes a commit to compare with, and part of a test's name: node server/testsame.js HEAD enemies
     node server/test.js             the rules, and signing in
     node server/testlarge.js        cars, chests and guns on large maps
     node server/testcoop.js         co-op: settings, playing, friendly fire, nonsense, four big matches at once (uses ports 8460 to 8464)

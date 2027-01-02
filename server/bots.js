@@ -121,8 +121,8 @@ const TASTE = { burst: [2, 16], revolver: [1.2, 40], smg: [6, 28], garand: [3, 7
 /* notice: milliseconds to realise somebody's there, longer the further off they are and the further from where the bot is looking.
    react: then to bring the gun round and start shooting. again: the same for somebody who only ducked out of sight. settle: seconds
    before their aim keeps up with someone moving. guess: metres out they are about where people might be */
-const SMALL = { see: 60, notice: [200, 420], react: [170, 330], again: [220, 420], settle: 1.3, guess: 14, turn: 5.5, wander: 0.052, off: [0.11, 0.2], pace: 8, fight: 5.4, crowd: 4, burst: [4, 8], rest: [220, 480], hear: 38, hunt: 0.3, strafe: true };
-const LARGE = { see: 58, notice: [350, 700], react: [350, 750], again: [400, 800], settle: 2, guess: 25, turn: 4.5, wander: 0.072, off: [0.2, 0.36], pace: 7.2, fight: 4.8, crowd: 2, burst: [3, 6], rest: [550, 1200], hear: 0, hunt: 0, strafe: false };
+const SMALL = { see: 60, notice: [175, 370], react: [150, 290], again: [195, 370], settle: 1.1, guess: 12, turn: 6.2, wander: 0.046, off: [0.095, 0.175], pace: 8, fight: 5.4, crowd: 4, burst: [4, 8], rest: [190, 420], hear: 38, hunt: 0.3, strafe: true };
+const LARGE = { see: 58, notice: [310, 620], react: [300, 650], again: [350, 700], settle: 1.7, guess: 22, turn: 5, wander: 0.064, off: [0.175, 0.32], pace: 7.2, fight: 4.8, crowd: 2, burst: [3, 6], rest: [480, 1050], hear: 0, hunt: 0, strafe: false };
 /* What each difficulty makes of them. Guns do the same damage whoever's holding them: it's all in how they're used.
    Easy ones are slow to notice, wild, stand about, buy whatever's going and forget to reload. Hard ones are quick and steady, go for the
    head, pick the gun for the distance, never stop moving and use the walls and the jump jets.
@@ -136,7 +136,7 @@ const LARGE = { see: 58, notice: [350, 700], react: [350, 750], again: [400, 800
    toss: how often they throw what they've got */
 const SKILL = {
   easy: { slow: 1.5, loose: 1.4, turn: 0.65, pace: 0.85, fight: 0.7, see: 0.8, rest: 1.7, crowd: -2, hunt: -0.15, hear: -20, cone: 0.8, head: 0, dodge: 0.3, nip: 1.6, hop: 3, walls: 0.15, slide: 0, sense: 0.3, bare: 0.25, spare: 0.1, swap: false, top: 0.15, shy: 0, sip: 25, toss: 0.3 },
-  normal: { slow: 1, loose: 1, turn: 1, pace: 1, fight: 1, see: 1, rest: 1, crowd: 0, hunt: 0, hear: 0, cone: 1.05, head: 0, dodge: 1, nip: 1, hop: 1, walls: 0.9, slide: 0.12, sense: 1, bare: 0.04, spare: 0.5, swap: false, top: 0.5, shy: 0, sip: 45, toss: 1 },
+  normal: { slow: 1, loose: 1, turn: 1, pace: 1, fight: 1, see: 1, rest: 1, crowd: 0, hunt: 0, hear: 0, cone: 1.1, head: 0.08, dodge: 1, nip: 0.9, hop: 0.9, walls: 0.95, slide: 0.2, sense: 1.05, bare: 0.02, spare: 0.6, swap: false, top: 0.5, shy: 0, sip: 45, toss: 1 },
   hard: { slow: 0.65, loose: 0.75, turn: 1.6, pace: 1.18, fight: 1.25, see: 1.15, rest: 0.6, crowd: 1, hunt: 0.15, hear: 16, cone: 1.3, head: 0.35, dodge: 1, nip: 0.65, hop: 0.65, walls: 1, slide: 0.45, sense: 1.2, bare: 0, spare: 0.95, swap: true, top: 0.7, shy: 35, sip: 65, toss: 2.5 }
 };
 const atSkill = (K, S) => { const by = (v, n) => Array.isArray(v) ? v.map(q => q * n) : v * n; return { ...K, ...S, notice: by(K.notice, S.slow), react: by(K.react, S.slow), again: by(K.again, S.slow), settle: K.settle * S.slow, guess: K.guess * S.slow, wander: K.wander * S.loose, off: by(K.off, S.loose), turn: K.turn * S.turn, pace: K.pace * S.pace, fight: K.fight * S.fight, see: K.see * S.see, rest: by(K.rest, S.rest), tap: S.rest, crowd: Math.max(1, K.crowd + (K === LARGE ? Math.sign(S.crowd) : S.crowd)), hunt: K === LARGE ? K.hunt : Math.max(0, K.hunt + S.hunt), hear: K === LARGE ? K.hear : K.hear + S.hear }; };
@@ -204,7 +204,7 @@ function think(m, p, dt, now) {
     let busy = 0; for (const q of m.live) {
       if (q.up || !m.foes(p, q)) continue; const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) * (q === p.foe ? 0.7 : 1); if (d >= near) continue;
       if (q !== p.foe && d > 3.5 && !(p.seen === q && now - p.hurtAt < 1500) && Math.abs(turn(p.yaw, Math.atan2(-dx, -dz))) > K.cone) continue; let on = 0; if (q !== p.foe) { for (const o of m.live) if (o.bot && o !== p && o.foe === q) on++; if (on >= K.crowd + (d < 9 ? 1 : 0)) continue; }        // enough of us on that one already
-      if (!m.clear(eye, [q.x, q.y + (q.flags & 32 ? 0.95 : 1.3), q.z])) continue; near = d; best = q; busy = on;
+      if (!m.clear(eye, [q.x, q.y + [1.3, 0.95, 0.35][rules.lowness(q.flags)], q.z])) continue; near = d; best = q; busy = on;
     }
     p.sees = !!best; if (best) {
       const aside = Math.abs(turn(p.yaw, Math.atan2(p.x - best.x, p.z - best.z))), hidden = now - p.sawAt; let miss = 0;
@@ -277,9 +277,9 @@ function think(m, p, dt, now) {
     if (A && best !== A && fit(best) < fit(A) * 0.6) { m.hold(p, GUN_IDS.indexOf(best.id)); p.swapAt = now + 2500; }
   }
   if (foe) {
-    const o = [p.x, p.y + 1.6, p.z], d = Math.hypot(mark.x - p.x, mark.z - p.z) || 0.1, wander = K.wander + (foe.flags & 2 ? 0.03 : 0) + (now < p.numbed ? K.wander * 0.6 : 0), k = Math.exp(-dt * 1.1);
+    const o = [p.x, p.y + 1.6, p.z], d = Math.hypot(mark.x - p.x, mark.z - p.z) || 0.1, low = rules.lowness(foe.flags), slid = rules.sliding(foe.flags), wander = K.wander + (slid ? 0.03 : 0) + (now < p.numbed ? K.wander * 0.6 : 0), k = Math.exp(-dt * 1.1);
     p.err[0] = p.err[0] * k + (Math.random() - 0.5) * wander; p.err[1] = p.err[1] * k + (Math.random() - 0.5) * wander * 0.7;
-    const lead = S?.shell ? d / S.speed : 0, tx = mark.x - p.x, tz = mark.z - p.z, yaw = Math.atan2(-tx, -tz) + p.err[0], pitch = Math.atan2(mark.y + (p.high ? foe.flags & 2 ? 0.75 : foe.flags & 32 ? 1.1 : 1.6 : foe.flags & 2 ? 0.6 : foe.flags & 32 ? 0.8 : 1.15) - o[1] + (S?.fall ? S.fall * lead * lead / 2 : 0), d) + p.err[1];
+    const lead = S?.shell ? d / S.speed : 0, tx = mark.x - p.x, tz = mark.z - p.z, yaw = Math.atan2(-tx, -tz) + p.err[0], pitch = Math.atan2(mark.y + (p.high ? slid ? 0.75 : [1.6, 1.1, 0.4][low] : slid ? 0.6 : [1.15, 0.8, 0.27][low]) - o[1] + (S?.fall ? S.fall * lead * lead / 2 : 0), d) + p.err[1];
     const q = turn(p.yaw, yaw), most = K.turn * dt * (now < p.numbed ? 0.4 : 1); p.yaw += Math.max(-most, Math.min(most, q)); p.pitch = pitch;
     if (now > p.metAt && now - p.sawAt < 350 && Math.abs(q) < 0.12 && A && d < (F.range || 200)) {
       if (!p.fireAt || now >= p.fireAt) { if (!(p.left > 0)) p.left = Math.round(between(K.burst)); const ok = m.fire(p, { at: now - m.lobby.born, yaw: p.yaw, pitch: p.pitch, eye: 1.6, aim: S.cls === 'Sniper' ? 1 : 0.88, trick: 0, n: (p.n + 1) & 255 }); if (ok) p.fireAt = now + Math.max(S.rate * 1000, S.auto ? 0 : (340 + Math.random() * 260) * K.tap) + (S.auto ? --p.left > 0 ? 0 : between(K.rest) * (d < 8 ? 0.4 : 1) : m.big ? Math.random() * 300 : 0); }

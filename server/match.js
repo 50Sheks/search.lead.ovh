@@ -8,7 +8,7 @@ const TICK = 50, REWIND = 450, KEEP = 14, BURN = 250;    // milliseconds: betwee
 const finite = (v, or) => typeof v === 'number' && Number.isFinite(v) ? v : or;
 const HANDS = 0.28;                                      // seconds to bring a gun up
 
-const ducked = p => (p.flags & 34) === 32 ? 1 : 0;       // crouching, and not in the middle of a slide
+const ducked = p => rules.lowness(p.flags), slides = p => rules.sliding(p.flags) ? 1 : 0;
 class Match {
   constructor(lobby) {
     this.lobby = lobby; this.map = lobby.map; this.mode = lobby.mode; this.M = MODES[this.mode]; this.limit = this.M.fixed ? this.M.limit : lobby.limit; this.world = worldOf(this.map); this.arena = ARENAS[this.map]; this.big = !!this.arena.big; navOf(this.map); this.world.use(null);
@@ -171,7 +171,7 @@ class Match {
   }
   // Where someone was, as the person shooting saw them: between two of the updates that were sent out
   bodyAt(v, t) {
-    const h = this.snaps; let i = h.length - 1; while (i > 0 && h[i].t > t) i--; const a = h[i]?.at.get(v.id), b = h[i + 1]?.at.get(v.id) || a; if (!a || a.epoch !== v.epoch) return bodyOf(v.x, v.y, v.z, v.yaw, v.flags & 2 ? 1 : 0, 0, ducked(v));
+    const h = this.snaps; let i = h.length - 1; while (i > 0 && h[i].t > t) i--; const a = h[i]?.at.get(v.id), b = h[i + 1]?.at.get(v.id) || a; if (!a || a.epoch !== v.epoch) return bodyOf(v.x, v.y, v.z, v.yaw, slides(v), 0, ducked(v));
     const k = b === a ? 0 : Math.max(0, Math.min(1, (t - h[i].t) / (h[i + 1].t - h[i].t))), w = (m, n) => m + (n - m) * k, c = b === a ? h[i - 1]?.at.get(v.id) : a, d = b === a ? a : b, s = (b === a ? h[i].t - h[i - 1]?.t : h[i + 1].t - h[i].t) / 1000, run = c && c.epoch === d.epoch && s > 0 ? runOf((d.x - c.x) / s, (d.z - c.z) / s, a.yaw) : 0; return bodyOf(w(a.x, b.x), w(a.y, b.y), w(a.z, b.z), a.yaw, w(a.slid, b.slid), run, w(a.duck, b.duck));
   }
   clear(a, b) { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 0.01; return this.world.rayWorld(a, d.map(k => k / l), l) >= l - 0.15; }
@@ -259,7 +259,7 @@ class Match {
     if (this.big) { this.cars.tick(dt, now); this.goods.tick(now); if (this.over) { this.send(now); return; } }
     this.streaks.tick(dt, now); if (this.over) { this.send(now); return; }
     const { blocked, terrain } = this.world;
-    for (const s of this.shells) for (let i = 0; i < 5 && !s.gone; i++) if (flyShell(s, ARMS[s.id], dt / 5, blocked, terrain) || this.cars?.out.some(c => (s.t > 0.25 || c.by !== s.by) && Math.hypot(c.x - s.x, c.y + 0.6 - s.y, c.z - s.z) < 1.5) || this.live.some(v => (v !== s.by || s.t > 0.4) && (v === s.by || this.foes(s.by, v)) && bodyOf(v.x, v.y, v.z, v.yaw, v.flags & 2 ? 1 : 0, 0, ducked(v)).some(b => Math.hypot(b[0] - s.x, b[1] - s.y, b[2] - s.z) < b[3] + 0.3))) this.boom(s);
+    for (const s of this.shells) for (let i = 0; i < 5 && !s.gone; i++) if (flyShell(s, ARMS[s.id], dt / 5, blocked, terrain) || this.cars?.out.some(c => (s.t > 0.25 || c.by !== s.by) && Math.hypot(c.x - s.x, c.y + 0.6 - s.y, c.z - s.z) < 1.5) || this.live.some(v => (v !== s.by || s.t > 0.4) && (v === s.by || this.foes(s.by, v)) && bodyOf(v.x, v.y, v.z, v.yaw, slides(v), 0, ducked(v)).some(b => Math.hypot(b[0] - s.x, b[1] - s.y, b[2] - s.z) < b[3] + 0.3))) this.boom(s);
     this.shells = this.shells.filter(s => !s.gone);
     for (const b of this.blades) for (let i = 0; i < 4 && !b.gone; i++) {
       if (flyBlade(b, dt / 4, b.by, blocked)) { this.bladeBack(b); break; } const wide = b.hover > 0 && !b.back, reach = wide ? SPIN.reach : THROWN[b.id].reach * 0.6 + 0.35;
@@ -276,7 +276,7 @@ class Match {
   }
   send(now) {
     const list = this.live, t = now - this.lobby.born, shots = this.shots.splice(0).slice(-250), b = Buffer.alloc(8 + list.length * 12 + shots.length * 8 + (this.cars ? 1 + this.cars.out.length * SIZE : 0)), S = 6 + list.length * 12; b[0] = 2; b.writeUInt32LE(t >>> 0, 1); b[5] = list.length;
-    this.snaps.push({ t: now, at: new Map(list.map(p => [p.id, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, slid: p.flags & 2 ? 1 : 0, duck: ducked(p), epoch: p.epoch }])) }); if (this.snaps.length > KEEP) this.snaps.shift();
+    this.snaps.push({ t: now, at: new Map(list.map(p => [p.id, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, slid: slides(p), duck: ducked(p), epoch: p.epoch }])) }); if (this.snaps.length > KEEP) this.snaps.shift();
     const turn = v => Math.round(((v % TAU + TAU) % TAU) / TAU * 65535), tilt = (v, k) => Math.round(Math.max(-1, Math.min(1, v / 1.6)) * k);
     list.forEach((p, i) => { const o = 6 + i * 12; b[o] = p.id; b.writeInt16LE(Math.round(p.x * 64), o + 1); b.writeInt16LE(Math.round(p.y * 64), o + 3); b.writeInt16LE(Math.round(p.z * 64), o + 5); b.writeUInt16LE(turn(p.yaw), o + 7); b.writeInt8(Math.round(Math.max(-1, Math.min(1, p.pitch / 1.5)) * 127), o + 9); b[o + 10] = p.flags | (now < p.safe ? 8 : 0) | (p.car ? 16 : 0); b[o + 11] = p.gun; });
     b[S] = shots.length; shots.forEach(([id, gun, n, yaw, pitch, aim], i) => { const o = S + 1 + i * 8; b[o] = id; b[o + 1] = gun; b[o + 2] = n; b.writeUInt16LE(turn(yaw), o + 3); b.writeInt16LE(tilt(pitch, 32767), o + 5); b[o + 7] = Math.round(aim * 255); }); this.cars?.write(b, S + 1 + shots.length * 8);

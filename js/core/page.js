@@ -49,6 +49,7 @@ ui.innerHTML = `
   <dt>Space</dt><dd>Jump, hold in the air to boost</dd>
   <dt>Jump at a wall</dt><dd>Wall run or climb</dd>
   <dt>C</dt><dd>Slide, or crouch when standing still</dd>
+  <dt>Z</dt><dd>Lie down, or get up</dd>
   <dt>Left click</dt><dd>Fire</dd>
   <dt>Right click</dt><dd>Aim</dd>
   <dt>R</dt><dd>Reload</dd>

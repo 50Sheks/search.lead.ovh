@@ -27,6 +27,7 @@ const config = {
   wallTime: 1.7, wallSpeed: 14.5, wallKick: 7.5,   // running along walls: how long, how fast, and how hard you leap off
   reach: 2.35,                     // the highest ledge you can pull yourself up on to, from your feet
   duck: 0.55, creep: 0.5,            // how much lower you are crouching, in metres, and how much of a walk you can manage
+  flat: 1.25, crawl: 0.2,            // and the same lying down
   slideSpeed: 18, slideTime: 0.7,    // the slide starts this fast and eases back to a sprint
   saberSpeed: 30, saberTime: 0.65,
   topSpeed: 45, engine: 15.5, carJump: 8.5, flipTime: 0.52,   // cars; m/s, m/s^2, m/s, seconds per flip (each model scales the first two)

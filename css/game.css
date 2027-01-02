@@ -38,6 +38,8 @@
 #game .banner small { display: block; font-size: 18px; font-weight: 400; margin-top: 6px; }
 #game .prompt { position: absolute; left: 0; right: 0; bottom: 15%; text-align: center; font-size: 20px; font-weight: 600; text-shadow: 0 1px 5px #0b1526; }
 #game .camo { background: radial-gradient(circle, transparent 40%, rgb(60 190 150 / .38)); }
+/* Each on a layer of its own, so fading it doesn't mean painting it again */
+#game :is(.hurt, .lit, .numb, .aura) { will-change: opacity; } #game .sores i { will-change: opacity, transform; }
 #game .hurt { opacity: 0; background: radial-gradient(ellipse 34% 40% at 0 0, rgb(120 0 6 / .95), transparent), radial-gradient(ellipse 30% 46% at 100% 4%, rgb(130 0 6 / .95), transparent), radial-gradient(ellipse 40% 34% at 100% 100%, rgb(110 0 4 / .95), transparent), radial-gradient(ellipse 32% 44% at 0 96%, rgb(130 0 8 / .95), transparent), radial-gradient(ellipse 72% 76%, transparent 48%, rgb(200 8 16 / .62) 82%, rgb(120 0 6 / .96) 118%); }
 #game .lit { opacity: 0; background: radial-gradient(ellipse 60% 34% at 50% 106%, rgb(255 150 40 / .95), rgb(230 70 0 / .55) 55%, transparent), radial-gradient(ellipse 22% 60% at -3% 85%, rgb(255 110 10 / .85), transparent), radial-gradient(ellipse 22% 60% at 103% 85%, rgb(255 110 10 / .85), transparent), radial-gradient(ellipse 80% 80%, transparent 60%, rgb(200 60 0 / .5) 118%); }
 /* Just had a smoke or a drink: deep electric blue rushing in from the sides. A stasis ray's is pale and frosty, all the way round */
@@ -48,6 +50,9 @@
   -webkit-mask: conic-gradient(from -30deg, transparent, #000 18deg 42deg, transparent 60deg); mask: conic-gradient(from -30deg, transparent, #000 18deg 42deg, transparent 60deg); } #game .sores i[hidden] { display: none; }
 #game .edge { background: radial-gradient(ellipse 78% 82%, transparent 55%, rgb(5 8 20 / .42) 115%); }
 #game .aura { background: radial-gradient(circle, transparent 42%, currentColor 130%); opacity: 0; }
+/* On while a map loads: one of everything, too faint to see (see rehearse in js/draw/hud.js) */
+#game.rehearse :is(.hurt, .lit, .perk, .numb, .aura, .camo, .sores i, .pops, .medals, [data-id=splats]) { display: block !important; opacity: .01 !important; }
+#game.rehearse .sores i { transform: rotate(.6rad) scale(1.1); }
 #game .splat { position: absolute; background: radial-gradient(circle at 40% 35%, var(--splat1, #fff), var(--splat2, #dbe7f7) 75%); animation: g-slide 2.4s ease-in both; }
 #game .panel { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 18px; overflow: auto;
   padding: 24px; text-align: center; background: rgb(12 22 42 / .8); cursor: default; }

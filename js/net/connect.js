@@ -64,7 +64,7 @@ function fillMove(b, kind) {
   const cm = v => Math.round(clamp(v, -511, 511) * 64);
   b.setUint8(0, kind); b.setUint8(1, net.epoch); b.setInt16(2, cm(me.x), true); b.setInt16(4, cm(me.y), true); b.setInt16(6, cm(me.z), true);
   b.setUint16(8, Math.round(((me.yaw % TAU + TAU) % TAU) / TAU * 65535), true); b.setInt8(10, Math.round(clamp(me.pitch, -1.5, 1.5) / 1.5 * 127));
-  b.setUint8(11, (me.ground ? 1 : 0) | (me.wings ? 130 : 0) | (me.slide > 0 ? 2 : 0) | (gun.want ? 4 : 0) | (me.duck ? 32 : 0) | (gun.reload > 0 ? 64 : 0) | (me.burn > 0 && !me.slide ? 128 : 0)); b.setUint8(12, Math.max(0, GUN_IDS.indexOf(slot().id)));
+  b.setUint8(11, (me.ground ? 1 : 0) | (me.wings ? 130 : 0) | (me.slide > 0 ? 2 : 0) | (gun.want ? 4 : 0) | (me.duck ? me.flat ? 34 : 32 : 0) | (gun.reload > 0 ? 64 : 0) | (me.burn > 0 && !me.slide ? 128 : 0)); b.setUint8(12, Math.max(0, GUN_IDS.indexOf(slot().id)));
 }
 function heardFrom(buffer) {
   if (buffer.byteLength > 12 && new Uint8Array(buffer)[0] === 5) { heardHorde(buffer); return; }

@@ -45,6 +45,9 @@ async function fights() {
   // Aimed over a crouching head, and then lower
   { const at = h => { full(); b.flags = 33; m.snaps = []; pass(m, 300); b.hp = 100; a.aimAt = 0; a.flags = 5; shoot(m, a, { x: b.x, y: b.y + h - 1.2, z: b.z }); return b.hp; }, high = at(1.68), low = at(0.85); b.flags = 1; check('crouching gets you under a shot at head height, but not a low one', high === 100 && low < 100, high + ' ' + low); }
   { full(); b.hp = 30; b.hurtAt = clock; b.drinks = 1; b.sip = b.drunk = 0; m.hear(b, { t: 'drink' }); pass(m, 1050); const first = b.hp; pass(m, 500); check('a drink heals half of you at once and starts the rest', first >= 80 && first < 84 && b.hp > first + 8, first + ' ' + b.hp); m.hurt(b, 30, a, { gun: 'smg' }); const hurt = b.hp; pass(m, 1000); check('until you\u2019re hit again', b.hp === hurt); b.drunk = 0; }
+  // And over somebody lying down, then into them
+  { const at = h => { full(); b.flags = 35; m.snaps = []; pass(m, 300); b.hp = 100; a.aimAt = 0; a.flags = 5; shoot(m, a, { x: b.x, y: b.y + h - 1.2, z: b.z }); return b.hp; }, high = at(0.85), low = at(0.35); b.flags = 1;
+    check('a shot that would hit someone crouching goes over someone lying down', high === 100 && low < 100, `${high}, ${low}`); }
   { full(); m.hurt(b, 20, a, { gun: 'smg' }); const plain = 100 - b.hp; b.hp = 100; a.cigs = 1; m.hear(a, { t: 'smoke' }); m.hurt(b, 20, a, { gun: 'smg' }); check('a ciggie makes you hit harder', Math.abs((100 - b.hp) / plain - 1.25) < 0.01); const hp = a.hp = 90; pass(m, 1000); check('and doesn\u2019t cost you health', a.hp >= hp); pass(m, 12000); b.hp = 100; b.safe = 0; m.hurt(b, 20, a, { gun: 'smg' }); check('for 12 seconds', Math.abs(100 - b.hp - plain) < 0.01); }
   full(); b.safe = clock + 500; shoot(m, a, b); check('not in the moment after a respawn', b.hp === 100);
   full(); put(a, hidden[0]); put(b, hidden[1]); m.snaps = []; pass(m, 300); b.hp = 100; shoot(m, a, b); check('not through a wall', b.hp === 100);

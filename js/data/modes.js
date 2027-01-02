@@ -86,7 +86,11 @@ const looseness = (S, aim, heat = 0) => S.noAim && aim !== 0.6 ? looseness(S, 0.
 // Where someone can be hit: [x, y, z, radius, which part], head first. slid: how far into a slide they are, 0 to 1
 // run: how fast they're running forwards, -1 to 1. It tips them over a little and stretches their legs out, just as it's drawn
 const runOf = (vx, vz, yaw) => clamp(-(vx * Math.sin(yaw) + vz * Math.cos(yaw)) / 11, -1, 1);
-function bodyOf(x, y, z, yaw, slid, run = 0, duck = 0) {        // slid, duck: how far into a slide or a crouch, 0 to 1
+const PRONE = [[0.4, -0.02, 0.19], [0.27, 0.3, 0.26], [0.2, 0.6, 0.22], [0.17, 0.85, 0.19], [0.15, 1.1, 0.17], [0.15, 1.1, 0.17], [0.13, 1.5, 0.15], [0.13, 1.5, 0.15]];       // height, how far behind the head, radius
+/* Nobody crouches and slides at once, so both flags together mean lying down. 0 up, 1 crouching, 2 flat */
+const lowness = flags => flags & 128 ? 0 : (flags & 34) === 34 ? 2 : (flags & 34) === 32 ? 1 : 0, sliding = flags => (flags & 34) === 2;
+function bodyOf(x, y, z, yaw, slid, run = 0, duck = 0) {        // slid, duck: how far into a slide or a crouch, 0 to 1. duck goes on to 2, lying flat
+  const flat = Math.max(0, duck - 1); duck = Math.min(1, duck); if (flat > 0) { const up = bodyOf(x, y, z, yaw, slid, run, 1), s = Math.sin(yaw), c = Math.cos(yaw); return up.map(([X, Y, Z, r, part], i) => [lerp(X, x + s * PRONE[i][1], flat), lerp(Y, y + PRONE[i][0], flat), lerp(Z, z + c * PRONE[i][1], flat), lerp(r, PRONE[i][2], flat), part]); }
   const s = Math.sin(yaw), c = Math.cos(yaw), tip = run * (1 - slid) * 0.1, step = Math.abs(run) * (1 - slid) * 0.3, low = 1 - 0.34 * duck, at = (high, back, r, part, up = high * low) => [x + s * (back - up * tip), y + up, z + c * (back - up * tip), r, part];
   return [at(lerp(1.67, 0.9, slid), slid * 0.75, 0.2, 'head'), at(lerp(1.32, 0.55, slid), slid * 0.45, 0.33, 'body'), at(lerp(1, 0.38, slid), slid * 0.12, 0.3, 'body'), at(lerp(0.7, 0.3, slid), slid * -0.12, 0.26, 'legs'), at(lerp(0.42, 0.24, slid), slid * -0.4 - step, 0.24, 'legs'), at(lerp(0.42, 0.22, slid), slid * -0.4 + step, 0.24, 'legs'), at(0.17, slid * -0.75 - step * 1.3, 0.21, 'legs'), at(0.17, slid * -0.75 + step * 1.3, 0.21, 'legs')];
 }
