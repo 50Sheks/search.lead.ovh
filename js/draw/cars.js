@@ -42,17 +42,17 @@ function carKit(car, L, G, D, far) {
   const M = MODELS[car.id], id = car.id, body = carFrame(car);
   const axle = mul(trs(car.x, car.y - car.sag, car.z, car.yaw, car.pitch - car.pop * 0.45, car.roll), mul(trs(0, 0.6, 0, 0, 0, car.flip), trs(0, -0.6, 0, 0, 0, 0, M.size || 1)));        // wheels stay on the road while the body moves about over them
   const shell = mul(body, trs(0, -M.low, 0));             // the body sits down over the wheels
-  const flat = Math.PI / 2, RED = [...car.paint.slice(1), MAT.gloss], DARK = [0.03, 0.03, 0.04], CHROME = [0.75, 0.78, 0.82, MAT.gloss], lit = car === mineNow();
+  const flat = Math.PI / 2, RED = [...car.paint.slice(1), MAT.gloss], DARK = [0.03, 0.03, 0.04], CHROME = id === 'c5' ? [0.07, 0.072, 0.08, MAT.gloss] : [0.75, 0.78, 0.82, MAT.gloss], lit = car === mineNow();
   const plain = far || D === R.simple || !R.moving[id + 'Paint'];
   const put = (mesh, m, r, g, b, e = 0) => D[mesh === 'box' && near ? 'soft' : mesh].add(mul(shell, m), r, g, b, e);        // close to, no hard corners
-  const LAMP = lit ? [0.95, 0.97, 1, 1] : [0.72, 0.75, 0.78, 0.12], TAIL = car.brake && lit ? [1, 0.2, 0.16, 1] : lit ? [0.62, 0.03, 0.04, 0.8] : [0.46, 0.015, 0.025, 0.22], AMBER = [1, 0.5, 0.08, 0.3];
+  const LAMP = lit ? [0.95, 0.97, 1, 1] : [0.72, 0.75, 0.78, 0.12], TAIL = car.brake && lit ? [1, 0.2, 0.16, 1] : lit ? [0.62, 0.03, 0.04, 0.8] : [0.46, 0.015, 0.025, 0.22], AMBER = id === 'c5' ? [0.05, 0.03, 0.02, MAT.gloss] : [1, 0.5, 0.08, 0.3];
   const wide = z => M.at(z)[0];
   const GOLD = car.kit && !M.black ? [...KIT_RIMS[Math.floor(Math.abs(Math.sin((car.x0 ?? 0) * 7.7 + id.length + car.kit * 2.3) * 999)) % KIT_RIMS.length], MAT.gloss] : M.rim ? [...M.rim, MAT.gloss] : id === 'skyline' ? [0.62, 0.64, 0.68, MAT.gloss] : [0.8, 0.83, 0.88, MAT.gloss];
   const near = !far && D !== R.simple && hypot(car.x - me.x, car.z - me.z) < 28;
   const tips = [], burn = () => {
     const fire = 1 - (clock - (car.flameAt ?? -9)) * 11, jet = lit && car.juice > 0.05, pipes = exhausts(M), glow = 0.7 * Math.min(1, 2 / pipes.length); if (car.wreck) return;
-    const flame = (k, tongues, rise) => { for (const [x, y, z, r, out] of pipes) { const fat = clamp(r / 0.075, 0.6, 1.35); for (const [at, l, w, ...col] of tongues) D.sphere.add(mul(shell, trs(x + out * at * k, y + at * rise, z - at * k, -out, 0, 0, w * fat * k, w * fat * k, l * k)), ...col, 1); } };
-    const shine = (k, w, h, l, back, ...c) => { for (const [x, y, z, , out] of pipes) G.sphere.add(mul(shell, trs(x + out * back * k, y + 0.02, z - back * k, 0, 0, 0, w * k, h * k, l * k)), ...c, glow); };
+    const flame = (k, tongues, rise) => { for (const [x, y, z, r, out, up] of pipes) { const fat = clamp(r / 0.075, 0.6, 1.35); for (const [at, l, w, ...col] of tongues) if (up) D.sphere.add(mul(shell, trs(x + out * at * k, y + at * k, z - at * 0.15 * k, 0, 0, -out, w * fat * k, l * k, w * fat * k)), ...col, 1); else D.sphere.add(mul(shell, trs(x + out * at * k, y + at * rise, z - at * k, -out, 0, 0, w * fat * k, w * fat * k, l * k)), ...col, 1); } };
+    const shine = (k, w, h, l, back, ...c) => { for (const [x, y, z, , out, up] of pipes) if (up) G.sphere.add(mul(shell, trs(x + out * back * k, y + back * k, z, 0, 0, -out, w * k, l * k, h * k)), ...c, glow); else G.sphere.add(mul(shell, trs(x + out * back * k, y + 0.02, z - back * k, 0, 0, 0, w * k, h * k, l * k)), ...c, glow); };
     // Solid tongues, as light alone wouldn't show against snow: white-hot at the pipe, then orange, breaking up into red
     if (fire > 0) { const k = fire * (car.flameBig || 1); flame(k, [[0.2, 0.26, 0.1, 1, 0.93, 0.6], [0.52, 0.42, 0.15, 1, 0.55, 0.06], [1, 0.36, 0.1, 0.95, 0.2, 0.03]], 0.05); shine(k, 0.55, 0.45, 0.95, 0.5, 1, 0.4, 0.1); }
     if (jet) { const k = car.juice * rand(0.85, 1.15); flame(k, [[0.24, 0.3, 0.12, 0.9, 0.97, 1], [0.7, 0.55, 0.13, 0.25, 0.62, 1], [1.35, 0.55, 0.07, 0.2, 0.25, 1]], 0.04); shine(k, 0.6, 0.5, 1.4, 0.7, 0.2, 0.5, 1); }        // nitrous burns blue, in one long steady jet

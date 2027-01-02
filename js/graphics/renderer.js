@@ -245,7 +245,7 @@ function* initRenderer() {
   });
   for (const k in FAR) if (FAR[k] !== k) R.moving[k].far = R.moving[FAR[k]]; for (const k of GUNWARE) if (!/^cut_/.test(k)) R.moving[k].far = R.moving.box; R.moving.sphereFar.far = R.moving.sphereDot; R.moving.sphereFar.least = 0.00005; R.moving.soft.least = 0.001;
   { // Fewer sides when small, plainer shapes for shadows, and none at all for specks: a dot of shadow is 4.5 cm across
-    const M = R.moving, dim = { soft: 'box', cyl: 'cylMid', sphere: 'sphereMid', sphereOk: 'sphereMid', sphereMid: 'sphereFar', torus: 'torusFar', torusMid: 'torusFar', capsule: 'cylMid', tyre: 'cylMid', tyreTall: 'cylMid', tyreMid: 'cylMid', tyreTallMid: 'cylMid', leafy: 'leafyMid' };
+    const M = R.moving, dim = { soft: 'box', cyl: 'cylMid', sphere: 'sphereMid', sphereOk: 'sphereMid', sphereMid: 'sphereFar', torus: 'torusFar', torusMid: 'torusFar', capsule: 'cylMid', tyre: 'cylMid', tyreTall: 'cylMid', tyreMid: 'cylMid', tyreTallMid: 'cylMid', tyreThin: 'cylMid', tyreThinMid: 'cylMid', leafy: 'leafyMid' };
     M.sphere.steps = [[0.0016, M.sphereMid], [0.0065, M.sphereOk]]; M.cyl.steps = [[0.0016, M.cylMid]]; M.cyl.thin = true; M.torus.steps = [[0.004, M.torusMid]]; M.torusMid.far = M.torusFar;
     for (const k in M) if (/^rim.*Mid$|^tyre.*Mid$/.test(k)) M[k.slice(0, -3)].steps = [[k[0] === 'r' ? 0.01 : 0.00112, M[k]]];         // from 10 m
     for (const k in dim) for (const l of [M, still, spare]) if (l[k]) l[k].shadeWith({ mesh: vbo[dim[k]] });

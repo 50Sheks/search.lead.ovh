@@ -4,7 +4,7 @@
 
 function carWheels({ car, L, D, far, M, id, axle, shell, flat, RED, plain, put, wide, GOLD, near }) {
   M.axles.forEach((z, back) => {
-    const tyre = M.cls === 'rally' ? 0.24 : back && M.body === 'super' ? 0.34 : back && M.kit === 'muscle' ? 0.36 : back ? 0.29 : 0.25, fat = car.kit === 3 ? 0.05 : 0, x = wide(z) + 0.012 + fat, lip = tyre / 2;
+    const tyre = M.cls === 'rally' ? 0.24 : back && M.body === 'super' ? 0.34 : back && M.kit === 'muscle' ? 0.36 : back ? 0.29 : 0.25, fat = car.kit === 3 ? 0.05 : 0, size = !plain && M.wheel || 0.335, x = wide(z) + (M.wheel ? -0.03 : 0.012) + fat, lip = tyre / 2;
     for (const s of [-1, 1]) {
       if (fat && !far) {                                   // bolted-on arches
         const X = M.form ? M.form(z).x(0.9) : wide(z), c = M.black ? [0.022, 0.022, 0.026, MAT.gloss] : (car.x0 ?? 0) % 1 > 0.7 ? [0.05, 0.05, 0.06, MAT.gloss] : RED;
@@ -12,14 +12,14 @@ function carWheels({ car, L, D, far, M, id, axle, shell, flat, RED, plain, put, 
         if (near) for (let i = 0; i < 9; i++) { const a = lerp(0.12, Math.PI - 0.12, i / 8); D.cylFar.add(mul(shell, trs(s * (X + 0.012), 0.5 + Math.sin(a) * 0.451, z + Math.cos(a) * 0.451, 0, 0, flat, 0.011, 0.05, 0.011)), ...(M.black ? [0.06, 0.06, 0.07] : [0.6, 0.62, 0.66]), MAT.metal); }
       }
       if (plain) put('cyl', trs(s * (x - 0.107), 0.3 + M.low, z, 0, 0, flat, 0.385, 0.214, 0.385), 0.015, 0.015, 0.02);        // wheel arch
-      const hub = mul(axle, mul(trs(s * (x + 0.025 - lip), 0.335, z, back ? 0 : -(car.lock || 0), 0, flat + s * M.camber[back]), trs(0, 0, 0, -car.wheel))), rim = M.cls === 'rally' ? mul(hub, trs(0, 0, 0, 0, 0, 0, 0.86, 1, 0.86)) : hub;        // rally cars wear small wheels in tall, knobbly tyres
+      const hub = mul(axle, mul(trs(s * (x + 0.025 - lip), size, z, back ? 0 : -(car.lock || 0), 0, flat + s * M.camber[back]), trs(0, 0, 0, -car.wheel))), grow = M.cls === 'rally' ? 0.86 : M.wheel ? size / 0.335 * 1.1 : 1, rim = grow === 1 ? hub : mul(hub, trs(0, 0, 0, 0, 0, 0, grow, 1, grow));        // rally cars wear small wheels in tall, knobbly tyres, and some have big ones in thin tyres
       if (plain) {
-        D.cyl.add(mul(hub, trs(0, 0, 0, 0, 0, 0, 0.335, tyre, 0.335)), 0.06, 0.06, 0.07); D.cyl.add(mul(rim, trs(0, 0, 0, 0, 0, 0, 0.275, tyre + 0.006, 0.275)), ...GOLD); D.cyl.add(mul(rim, trs(0, 0, 0, 0, 0, 0, 0.25, tyre + 0.01, 0.25)), 0.09, 0.09, 0.11);
+        D.cyl.add(mul(hub, trs(0, 0, 0, 0, 0, 0, size, tyre, size)), 0.06, 0.06, 0.07); D.cyl.add(mul(rim, trs(0, 0, 0, 0, 0, 0, 0.275, tyre + 0.006, 0.275)), ...GOLD); D.cyl.add(mul(rim, trs(0, 0, 0, 0, 0, 0, 0.25, tyre + 0.01, 0.25)), 0.09, 0.09, 0.11);
         if (far) continue;
         const n = M.spokes; for (let i = 0; i < n; i++) D.box.add(mul(rim, mul(trs(0, -s * (lip + 0.007), 0, i / n * TAU), trs(0.13, 0, 0, 0, 0, 0, 0.262, 0.02, n > 6 ? 0.038 : 0.055))), ...GOLD); continue;
       }
-      const heavy = M.kit === 'muscle' || id === 'mustang', style = 'rim' + M.spokes + (heavy ? 'w' : ''), out = mul(rim, trs(0, -s * (lip - 0.004), 0, 0, s > 0 ? Math.PI : 0)), still = mul(axle, mul(trs(s * (x + 0.025 - lip), 0.335, z, back ? 0 : -(car.lock || 0), 0, flat + s * M.camber[back]), trs(0, -s * (lip - 0.004), 0, 0, s > 0 ? Math.PI : 0)));        // still: turns with the steering but not with the wheel
-      L[M.cls === 'rally' ? 'tyreTall' : 'tyre'].add(mul(hub, trs(0, 0, 0, 0, 0, 0, 0.335, tyre, 0.335)), 0.035, 0.035, 0.04);
+      const heavy = M.kit === 'muscle' || id === 'mustang', style = 'rim' + M.spokes + (heavy ? 'w' : ''), out = mul(rim, trs(0, -s * (lip - 0.004), 0, 0, s > 0 ? Math.PI : 0)), still = mul(axle, mul(trs(s * (x + 0.025 - lip), size, z, back ? 0 : -(car.lock || 0), 0, flat + s * M.camber[back]), trs(0, -s * (lip - 0.004), 0, 0, s > 0 ? Math.PI : 0)));        // still: turns with the steering but not with the wheel
+      L[M.cls === 'rally' ? 'tyreTall' : M.wheel ? 'tyreThin' : 'tyre'].add(mul(hub, trs(0, 0, 0, 0, 0, 0, size, tyre, size)), 0.035, 0.035, 0.04);
       L[style].add(out, ...GOLD); D.cyl.add(mul(out, trs(0, -0.16, 0, 0, 0, 0, 0.24, 0.02, 0.24)), 0.012, 0.012, 0.014);
       // Drilled discs behind the spokes, with callipers that don't turn, wheel nuts, a cap and a valve
       D.cyl.add(mul(out, trs(0, -0.095, 0, 0, 0, 0, 0.172, 0.022, 0.172)), 0.4, 0.41, 0.44, MAT.metal); D.cyl.add(mul(out, trs(0, -0.085, 0, 0, 0, 0, 0.09, 0.03, 0.09)), 0.1, 0.1, 0.115);
@@ -38,8 +38,8 @@ function carSides({ G, M, id, body, flat, RED, DARK, CHROME, lit, plain, put, AM
     if (plain) put('cyl', between([s * (c0[1] - 0.02), c0[3], c0[0] - 0.02], [s * rf[2], rf[3] - 0.015, rf[0]], 0.028), ...RED);       // windscreen pillar
     put('sphere', trs(s * (wide(0.5) + 0.045), M.base + 0.14, c0[0] - 0.36, 0, 0, 0, 0.1, 0.06, 0.06), ...RED);
     put('box', trs(s * (wide(0) - 0.045), 0.195, (M.axles[0] + M.axles[1]) / 2, 0, 0, 0, 0.09, 0.05, M.axles[0] - M.axles[1] - 0.9), 0.04, 0.04, 0.05);
-    if (plain && id !== 'vette') for (const z of [...M.doorway, ...(M.doors === 4 ? [M.post] : [])]) put('box', trs(s * (wide(z) - 0.0005), 0.57, z, 0, 0, 0, 0.008, 0.56, 0.01), 0.05, 0.05, 0.06);     // door gaps
-    if (id !== 'vette') for (const z of M.doors === 4 ? [M.post + 0.14, M.doorway[1] + 0.13] : [M.doorway[1] + 0.16]) put('box', trs(s * (wide(z) + 0.004), 0.78, z, 0, 0, 0, 0.03, 0.03, 0.17), ...(id === 'mustang' ? CHROME : RED));
+    if (plain && id !== 'vette' && id !== 'c5') for (const z of [...M.doorway, ...(M.doors === 4 ? [M.post] : [])]) put('box', trs(s * (wide(z) - 0.0005), 0.57, z, 0, 0, 0, 0.008, 0.56, 0.01), 0.05, 0.05, 0.06);     // door gaps
+    if (id !== 'vette' && id !== 'c5') for (const z of M.doors === 4 ? [M.post + 0.14, M.doorway[1] + 0.13] : [M.doorway[1] + 0.16]) put('box', trs(s * (wide(z) + 0.004), 0.78, z, 0, 0, 0, 0.03, 0.03, 0.17), ...(id === 'mustang' ? CHROME : RED));
     if (near) {                                          // mirror glass, wipers, side repeaters, window rubbers and a filler cap
       const m = [s * (wide(0.5) + 0.045), M.base + 0.14, c0[0] - 0.36]; put('soft', trs(m[0], m[1], m[2] - 0.052, 0, 0, 0, 0.16, 0.088, 0.02), 0.45, 0.55, 0.66, MAT.gloss); put('cylFar', between([s * (wide(0.5) - 0.07), M.base + 0.04, m[2] + 0.02], m, 0.018), ...DARK);
       const low = [c0[0] + 0.015, c0[3] + 0.015], hi = [rf[0], rf[3]], at = (t, x) => [x, lerp(low[1], hi[1], t) + 0.012, lerp(low[0], hi[0], t)]; put('cylFar', between(at(0.02, s * 0.12 - 0.1), at(0.42, s * 0.2 + 0.2), 0.008), ...DARK); put('box', trs(...at(0.24, s * 0.16 + 0.05), 0, -0.6, 0, 0.012, 0.02, 0.02), ...DARK);

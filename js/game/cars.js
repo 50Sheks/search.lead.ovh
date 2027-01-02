@@ -243,7 +243,7 @@ function drawProps(L, inView) {
     const G = tilt(p); for (let i = p.from; i < p.to; i++) { const q = scenery[i]; L[q[0]].add(mul(G, p.base[i - p.from]), q[2], q[3], q[4], q[5]); }
   }
 }
-// Where the exhausts come out: x, y, z of the end of each pipe, how wide it is, and which way it's turned out. Every pipe that's drawn
+// Where the exhausts come out: x, y, z of the end of each pipe, how wide it is, which way it's turned out, and 1 if it points up. Every pipe that's drawn
 // notes its own end in M.tips, so the flames always match the car. The guess is only for a car that hasn't been seen close up yet
 const exhausts = M => M.tips || [[-0.5, 0.33, -M.len, 0.07, 0], [0.5, 0.33, -M.len, 0.07, 0]];
 function stepCar(dt) {
@@ -283,7 +283,7 @@ function stepCar(dt) {
   car.loaded = gas > 0 ? Math.min(1, (car.loaded || 0) + dt * 0.9) : 0; car.peak = gas > 0 ? car.boost : 0;
   if (car.bangs > 0 && clock >= car.bangAt) {
     car.bangs--; car.bangAt = clock + rand(0.045, 0.17); car.flameAt = clock; car.flameBig = rand(0.55, 1.1); if (heard) sound.bang(car.flameBig * (M.kit === 'muscle' ? 1 : 0.75));
-    for (const [x, y, z] of exhausts(M)) puff(car.x + c * x + s * (z * (M.size || 1) - 0.12), car.y + y - M.low, car.z - s * x + c * (z * (M.size || 1) - 0.12), exhausts(M).length > 2 ? 2 : 4, 2.2, [1, rand(0.3, 0.6), 0.08], 1, 0.07);
+    for (const [x, y, z, , , up = 0] of exhausts(M)) puff(car.x + c * x + s * (z * (M.size || 1) - 0.12 * (1 - up)), car.y + y - M.low + up * 0.12, car.z - s * x + c * (z * (M.size || 1) - 0.12 * (1 - up)), exhausts(M).length > 2 ? 2 : 4, 2.2, [1, rand(0.3, 0.6), 0.08], 1, 0.07);
   }
   { const deep = car.ground ? wetAt(car.x, car.z) : 0; car.ice = (car.ice || 0) + ((car.ground && iceAt(car.x, car.z) ? 1 : 0) - (car.ice || 0)) * Math.min(1, dt * 6);
     if (deep > 0.1) { const slow = Math.exp(-Math.min(1, deep) * 1.6 * dt); car.vx *= slow; car.vz *= slow; if (v0 > 4 && Math.random() < dt * 50) puff(car.x + rand(-1, 1), car.y + deep, car.z + rand(-1, 1), 4, 4.5, [0.75, 0.9, 0.95], 0, 0.1); }        // through the shallows

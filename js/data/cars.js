@@ -5,11 +5,15 @@ const PAINTS = [['red', 0.8, 0.045, 0.06], ['yellow', 0.95, 0.7, 0.05], ['blue',
 
 /* The garage. Speeds and power are multiples of config.topSpeed and config.engine; grip pulls slides straight.
    shell: [z, half width, underside, wing tops, centre line], tail to nose. cabin: [z, half width at the doors, at the roof, roof height], nose to tail. arch: how far the wheel arches stand out.
+   wheel: radius, for big rims in thin tyres. drop: metres it's lowered, if not the same as the rest of its class. tips: its exhausts (see exhausts), where they don't come out of the back.
    roof and sides are the stretches of cabin that are painted metal instead of glass. */
 const MODELS = {
   vette: { name: 'Corvette C6', top: 1, power: 1, turn: 1, grip: 4.6, axles: [1.35, -1.34], len: 2.2, base: 0.8, spokes: 5,
     shell: [[-2.2, 0.72, 0.42, 0.8, 0.82], [-2.14, 0.82, 0.32, 0.89, 0.9], [-1.85, 0.9, 0.24, 0.955, 0.93], [-1.35, 0.935, 0.2, 0.965, 0.92], [-0.85, 0.905, 0.18, 0.91, 0.9], [-0.2, 0.875, 0.17, 0.87, 0.88], [0.5, 0.875, 0.17, 0.865, 0.88], [0.95, 0.9, 0.18, 0.88, 0.87], [1.35, 0.925, 0.2, 0.865, 0.81], [1.75, 0.885, 0.2, 0.77, 0.72], [2.02, 0.8, 0.22, 0.65, 0.62], [2.18, 0.66, 0.26, 0.54, 0.54], [2.25, 0.48, 0.32, 0.47, 0.47]],
     cabin: [[0.76, 0.7, 0.66, 0.888], [0.4, 0.75, 0.64, 1.06], [0.04, 0.76, 0.6, 1.18], [-0.28, 0.77, 0.58, 1.235], [-0.68, 0.77, 0.565, 1.22], [-0.95, 0.76, 0.55, 1.175], [-1.18, 0.75, 0.53, 1.12], [-1.58, 0.7, 0.48, 1.02], [-1.95, 0.6, 0.42, 0.92]], roof: [0.06, -0.72], band: [-0.72, -0.96] },
+  c5: { arch: 0.03, name: 'Twin-Turbo Corvette C5', kit: 'muscle', black: true, paint: ['blacked-out', 0.012, 0.012, 0.015], rim: [0.1, 0.103, 0.115], wheel: 0.36, drop: 0.185, tips: [[-0.27, 0.955, 1.33, 0.078, -0.3, 1], [0.27, 0.955, 1.33, 0.078, 0.3, 1]], top: 1.16, power: 1.25, turn: 1, grip: 4.2, axles: [1.37, -1.3], len: 2.26, base: 0.8, spokes: 5,
+    shell: [[-2.26, 0.76, 0.44, 0.85, 0.87], [-2.2, 0.85, 0.34, 0.93, 0.94], [-1.85, 0.91, 0.26, 0.965, 0.96], [-1.3, 0.93, 0.22, 0.965, 0.94], [-0.85, 0.9, 0.2, 0.915, 0.91], [-0.2, 0.87, 0.19, 0.87, 0.88], [0.5, 0.87, 0.19, 0.865, 0.88], [0.95, 0.89, 0.2, 0.875, 0.865], [1.37, 0.91, 0.22, 0.85, 0.815], [1.78, 0.875, 0.22, 0.765, 0.74], [2.06, 0.8, 0.23, 0.66, 0.64], [2.24, 0.68, 0.26, 0.55, 0.55], [2.32, 0.5, 0.31, 0.47, 0.47]],
+    cabin: [[0.76, 0.7, 0.66, 0.888], [0.4, 0.75, 0.64, 1.06], [0.04, 0.76, 0.61, 1.185], [-0.28, 0.77, 0.59, 1.235], [-0.68, 0.77, 0.575, 1.22], [-0.95, 0.76, 0.56, 1.18], [-1.2, 0.75, 0.545, 1.125], [-1.6, 0.71, 0.5, 1.03], [-1.98, 0.63, 0.45, 0.945]], roof: [0.06, -0.72], band: [-0.72, -0.92] },
   mustang: { arch: 0.02, name: 'Ford Mustang 302', top: 0.93, power: 1.02, turn: 0.95, grip: 2.9, axles: [1.5, -1.28], len: 2.36, base: 0.84, spokes: 5,
     shell: [[-2.3, 0.8, 0.42, 0.85, 0.85], [-2.25, 0.87, 0.36, 0.95, 0.95], [-1.9, 0.9, 0.3, 0.98, 0.97], [-1.28, 0.91, 0.24, 0.98, 0.95], [-0.6, 0.9, 0.22, 0.93, 0.91], [0.4, 0.89, 0.22, 0.92, 0.91], [1, 0.9, 0.22, 0.94, 0.95], [1.5, 0.905, 0.24, 0.93, 0.94], [2.05, 0.88, 0.28, 0.89, 0.88], [2.32, 0.85, 0.34, 0.84, 0.84], [2.42, 0.81, 0.42, 0.77, 0.77]],
     cabin: [[0.55, 0.74, 0.69, 0.934], [0.24, 0.77, 0.64, 1.15], [-0.02, 0.78, 0.61, 1.3], [-0.24, 0.78, 0.6, 1.345], [-0.66, 0.78, 0.585, 1.335], [-1.2, 0.77, 0.56, 1.2], [-2, 0.74, 0.54, 0.98]], roof: [-0.04, -0.82], sides: [-0.8, -1.98] },
@@ -142,7 +146,7 @@ const MODELS = {
 };
 // What's under the bonnet, for the sound of it (see ENGINES)
 const MOTOR = {
-  v8: 'vette mustang charger camaro cuda chevelle transam rs6 f150', flat8: 'jesko p1 f40', v12: 'countach mcf1', v10: 'huracan ram', i6: 'supra skyline chaser r32', v6: 'gtr gnx nsx stratos mk4r32', i5: 'rs3 quattro',
+  v8: 'vette c5 mustang charger camaro cuda chevelle transam rs6 f150', flat8: 'jesko p1 f40', v12: 'countach mcf1', v10: 'huracan ram', i6: 'supra skyline chaser r32', v6: 'gtr gnx nsx stratos mk4r32', i5: 'rs3 quattro',
   i4: 'silvia ae86 civic glanza delta cossie s2000 e30 t16 mk2 evo', flat4: 'impreza', flat6: 'rwb', rotary: 'rx7', diesel: 'golf'
 };
 for (const kind in MOTOR) for (const id of MOTOR[kind].split(' ')) MODELS[id].motor = kind;
@@ -153,7 +157,7 @@ const TURBO = {
   civic: [0.7, 0.32, 14], glanza: [0.55, 0.32, 13], delta: [0.85, 0.34, 20], cossie: [1.3, 0.4, 22], rs3: [0.75, 0.36, 22], rs6: [0.6, 0.34, 23],
   huracan: [1.1, 0.36, 17], f40: [1.6, 0.46, 24], rwb: [1.25, 0.4, 18], gtr: [0.8, 0.32, 23], p1: [0.4, 0.26, 20],
   chaser: [1, 0.36, 19], r32: [1.05, 0.36, 20], s2000: [0.65, 0.32, 14], e30: [0.8, 0.34, 16], jesko: [0.75, 0.36, 25], countach: [1.2, 0.38, 16], mcf1: [0.9, 0.3, 12],
-  quattro: [1.3, 0.44, 24], t16: [1.1, 0.4, 22], evo: [0.8, 0.34, 21], gnx: [1.15, 0.42, 16]
+  c5: [1.15, 0.46, 32], quattro: [1.3, 0.44, 24], t16: [1.1, 0.4, 22], evo: [0.8, 0.34, 21], gnx: [1.15, 0.42, 16]
 }, BLOWER = { vette: [0.2, 10], mustang: [0.22, 9], charger: [0.26, 14], camaro: [0.22, 11], cuda: [0.28, 15], chevelle: [0.25, 13], transam: [0.24, 11], f150: [0.2, 8] };
 for (const id in TURBO) MODELS[id].turbo = TURBO[id];
 for (const id in BLOWER) MODELS[id].blower = BLOWER[id];
@@ -175,18 +179,18 @@ const CLASS = {
 // Which wheels are driven. Rear unless it says otherwise. Rear: the throttle swings the tail out. Front: the throttle pulls it
 // straight, so a slide takes the handbrake or a sharp lift. Four: gets away best, and pulls itself out of slides
 const DRIVE = { golf: 'FWD', civic: 'FWD', glanza: 'FWD', mk4r32: '4WD', rs3: '4WD', rs6: '4WD', gtr: '4WD', huracan: '4WD', impreza: '4WD', delta: '4WD', cossie: '4WD', evo: '4WD', quattro: '4WD', t16: '4WD' };
-// Horsepower as each one left the factory. That alone decides how rare it is
+// Horsepower as each one left the factory, bar the C5, which has been built. That alone decides how rare it is
 const BHP = {
   ae86: 128, glanza: 133, golf: 148, civic: 182, delta: 212, cossie: 224, silvia: 247, rx7: 276, skyline: 276, impreza: 276, nsx: 276, mustang: 290, supra: 320, rwb: 355, charger: 375, camaro: 375, rs3: 394,
   cuda: 425, vette: 430, chevelle: 450, f40: 471, gtr: 565, huracan: 602, p1: 903,
-  mk4r32: 237, rs6: 690, mk2: 115, stratos: 187, e30: 192, t16: 197, transam: 200, s2000: 237, chaser: 276, r32: 276, evo: 276, gnx: 276, countach: 449, quattro: 470, f150: 380, ram: 500, mcf1: 618, jesko: 1600
+  mk4r32: 237, rs6: 690, mk2: 115, stratos: 187, e30: 192, t16: 197, transam: 200, s2000: 237, chaser: 276, r32: 276, evo: 276, gnx: 276, countach: 449, quattro: 470, f150: 380, ram: 500, mcf1: 618, c5: 1500, jesko: 1600
 };
 // from = horsepower it starts at, odds = chance in 100 of a parked car being one, drop = the same for a delivery
 const CAR_TIERS = [{ from: 0, odds: 38, drop: 20 }, { from: 200, odds: 32, drop: 31 }, { from: 280, odds: 18, drop: 26 }, { from: 400, odds: 9, drop: 16 }, { from: 550, odds: 3, drop: 7 }].map((t, i) => ({ ...t, name: TIERS[i].name, color: TIERS[i].color }));
 for (const [id, M] of Object.entries(MODELS)) {
   const C = CLASS[M.cls = M.kit || (id === 'vette' || id === 'mustang' ? 'muscle' : 'tuner')];
   M.drive = DRIVE[id] || 'RWD'; M.wide = !!M.kit && M.kit !== 'muscle'; M.body = M.kit; if (id === 'rwb') M.body = 'super';
-  M.camber = config.camber[M.cls].map(v => v * Math.PI / 180); M.lock = C.lock * Math.PI / 180; M.angle = C.kit ? config.angleKit : 1; M.low = C.low; M.soft = C.soft; M.bite = C.bite; M.dirt = C.dirt;
+  M.camber = config.camber[M.cls].map(v => v * Math.PI / 180); M.lock = C.lock * Math.PI / 180; M.angle = C.kit ? config.angleKit : 1; M.low = M.drop || C.low; M.soft = C.soft; M.bite = C.bite; M.dirt = C.dirt;
   M.bhp = BHP[id]; M.tier = CAR_TIERS.findLastIndex(t => M.bhp >= t.from);
   M.mass = C.mass * (M.heft || (M.hatch || M.top < 0.9 ? 0.86 : 1)); M.hp = M.armour || (M.diesel ? 320 : C.armour); M.top *= C.top; M.power *= C.power; M.turn *= C.turn; M.grip = C.grip(M.grip);
   M.loose = C.loose * (M.drive === '4WD' ? 0.85 : 1); M.hang = C.hang * (M.drive === '4WD' ? 0.9 : 1); M.scrub = C.scrub; M.stay = C.stay;       // four-wheel drive takes a bit more persuading

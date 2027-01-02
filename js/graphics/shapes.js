@@ -252,7 +252,7 @@ function* meshes() {
     rim10w: [10, t => 0.017 + 0.006 * t, { dish: 0.022, pow: 2.4 }],
   }, rims = {}; for (const k in RIMS) { rims[k] = wheel(...RIMS[k]); rims[k + 'Mid'] = wheel(...RIMS[k], true); }
   const more = {
-    ...rims, tyreMid: tyre(0.815, true), tyreTallMid: tyre(0.7, true), tyreTall: tyre(0.7),
+    ...rims, tyreMid: tyre(0.815, true), tyreTallMid: tyre(0.7, true), tyreTall: tyre(0.7), tyreThin: tyre(0.9), tyreThinMid: tyre(0.9, true),
     sail: [0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, -1, 1, 0, 0, 0, 0, -1],       // one corner of cloth, seen from both sides: see cloth()
     soft, wedge, grass, frond, frondFar, fir, daisy, hex: flatSides(6), spike: flatSides(6, 0.25), torus: torus(30, 8, 0.2), leafy: [...lump(7, 5, 0.12).map((v, i) => i % 6 < 3 ? v * 0.84 : v), ...foliage(150, 1, 1)], leafyMid: [...lump(6, 4, 0.12).map((v, i) => i % 6 < 3 ? v * 0.88 : v), ...foliage(48, 1.75, 1.1)], leafyTiny: lump(5, 4, 0.18), grassFar, rock: lump(8, 6, 0.2, true, 0.8),
     tube: lathe([[0.72, -0.5], [1, -0.5], [1, 0.5], [0.72, 0.5], [0.72, -0.5]], 20), capsule: lathe([[0, -0.5], [0.55, -0.46], [0.9, -0.36], [1, -0.24], [1, 0.24], [0.9, 0.36], [0.55, 0.46], [0, 0.5]], 16),

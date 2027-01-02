@@ -7,6 +7,20 @@ const OWN_TRIM = {
     for (const s of [-1, 1]) { for (const x of [0.055, 0.17]) pipe(s * x, 0.36, -2.2, 0.05); for (const m of gill(0.84, 0.7, 0.55, 0.26, 0.17, s)) box(m, ...DARK); }
     plate(0.58, tail);
   },
+  c5({ M, RED, DARK, LAMP, put, tail, box, lay, gill, topAt, dark7 }) {                  // murdered out, with its pop-up lamps stuck half open (sleepy eyes) and a pipe from each turbo straight out of the bonnet
+    const x = 0.57, z = 1.74, y = topAt(z);
+    for (const s of [-1, 1]) {
+      for (const m of lay(x - 0.175, z, x + 0.175, z, 0.26, s, -0.0075)) box(m, ...DARK);
+      put('soft', trs(s * x, y + 0.005, z, 0, 0.06, 0, 0.32, 0.1, 0.23), ...RED); put('box', trs(s * x, y + 0.01, z + 0.113, 0, 0.1, 0, 0.27, 0.062, 0.016), ...LAMP);
+      put('soft', trs(s * x, y + 0.058, z + 0.012, 0, 0.1, 0, 0.335, 0.026, 0.27), ...RED);
+      for (const m of gill(0.86, 0.62, 0.55, 0.24, 0.1, s)) box(m, ...DARK);
+    }
+    for (const [px, py, pz, r, out] of M.tips) {
+      for (const m of lay(Math.abs(px) - 0.13, pz, Math.abs(px) + 0.13, pz, 0.3, Math.sign(px), -0.004)) box(m, ...DARK);
+      const P = trs(px, py, pz, 0, 0, -out); put('cyl', mul(P, trs(0, -0.1, 0, 0, 0, 0, r, 0.2, r)), 0.55, 0.53, 0.56, MAT.metal); put('torus', mul(P, trs(0, 0, 0, 0, 0, 0, r * 0.95, r * 0.9, r * 0.95)), 0.5, 0.42, 0.58, MAT.metal); put('cyl', mul(P, trs(0, -0.004, 0, 0, 0, 0, r * 0.84, 0.02, r * 0.84)), 0.008, 0.008, 0.01);
+    }
+    dark7(0.575, tail);
+  },
   mustang({ M, put, plate, pipe, wing, strip, nose, tail, box, gill, scoop, INK }) {                                          // Boss 302: hockey-stick stripes, matt bonnet, louvres
     for (const x of [-0.29, 0, 0.29]) strip(x, 0.3, 1.0, nose - 0.3, INK); scoop(0.46, 0.085, 0.5, 1.2, 0.05, INK);
     for (const s of [-1, 1]) { pipe(s * 0.5, 0.33, -2.25, 0.045); for (let i = 0; i < 5; i++) { const z = -1.0 - i * 0.18; put('box', trs(s * 0.3, M.roofAt(z)[2] + 0.045, z, 0, -0.16, 0, 0.6, 0.014, 0.12), 0.02, 0.02, 0.025); } for (const m of gill(1.05, -0.85, 0.8, 0.075, 0.055, s)) box(mul(m, trs(0.012, 0, 0)), ...INK); }
