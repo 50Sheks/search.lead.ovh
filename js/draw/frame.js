@@ -212,9 +212,19 @@ function render() {
   // The world's glow goes in first; the weapon's glow is drawn on its own pass.
   const worldGlow = {}; for (const k in glow) worldGlow[k] = glow[k].n;
   const armed = !ship && mode !== 'dead' && !me.driving && mpAlive();
+  if (armed && me.spread > 0.03) {                       // your arms either side of the view, and the wings hanging off them
+    const k = me.spread * me.spread * (3 - 2 * me.spread), flap = Math.sin(clock * 31) * 0.012 + Math.sin(clock * 47) * 0.007, B = mul(trs(...eye, me.yaw, aimPitch(), me.bank + me.lean), trs(0, 0, 0)), at = (x, y, z) => [B[0] * x + B[4] * y + B[8] * z + B[12], B[1] * x + B[5] * y + B[9] * z + B[13], B[2] * x + B[6] * y + B[10] * z + B[14]];
+    for (const q of [-1, 1]) {
+      const sh = at(q * 0.34, lerp(-0.9, -0.52, k), -0.45), el = at(q * lerp(0.4, 0.86, k), lerp(-1.2, -0.44, k), -0.84), ha = at(q * lerp(0.4, 1.4, k), lerp(-1.5, -0.3, k) + flap, -1.12), mid = at(q * lerp(0.4, 0.5, k), lerp(-1.6, -0.66, k) + flap * 2, -0.98), hip = at(q * 0.3, -1.3, -0.6), SUIT = [0.13, 0.14, 0.16], RED = [0.62, 0.07, 0.06];
+      moving.cylMid.add(between(sh, el, 0.056), ...SUIT, -7.3); moving.sphereMid.add(trs(...el, 0, 0, 0, 0.057), ...SUIT, -7.3); moving.cylMid.add(between(el, ha, 0.046), ...SUIT, -7.3); moving.sphereMid.add(trs(...ha, 0, 0, 0, 0.056, 0.044, 0.06), 0.62, 0.05, 0.05, -7.3);
+      for (const [a, b, c, col] of [[sh, el, mid, SUIT], [el, ha, mid, RED], [sh, mid, hip, SUIT]]) moving.sail.add(cloth(a, b, c), ...col, -7.3); moving.cylFar.add(between(ha, mid, 0.012), 0.06, 0.06, 0.07, 0);
+    }
+    if (Math.random() < 0.5 && hypot(me.vx, me.vy, me.vz) > 24) for (const q of [-1, 1]) { const p = at(q * 1.45, -0.3, -1.2); puff(p[0], p[1], p[2], 1, 0.1, [0.9, 0.93, 0.96], 0, 0.02); }        // streaks off the wingtips
+  }
   if (hook && armed) {                                   // the line, and the claw on the end of it
     const f = facing(me.yaw, me.pitch), h = [eye[0] - Math.cos(me.yaw) * 0.34 + f[0] * 0.5, eye[1] - 0.42 + f[1] * 0.5, eye[2] + Math.sin(me.yaw) * 0.34 + f[2] * 0.5], k = hook.on ? 1 : Math.min(1, hook.t / hook.time), e = h.map((v, i) => lerp(v, [hook.x, hook.y, hook.z][i], k));
-    moving.cylFar.add(between(h, e, 0.022), 0.16, 0.17, 0.2, 0); moving.sphere.add(trs(...e, 0, 0, 0, 0.13), 0.75, 0.78, 0.82, 0.1);
+    const long = hypot(e[0] - h[0], e[1] - h[1], e[2] - h[2]), slack = hook.on ? Math.max(0, 0.05 - hook.t * 0.16) * long + Math.max(0, (hook.len ?? long) - long) * 0.5 : 0.045 * long * k, side = [Math.cos(me.yaw), -Math.sin(me.yaw)], n = slack > 0.02 ? 12 : 1; let a = h;       // it snakes out, then snaps tight
+    for (let i = 1; i <= n; i++) { const u = i / n, w = Math.sin(u * Math.PI) * slack, s = Math.sin(u * 15 - clock * 34) * w * 0.55, b = [lerp(h[0], e[0], u) + side[0] * s, lerp(h[1], e[1], u) - w * 0.7 + Math.cos(u * 11 - clock * 29) * w * 0.3, lerp(h[2], e[2], u) + side[1] * s]; moving.cylFar.add(between(a, b, 0.013), 0.16, 0.17, 0.2, 0); a = b; } moving.sphere.add(trs(...e, 0, 0, 0, 0.13), 0.75, 0.78, 0.82, 0.1);
     for (let i = 0; i < 3; i++) moving.box.add(trs(...e, i * 2.1, 0.7, 0, 0.05, 0.05, 0.5), 0.75, 0.78, 0.82, 0.1);
   }
   narrow = Math.tan(lerp(62, slim(62), 0.4) * Math.PI / 360) / Math.tan(lens * Math.PI / 360); gun.out = null; if (armed) { drawHands(cam, hands, glow); drawReticle(cam, glow, narrow); }

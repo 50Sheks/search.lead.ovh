@@ -309,7 +309,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyT' && nearMachine && !me.driving) useMachine(nearMachine, true);
   else if (e.code === 'KeyT' && W.lab && mode === 'playing' && !me.driving && nearCar()) { const list = kitsFor(car.id); car.kit = list[(list.indexOf(car.kit) + 1) % list.length]; sound.shift(); }
   if (e.code === 'KeyQ') grapple();
-  if (e.code === 'Space' && !me.driving) { if (hook && hook.on) letGo(); else me.jumpWant = clock; }
+  if (e.code === 'Space' && !me.driving) { if (hook && hook.on) letGo(true); else if (!e.repeat) me.jumpWant = clock; }
   if (e.code === 'KeyM') { muted = !muted; louder(); pop(muted ? 'Sound off' : 'Sound on'); }
 });
 addEventListener('keyup', e => { keys.delete(e.code); if (fightKeyUp(e.code)) return; if (e.code === 'Tab' && gun && mode === 'playing') openWheel(false); });

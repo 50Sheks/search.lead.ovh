@@ -41,7 +41,11 @@ const config = {
   enemyPace: 0.55,                     // how fast enemies get about on foot (a multiple)
   snipers: 2,                          // most enemy snipers on the map at any one time
   sight: 0.8, escape: 9, forget: 1,   // how far enemies notice you (a multiple), metres beyond that to shake them off, and for how many seconds
-  hook: { range: 60, speed: 38, charges: 2, recharge: 4 },      // grappling hook: metres, m/s, how many you can store, seconds to win one back
+  // Grappling hook: metres, the quickest it hauls you in (m/s), how hard it pulls, how hard you can steer against it (both m/s^2), how much
+  // of your weight the rope doesn't carry, how many you can store, seconds to win one back
+  hook: { range: 60, speed: 34, pull: 85, steer: 26, hang: 0.62, charges: 2, recharge: 4 },
+  // Wingsuit: how quickly it goes where you look (a second), pull of a dive (m/s^2), drag, how far below level it flies itself (radians), m/s below which it stalls, and the fastest it'll go
+  wings: { turn: 2.5, dive: 24, drag: 0.0105, sink: 0.18, stall: 13, most: 48 },
   points: 0.4, combo: 3,               // everything that earns points is multiplied by the first; quick kills multiply it again, up to the second
   fog: 1,                              // how close the fog comes in (a multiple): 0.5 lets you see twice as far, and costs more to draw
   volume: 0.5

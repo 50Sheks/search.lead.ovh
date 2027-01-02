@@ -5,23 +5,25 @@ const BRASSY = [0.82, 0.6, 0.2, -4], GLASS = [0.03, 0.035, 0.045, -2.1], BLACK_ 
 // H: the middle of the head, facing -z. hat: which one
 function wearing(kit, H, hat, T, gold) {
   const [cloth, web, hard] = T.camo, H1 = gold ? [0.14, 0.15, 0.18] : hard, C = {
-    helmet: [[...H1, -7], [...web, -4], [...dim(H1, 0.7), -7]], visor: [[...dim(H1, 0.8), -6], T.riotGlass ? [0.35, 0.42, 0.5, -2.1] : GLASS, BLACK_], cap: [[...cloth, -7], [...web, -7]], beret: [[0.45, 0.05, 0.06, -7], [0.06, 0.05, 0.05, -7], BRASSY], peaked: [[0.13, 0.14, 0.17, -7], BLACK_, BRASSY],
-    hood: [[...dim(cloth, 0.9), -8], [...dim(cloth, 0.55), -8]], hardhat: [[0.95, 0.68, 0.08, -6], [1, 1, 0.9, -2.1]], gasmask: [[...dim(web, 0.8), -7], BLACK_, [1, 0.5, 0.1, -2.1]], pilot: [[...dim(H1, 1.1), -6], BLACK_, [0.95, 0.55, 0.12, -2.1]], mask: [BLACK_, [0.03, 0.03, 0.03, -2.1], [0.15, 0.55, 0.6, -2.1]], dome: [[...dim(H1, 0.75), -7], BLACK_, [0.12, 0.17, 0.2, -2.1]], souwester: [[0.93, 0.7, 0.07, -2.1]]
+    helmet: [[...H1, -7.3], [...web, -4], [...dim(H1, 0.7), -7.3]], visor: [[...dim(H1, 0.8), -6], T.riotGlass ? [0.35, 0.42, 0.5, -2.1] : GLASS, BLACK_], cap: [[...cloth, -7.3], [...web, -7.3]], beret: [[0.45, 0.05, 0.06, -7.3], [0.06, 0.05, 0.05, -7.3], BRASSY], peaked: [[0.13, 0.14, 0.17, -7.3], BLACK_, BRASSY],
+    hood: [[...dim(cloth, 0.9), -8], [...dim(cloth, 0.55), -8]], hardhat: [[0.95, 0.68, 0.08, -6], [1, 1, 0.9, -2.1]], gasmask: [[...dim(web, 0.8), -7.3], BLACK_, [1, 0.5, 0.1, -2.1]], pilot: [[...dim(H1, 1.1), -6], BLACK_, [0.95, 0.55, 0.12, -2.1]], mask: [BLACK_, [0.03, 0.03, 0.03, -2.1], [0.15, 0.55, 0.6, -2.1]], dome: [[...dim(H1, 0.75), -7.3], BLACK_, [0.12, 0.17, 0.2, -2.1]], souwester: [[0.93, 0.7, 0.07, -2.1]]
   }[hat]; if (!C) return;
-  kit(hat, H, ...C); if (hat === 'helmet' || hat === 'hardhat') kit('strap', H, BLACK_); if (hat === 'hood') kit('scarf', H, [...dim(cloth, 0.7), -7]); if (hat === 'souwester') kit('beard', H, [0.72, 0.7, 0.66, -8]);
+  kit(hat, H, ...C); if (hat === 'helmet' || hat === 'hardhat') kit('strap', H, BLACK_); if (hat === 'hood') kit('scarf', H, [...dim(cloth, 0.7), -7.3]); if (hat === 'souwester') kit('beard', H, [0.72, 0.7, 0.66, -8]);
 }
+// A bare head, with hair, eyes and lips
+const faceOf = (skin, n) => [[...skin, 0], HAIR[n % 5], [0.86, 0.85, 0.82, -2.1], [0.06, 0.045, 0.035, -2.1], [...skin.map((v, i) => v * [0.91, 0.84, 0.82][i]), 0]], bareHead = (tools, H, skin, n) => tools.from('man')('head', H, ...faceOf(skin, n));
 // A frame for something strapped along a shin, from knee a to foot b
 function strapped(a, b, s = 1) { const y = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], l = hypot(...y) || 1, Y = y.map(v => v / l), d = -Y[2], z = [-Y[0] * d, -Y[1] * d, -1 - Y[2] * d], m = hypot(...z) || 1, Z = z.map(v => -v / m), X = [Y[1] * Z[2] - Y[2] * Z[1], Y[2] * Z[0] - Y[0] * Z[2], Y[0] * Z[1] - Y[1] * Z[0]]; return [X[0] * s, X[1] * s, X[2] * s, 0, Y[0] * s, Y[1] * s, Y[2] * s, 0, Z[0] * s, Z[1] * s, Z[2] * s, 0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, 1]; }
 
 // Called by drawPerson with everything where it ended up. M: the body, and the rest are from there. B: the back, HL: the head, G: the gun
 function kitOut(p, M, B, HL, G, legs, left, L) {
-  const q = p.foe, T = TYPES[q.type], K = T.kit, tools = dressed(M, q, L, T), kit = tools.from('kit'), [cloth, web, hard] = T.camo, near = tools.near, put = tools.put, WEB = [...web, -7], CLOTH = [...cloth, -7], PLATE = [...dim(hard, 0.85), -6], dead = p.fell > 0, share = q.max ? q.hp / q.max : 1;
-  if (K.oilskin) kit('oilskin', B, [0.93, 0.7, 0.07, -2.1], BRASSY); else if (K.suit) kit('suit', B, [...dim(hard, 0.62), -7], WEB, [0.85, 0.85, 0.8, -7]); else if (K.cape) kit('cape', B, [...dim(cloth, 0.95), -8], [...dim(cloth, 0.6), -8]); else kit('vest', B, K.riot || K.scuba ? BLACK_ : K.medic ? [...dim(cloth, 0.8), -7] : [...dim(web, 1.05), -7], [...dim(web, 0.75), -7]);
+  const q = p.foe, T = TYPES[q.type], K = T.kit, tools = dressed(M, q, L, T), kit = tools.from('kit'), [cloth, web, hard] = T.camo, near = tools.near, put = tools.put, WEB = [...web, -7.3], CLOTH = [...cloth, -7.3], PLATE = [...dim(hard, 0.85), -6], dead = p.fell > 0, share = q.max ? q.hp / q.max : 1;
+  if (K.oilskin) kit('oilskin', B, [0.93, 0.7, 0.07, -2.1], BRASSY); else if (K.suit) kit('suit', B, [...dim(hard, 0.62), -7.3], WEB, [0.85, 0.85, 0.8, -7.3]); else if (K.cape) kit('cape', B, [...dim(cloth, 0.95), -8], [...dim(cloth, 0.6), -8]); else kit('vest', B, K.riot || K.scuba ? BLACK_ : K.medic ? [...dim(cloth, 0.8), -7.3] : [...dim(web, 1.05), -7.3], [...dim(web, 0.75), -7.3]);
   if (K.leaves) kit('cape', B, [0.2, 0.28, 0.1, -8], [0.33, 0.27, 0.13, -8]);
   if (K.jugger) { if (share > 0.35) kit('chest', B, PLATE, HAZARD); if (share > 0.7) kit('back', B, PLATE, IRON); }
   if (K.plates || K.riot || K.suit && (!K.jugger || share > 0.55)) for (const s of [-1, 1]) kit('pad', mul(B, trs(s * (K.suit ? 0.29 : 0.25), 0.5, 0, 0, 0, s * -0.25, s * (K.suit ? 1.3 : 1), K.suit ? 1.2 : 1, K.suit ? 1.2 : 1)), PLATE, WEB);
   if (K.plates || K.suit || K.riot) for (const [, , knee, foot] of legs) kit('greaves', strapped(knee, foot, K.suit ? 1.25 : 1), PLATE, WEB);
-  if (K.pack) kit('pack', B, K.medic ? [0.1, 0.42, 0.24, -7] : CLOTH, WEB, K.medic ? [0.95, 0.95, 0.92, -7] : [...dim(cloth, 0.7), -7]);
+  if (K.pack) kit('pack', B, K.medic ? [0.1, 0.42, 0.24, -7.3] : CLOTH, WEB, K.medic ? [0.95, 0.95, 0.92, -7.3] : [...dim(cloth, 0.7), -7.3]);
   if (K.tanks) { kit('tanks', B, [0.5, 0.12, 0.07, -6], IRON, HAZARD); if (near && !dead) put('sphere', mul(G, trs(0, -0.02, -0.62, 0, 0, 0, 0.03, 0.03, 0.05)), [1, 0.55, 0.15], 1); }
   if (K.jet) kit('jet', B, [...dim(hard, 1.05), -6], IRON, [0.3, 0.75, 1, -2.1]); if (K.scuba) kit('scuba', B, [0.92, 0.72, 0.08, -6], BLACK_); if (K.chute && !q.chute) kit('chute', B, CLOTH, WEB); if (K.belt && near) kit('belt', B, BRASSY);
   if (K.radio) { kit('radio', B, [...dim(cloth, 0.7), -6], IRON, [0.4, 0.95, 0.5, -2.1]); put('cyl', mul(B, trs(0.12, 1.0, 0.22, 0, 0.12, 0, 0.007, 0.85, 0.007)), [0.08, 0.08, 0.08]); if (q.state === 'call') put('sphere', mul(B, trs(0.12, 1.43, 0.27, 0, 0, 0, 0.035)), [1, 0.15, 0.1], Math.sin(clock * 16) > 0 ? 1 : 0.2); }
@@ -48,5 +50,5 @@ function manOf(q, T) {
 DRAWN.soldier = (M, q, L, T) => {
   const p = manOf(q, T), [ex, ey, ez, zoom] = Batch.eye, d = hypot(M[12] - ex, M[13] - ey, M[14] - ez) * zoom / q.scale, simple = L === R.simple; drawPerson(p, L, !simple && d < 20, simple && d > 46);
   if (T.kit.tube && !q.gone) { const kit = dressed(M, q, L, T).from('kit'); kit('tube', trs(0.75, 0, 0.25, Math.PI), [...dim(T.camo[2], 0.7), -4], IRON); }
-  if (q.chute) { const kit = dressed(M, q, L, T).from('kit'), S = trs(Math.sin(clock * 1.1) * 0.15, 4.1, 0, 0, Math.sin(clock * 0.9) * 0.05); kit('canopy', S, [...T.camo[0], -7], [...dim(T.camo[0], 0.72), -7]); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; L.cylFar.add(mul(M, between([Math.sin(a) * 0.16, 1.5, Math.cos(a) * 0.12], [Math.sin(a) * 2.4, 4.2, Math.cos(a) * 2.4], 0.008)), 0.1, 0.1, 0.1, 0); } }
+  if (q.chute) { const kit = dressed(M, q, L, T).from('kit'), S = trs(Math.sin(clock * 1.1) * 0.15, 4.1, 0, 0, Math.sin(clock * 0.9) * 0.05); kit('canopy', S, [...T.camo[0], -7.3], [...dim(T.camo[0], 0.72), -7.3]); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; L.cylFar.add(mul(M, between([Math.sin(a) * 0.16, 1.5, Math.cos(a) * 0.12], [Math.sin(a) * 2.4, 4.2, Math.cos(a) * 2.4], 0.008)), 0.1, 0.1, 0.1, 0); } }
 };

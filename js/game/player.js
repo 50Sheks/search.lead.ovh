@@ -19,8 +19,9 @@ function glide(dt) {
   me.lean += ((me.wall ? me.wall.nz * s - me.wall.nx * c : 0) * 0.23 * soft * out - me.lean) * (1 - Math.exp(-9 * dt));      // away from the wall you're running on
   if (me.driving) me.duck = false;
   me.low += ((me.slide > 0 && !me.driving ? 0.85 : me.duck ? config.duck : 0) - me.low) * (1 - Math.exp(-(me.slide > 0 ? 16 : 10) * dt)); if (me.driving) me.slide = 0;
-  me.bank += (bank - me.bank) * (1 - Math.exp(-6.5 * dt));
-  me.wide += ((me.driving ? car.juice * 15 * soft : (clamp((v - 6) / 9, 0, 1.8) * 6 + (me.cig > 0 ? 5 : 0)) * soft * (1 - gun.scope)) - me.wide) * (1 - Math.exp(-4.5 * dt));
+  const roll = me.wings ? clamp(me.spin * 0.16 - ((keys.has('KeyD') || keys.has('ArrowRight')) - (keys.has('KeyA') || keys.has('ArrowLeft'))) * 0.24, -0.5, 0.5) * soft : hook && hook.on ? clamp(-side * 0.011, -0.2, 0.2) * soft : 0;
+  me.bank += (bank + roll - me.bank) * (1 - Math.exp(-6.5 * dt));
+  me.wide += ((me.driving ? car.juice * 15 * soft : (clamp(((me.wings ? hypot(v, me.vy) * 1.25 : v) - 6) / 9, 0, me.wings ? 4 : 1.8) * 6 + (me.cig > 0 ? 5 : 0)) * soft * (1 - gun.scope)) - me.wide) * (1 - Math.exp(-4.5 * dt));
   me.eyeY = me.driving ? me.y : clamp(me.eyeY + (me.y - me.eyeY) * (1 - Math.exp(-(me.ground ? 16 : 40) * dt)), me.y - 0.35, me.y + 0.35);      // floats over the bumps
   me.dipV += (-me.dip * 170 - me.dipV * 17) * dt; me.dip = calm ? 0 : clamp(me.dip + me.dipV * dt, -0.4, 0.15);
   // The gun trails behind where you look, and swings a little past when you stop
@@ -46,7 +47,7 @@ const quickLeft = () => scoped() ? clamp(1 - (clock - gun.upAt) / (config.quickW
 
 /* ---------- Everything else that moves ---------- */
 /* ---------- Grappling hook ---------- */
-let hook = null;                                         // {x, y, z, t, time, on, top} while it's out
+let hook = null;                                         // {x, y, z, t, time, on, top, len} while it's out
 const HOOK = config.hook;
 function reachable() {                                   // what the hook would catch if you fired now
   const o = eyePos(), d = facing(aimYaw(), aimPitch()), t = rayWorld(o, d, HOOK.range + 1);
@@ -64,10 +65,12 @@ function grapple() {
   hook = { x, y, z, t: 0, time: q.t / 130, on: false, top: ledge, stuck: 0 };
   sound.hook();
 }
-function letGo() {
+// leap: you jumped off it, rather than the hook coming loose
+function letGo(leap) {
   if (!hook) return;
   const lift = hook.top - me.y; if (hook.on) sound.unhook();
-  if (hook.on && lift > -0.5 && lift < 4.5 && hypot(hook.x - me.x, hook.z - me.z) < 3) me.vy = Math.max(me.vy, Math.sqrt(2 * config.weight * Math.max(0.3, lift + 0.9)));       // over the top
+  if (hook.on && lift > -0.5 && lift < 4.5 && hypot(hook.x - me.x, hook.z - me.z) < 3.4) me.vy = Math.max(me.vy, Math.sqrt(2 * config.weight * Math.max(0.3, lift + 0.9)));       // over the top
+  else if (leap && hook.on) me.vy += me.vy > 9 ? 1.5 : 4;
   hook = null; me.ground = false; me.off = 1; me.hops = 1;
 }
 function stepHook(dt) {
@@ -75,13 +78,38 @@ function stepHook(dt) {
   if (!hook) return;
   if (me.driving) { hook = null; return; }
   hook.t += dt;
-  if (!hook.on && hook.t >= hook.time) { hook.on = true; hook.t = 0; me.slide = 0; sound.stick(); puff(hook.x, hook.y, hook.z, 10, 3); if (me.ground) { me.vy = 4; me.ground = false; } }
+  if (!hook.on && hook.t >= hook.time) { hook.on = true; hook.t = 0; me.slide = 0; fold(); sound.stick(); puff(hook.x, hook.y, hook.z, 10, 3); if (me.ground) { me.vy = Math.max(me.vy, 5); me.ground = false; }
+    const d = [hook.x - me.x, hook.y - me.y - 1.1, hook.z - me.z], l = hypot(...d) || 1; me.vx += d[0] / l * 7; me.vy += d[1] / l * 7; me.vz += d[2] / l * 7; me.dipV -= 0.5; }        // the line goes taut with a tug
 }
-function reel(dt) {
-  const x = hook.x - me.x, y = hook.y - me.y - 1.1, z = hook.z - me.z, l = hypot(x, y, z) || 1, k = 1 - Math.exp(-7 * dt), v = HOOK.speed;
-  const slow = hypot(me.x - (hook.px ?? me.x - 1), me.y - (hook.py ?? 0), me.z - (hook.pz ?? 0)) < 4 * dt; hook.stuck = slow ? hook.stuck + dt : 0; Object.assign(hook, { px: me.x, py: me.y, pz: me.z });
-  if (l < 1.9 || hook.t > 3 || hook.stuck > 0.18) { letGo(); return; }
-  me.vx += (x / l * v - me.vx) * k; me.vy += (y / l * v + 1.5 - me.vy) * k; me.vz += (z / l * v - me.vz) * k; me.ground = false;
+/* The rope. It's a length that only gets shorter, with a winch on it. You keep whatever speed you had, you've still got some weight, and you
+   can push yourself about, so you swing round corners and come off it in an arc. S stops the winch, to hang and swing. dx, dz: where you're pushing */
+function reel(dt, dx, dz, hold) {
+  let x = hook.x - me.x, y = hook.y - me.y - 1.1, z = hook.z - me.z; const l = hypot(x, y, z) || 1, H = HOOK; x /= l; y /= l; z /= l;
+  const slow = hypot(me.x - (hook.px ?? me.x - 1), me.y - (hook.py ?? 0), me.z - (hook.pz ?? 0)) < 2.5 * dt; hook.stuck = slow && !hold ? hook.stuck + dt : 0; Object.assign(hook, { px: me.x, py: me.y, pz: me.z });
+  hook.len = Math.min(hook.len ?? l, l + 0.05); let to = me.vx * x + me.vy * y + me.vz * z;       // how fast you're closing on it
+  const near = l < (hook.top > -1e8 ? 3.1 : 2.1), past = l < 9 && to < -2 && !hold && hook.t > 0.25;
+  if (near && !hold || past || hook.t > (hold ? 12 : 7) || hook.stuck > 0.25) { letGo(); return; }
+  me.ground = false; me.vy -= config.weight * H.hang * dt;
+  // Sideways speed bleeds off slowly, which is what brings you round on to the hook in the end
+  const bleed = 1 - Math.exp(-(hold ? 0.12 : 0.85) * dt); me.vx -= (me.vx - x * to) * bleed; me.vy -= (me.vy - y * to) * bleed; me.vz -= (me.vz - z * to) * bleed;
+  if (!hold) { const ease = Math.min(1, hook.t / 0.16), more = clamp(H.speed - to, 0, H.pull * ease * dt); me.vx += x * more; me.vy += y * more; me.vz += z * more; }
+  me.vx += dx * H.steer * dt; me.vz += dz * H.steer * dt;
+  to = me.vx * x + me.vy * y + me.vz * z; const out = l - hook.len; if (out > 0 && to < out * 6) { const k = out * 6 - to; me.vx += x * k; me.vy += y * k; me.vz += z * k; }       // taut
+  const v = hypot(me.vx, me.vy, me.vz), most = H.speed * 1.25; if (v > most) { const k = lerp(1, most / v, Math.min(1, dt * 6)); me.vx *= k; me.vy *= k; me.vz *= k; }
+}
+
+/* ---------- Wingsuit ---------- */
+/* Your boost used up, a press in the air spreads the wings. You fly where you look, a little below it: diving picks up speed, and pulling up
+   spends it, until you're too slow to stay up. Another press folds them, and so does a wall or the ground */
+function spread() {
+  const v = hypot(me.vx, me.vz), d = facing(me.yaw, 0); me.wings = true; me.burn = 0; me.slide = 0; me.duck = false;
+  if (v < 13) { me.vx += d[0] * (13 - v); me.vz += d[2] * (13 - v); } sound.wings(true); me.dipV -= 0.7;
+}
+function fold() { if (me.wings) { me.wings = false; sound.wings(false); } }
+function fly(dt, r) {
+  const F = config.wings, v = hypot(me.vx, me.vy, me.vz) || 1, up = clamp(me.pitch, -1.3, 0.95) - F.sink - Math.max(0, F.stall - v) * 0.17, want = facing(me.yaw - r * 0.5, Math.max(-1.45, up)), k = 1 - Math.exp(-F.turn * clamp(v / 16, 0.6, 1.3) * dt);
+  const d = [me.vx, me.vy, me.vz].map((q, i) => lerp(q / v, want[i], k)), n = hypot(...d) || 1, V = clamp(v + (-d[1] / n * F.dive - F.drag * v * v - 350 / (v * v)) * dt, 5, F.most);        // hanging on the edge of a stall costs you too
+  me.vx = d[0] / n * V; me.vy = d[1] / n * V; me.vz = d[2] / n * V; me.hops = 0;
 }
 
 /* ---------- Walls and ledges ---------- */
@@ -145,7 +173,7 @@ function walk(dt) {
   const l = hypot(f, r) || 1, stagger = f || r ? me.drunk * Math.sin(clock * 1.4) * 0.55 : 0, s = Math.sin(me.yaw + stagger), c = Math.cos(me.yaw + stagger);
   // Sprinting is only forwards, gets going within a stride, and stops the moment you want to shoot
   const fast = (keys.has('ShiftLeft') || keys.has('ShiftRight')) && f > 0 && !(gun.want && !gun.mustRelease) && !gun.trigger && clock - (gun.asked ?? -9) > 0.45 && clock - me.shotAt > 0.15;
-  if (me.duck && (fast || !me.ground && me.off > 0.25 || me.slide > 0 || me.wall || hook && hook.on || keys.has('Space'))) me.duck = false;
+  if (me.duck && (fast || !me.ground && me.off > 0.25 || me.slide > 0 || me.wall || hook && hook.on || me.wings || keys.has('Space'))) me.duck = false;
   me.fast = fast; me.run = clamp(me.run + (fast ? dt / config.sprintUp : -dt * 5), 0, 1);
   const speed = (gun.want && !gun.mustRelease ? config.walk * spec().grip.slow : lerp(config.walk, config.sprint, me.run * (2 - me.run)) * spec().grip.move) * (me.cig > 0 ? config.rush.feet : 1) * (gun.trigger && spec().slow || 1) * (me.on.speed > 0 ? 1.3 : 1) * (me.numb > 0 ? 0.38 : me.slow > 0 ? 0.45 : 1) * (f < 0 ? config.back : r && !f ? config.sidle : 1) * (me.duck ? config.creep : 1);
   const tx = (-s * f + c * r) / l * speed, tz = (-c * f - s * r) / l * speed, grip = 1 - Math.exp(-(!me.ground ? f || r ? 3.4 : 0.6 : iceAt(me.x, me.z) && me.y < terrain(me.x, me.z) + 0.2 ? f || r ? 2.6 : 0.8 : f || r ? lerp(6.5, 5.5, me.run) : 5.5) * dt);     // builds up, glides out
@@ -155,12 +183,13 @@ function walk(dt) {
     me.slide = config.slideTime; me.slideWant = -9; me.sdx = k[0] / n; me.sdz = k[1] / n; me.slideFrom = Math.min(config.slideSpeed + 3, Math.max(config.slideSpeed * lerp(0.75, 1, me.run), pace + 1.5));
     sound.slide(underfoot()); puff(me.x, me.y + 0.1, me.z, 18, 5);
   }
-  const go = f || r ? [tx / speed, tz / speed] : null, air = !me.ground && !(hook && hook.on), wall = me.wall;
+  const go = f || r ? [tx / speed, tz / speed] : null, air = !me.ground && !(hook && hook.on), wall = me.wall; if (me.ground) fold();
   if (wall) {
     const w = wallBy(me.x, me.z, 0.5, wall), into = go ? go[0] * wall.ux + go[1] * wall.uz : 0; wall.t += dt; wall.lost = w ? 0 : wall.lost + dt; if (w) wall.gap = w.gap;
     if (!air || wall.t > config.wallTime || wall.lost > 0.22 || into < 0.3 || go[0] * wall.nx + go[1] * wall.nz > 0.6 || clock - me.slideWant < 0.05 || (wall.t > 0.1 && wall.moved < wall.v * 0.4)) offWall(false);
-  } else if (air && go) wallRun(...go);
-  if (hook && hook.on) { /* the rope is doing the work */ }
+  } else if (air && go && !me.wings) wallRun(...go);
+  if (me.wings) { if (me.numb > 0 || me.climb || me.wall) fold(); else fly(dt, r); }
+  if (me.wings || hook && hook.on) { /* the cloth or the rope is doing the work */ }
   else if (me.wall) {
     const w = me.wall, late = w.t / config.wallTime; w.v += (Math.max(w.v, config.wallSpeed) - w.v) * Math.min(1, dt * 4);
     me.vx = w.ux * w.v - w.nx * (w.lost ? 0 : (w.gap - 0.12) * 9); me.vz = w.uz * w.v - w.nz * (w.lost ? 0 : (w.gap - 0.12) * 9); me.vy -= config.weight * lerp(0.1, 0.32, late) * dt;
@@ -178,12 +207,14 @@ function walk(dt) {
   }
   if (me.ground) me.off = 0; else me.off = (me.off || 0) + dt;
   if (keys.has('Space') && me.vy <= 0.01 && (me.ground || me.off < 0.1)) { me.vy = config.jump; sound.step(underfoot(), 0.4, 1.1); me.ground = false; me.off = 1; me.jumpWant = -9; if (me.slide > 0) { me.slide = 0; me.slideAt = clock; } }
-  else if (clock - me.jumpWant < 0.16 && air) {          // a fresh press in the air: off the wall, or a second jump
-    if (me.wall || clock - me.wallAt < 0.16) { me.jumpWant = -9; offWall(true); }
+  else if (clock - me.jumpWant < 0.16 && air) {          // a fresh press in the air: off the wall, a second jump, or the wings
+    if (me.wings) { me.jumpWant = -9; fold(); }
+    else if (me.wall || clock - me.wallAt < 0.16) { me.jumpWant = -9; offWall(true); }
     else if (me.hops > 0 && !(me.vy < -2 && me.y + me.vy * 0.11 < floorAt(me.x, me.z, me.y)) && !(go && mantle(...go))) {      // about to land: save it for the ground
       me.jumpWant = -9; me.hops--; me.burn = config.boost.time; me.vy = Math.max(me.vy, config.boost.kick); const v = Math.max(pace, speed * 0.8); if (go) { me.vx += (go[0] * v - me.vx) * 0.4; me.vz += (go[1] * v - me.vz) * 0.4; }
       me.dipV -= 0.8; sound.hop(); puff(me.x, me.y + 0.1, me.z, 14, 3.5);
     }
+    else if (me.hops < 1 && !W.mp && !(me.burn > 0) && me.y - floorAt(me.x, me.z, me.y) > 2.2) { me.jumpWant = -9; spread(); }
     if (me.climb) { me.jumpWant = -9; return; }
   }
   if (me.burn > 0) {                                     // thrusters: they push for as long as the key is held, up to a point
@@ -193,15 +224,17 @@ function walk(dt) {
       if (Math.random() < dt * 50) { const c = Math.cos(me.yaw), s = Math.sin(me.yaw), q = Math.random() < 0.5 ? -0.2 : 0.2; puff(me.x + c * q + s * 0.2, me.y + 0.7, me.z - s * q + c * 0.2, 2, 1.6, [0.6, 0.85, 1], 0.7, 0.06); }
     }
   }
-  if (hook && hook.on) reel(dt); else if (!me.wall) me.vy -= config.weight * dt;
+  if (hook && hook.on) reel(dt, go ? go[0] : 0, go ? go[1] : 0, f < 0); else if (!me.wall && !me.wings) me.vy -= config.weight * dt;
   const X0 = me.x, Z0 = me.z; me.x += me.vx * dt; me.z += me.vz * dt; me.y += me.vy * dt;
   pushFromCar(me, 0.4);
   if (me.vy > 0) for (const s of around(me.x, me.z)) if (s.lo > me.y && me.y + 1.8 > s.lo && me.y + 1.8 - me.vy * dt < s.lo + 0.15 && Math.abs(me.x - s.x) < s.hx + 0.1 && Math.abs(me.z - s.z) < s.hz + 0.1) { me.y = s.lo - 1.8; me.vy = 0; }      // mind your head
   const bumped = unstick(me, 0.4, me.y); if (me.wall && dt > 0) me.wall.moved = hypot(me.x - X0, me.z - Z0) / dt;
-  if (bumped && go && air && !me.wall && mantle(...go)) return;
+  if (me.wings && dt > 0) { const was = hypot(me.vx, me.vz) * dt; if (bumped && hypot(me.x - X0, me.z - Z0) < was * 0.55) { const d = facing(me.yaw, 0); fold(); me.hops = 1; if (mantle(d[0], d[2])) return; me.vx *= 0.25; me.vz *= 0.25; me.vy = Math.max(me.vy, -2); shake = Math.max(shake, 0.25); sound.step('hard', 0.6, 0.8); } }        // flew into something
+  if (bumped && go && air && !me.wall && !me.wings && mantle(...go)) return;
   { const lid = W.lid(me.x, me.z) - 2.2; if (me.y > lid) { me.y = lid; me.vy = Math.min(0, me.vy); } }       // bumped your head on the glass
   const floor = floorAt(me.x, me.z, me.y);
   if (me.y <= floor || (me.ground && me.y - floor < 0.36 && me.vy <= 0)) {
+    if (me.wings) { const v = hypot(me.vx, me.vz); fold(); if (v > 8) { Object.assign(me, { slide: config.slideTime * 1.2, sdx: me.vx / v, sdz: me.vz / v, slideFrom: Math.min(v, config.slideSpeed + 7) }); sound.slide(underfoot()); puff(me.x, floor + 0.1, me.z, 22, 5); } }        // and skid to a stop
     if (me.vy < -3) me.dipV -= Math.min(3.2, -me.vy * 0.22);     // knees
     if (me.vy < -9) puff(me.x, floor, me.z, 10, 2.5); if (me.vy < -3) sound.land(underfoot(me.x, floor, me.z), clamp(-me.vy / 16, 0.15, 1));
     me.y = floor; me.vy = 0; me.ground = true; me.hops = 1; me.wall = me.wallOff = null; me.wallAt = -9;
@@ -216,9 +249,10 @@ function walk(dt) {
 const rushed = () => me.cig > 0 ? config.rush.hands : 1;       // how quick your hands are
 const lowered = () => me.tote > 0.12;
 function stepMe(dt) {
-  stepVices(dt); glide(dt); stepHook(dt); sound.thrust(me.burn > 0, hook && hook.on ? clamp(hypot(me.vx, me.vy, me.vz) / HOOK.speed, 0.3, 1.2) : 0);
+  stepVices(dt); glide(dt); stepHook(dt); sound.thrust(me.burn > 0, hook && hook.on ? clamp(hypot(me.vx, me.vy, me.vz) / HOOK.speed, 0.3, 1.2) * (keys.has('KeyS') ? 0.01 : 1) : 0, me.wings ? clamp(hypot(me.vx, me.vy, me.vz) / 34, 0.3, 1.2) : hook && hook.on ? 0.3 : 0);
+  { const out = me.wings && !gun.want && !gun.trigger && gun.reload <= 0 && !gun.wheel && clock - me.shotAt > 0.7 ? 1 : 0; me.spread += (out - me.spread) * (1 - Math.exp(-(out ? 8 : 18) * dt)); }       // arms out, until you want your gun
   if (me.driving) {                                      // you are wherever the car is
-    me.climb = me.wall = null;
+    me.climb = me.wall = null; fold(); me.spread = 0;
     Object.assign(me, { x: car.x, y: car.y, z: car.z, vx: car.vx, vy: 0, vz: car.vz });
     if (!(clock < me.burnAt) && lavaAt(car.x, car.z) && car.y < terrain(car.x, car.z) + 1) { me.burnAt = clock + 0.35; hurtMe(14, car.x, car.z); puff(car.x, car.y + 0.3, car.z, 14, 4, [1, 0.45, 0.1], 0.6, 0.1); }
     if (me.gunner) stepBedGun(dt);

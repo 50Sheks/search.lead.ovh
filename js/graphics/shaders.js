@@ -63,14 +63,16 @@ vec3 made(int mat, vec3 c, inout vec3 n, float dist, vec2 u, float px, inout flo
     vec3 g = mat == 5 && big.x > max(big.y, big.z) ? q.yzx : big.z > big.y ? q : q.xzy;                // the long way is up
     u = mat == 4 ? vec2(g.x + g.y, g.z) : mat == 5 ? vec2(g.x + g.y * .56, g.z) : mat == 13 ? vW.xz + vW.y * .74 : vec2(atan(g.x, g.y) * .159155, g.z);
     if (mat == 6 || mat == 18) { vec3 a = abs(n); u = a.y > .6 ? q.xz : a.x > a.z ? q.zy : q.xy; }
+    if (mat == 7 && vC.a < -7.2) { vec3 a = abs(n); u = (a.y > .7 ? q.xz : a.x > a.z ? q.zy : q.xy) ; if (vC.a < -7.35) { vec2 b = u * vec2(13., 17.) + vec2(big.x, big.y) * 9.; float k = smoothstep(.46, .52, noise(b) * .7 + noise(b * 2.3 + 7.) * .3), j = smoothstep(.56, .6, noise(b * 1.4 + 31.)); c *= mix(1.12, .62, k); c = mix(c, c * vec3(1.75, 1.45, 1.2), j * (1. - k)); } u *= vec2(8., 5.); seenAt *= 7.; }       // clothes: the same weave, far finer and laid flat, and blotches for camouflage
   } else { seenAt = px * .5; c *= .92 + .16 * noise(u * vec2(.7, .35)); }
 #ifdef SLANT
   vec2 at = u * h.xy; vec4 m = mat > 8 && mat < 13 || mat == 15 || mat == 16 ? textureGrad(skins, vec3(at, float(mat)), dFdx(at), dFdy(at)) : textureLod(skins, vec3(at, float(mat)), log2(.55 + seenAt * h.z));       // walls and roofs stay sharp seen from the side
 #else
   vec4 m = textureLod(skins, vec3(u * h.xy, float(mat)), log2(.55 + seenAt * h.z));
 #endif
+  if (mat == 18 && max(big.x, max(big.y, big.z)) > 4.) m = vec4(mix(.5, m.r, .4), m.g * .4, m.b, m.a * .4);       // a yard's worth of it is smoother
   gl = m.b; c = c * (m.r * 2. + h.w * n.y - vec3(0., .12, .16) * m.a) + m.g;
-  n = relief(n, m.r, (mat == 4 ? .0006 : mat == 6 ? .0008 : mat == 5 ? .006 : mat == 7 ? .0035 : mat < 9 || mat == 17 ? .008 : mat == 12 ? .09 : mat == 9 ? .03 : .045) * exp(-dist * .045)); return c;
+  n = relief(n, m.r, (mat == 4 ? .0006 : mat == 6 ? .0008 : mat == 5 ? .006 : mat == 7 ? (vC.a < -7.2 ? .0005 : .0035) : mat < 9 || mat == 17 ? .008 : mat == 12 ? .09 : mat == 9 ? .03 : .045) * exp(-dist * .045)); return c;
 }
 #endif
 bool inTown(vec2 p) { return city.z > 0. ? length(p) < city.z : max(abs(p.x), abs(p.y)) < -city.z; }
@@ -166,6 +168,9 @@ void main() {
   bool windows = facade && abs(n.y) < .5; float id = floor(fract(dot(base, vec3(37.1, 91.7, 53.3))) * 64.), kind = floor(id / 9.); vec3 wall = base;
   int stuff = windows ? (kind == 1. || kind == 2. || kind == 5. ? 9 : kind == 4. ? 15 : 10) : mat > 3 && seen > .22 ? mat : 0;
   if (stuff > 0) wall = made(stuff, base, n, dist, wu, wpx, gloss);
+  // Gun bodies: how long the normal is says how dark each part is, and edges have 1 added. The finish wears off those first
+  float worn = 0.; bool cutOut = vC.a < -1. && abs(fract(-vC.a * 10.) - .2) < .06 && vC.a > -7.;
+  if (cutOut) { float k = length(vN) * vK.x; worn = step(1.35, k); k -= worn; worn *= mat > 4 ? .3 : .55 + .45 * noise(vL.zy * 90. + vL.x * 40.); wall *= k; wall = mix(wall, wall * 1.55 + .035, worn); }
   if (!windows) base = wall; else {                         // rows of windows, some with the lights on
       vec2 u = vec2(abs(n.x) > .5 ? vW.z : vW.x, vW.y - .3) / vec2(2.4, 3.2), f = fract(u);
 #ifdef SLANT
@@ -293,6 +298,9 @@ void main() {
   if (mat == 13) light += sunlight * sh * vec3(.5, .56, .2) * (max(-dot(n, sun), 0.) * .8 + pow(max(-dot(v, sun), 0.), 5.) * .9);        // and comes through leaves
 #endif
   vec3 col = base * light + high * .85 * pow(1. - max(dot(n, v), 0.), 3.) * .35;
+#if !defined(LAND) && !defined(QUICK)
+  if (cutOut && !shiny) { float m = max(dot(n, normalize(v + sun)), 0.); col += sunlight * sh * pow(m, 30.) * (.1 + .5 * worn) + mix(low, high, smoothstep(-.3, .9, reflect(-v, n).y)) * (mat == 4 ? .07 : .025); }        // a sheen on the steel
+#endif
 #ifdef FINE
   if (!shiny && gloss < .9) { float m = max(dot(n, normalize(v + sun)), 0.); col += sunlight * sh * max(dot(n, sun), 0.) * (mat == 4 ? pow(m, 48.) * .55 : mat == 13 || mat == 8 ? pow(m, 14.) * .05 : pow(m, 26.) * .09); }        // everything shines a little
 #endif

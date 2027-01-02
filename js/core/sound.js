@@ -19,7 +19,7 @@ function initAudio() {
     // The turbo: air rushing in, and more of a breath than a whistle on top of it
     const rush = filter('bandpass', 800, 0.8), rushOn = vol(), pipes = filter('bandpass', 2400, 2.6), whistle = vol(), whine = vol(); chain(air, rush, rushOn, out); chain(air, pipes, whistle, out); whine.connect(out);
     const nf = filter('bandpass', 1000, 1), jet = vol(); skid = vol(); skid.tone = nf.frequency; skid.keen = nf.Q; chain(air, nf, skid, out); chain(air, filter('bandpass', 3000, 0.6), jet, out);        // tyres, and the hiss of the bottle
-    engine = { under, real, ef, g, rush, rushOn, pipes, whistle, whine, jet, kind: null, loops: null, tapes: null, blower: null, squeal: null }; rig = { roar: vol(), spit: vol(), reel: null, on: false, held: {} }; chain(air, filter('lowpass', 620, 1.1), rig.roar, out); chain(air, filter('bandpass', 3200, 0.5), rig.spit, out); stockUp(); fetchSounds();
+    engine = { under, real, ef, g, rush, rushOn, pipes, whistle, whine, jet, kind: null, loops: null, tapes: null, blower: null, squeal: null }; rig = { roar: vol(), spit: vol(), wind: vol(), howl: filter('bandpass', 500, 0.5), reel: null, on: false, held: {} }; chain(air, filter('lowpass', 620, 1.1), rig.roar, out); chain(air, rig.howl, rig.wind, out); chain(air, filter('bandpass', 3200, 0.5), rig.spit, out); stockUp(); fetchSounds();
   } catch { ac = null; }
 }
 // Plays something already made. at: how fast, and so how high. dull: cuts off everything above that many Hz. pan: -1 left to 1 right
@@ -29,7 +29,7 @@ function play(buffer, gain, at = 1, dull = 0, pan = 0) {
   if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; end.connect(p); end = p; }
   end.connect(g); g.connect(out); s.start(); return { s, g };
 }
-function hushAll() { if (!ac) return; for (const g of [hum, skid, engine.g, engine.jet, engine.rushOn, engine.whistle, engine.whine, rig.roar, rig.spit, rig.reel?.g, engine.squeal?.g, ...Object.values(rig.held).map(h => h.g)]) if (g) { g.gain.cancelScheduledValues(0); g.gain.value = 0; } }
+function hushAll() { if (!ac) return; for (const g of [hum, skid, engine.g, engine.jet, engine.rushOn, engine.whistle, engine.whine, rig.roar, rig.spit, rig.wind, rig.reel?.g, engine.squeal?.g, ...Object.values(rig.held).map(h => h.g)]) if (g) { g.gain.cancelScheduledValues(0); g.gain.value = 0; } }
 // Something recorded, going round and round until it's stopped. Silent to begin with
 function loopOn(name, into) { const c = clips.get(name), s = ac.createBufferSource(), g = ac.createGain(); s.buffer = c.b; s.loop = true; s.loopStart = c.from; s.loopEnd = c.from + c.long; g.gain.value = 0; s.connect(g); g.connect(into); s.start(0, c.from + Math.random() * c.long); return { s, g, f: c.f }; }
 // The same for something made here
@@ -115,12 +115,13 @@ const sound = {
     else if (k === 'shell') { n(2200, 1500, 0.045, 0.4); tone('sine', 260, 150, 0.04, 0.18); } else if (k === 'ping') { tone('sine', 2960, 2930, 0.7, 0.2); tone('sine', 4470, 4440, 0.45, 0.11); tone('triangle', 6900, 6800, 0.16, 0.06); n(4200, 3000, 0.04, 0.3); } else if (k === 'ratchet') for (let i = 0; i < 7; i++) hiss(3600, 3000, 0.018, 0.22, 'bandpass', i * 0.026 * (1 + i * 0.12)); else if (k === 'tink') { const f = rand(2600, 3800); tone('sine', f, f * 0.97, 0.09, 0.035); } else n(700, 1500, 0.1, 0.18);
   },
   hop() { hiss(5200, 420, 0.13, 0.7); hiss(300, 90, 0.22, 0.8); tone('sine', 120, 46, 0.18, 0.6); },          // the jetpack lighting: thrust() carries it on
-  // The jetpack for as long as it burns, and the winch hauling you in: how fast, or 0
-  thrust(burn, haul) {
-    if (!ac || !burn && !haul && !rig.on) return; const t = ac.currentTime; if (burn !== rig.burn) { rig.burn = burn; rig.roar.gain.setTargetAtTime(burn ? 1.5 : 0, t, burn ? 0.02 : 0.09); rig.spit.gain.setTargetAtTime(burn ? 0.3 : 0, t, burn ? 0.012 : 0.05); if (!burn) hiss(1900, 500, 0.18, 0.14, 'bandpass'); }
+  wings(out) { hiss(out ? 380 : 900, out ? 1500 : 300, 0.24, 0.9, 'bandpass'); hiss(160, 70, 0.2, 0.9); for (let i = 1; i < 4; i++) hiss(700, 300, 0.05, 0.4 / i, 'bandpass', 0.06 + i * 0.055); },       // cloth cracking open
+  // The jetpack for as long as it burns, the winch hauling you in (how fast, or 0), and the wind in a wingsuit (the same)
+  thrust(burn, haul, gale = 0) {
+    if (!ac || !burn && !haul && !gale && !rig.on) return; rig.wind.gain.setTargetAtTime(gale * gale * 0.9, ac.currentTime, 0.12); rig.howl.frequency.setTargetAtTime(380 + gale * 900, ac.currentTime, 0.15); const t = ac.currentTime; if (burn !== rig.burn) { rig.burn = burn; rig.roar.gain.setTargetAtTime(burn ? 1.5 : 0, t, burn ? 0.02 : 0.09); rig.spit.gain.setTargetAtTime(burn ? 0.3 : 0, t, burn ? 0.012 : 0.05); if (!burn) hiss(1900, 500, 0.18, 0.14, 'bandpass'); }
     if (haul && !rig.reel) { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = takes('winch', '', 1); s.loop = true; g.gain.value = 0; s.connect(g); g.connect(out); s.start(); rig.reel = { s, g }; }
     if (rig.reel) { rig.reel.g.gain.setTargetAtTime(haul ? 0.42 : 0, t, 0.025); if (haul) rig.reel.s.playbackRate.setTargetAtTime(0.75 + 0.6 * haul, t, 0.09); else { rig.reel.s.stop(t + 0.2); rig.reel = null; } }
-    rig.on = burn || haul > 0;
+    rig.on = burn || haul > 0 || gale > 0;
   },
   unhook() { hiss(2600, 1300, 0.05, 0.4, 'bandpass'); tone('square', 310, 130, 0.05, 0.12); hiss(4200, 1500, 0.22, 0.12, 'bandpass', 0.03); },
   climb() { sound.step('hard', 0.5, 0.85); hiss(520, 220, 0.16, 0.4, 'lowpass', 0.07); tone('sine', 120, 70, 0.08, 0.25, 0.16); },

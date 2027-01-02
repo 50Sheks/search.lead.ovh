@@ -90,8 +90,8 @@ function* meshes() {
   /* The bodies you see up close. A fine grid is stretched over each car: rows across it, columns along it. Each cell goes to
      the paint, the glass or the dark trim, so wheel arches are real holes and pillars run up into the roof. */
   const coachwork = function* (M, outline) {               // outline: only work out its curves, which is quick. It pauses often, so it can be spread over several frames
-    const paint = [], glass = [], dark = [], put = { paint, glass, dark };
-    const skin = function* (rows, pick) {                       // rows: from tail to nose, each running from the bottom, round the +x side and back
+    const paint = [], glass = [], dark = [], put = { paint, glass, dark, Lens: [], Lamp: [], Tail: [], Chrome: [], Amber: [] }, [SQ, CREASE, DEEP, ...SWEEP] = M.look.cut, DOME = SWEEP[4];
+    const skin = function* (rows, pick, whole) {                       // rows: from tail to nose, each running from the bottom, round the +x side and back
       const n = rows[0].length, F = [], unit = v => { const l = hypot(...v); return l > 1e-9 ? v.map(k => k / l) : null; };
       for (let i = 0; i < rows.length - 1; i++) { yield; F.push([]); for (let j = 0; j < n; j++) { const a = rows[i][j], b = rows[i + 1][j], c = rows[i + 1][(j + 1) % n], d = rows[i][(j + 1) % n], p = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], q = [d[0] - b[0], d[1] - b[1], d[2] - b[2]]; F[i].push(unit([q[1] * p[2] - q[2] * p[1], q[2] * p[0] - q[0] * p[2], q[0] * p[1] - q[1] * p[0]])); } }
       const N = (i, j, f) => { const s = [0, 0, 0]; for (const a of [i - 1, i]) for (const b of [(j + n - 1) % n, j % n]) { const g = F[a] && F[a][b]; if (g && g[0] * f[0] + g[1] * f[1] + g[2] * f[2] > 0.72) for (let k = 0; k < 3; k++) s[k] += g[k]; } return unit(s) || f; };       // rounded, but edges stay edges
@@ -99,27 +99,46 @@ function* meshes() {
         if (!j) yield; const f = F[i][j], to = f && pick(i, Math.min(j, n - 1 - j)); if (!to) continue;
         quad(put[to], rows[i][j], rows[i + 1][j], rows[i + 1][(j + 1) % n], rows[i][(j + 1) % n], N(i, j, f), N(i + 1, j, f), N(i + 1, j + 1, f), N(i, j + 1, f));
       }
-      for (const [i, d] of [[0, -1], [rows.length - 1, 1]]) if (pick(-1, 0)) { const y = rows[i].reduce((t, q) => t + q[1], 0) / n; for (let j = 0; j < n; j++) put[pick(-1, 0)].push(0, y, rows[i][0][2], 0, 0, d, ...rows[i][j], 0, 0, d, ...rows[i][(j + 1) % n], 0, 0, d); }
+      for (const [i, d] of [[0, -1], [rows.length - 1, 1]]) if (pick(-1, 0)) {        // capped, in rings so that it can bow
+        const y = rows[i].reduce((t, q) => t + q[1], 0) / n, z = rows[i][0][2], nosy = whole, P = (j, k) => { const q = rows[i][j % n], x = q[0] * k, h = lerp(y, q[1], k); return [x, h, nosy ? bend(x, h, d > 0 ? ends[1] : ends[0]) : z]; }, normal = p => { if (!nosy) return [0, 0, d]; const E = d > 0 ? ends[1] : ends[0], a = (bend(p[0] + 0.01, p[1], E) - bend(p[0] - 0.01, p[1], E)) / 0.02, b = (bend(p[0], p[1] + 0.01, E) - bend(p[0], p[1] - 0.01, E)) / 0.02, l = hypot(a, b, 1); return [-a / l * d, -b / l * d, d / l]; };
+        for (let r = 0; r < 4; r++) for (let j = 0; j < n; j++) { const q = [P(j, r / 4), P(j, (r + 1) / 4), P(j + 1, (r + 1) / 4), P(j + 1, r / 4)]; quad(put[pick(-1, 0)], ...q, ...q.map(normal)); }
+      }
     };
     const round = (half, z) => [...half, ...half.slice(1, -1).reverse().map(([x, y]) => [-x, y])].map(([x, y]) => [x, y, z]), spread = (list, gap) => list.sort((a, b) => a - b).filter((z, i, l) => !i || z - l[i - 1] > gap);
     // --- the body. Arches: R0 across, centred a wheel's height up, with a lip flared out round them
     const R0 = 0.392, CY = 0.5, FLARE = M.cls === 'super' ? 0.045 : M.wide ? 0.07 : 0.032, ends = [M.shell[0][0], M.shell[M.shell.length - 1][0]];
-    const SIDE = [[0, 0.95], [0.08, 0.974], [0.2, 0.988], [0.38, 0.996], [0.5, 1.001], [0.6, 1.005], [0.625, 0.991], [0.8, 0.978], [0.9, 0.955], [0.96, 0.925]], round1 = flowing(SIDE), LEVELS = [0, 0.04, 0.08, 0.16, 0.28, 0.42, 0.55, 0.6, 0.625, 0.7, 0.8, 0.88, 0.935, 0.96], TOPS = [0.9, 0.875, 0.835, 0.78, 0.72, 0.65, 0.58, 0.52, 0.465, 0.45, 0.3, 0.15, 0];
+    // The side, from the sill (0) to the top of the wing (1): somewhere between a pebble and a brick, with a crease along it
+    const SIDE = [[0, 0.915, 0.968], [0.08, 0.95, 0.984], [0.2, 0.978, 0.992], [0.34, 0.995, 0.997], [0.5, 1.003, 1], [0.66, 0.996, 1], [0.8, 0.973, 0.994], [0.9, 0.944, 0.982], [0.96, 0.915, 0.964]], plainSide = flowing(SIDE.map(([t, a, b]) => [t, lerp(a, b, SQ)])), round1 = t => [plainSide(t)[0] + DEEP * (t < CREASE ? 0.009 * Math.max(0, 1 - (CREASE - t) / 0.13) ** 2 : -0.007 * clamp((t - CREASE) / 0.022, 0, 1) * Math.max(0, 1 - (t - CREASE) / 0.3))];
+    const LEVELS = [0, 0.04, 0.08, 0.16, 0.28, CREASE - 0.12, CREASE - 0.05, CREASE, CREASE + 0.022, (CREASE + 0.84) / 2, 0.84, 0.9, 0.935, 0.96].sort((a, b) => a - b), TOPS = [0.9, 0.875, 0.835, 0.78, 0.72, 0.65, 0.58, 0.52, 0.465, 0.45, 0.3, 0.15, 0];
     const form = z => {
       let [w, lo, wing, mid] = M.at(z); for (const a of M.axles) { const k = clamp(1 - Math.abs(z - a) / 0.62, 0, 1); wing += Math.max(0, 0.93 - M.at(a)[2]) * k * k * (3 - 2 * k); }        // low noses bulge up over the wheels
-      const e = 1 - Math.min(z - ends[0], ends[1] - z) / 0.08; if (e > 0) { const s = 0.07 * (1 - Math.sqrt(Math.max(0, 1 - e * e))); w -= s; wing -= s * 0.6; mid -= s * 0.6; lo += s * 0.4; }
+      const e = 1 - Math.min(z - ends[0], ends[1] - z) / 0.08; if (e > 0) { const s = lerp(0.1, 0.035, SQ) * (1 - Math.sqrt(Math.max(0, 1 - e * e))); w -= s; wing -= s * 0.6; mid -= s * 0.6; lo += s * 0.4; }
       const dz = Math.min(...M.axles.map(a => Math.abs(z - a)));
       const flare = y => { const r = y > CY ? hypot(dz, y - CY) : dz, k = clamp(1 - (r - R0) / 0.16, 0, 1); return FLARE * k * k * (3 - 2 * k); };
       const x = y => { const t = clamp((y - lo) / (wing - lo), 0, 1); return w * round1(t)[0] + flare(y); };
-      const deck = M.bed && z > M.bed[0] && z < M.bed[1], over = f => { if (deck && f < 0.88) return M.bed[2]; const k = clamp((f - 0.45) / 0.42, 0, 1); return lerp(mid, wing, k * k * (3 - 2 * k)) + 0.012 * Math.max(0, 1 - (f / 0.5) ** 2) + (f < 0.46 ? 0.007 : 0); };
+      const deck = M.bed && z > M.bed[0] && z < M.bed[1], over = f => { if (deck && f < 0.88) return M.bed[2]; const k = clamp((f - 0.45) / 0.42, 0, 1); return lerp(mid, wing, k * k * (3 - 2 * k)) + 0.012 * Math.max(0, 1 - (f / 0.5) ** 2) + (f < 0.46 ? 0.007 : 0) + (z > 0 && f < 0.3 ? DOME * 0.014 * Math.min(1, (0.3 - f) / 0.05) : 0) - (1 - SQ) * 0.03 * Math.max(0, (f - 0.6) / 0.4) ** 2; };
       return { w, lo, wing, dz, x, over, flare };
     };
-    M.form = form; if (outline) return;                  // whatever's fitted later follows the same curves
+    M.form = form;
+    // Noses and tails are swept back towards their corners, and lean. bend() says where a point that far along really goes
+    const REACH = [ends[1] - M.axles[0] - 0.45, M.axles[1] - 0.45 - ends[0]];
+    const bend = (x, y, z) => {
+      const d = z > 0 ? 1 : -1, L = REACH[d > 0 ? 0 : 1], k = clamp(1 - (d > 0 ? ends[1] - z : z - ends[0]) / L, 0, 1); if (!k) return z; const [w, lo, wing] = M.at(z), [sweep, lean] = d > 0 ? SWEEP : SWEEP.slice(2);
+      return z - d * Math.min(0.6 * L, sweep * Math.min(1, Math.abs(x) / w) ** 2.5) * k * k * (3 - 2 * k) - d * clamp(lean * ((y - lo) / (wing - lo) - 0.45), -0.3 * L, 0.3 * L) * k * k * (3 - 2 * k);
+    };
+    // How far along the front (1) or back (-1) is, so far across and so high up
+    const cutAt = {}, face = (x, y, d) => {
+      const Q = cutAt[d] ||= [0, 0.003, 0.01, 0.022, 0.038, 0.058, 0.08, ...Array.from({ length: 36 }, (_, i) => 0.1 + i * 0.02)].map(e => { const z = d > 0 ? ends[1] - e : ends[0] + e; return [z, form(z)]; }); x = Math.abs(x);
+      const gap = q => Math.min(q.x(y) - x, q.over(Math.min(1, x / q.w)) - y); let was = 0;
+      for (let i = 0; i < Q.length; i++) { const g = gap(Q[i][1]); if (g >= 0) return bend(x, y, i ? lerp(Q[i - 1][0], Q[i][0], was / (was - g)) : Q[0][0]); was = g; }
+      return bend(x, y, Q[Q.length - 1][0]);
+    };
+    M.bend = bend; M.face = face; if (outline) return;                  // whatever's fitted later follows the same curves
     const bodyRow = (z, open) => {
       const q = form(z), ay = open ? Math.max(q.lo, Math.min(q.wing - 0.045, CY + Math.sqrt(Math.max(0, R0 * R0 - q.dz * q.dz)))) : q.lo, xi = q.w - 0.33, half = [[0, q.lo], [xi, q.lo], [xi, ay]];
       for (const t of LEVELS) { const y = Math.max(ay, lerp(q.lo, q.wing, t)); half.push([q.x(y), y]); }
       const f = q.flare(q.wing); for (const k of TOPS) half.push([q.w * k + f * clamp((k - 0.7) * 4, 0, 1), q.over(k) - (k > 0.87 ? 0.004 : 0)]);
-      return round(half, z);
+      return round(half, z).map(([x, y, z]) => [x, y, bend(x, y, z)]);
     };
     const plan = []; for (let z = ends[0]; z < ends[1]; z += 0.1) plan.push([z, 0]);
     for (const e of [0, 0.003, 0.01, 0.022, 0.038, 0.058, 0.08]) plan.push([ends[0] + e, 0], [ends[1] - e, 0]);
@@ -130,7 +149,7 @@ function* meshes() {
     stops.sort((a, b) => a[0] - b[0]);
     // The body's open under the cabin, so you can see in: a tub with a floor and sides, for the seats to sit in
     const inside = [M.cabin[0][0] - 0.16, M.cabin[M.cabin.length - 1][0] + 0.12], hole = z => { const k = (M.roofAt(z)[0] - 0.035) / form(z).w; return TOPS.find(q => q <= k) ?? 0; }, first = 3 + LEVELS.length, open = z => z < inside[0] && z > inside[1];
-    yield* skin(stops.map(q => bodyRow(...q)), (i, j) => i >= 0 && j >= first && open((stops[i][0] + stops[i + 1][0]) / 2) && TOPS[j - first] <= Math.min(hole(stops[i][0]), hole(stops[i + 1][0])) ? null : i >= 0 && (j < 5 || stops[i][1] !== stops[i + 1][1] || j >= first && TOPS[j - first] < 0.91 && load(stops[i][0]) && load(stops[i + 1][0])) ? 'dark' : 'paint');
+    yield* skin(stops.map(q => bodyRow(...q)), (i, j) => i >= 0 && j >= first && open((stops[i][0] + stops[i + 1][0]) / 2) && TOPS[j - first] <= Math.min(hole(stops[i][0]), hole(stops[i + 1][0])) ? null : i >= 0 && (j < 5 || stops[i][1] !== stops[i + 1][1] || j >= first && TOPS[j - first] < 0.91 && load(stops[i][0]) && load(stops[i + 1][0])) ? 'dark' : 'paint', true);
     { const Z = stops.map(q => q[0]).filter((z, i, l) => (z > inside[1] - 0.07 && z < inside[0] + 0.07) && (!i || z - l[i - 1] > 0.002)), F = 0.34, X = 0.53, edge = z => { const q = form(z), k = hole(z); return [q.w * k, q.over(k) - 0.004]; };
       for (let i = 1; i < Z.length; i++) { const a = Z[i - 1], b = Z[i], [p, h] = edge(a), [q, g] = edge(b), U = [0, 1, 0]; quad(dark, [-X, F, a], [X, F, a], [X, F, b], [-X, F, b], U, U, U, U); for (const s of [-1, 1]) { const N = [-s * 0.9, 0.44, 0]; quad(dark, [s * X, F, a], [s * X, F, b], [s * q, g, b], [s * p, h, a], N, N, N, N); } }
       for (const [z, d] of [[Z[0], 1], [Z[Z.length - 1], -1]]) { const [p, h] = edge(z), N = [0, 0.3, d]; quad(dark, [-X, F, z], [X, F, z], [p, h, z], [-p, h, z], N, N, N, N); } }
@@ -153,7 +172,7 @@ function* meshes() {
       return within(z, M.band) ? 'paint' : post && Math.abs(z - post) < 0.045 ? 'dark' : null;
     });
     // --- shut lines: thin strips laid just proud of the paint
-    const seam = (pts, N, across, wide = 0.011) => { for (let i = 1; i < pts.length; i++) { const at = (p, k) => p.map((v, c) => v + N[c] * 0.0055 + across[c] * k * wide / 2); quad(dark, at(pts[i - 1], -1), at(pts[i], -1), at(pts[i], 1), at(pts[i - 1], 1), N, N, N, N); } };
+    const seam = (pts, N, across, wide = 0.011) => { pts = pts.map(([x, y, z]) => [x, y, bend(x, y, z)]); for (let i = 1; i < pts.length; i++) { const at = (p, k) => p.map((v, c) => v + N[c] * 0.0055 + across[c] * k * wide / 2); quad(dark, at(pts[i - 1], -1), at(pts[i], -1), at(pts[i], 1), at(pts[i - 1], 1), N, N, N, N); } };
     const run = (a, b, n, f) => Array.from({ length: n + 1 }, (_, i) => f(lerp(a, b, i / n))), zf = 0.52, zb = M.bed ? -0.42 : Math.max(M.kit === 'muscle' || four ? -0.8 : -0.7, M.axles[1] + (four ? 0.5 : 0.57)), bonnet = [Math.max(front - 0.05, 0.7), ends[1] - 0.2];
     for (const s of [-1, 1]) {
       const N = [s, 0, 0], side = (z, t) => { const q = form(z), y = lerp(q.lo, q.wing, t); return [s * q.x(y), y, z]; };
@@ -164,6 +183,32 @@ function* meshes() {
     }
     const acrossAt = (z, f, wide) => seam(run(-f, f, 18, x => { const q = form(z); return [q.w * x, q.over(Math.abs(x)), z]; }), [0, 1, 0], [0, 0, 1], wide);
     acrossAt(bonnet[1], 0.77); if (back - ends[0] > 0.3 && !M.bed) acrossAt(ends[0] + 0.1, 0.75); acrossAt(front + 0.05, 0.68, 0.07);        // and the vent under the wipers
+    // --- lights, grilles and bumpers, let into the ends and following their curves. See faces.js
+    const KIND = { G: 'dark', K: 'dark', L: 'Lens', l: 'Lamp', T: 'Tail', H: 'Chrome', A: 'Amber', P: 'paint', I: 'Chrome' };
+    const inlay = (out, line, d, lift, { x0 = -9, x1 = 9, y0 = -9, y1 = 9, sides = [-1, 1] } = {}) => {
+      const V = (x, y) => { const a = (face(x + 0.008, y, d) - face(Math.max(0, x - 0.008), y, d)) / (x > 0.008 ? 0.016 : x + 0.008), b = (face(x, y + 0.008, d) - face(x, y - 0.008, d)) / 0.016, l = hypot(a, b, 1), N = [-a * d / l, -b * d / l, 1 / l * d]; return [[x + N[0] * lift, y + N[1] * lift, face(x, y, d) + N[2] * lift], N]; };
+      const n = line.length, xs = [...new Set([...line.map(p => p[0]), x0, x1].filter(x => x >= x0 && x <= x1 && x > -1 && x < 2).map(x => +x.toFixed(4)))].sort((a, b) => a - b), X = []; for (let i = 0; i < xs.length; i++) { if (i) { const k = Math.ceil((xs[i] - xs[i - 1]) / 0.05); for (let q = 1; q < k; q++) X.push(lerp(xs[i - 1], xs[i], q / k)); } X.push(xs[i]); }
+      for (let i = 1; i < X.length; i++) {
+        const a = X[i - 1], b = X[i], m = (a + b) / 2, hit = []; if (b - a < 1e-4) continue;
+        for (let j = 0; j < n; j++) { const p = line[j], q = line[(j + 1) % n]; if ((p[0] - m) * (q[0] - m) < 0) { const at = x => clamp(lerp(p[1], q[1], (x - p[0]) / (q[0] - p[0])), y0, y1); hit.push([at(m), at]); } } hit.sort((p, q) => p[0] - q[0]);
+        for (let j = 0; j + 1 < hit.length; j += 2) { const [l, f] = hit[j], [h, g] = hit[j + 1]; if (h - l < 1e-4) continue; const k = Math.ceil((h - l) / 0.06); for (let q = 0; q < k; q++) { const P = [V(a, lerp(f(a), g(a), q / k)), V(b, lerp(f(b), g(b), q / k)), V(b, lerp(f(b), g(b), (q + 1) / k)), V(a, lerp(f(a), g(a), (q + 1) / k))]; for (const s of sides) { const F = ([x, y, z]) => [x * s, y, z]; quad(out, ...P.map(p => F(p[0])), ...P.map(p => F(p[1]))); } } }
+      }
+    };
+    const edging = (out, line, d, lift, wide, skirt) => {  // round the outside of a panel, or, as a skirt, from its edge back to the body
+      for (let j = 0; j < line.length; j++) {
+        const p = line[j], q = line[(j + 1) % line.length], l = hypot(q[0] - p[0], q[1] - p[1]); if (p[0] < 1e-3 && q[0] < 1e-3 || l < 1e-4) continue; const N = [(p[1] - q[1]) / -l, (q[0] - p[0]) / -l].map(v => v * line.turn), k = Math.ceil(l / 0.07);
+        for (let i = 0; i < k; i++) { const A = [lerp(p[0], q[0], i / k), lerp(p[1], q[1], i / k)], C = [lerp(p[0], q[0], (i + 1) / k), lerp(p[1], q[1], (i + 1) / k)], on = (v, e, h) => [Math.max(0, v[0] + N[0] * e), v[1] + N[1] * e, face(Math.max(0, v[0]), v[1], d) + d * h], F = skirt ? [on(A, 0, 0), on(C, 0, 0), on(C, 0, lift), on(A, 0, lift)] : [on(A, -0.002, lift), on(C, -0.002, lift), on(C, wide, lift), on(A, wide, lift)], U = skirt ? [N[0], N[1], 0] : [N[0] * 0.5, N[1] * 0.5, 0.85 * d]; for (const s of [-1, 1]) { const m = ([x, y, z]) => [x * s, y, z]; quad(out, ...F.map(m), ...Array(4).fill(m(U))); } }
+      }
+    };
+    for (const [list, d] of [[M.look.front, 1], [M.look.back, -1]]) for (const [kind, points, { h, v, rim, up = 0, out = 0, at, whole, chrome } = {}] of list) {
+      yield; const line = roundedOff(points.map(([x, y, r = 0.01]) => [x, y, r || 1e-5])), lift = 0.004 + up * 0.004 + out, X = line.map(p => p[0]), Y = line.map(p => p[1]), box4 = [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)], bar = chrome ? put.Chrome : kind === 'I' || kind === 'T' ? dark : put.Lens;
+      let turn = 0; for (let j = 0; j < line.length; j++) { const p = line[j], q = line[(j + 1) % line.length]; turn += p[0] * q[1] - q[0] * p[1]; } line.turn = Math.sign(turn) * -1;
+      if (whole) { inlay(put[KIND[kind]], line.map(([x, y]) => [Math.max(0, x), y]), d, lift); continue; }
+      inlay(put[KIND[kind]], line, d, lift); if (out) edging(put[KIND[kind]], line, d, lift, 0, true); const E = rim ?? (kind === 'T' && !out ? 'K' : 0); if (E) edging(put[KIND[E]], line, d, lift + 0.002, rim === 'H' ? 0.011 : rim ? 0.013 : 0.007);
+      if (h) for (let i = 0; i < h; i++) { const y = lerp(box4[2], box4[3], (i + 1) / (h + 1)); inlay(bar, line, d, lift + 0.003, { y0: y - 0.0045, y1: y + 0.0045 }); }
+      if (v) for (let i = 0; i < v; i++) { const x = lerp(box4[0], box4[1], (i + (box4[0] ? 1 : 0.5)) / (v + (box4[0] ? 1 : 0))); inlay(bar, line, d, lift + 0.003, { x0: x - 0.004, x1: x + 0.004 }); }
+      for (const [x, y, r] of at || []) for (const [k, q, e] of [['Chrome', 1.25, 0.003], ['Lamp', 1, 0.006]]) inlay(put[k], Array.from({ length: 16 }, (_, i) => [x + Math.cos((i + 0.5) / 8 * Math.PI) * r * q, y + Math.sin((i + 0.5) / 8 * Math.PI) * r * q]), d, lift + e);
+    }
     return put;
   };
   bodywork = coachwork; for (const k in MODELS) coachwork(MODELS[k], true).next();
@@ -179,7 +224,8 @@ function* meshes() {
       const at = z => { const i = Math.max(1, m.cabin.findIndex(q => q[0] <= z)), p = m.cabin[i - 1], q = m.cabin[i], t = (p[0] - z) / (p[0] - q[0]); return p.map((v, k) => lerp(v, q[k], t)); };
       return [at(from), ...m.cabin.filter(q => q[0] < from - 0.02 && q[0] > to + 0.02), at(to)];
     };
-    cars[id + 'PaintFar'] = [...loft(shell), ...loft(stretch(m.roof).map(roofAt)), ...(m.band ? loft(stretch(m.band).map(q => glassAt(q, 0.014))) : []), ...(m.sides ? loft(stretch(m.sides).map(sideAt)) : [])];
+    const ends = loft(shell); for (let i = 0; i < ends.length; i += 6) ends[i + 2] = m.bend(ends[i], ends[i + 1], ends[i + 2]);
+    cars[id + 'PaintFar'] = [...ends, ...loft(stretch(m.roof).map(roofAt)), ...(m.band ? loft(stretch(m.band).map(q => glassAt(q, 0.014))) : []), ...(m.sides ? loft(stretch(m.sides).map(sideAt)) : [])];
     cars[id + 'GlassFar'] = loft(m.cabin.map(q => glassAt(q)));
     yield;
   }
@@ -207,6 +253,7 @@ function* meshes() {
   }, rims = {}; for (const k in RIMS) { rims[k] = wheel(...RIMS[k]); rims[k + 'Mid'] = wheel(...RIMS[k], true); }
   const more = {
     ...rims, tyreMid: tyre(0.815, true), tyreTallMid: tyre(0.7, true), tyreTall: tyre(0.7),
+    sail: [0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, -1, 1, 0, 0, 0, 0, -1],       // one corner of cloth, seen from both sides: see cloth()
     soft, wedge, grass, frond, frondFar, fir, daisy, hex: flatSides(6), spike: flatSides(6, 0.25), torus: torus(30, 8, 0.2), leafy: [...lump(7, 5, 0.12).map((v, i) => i % 6 < 3 ? v * 0.84 : v), ...foliage(150, 1, 1)], leafyMid: [...lump(6, 4, 0.12).map((v, i) => i % 6 < 3 ? v * 0.88 : v), ...foliage(48, 1.75, 1.1)], leafyTiny: lump(5, 4, 0.18), grassFar, rock: lump(8, 6, 0.2, true, 0.8),
     tube: lathe([[0.72, -0.5], [1, -0.5], [1, 0.5], [0.72, 0.5], [0.72, -0.5]], 20), capsule: lathe([[0, -0.5], [0.55, -0.46], [0.9, -0.36], [1, -0.24], [1, 0.24], [0.9, 0.36], [0.55, 0.46], [0, 0.5]], 16),
     fender: (() => { const out = [], P = [[0.392, 0], [0.392, 0.098], [0.4, 0.108], [0.414, 0.106], [0.432, 0.078], [0.468, 0.056], [0.476, -0.02]], n = 24, at = (i, [r, x]) => { const a = lerp(-0.42, Math.PI + 0.42, i / n); return [x, Math.sin(a) * r, Math.cos(a) * r]; };
@@ -214,19 +261,24 @@ function* meshes() {
       return out; })(),
     tyre: tyre(0.815), sphereMid: ball(14, 9), leafyFar: lump(7, 5, 0.18), torusFar: torus(10, 4, 0.2), fineRing: torus(18, 6, 0.2), fineFinger: lathe([[0, -0.5], [0.72, -0.43], [1, -0.27], [1, 0.27], [0.72, 0.43], [0, 0.5]], 10), ...small, sphereDot: ball(5, 3), sphereOk: ball(20, 13), cylMid: lathe([[0, -0.5], [1, -0.5], [1, 0.5], [0, 0.5]], 14), torusMid: torus(18, 6, 0.2), fineBall: ball(36, 24), fineCyl: lathe([[0, -0.5], [0.95, -0.5], [1, -0.485], [1, 0.485], [0.95, 0.5], [0, 0.5]], 40)
   };
-  return { ...cars, ...more, ...ware, sphere, box, cone: lathe([[0, -0.5], [1, -0.5], [0, 0.5]], 20), cyl: lathe([[0, -0.5], [1, -0.5], [1, 0.5], [0, 0.5]], 32),
+  return { ...cars, ...more, ...ware, ...(yield* cutAll()), sphere, box, cone: lathe([[0, -0.5], [1, -0.5], [0, 0.5]], 20), cyl: lathe([[0, -0.5], [1, -0.5], [1, 0.5], [0, 0.5]], 32),
     sphereFar: ball(9, 6), coneFar: lathe([[1, -0.5], [0, 0.5]], 7), cylFar: lathe([[1, -0.5], [1, 0.5]], 8) };      // plain stand-ins for distant things
 }
-const FAR = { soft: 'box', wedge: 'wedge', hex: 'cylFar', spike: 'coneFar', torus: 'torusFar', torusFar: 'torusFar', leafy: 'leafyFar', leafyMid: 'leafyFar', leafyFar: 'leafyTiny', leafyTiny: 'leafyTiny', rock: 'rock', tube: 'cylFar', capsule: 'cylFar', grass: 'grassFar', grassFar: 'grassFar', frond: 'frondFar', frondFar: 'frondFar', fir: 'fir', daisy: 'daisy', sphere: 'sphereFar', cone: 'coneFar', cyl: 'cylFar', box: 'box', sphereMid: 'sphereFar', sphereFar: 'sphereFar', coneFar: 'coneFar', cylFar: 'cylFar', sphereOk: 'sphereFar', cylMid: 'cylFar' };
+// Stretches the sail between three points
+function cloth(a, b, c) { const u = [0, 1, 2].map(i => b[i] - a[i]), v = [0, 1, 2].map(i => c[i] - a[i]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = hypot(...n) || 1; return [...u, 0, ...v, 0, ...n.map(k => k / l), 0, ...a, 1]; }
+const FAR = { sail: 'sail', soft: 'box', wedge: 'wedge', hex: 'cylFar', spike: 'coneFar', torus: 'torusFar', torusFar: 'torusFar', leafy: 'leafyFar', leafyMid: 'leafyFar', leafyFar: 'leafyTiny', leafyTiny: 'leafyTiny', rock: 'rock', tube: 'cylFar', capsule: 'cylFar', grass: 'grassFar', grassFar: 'grassFar', frond: 'frondFar', frondFar: 'frondFar', fir: 'fir', daisy: 'daisy', sphere: 'sphereFar', cone: 'coneFar', cyl: 'cylFar', box: 'box', sphereMid: 'sphereFar', sphereFar: 'sphereFar', coneFar: 'coneFar', cylFar: 'cylFar', sphereOk: 'sphereFar', cylMid: 'cylFar' };
 
 // Smooth gun parts, in metres, as [how far back, top, bottom, half width, squareness]. down: runs from top to bottom instead, with rear and front edges
 const WARE = {
   butt: { rows: [[0.085, 0.022, -0.026, 0.021, 3], [0.105, 0.0195, -0.038, 0.0205, 2.7], [0.122, 0.016, -0.06, 0.0195, 2.5], [0.138, 0.0125, -0.083, 0.019, 2.5], [0.155, 0.009, -0.098, 0.0185, 2.5], [0.17, 0.006, -0.099, 0.018, 2.5], [0.184, 0.004, -0.088, 0.0175, 2.4], [0.2, 0.003, -0.074, 0.0175, 2.4], [0.22, 0.003, -0.069, 0.0185, 2.5], [0.25, 0.003, -0.075, 0.02, 2.6], [0.29, 0.0015, -0.088, 0.0215, 2.7], [0.34, -0.002, -0.106, 0.023, 2.8], [0.385, -0.006, -0.121, 0.0235, 3], [0.398, -0.0075, -0.1235, 0.023, 3], [0.402, -0.01, -0.121, 0.0215, 3]] },
-  chassis: { rows: [[0.186, 0.012, -0.018, 0.014, 4], [0.192, 0.018, -0.026, 0.0175, 4], [0.215, 0.022, -0.036, 0.0195, 4], [0.25, 0.023, -0.044, 0.0205, 4], [0.29, 0.022, -0.056, 0.0205, 4], [0.325, 0.02, -0.076, 0.02, 4], [0.35, 0.018, -0.092, 0.0195, 4], [0.366, 0.0165, -0.097, 0.019, 4], [0.37, 0.013, -0.093, 0.0175, 4]] },
   palm: { down: true, rows: [[-0.056, 0.03, -0.019, 0.0145, 3], [-0.046, 0.0285, -0.02, 0.016, 2.8], [-0.03, 0.024, -0.0205, 0.0168, 2.6], [-0.016, 0.0225, -0.0235, 0.0178, 2.6], [-0.004, 0.0225, -0.0215, 0.0185, 2.6], [0.01, 0.0235, -0.024, 0.0185, 2.6], [0.024, 0.0245, -0.0215, 0.018, 2.6], [0.038, 0.0255, -0.0225, 0.0172, 2.7], [0.05, 0.027, -0.023, 0.0172, 3], [0.054, 0.025, -0.021, 0.0155, 3]] }
 };
+// Military stocks are one piece of wood from nose to butt. The pump's is ribbed
+WARE.enfieldWood = { rows: [[-0.598, 0.019, -0.018, 0.0165, 2.6], [-0.594, 0.024, -0.024, 0.02, 2.6], [-0.5, 0.025, -0.027, 0.0215, 2.6], [-0.36, 0.026, -0.031, 0.0232, 2.7], [-0.345, 0.026, -0.032, 0.0236, 2.7], [-0.2, 0.024, -0.0355, 0.0243, 2.8], [-0.14, 0.016, -0.038, 0.0246, 2.9], [-0.115, 0.004, -0.0395, 0.0248, 3], [0.0, 0.002, -0.0405, 0.0238, 3], [0.06, 0.004, -0.039, 0.0225, 3], ...WARE.butt.rows.slice(1, -2)] };
+WARE.garandWood = { rows: [[-0.548, 0.014, -0.016, 0.0165, 2.6], [-0.543, 0.019, -0.023, 0.0195, 2.6], [-0.43, 0.02, -0.027, 0.0213, 2.6], [-0.34, 0.019, -0.031, 0.023, 2.7], [-0.325, 0.018, -0.033, 0.0236, 2.7], [-0.2, 0.014, -0.039, 0.0248, 2.8], [-0.12, 0.008, -0.0435, 0.0255, 3], [0.03, 0.006, -0.0435, 0.0246, 3], [0.07, 0.01, -0.039, 0.0225, 3], ...WARE.butt.rows.slice(1, -2)] };
+WARE.pumpWood = { rows: [[-0.088, 0.019, -0.019, 0.022, 2.4], [-0.084, 0.0235, -0.0235, 0.0265, 2.4], ...Array.from({ length: 11 }, (_, i) => [[0, 0], [0.0055, 0], [0.0065, 1], [0.0105, 1]].map(([d, cut]) => [-0.066 + i * 0.0117 + d, 0.0255 - cut * 0.0022, -0.0262 + cut * 0.0022, 0.0292 - cut * 0.0022, 2.4])).flat(), [0.081, 0.0235, -0.0235, 0.0265, 2.4], [0.085, 0.019, -0.019, 0.022, 2.4]] };
 const wareBox = k => WARE[k].box ||= (() => { const R = WARE[k].rows, col = i => R.map(q => q[i]), top = Math.max(...col(1)), low = Math.min(...col(2)), a = R[0][0], b = R[R.length - 1][0]; return { at: [0, (top + low) / 2, (a + b) / 2], size: [Math.max(...col(3)) * 2, top - low, b - a] }; })();
-const GUNWARE = [...Object.keys(WARE), 'pill', 'oval', 'nose', 'curve', 'guard'];
+const GUNWARE = [...Object.keys(WARE), ...CUT_NAMES, 'pill', 'oval', 'nose', 'curve', 'guard'];
 
 // A list of loose triangles (six numbers a corner: place, then normal) turned into one where shared corners are only stored once.
 // Slivers with no area are dropped, and unless it's an open shape every triangle is wound the same way round, going by its normals

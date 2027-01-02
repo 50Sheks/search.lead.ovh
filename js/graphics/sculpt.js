@@ -207,19 +207,19 @@ function pottery(hypot, TAU, rngOf, indexed, menagerie, armoury) {
     }
     return made;
   }
-  return { CLAY, HEAVY, sculpt };
+  return { CLAY, HEAVY, sculpt, clay: { carve, ball, limb, slab } };
 }
-const { CLAY, HEAVY, sculpt } = pottery(hypot, TAU, rngOf, indexed, menagerie, armoury);
+const { CLAY, HEAVY, sculpt, clay } = pottery(hypot, TAU, rngOf, indexed, menagerie, armoury);
 const kin = T => T.body === 'soldier' ? 'kit' : T.skin && CLAY[T.body + '.' + T.skin] ? T.body + '.' + T.skin : T.body;
 // Each kind of body on this map has a plain set of parts, made while it loads. Three more are made as you play: one for far off, one for a few metres away and one for close up
 const MANY = /wool|bead|wart|lid/, models = {};
 // Every model this map uses: what each enemy's made of, and what it carries or rides about on
 const extras = T => [T.kit || T.war ? 'kit' : '', T.mounts || T.kit?.rider || /^(truck|sidecar|heli|tank|gunboat)$/.test(T.body) ? 'mount' : '', /^(truck|sidecar)$/.test(T.body) ? 'wheel' : '', T.body === 'mole' ? 'tank' : '', T.drops || T.kit?.bomb ? 'drone' : ''];
-const wanted = (types = Object.values(TYPES)) => [...new Set(['eye', ...types.flatMap(T => [kin(T), ...extras(T)])])].filter(k => CLAY[k]);
+const wanted = (types = Object.values(TYPES)) => [...new Set(['man', 'eye', ...types.flatMap(T => [kin(T), ...extras(T)])])].filter(k => CLAY[k]);
 // Onto the graphics card
 function cast(name, kind, made, set = {}, last = true) {  // last: false while there are more parts to come
   const send = (type, data) => { const b = gl.createBuffer(); gl.bindBuffer(type, b); gl.bufferData(type, data, gl.STATIC_DRAW); return b; };
-  for (const part in made) set[part] = made[part].map((m, g) => { if (!m || !m.list.length) return null; gl.bindVertexArray(null); const mesh = { vbo: send(gl.ARRAY_BUFFER, m.corners), ibo: send(gl.ELEMENT_ARRAY_BUFFER, m.list), count: m.list.length, closed: false }, b = R.moving[`${name}~${kind}~${part}${g}`] = new Batch(mesh, MANY.test(part) ? 600 : HEAVY.test(name) ? 40 : 260); b.mesh = mesh; return b; });
+  for (const part in made) set[part] = made[part].map((m, g) => { if (!m || !m.list.length) return null; gl.bindVertexArray(null); const mesh = { vbo: send(gl.ARRAY_BUFFER, m.corners), ibo: send(gl.ELEMENT_ARRAY_BUFFER, m.list), count: m.list.length, closed: false }, b = R.moving[`${name}~${kind}~${part}${g}`] = new Batch(mesh, MANY.test(part) ? 600 : name === 'man' ? 160 : HEAVY.test(name) ? 40 : 260); b.mesh = mesh; return b; });
   gl.bindVertexArray(null); if (!last) return;
   const all = models[name] ||= {}; all[kind] = set;
   for (const [a, b] of [['close', 'plain'], ['half', 'plain'], ['plain', 'tiny']]) for (const part in all[a] || {}) all[a][part].forEach((x, g) => { const y = all[b]?.[part]?.[g]; if (x && y && !x.dim) x.shadeWith(y); });

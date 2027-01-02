@@ -46,7 +46,7 @@ function gripped(put, gun, q) {
   if (q.hot > 0.35) put('cyl', mul(gun, trs(0, 0.01, 0.4, 0, Math.PI / 2, 0, 0.021, 0.16, 0.021)), [1, 0.24, 0.05], (q.hot - 0.35) * 0.9);
 }
 // Somebody sat at the controls: only a body, arms out in front, with a hat on
-function crew(tools, T, S, hat, gold) { const kit = tools.from('kit'), on = tools.from('mount'), C = T.camo[0], skin = SKINS[T.id.length % 4]; on('rider', S, gold ? [0.14, 0.15, 0.18, -7] : [...C, -7], [...dim(C, 0.55), -7], [0.05, 0.05, 0.05, -2.1], skin); const H = mul(S, trs(0, 0.79, 0.02, Math.PI)); on('skull', mul(H, trs(0, 0, 0, Math.PI)), skin); wearing(kit, H, hat, T, gold); }
+function crew(tools, T, S, hat, gold) { const kit = tools.from('kit'), on = tools.from('mount'), C = T.camo[0], skin = SKINS[T.id.length % 4]; on('rider', S, gold ? [0.14, 0.15, 0.18, -7.3] : [...C, -7.4], [...dim(C, 0.55), -7.3], [0.05, 0.05, 0.05, -2.1], skin); const H = mul(S, trs(0, 0.79, 0.02, Math.PI)); bareHead(tools, H, skin, T.id.length); wearing(kit, H, hat, T, gold); }
 DRAWN.sidecar = (M, q, L, T) => {
   const tools = begin(M, q, L, T), { put, clay, from } = tools, wheel = from('wheel'), roll = q.phase || 0, B = trs(-0.4, 0, 0, 0, 0, clamp(q.sway || 0, -0.2, 0.2)); clay('body', mul(B, trs(0, 0.6, 0)), painted_(T), [0.09, 0.09, 0.1, -4], [...LAMP, 0.9]);
   for (const [x, z] of [[0, 0.92], [0, -0.72], [1.32, -0.2]]) { const W1 = mul(B, trs(x, 0.36, z, 0, roll * 1.2, 0, 0.5, 0.78, 0.78)); wheel('tyre', W1, TREAD); wheel('rim', W1, STEEL_); }

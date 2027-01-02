@@ -227,7 +227,7 @@ function* initRenderer() {
     vbo[k] = { vbo: buffer(corners), ibo, count: list.length, closed: !open };
     yield;
   }
-  at('buffers'); const layer = (cap, only) => Object.fromEntries(Object.keys(shape).filter(k => only ? k in FAR : !/^fine/.test(k) && !(cap === 700 && GUNWARE.includes(k))).map(k => [k, new Batch(vbo[k], GUNWARE.includes(k) ? 250 : /Paint|Glass|Trim/.test(k) ? 48 : /^(tyre|fender|rim)/.test(k) ? 200 : cap)]));
+  at('buffers'); const layer = (cap, only) => Object.fromEntries(Object.keys(shape).filter(k => only ? k in FAR : !/^fine/.test(k) && !(cap === 700 && GUNWARE.includes(k))).map(k => [k, new Batch(vbo[k], /^cut_/.test(k) ? 48 : GUNWARE.includes(k) ? 250 : /Paint|Glass|Trim/.test(k) ? 48 : /^(tyre|fender|rim)/.test(k) ? 200 : cap)]));
   const still = { ...layer(12000, true), box: new Batch(vbo.box, 24000) }; yield; const spare = { ...layer(12000, true), box: new Batch(vbo.box, 24000) }; yield; const moving = { ...layer(4000), box: new Batch(vbo.box, 9000) }; yield;
   const hands = { ...layer(500), sphere: new Batch(vbo.fineBall, 500), cyl: new Batch(vbo.fineCyl, 500), box: new Batch(vbo.soft, 700) }; yield; const glow = layer(700); yield;
   hands.finger = new Batch(vbo.fineFinger, 300); hands.sphere.round = hands.pill.slab = hands.oval.slab = true; hands.sphere.slim = [[0.007, hands.sphereFar], [0.03, hands.sphereMid], [0.08, hands.sphereOk]]; hands.capsule.slim = [[0.009, hands.finger]];
@@ -243,7 +243,7 @@ function* initRenderer() {
     const buf = gl.createBuffer(); gl.bindVertexArray(null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(list), gl.STATIC_DRAW);
     return { n, buf, count: list.length };
   });
-  for (const k in FAR) if (FAR[k] !== k) R.moving[k].far = R.moving[FAR[k]]; for (const k of GUNWARE) R.moving[k].far = R.moving.box; R.moving.sphereFar.far = R.moving.sphereDot; R.moving.sphereFar.least = 0.00005; R.moving.soft.least = 0.001;
+  for (const k in FAR) if (FAR[k] !== k) R.moving[k].far = R.moving[FAR[k]]; for (const k of GUNWARE) if (!/^cut_/.test(k)) R.moving[k].far = R.moving.box; R.moving.sphereFar.far = R.moving.sphereDot; R.moving.sphereFar.least = 0.00005; R.moving.soft.least = 0.001;
   { // Fewer sides when small, plainer shapes for shadows, and none at all for specks: a dot of shadow is 4.5 cm across
     const M = R.moving, dim = { soft: 'box', cyl: 'cylMid', sphere: 'sphereMid', sphereOk: 'sphereMid', sphereMid: 'sphereFar', torus: 'torusFar', torusMid: 'torusFar', capsule: 'cylMid', tyre: 'cylMid', tyreTall: 'cylMid', tyreMid: 'cylMid', tyreTallMid: 'cylMid', leafy: 'leafyMid' };
     M.sphere.steps = [[0.0016, M.sphereMid], [0.0065, M.sphereOk]]; M.cyl.steps = [[0.0016, M.cylMid]]; M.cyl.thin = true; M.torus.steps = [[0.004, M.torusMid]]; M.torusMid.far = M.torusFar;
@@ -251,7 +251,7 @@ function* initRenderer() {
     for (const k in dim) for (const l of [M, still, spare]) if (l[k]) l[k].shadeWith({ mesh: vbo[dim[k]] });
     for (const k of ['soft', 'box', 'cyl', 'cylMid', 'cylFar', 'hex', 'sphereMid', 'sphereFar', 'torusMid', 'torusFar']) { const b = M[k]; b.speck = /soft|box/.test(k) ? 0.0036 : 0.0009; b.bit = M[k + 'Bit'] = new Batch(vbo[k], 3000); }
   }
-  R.chunks = []; R.simple = Object.fromEntries(Object.entries(FAR).map(([k, v]) => [k, R.moving[v]])); for (const k of GUNWARE) R.simple[k] = R.moving.box;
+  R.chunks = []; R.simple = Object.fromEntries(Object.entries(FAR).map(([k, v]) => [k, R.moving[v]])); for (const k of GUNWARE) R.simple[k] = /^cut_/.test(k) ? R.moving[k] : R.moving.box;
 
   R.moteVao = gl.createVertexArray(); gl.bindVertexArray(R.moteVao); buffer(Array.from({ length: 2600 * 3 }, Math.random));
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
@@ -395,7 +395,7 @@ function fitBodies(most = mode === 'playing' ? 2 : 12) {
   }
   const F = fitting, send = (kind, data) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); gl.bufferData(kind, data, gl.STATIC_DRAW); return b; };
   do {
-    if (!F.left) { const step = F.work.next(); if (step.done) F.left = [['Paint', step.value.paint], ['Glass', step.value.glass], ['Trim', step.value.dark]]; continue; }
+    if (!F.left) { const step = F.work.next(); if (step.done) F.left = Object.entries(step.value).map(([k, v]) => [{ paint: 'Paint', glass: 'Glass', dark: 'Trim' }[k] || k, v]).filter(q => q[1].length); continue; }
     const [part, flat] = F.left.pop(), { corners, list } = indexed(flat, true); gl.bindVertexArray(null);
     F.done[F.id + part] = new Batch({ vbo: send(gl.ARRAY_BUFFER, corners), ibo: send(gl.ELEMENT_ARRAY_BUFFER, list), count: list.length, closed: false }, 48); gl.bindVertexArray(null);
     if (!F.left.length) { F.done[F.id + 'Paint'].shadeWith(R.moving[F.id + 'PaintFar']); Object.assign(R.moving, F.done); fitting = null; return true; }       // all at once, so it's never half a car

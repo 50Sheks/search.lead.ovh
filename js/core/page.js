@@ -55,7 +55,8 @@ ui.innerHTML = `
   <dt class="alone">Tab or 1-7</dt><dd class="alone">Weapons</dd>
   <dt class="versus">1-7</dt><dd class="versus">Weapons</dd>
   <dt class="versus">Tab</dt><dd class="versus">Scores</dd>
-  <dt class="alone">Q</dt><dd class="alone">Grappling hook</dd>
+  <dt class="alone">Space again</dt><dd class="alone">Wingsuit, once you've boosted</dd>
+  <dt class="alone">Q</dt><dd class="alone">Grappling hook (S: swing, Space: let go)</dd>
   <dt class="versus">G</dt><dd class="versus">Killstreak</dd>
   <dt class="versus">Q</dt><dd class="versus">Choose guns</dd>
   <dt>F</dt><dd>Throw melee weapon</dd>

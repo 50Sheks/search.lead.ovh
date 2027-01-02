@@ -115,14 +115,12 @@ function drawCar(car, L, G, D, far = false) {
     }
   }
   // Yellow plate with its own made-up number
-  const plate = (y, z) => { put('box', trs(0, y, z, 0, 0, 0, 0.5, 0.12, 0.02), 0.95, 0.85, 0.3); if (near) for (let i = 0; i < 7; i++) { const n = (id.charCodeAt(i % id.length) * 7 + i * 5) % 4, x = -0.185 + i * 0.058 + (i > 3 ? 0.02 : 0); put('box', trs(x - 0.013, y, z - 0.011, 0, 0, 0, 0.008, 0.07, 0.004), ...DARK); if (n) put('box', trs(x + 0.013, y + (n === 2 ? 0.018 : 0), z - 0.011, 0, 0, 0, 0.008, n === 2 ? 0.035 : 0.07, 0.004), ...DARK); for (const q of [-1, 0, 1]) if ((n + q) % 3) put('box', trs(x, y + q * 0.031, z - 0.011, 0, 0, 0, 0.032, 0.008, 0.004), ...DARK); } }, lamps = (xs, y, z, r) => {       // round tail lights
-    for (const s of [-1, 1]) for (const x of xs) { put('cyl', trs(s * x, y, z, 0, flat, 0, r * 1.22, 0.06, r * 1.22), 0.05, 0.05, 0.06); put('cyl', trs(s * x, y, z - 0.01, 0, flat, 0, r, 0.07, r), ...TAIL); }
-  };
-  const pipe = (x, y, z, r) => { tips.push([x, y, z - 0.09, r, 0]); put('cyl', trs(x, y, z, 0, flat, 0, r, 0.18, r), ...CHROME); put('cyl', trs(x, y, z - 0.005, 0, flat, 0, r * 0.76, 0.18, r * 0.76), 0.02, 0.02, 0.03); };
+  const plate = (y, z) => { z = Math.min(z, M.shell[0][0] - 0.006) + M.face(0.2, y, -1) - M.shell[0][0]; put('box', trs(0, y, z, 0, 0, 0, 0.5, 0.12, 0.02), 0.95, 0.85, 0.3); if (near) for (let i = 0; i < 7; i++) { const n = (id.charCodeAt(i % id.length) * 7 + i * 5) % 4, x = -0.185 + i * 0.058 + (i > 3 ? 0.02 : 0); put('box', trs(x - 0.013, y, z - 0.011, 0, 0, 0, 0.008, 0.07, 0.004), ...DARK); if (n) put('box', trs(x + 0.013, y + (n === 2 ? 0.018 : 0), z - 0.011, 0, 0, 0, 0.008, n === 2 ? 0.035 : 0.07, 0.004), ...DARK); for (const q of [-1, 0, 1]) if ((n + q) % 3) put('box', trs(x, y + q * 0.031, z - 0.011, 0, 0, 0, 0.032, 0.008, 0.004), ...DARK); } };
+  const pipe = (x, y, z, r) => { z += M.face(x, y, -1) - M.shell[0][0]; tips.push([x, y, z - 0.09, r, 0]); put('cyl', trs(x, y, z, 0, flat, 0, r, 0.18, r), ...CHROME); put('cyl', trs(x, y, z - 0.005, 0, flat, 0, r * 0.76, 0.18, r * 0.76), 0.02, 0.02, 0.03); };
   const wing = (y, z, w, chord, legs, up = 0) => { if (car.kit) return; put('box', trs(0, y, z, 0, -0.1, 0, w * 2, 0.035, chord), ...RED); for (const s of [-1, 1]) { put('box', trs(s * legs, y - 0.12, z + 0.03, 0, 0.2, 0, 0.04, 0.26, chord * 0.6), ...RED); put('box', trs(s * w, y - up, z, 0, 0, 0, 0.03, 0.09 + up * 2, chord), ...RED); } };
   // A stripe laid along the top of the car, following its curves
   const strip = (x, w, from, to, c) => {
-    const h = z => { if (plain) return M.at(z)[3] + 0.013; const q = M.form(z); return q.over(Math.min(1, Math.max(0, Math.abs(x) - w * 0.3) / q.w)) + 0.005; }, n = Math.max(1, Math.ceil(Math.abs(to - from) / (plain ? 0.5 : 0.09))), line = Array.from({ length: n + 1 }, (_, i) => { const z = lerp(from, to, i / n); return [z, h(z)]; });
+    const h = z => { if (plain) return M.at(z)[3] + 0.013; const q = M.form(z); return q.over(Math.min(1, Math.max(0, Math.abs(x) - w * 0.3) / q.w)) + 0.005; }, n = Math.max(1, Math.ceil(Math.abs(to - from) / (plain ? 0.5 : 0.09))), line = Array.from({ length: n + 1 }, (_, i) => { const z = lerp(from, to, i / n); const y = h(z); return [M.bend(x, y, z), y]; });
     for (let i = 1; i < line.length; i++) { const [z0, y0] = line[i - 1], [z1, y1] = line[i], l = hypot(z1 - z0, y1 - y0); put('box', trs(x, (y0 + y1) / 2, (z0 + z1) / 2, 0, -Math.atan2(y1 - y0, z1 - z0), 0, w, 0.014, l + 0.012), ...c); }
   };
   // The same over the roof
@@ -132,7 +130,7 @@ function drawCar(car, L, G, D, far = false) {
   };
   const nose = M.shell[M.shell.length - 1][0], tail = M.shell[0][0], topAt = z => M.at(z)[3];
   // Where the front (end 1) or back (end -1) of the body is, so far across and so high up
-  const skinZ = (x, y, end) => { for (let i = 0; i < 90; i++) { const z = end > 0 ? nose - i * 0.01 : tail + i * 0.01, q = M.form(z); if (q.w * 0.965 >= x && y >= q.lo - 0.05 && y <= q.over(Math.min(1, x / q.w)) + 0.02) return z; } return end > 0 ? nose - 0.9 : tail + 0.9; };
+  const skinZ = M.face;
   const kept = (key, make) => (M.laid ||= {})[key] ||= make(), box = (m, r, g, b, e = 0) => D.box.add(mul(shell, m), r, g, b, e);
   // A panel laid on the front or back, bent round the corner with it: from x0 to x1 across, on side s
   const patch = (x0, x1, y, h, end, s, proud) => kept(`${x0},${x1},${y},${h},${end},${s},${proud}`, () => {
@@ -143,7 +141,7 @@ function drawCar(car, L, G, D, far = false) {
   // And on top of the bonnet, from one spot to another, d deep
   const lay = (x0, z0, x1, z1, d, s, lift) => kept(`l${x0},${z0},${x1},${z1},${d},${s},${lift}`, () => Array.from({ length: 5 }, (_, i) => {
     const on = (x, z) => { const q = M.form(z); return q.over(Math.min(1, x / q.w)); }, ax = lerp(x0, x1, i / 5), az = lerp(z0, z1, i / 5), bx = lerp(x0, x1, (i + 1) / 5), bz = lerp(z0, z1, (i + 1) / 5), x = (ax + bx) / 2, z = (az + bz) / 2;
-    return trs(s * x, on(x, z) + lift, z, s * Math.atan2(az - bz, bx - ax), Math.atan2(on(x, z - 0.05) - on(x, z + 0.05), 0.1), -s * Math.atan2(on(ax, z) - on(bx, z), bx - ax), hypot(bx - ax, bz - az) + 0.012, 0.02, d);
+    return trs(s * x, on(x, z) + lift, M.bend(x, on(x, z), z), s * Math.atan2(az - bz, bx - ax), Math.atan2(on(x, z - 0.05) - on(x, z + 0.05), 0.1), -s * Math.atan2(on(ax, z) - on(bx, z), bx - ax), hypot(bx - ax, bz - az) + 0.012, 0.02, d);
   }));
   // The same down the side, h0 deep at the front growing to h1 at the back: the mouth of an air intake
   const gill = (z0, z1, y, h0, h1, s) => kept(`g${z0},${z1},${y},${h0},${s},${plain}`, () => Array.from({ length: plain ? 5 : 18 }, (_, i, n = plain ? 5 : 18) => { const a = lerp(z0, z1, i / n), b = lerp(z0, z1, (i + 1) / n), p = M.form(a).x(y), q = M.form(b).x(y); return trs(s * ((p + q) / 2 - 0.008), y, (a + b) / 2, s * Math.atan2(p - q, a - b), 0, 0, 0.03, lerp(h0, h1, (i + 0.5) / n), Math.abs(a - b) + 0.012); }));
@@ -159,14 +157,7 @@ function drawCar(car, L, G, D, far = false) {
     const open = lit && car.gas > 0 ? 1.25 : 0.1; for (const x of [-0.125, 0, 0.125]) put('cyl', trs(x * k, y + 0.3 * k, z + 0.195 * k, 0, flat - open, 0, 0.055 * k, 0.012, 0.055 * k), 0.75, 0.06, 0.05);
   };
   if (M.blower && id !== 'vette' && !M.bed) { const z = id === 'mustang' ? 1.1 : 1.15; blower(z, topAt(z) + { charger: 0, mustang: 0.03, camaro: 0.06, cuda: 0.1, chevelle: 0.08, transam: 0.07 }[id], id === 'mustang' ? 0.85 : id === 'charger' ? 1 : 0.9); }
-  if (['ae86', 'civic', 'glanza', 'supra', 'rx7', 'nsx'].includes(id)) for (const s of [-1, 1]) {        // the mouth, and the intercooler behind it
-    const w = { rx7: 0.4, nsx: 0.46 }[id] || 0.5, y = id === 'rx7' ? 0.37 : 0.36, h = id === 'supra' ? 0.17 : 0.15;
-    for (const m of patch(0, w, y, h, 1, s, 0.012)) box(m, 0.012, 0.012, 0.015); if (id !== 'nsx') for (const m of patch(0, w - 0.05, y, h - 0.05, 1, s, 0.018)) box(m, 0.5, 0.53, 0.57, -2);
-  }
   if (M.neon && M.cls === 'tuner' && !car.wreck) for (const w of [1.15, 1.3, 1.45, 1.6, 1.75, 1.9]) G.sphere.add(mul(body, trs(0, 0.07, 0, 0, 0, 0, w, 0.11, M.len + w - 1)), ...M.neon, 0.24);        // underglow
-  // Headlights: round ones in chrome rings, and squared-off ones behind glass
-  const rounds = (xs, y, r, z = nose) => { for (const s of [-1, 1]) for (const x of xs) { put('cyl', trs(s * x, y, z + 0.02, 0, flat, 0, r * 1.18, 0.05, r * 1.18), ...CHROME); put('cyl', trs(s * x, y, z + 0.03, 0, flat, 0, r, 0.05, r), ...LAMP); } };
-  const eyes = (x, y, z, w, h, yaw = 0.22) => { for (const s of [-1, 1]) { const E = trs(s * x, y, z, s * yaw, 0.12, 0); put('box', mul(E, trs(0, 0, 0, 0, 0, 0, w, h, 0.1)), 0.1, 0.12, 0.16, -2); for (const k of [-1, 1]) put('sphere', mul(E, trs(k * w * 0.24, 0, 0.045, 0, 0, 0, h * 0.42, h * 0.42, 0.03)), ...LAMP); } };
   // Lines along the doors that follow the curve of the body
   const band = (y, h, z0, z1, c) => { for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const a = lerp(z0, z1, i / 4), b = lerp(z0, z1, (i + 1) / 4), p = wide(a), q = wide(b); put('box', trs(s * ((p + q) / 2 + 0.003), y, (a + b) / 2, s * Math.atan2(q - p, b - a), 0, 0, 0.014, h, b - a + 0.01), ...c); } };
   const DIGIT = [119, 36, 93, 109, 46, 107, 123, 37, 127, 111];       // seven bars each, as on a calculator
@@ -219,198 +210,121 @@ function drawCar(car, L, G, D, far = false) {
     }
     if (kit === 3 && M.cls === 'super' && !own) gt(1.2, 0.8, tail + 0.22, true);
   };
+  // Lights, grilles and bumpers are part of the body up close (see faces.js). From a distance, a flat panel stands in for each
+  const SMOKED = M.black ? car.brake && lit ? TAIL : [0.34, 0.012, 0.018, lit ? 0.55 : 0.14] : TAIL, FACE = { L: M.black ? [0.02, 0.021, 0.026, -2] : [0.05, 0.056, 0.07, -2], l: LAMP, T: SMOKED, H: M.black ? [0.045, 0.045, 0.052, -2] : CHROME, A: AMBER };
+  if (!plain) for (const [k, c] of [['Lens', FACE.L], ['Lamp', FACE.l], ['Tail', FACE.T], ['Chrome', FACE.H], ['Amber', FACE.A]]) L[id + k]?.add(shell, ...c);
+  else for (const [k, m] of kept('far', () => [[M.look.front, 1], [M.look.back, -1]].flatMap(([list, d]) => list.filter(q => 'GKLTHAl'.includes(q[0]) && !(q[2]?.up > 1)).flatMap(([k, pts, o = {}]) => {
+    const X = pts.map(p => p[0]), Y = pts.map(p => p[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), y = (y0 + y1) / 2, a = M.face(x0, y, d), b = M.face(x1, y, d), x = (x0 + x1) / 2, lean = M.face(x, y1, d) - M.face(x, y0, d);
+    return [-1, 1].map(s => [k, trs(s * x, y, (a + b) / 2 + d * (-0.012 + (o.up || 0) * 0.008 + (o.out || 0)), -s * Math.atan2(b - a, x1 - x0), Math.atan2(lean, y1 - y0), 0, hypot(x1 - x0, b - a) * 0.95, hypot(y1 - y0, lean) * 0.92, 0.04)]);
+  })))) put('box', m, ...(FACE[k] || DARK));
+  const popup = (x, y, z) => { const up = lit ? 1 : 0; for (const s of [-1, 1]) { put('box', trs(s * x, y + up * 0.09 - 0.004, z, 0, up ? 0.05 : 0.17, 0, 0.32, up ? 0.15 : 0.02, 0.22), ...RED); if (up) put('box', trs(s * x, y + 0.1, z + 0.115, 0, 0, 0, 0.26, 0.1, 0.02), ...LAMP); } };
+  const louvres = (y0, z0, n, dy, dz, w) => { for (let i = 0; i < n; i++) put('box', trs(0, y0 - i * dy, z0 - i * dz, 0, -0.2, 0, w, 0.018, 0.1), ...DARK); };
+  const scoop = (w, h, l, z, lift = 0.02, c = RED) => { const y = topAt(z) + lift, a = Math.atan2(topAt(z - l / 2) - topAt(z + l / 2), l); put('soft', trs(0, y, z, 0, a, 0, w, h, l), ...c); put('box', trs(0, y - Math.sin(a) * l / 2 + 0.004, z + l / 2 * Math.cos(a) + 0.002, 0, a, 0, w * 0.86, h * 0.55, 0.012), ...DARK); };
+  const vents = (x, w, z, l, n = 4) => { for (const s of [-1, 1]) for (let i = 0; i < n; i++) for (const m of lay(x, z - i * l, x + w, z - i * l - 0.01, 0.026, s, 0.002)) box(m, ...DARK); };
+  const hatchWing = (y, z, w, chord, c = RED) => { put('soft', trs(0, y, z, 0, -0.12, 0, w * 2, 0.045, chord), ...c); };
+  const bigPipe = (x, y, r) => { const z = M.face(x, y, -1); put('sphere', trs(x, y, z + 0.02, 0, 0, 0, r * 1.5, r, 0.1), 0.02, 0.02, 0.024, -2); put('sphere', trs(x, y, z - 0.045, 0, 0, 0, r * 1.18, r * 0.72, 0.06), 0.004, 0.004, 0.005); tips.push([x, y, z - 0.11, r, 0]); };
+  const badge = (y, end, r = 0.05, c = CHROME) => put('cyl', trs(0, y, M.face(0, y, end) + end * 0.006, 0, flat, 0, r, 0.02, r), ...c);
+  const INK = car.paint[0] === 'black' ? [0.88, 0.89, 0.9] : [0.03, 0.03, 0.035], WHITE = car.paint[0] === 'white' || car.paint[0] === 'silver' ? INK : [0.9, 0.9, 0.92];
   if (kit) bodykit();
-  if (M.wide) {
-    const up = lit ? 1 : 0;
-    if (M.cls === 'rally') rallyKit(); else {
-    put('box', trs(0, 0.21, nose - 0.14, 0, 0, 0, 1.36, 0.025, 0.42), ...CARBON); if (id !== 'chaser') put('box', trs(0, 0.25, tail + 0.1, 0, -0.2, 0, 1.1, 0.03, 0.4), ...CARBON);       // splitter and diffuser
-    if (id !== 'chaser') for (const s of [-1, 1]) { put('box', trs(s * 0.3, 0.27, tail + 0.02, 0, -0.2, 0, 0.02, 0.12, 0.3), ...CARBON); put('box', trs(s * 0.55, 0.23, tail + 0.05, 0, 0, 0, 0.02, 0.14, 0.3), ...CARBON); }
+  if (M.wide || M.body === 'super') {                    // a splitter and a diffuser
+    if (M.cls === 'rally') rallyKit(); else if (!['chaser', 'rs6', 'mk4r32'].includes(id)) {
+      for (const s of [-1, 1]) for (const m of patch(0, 0.7, Math.max(0.235, M.shell[M.shell.length - 1][2] - 0.008), 0.022, 1, s, 0.05)) box(m, ...CARBON);
+      put('box', trs(0, 0.27, tail + 0.14, 0, -0.2, 0, 1.0, 0.03, 0.4), ...CARBON); for (const s of [-1, 1]) for (const x of [0.18, 0.4]) put('box', trs(s * x, 0.3, tail + 0.1, 0, -0.2, 0, 0.018, 0.12, 0.32), ...CARBON);
     }
-    const popup = (x, y, z) => { for (const s of [-1, 1]) { put('box', trs(s * x, y + up * 0.09, z, 0, up ? 0.05 : 0.17, 0, 0.32, up ? 0.15 : 0.03, 0.22), ...RED); if (up) put('box', trs(s * x, y + 0.1, z + 0.115, 0, 0, 0, 0.26, 0.1, 0.02), ...LAMP); } };
-    if (id === 'silvia') {
-      for (const s of [-1, 1]) {
-        put('sphere', trs(s * 0.6, 0.68, 2.0, s * 0.42, 0.45, s * -0.15, 0.2, 0.055, 0.17), 0.1, 0.12, 0.16, -2); for (const [x, z] of [[0.67, 1.98], [0.53, 2.08]]) put('sphere', trs(s * x, z > 2 ? 0.67 : 0.705, z, 0, 0, 0, 0.055), ...LAMP);
-        put('box', trs(s * 0.62, 0.77, tail - 0.005, s * -0.12, 0, 0, 0.36, 0.13, 0.06), ...TAIL); put('box', trs(s * 0.25, 0.935, 1.1, s * 0.2, 0.06, 0, 0.12, 0.02, 0.36), ...DARK);
-        put('box', trs(s * 0.62, 0.36, 2.09, s * 0.5, 0, 0, 0.22, 0.13, 0.08), ...DARK);
+  }
+  if (M.body === 'super' && id !== 'rwb') {
+    const SCOOP = { jesko: [-0.12, -0.84, 0.52, 0.05, 0.34], huracan: [-0.42, -0.84, 0.5, 0.08, 0.28], f40: [-0.48, -0.78, 0.66, 0.04, 0.13], mcf1: [-0.5, -0.86, 0.54, 0.05, 0.18], p1: [0.05, -0.84, 0.52, 0.04, 0.32], countach: [-0.1, -0.76, 0.6, 0.04, 0.2] }[id];
+    for (const s of [-1, 1]) { put('box', trs(s * (wide(0) + 0.05), 0.2, 0, 0, 0, 0, 0.12, 0.02, 1.8), ...CARBON); if (SCOOP) for (const m of gill(...SCOOP, s)) box(m, ...DARK); }
+  }
+  const OWN = {                                          // what only the one car has
+    vette() {
+      for (const s of [-1, 1]) { for (const x of [0.055, 0.17]) pipe(s * x, 0.36, -2.2, 0.05); for (const m of gill(0.84, 0.7, 0.55, 0.26, 0.17, s)) box(m, ...DARK); }
+      plate(0.58, tail);
+    },
+    mustang() {                                          // Boss 302: hockey-stick stripes, matt bonnet, louvres
+      for (const x of [-0.29, 0, 0.29]) strip(x, 0.3, 1.0, nose - 0.3, INK); scoop(0.46, 0.085, 0.5, 1.2, 0.05, INK);
+      for (const s of [-1, 1]) { pipe(s * 0.5, 0.33, -2.25, 0.045); for (let i = 0; i < 5; i++) put('box', trs(s * 0.36, 1.27 - i * 0.056 + 0.02, -1.13 - i * 0.17, 0, -0.26, 0, 0.8, 0.015, 0.1), 0.02, 0.02, 0.025); for (const m of gill(1.05, -0.85, 0.8, 0.075, 0.055, s)) box(mul(m, trs(0.012, 0, 0)), ...INK); }
+      wing(1.1, -2.05, 0.72, 0.2, 0.55); plate(0.6, tail - 0.02);
+    },
+    supra() {
+      if (own) { put('soft', trs(0, 1.36, -1.95, 0, -0.12, 0, 1.3, 0.04, 0.27), ...RED); for (const s of [-1, 1]) { put('cyl', between([s * 0.64, 1.35, -1.95], [s * 0.78, 1.18, -1.93], 0.04), ...RED); put('cyl', between([s * 0.78, 1.18, -1.93], [s * 0.74, 0.9, -1.88], 0.04), ...RED); } }        // the hoop wing
+      for (const s of [-1, 1]) for (const m of gill(0.8, 0.64, 0.42, 0.13, 0.08, s)) box(m, ...DARK); pipe(0.52, 0.36, -2.2, 0.09); plate(0.56, -2.2);
+    },
+    rx7() { popup(0.55, 0.735, 1.66); for (const s of [-1, 1]) for (const m of gill(0.78, 0.68, 0.6, 0.22, 0.14, s)) box(m, ...DARK); wing(1.06, -1.86, 0.62, 0.2, 0.45); pipe(0.5, 0.35, -2.08, 0.08); plate(0.56, -2.1); },
+    skyline() { wing(1.26, -2, 0.76, 0.27, 0.6, 0.03); vents(0.16, 0.2, 1.5, 0.06, 3); pipe(0.55, 0.34, -2.28, 0.085); plate(0.57, -2.29); badge(0.8, -1, 0.03); for (const s of [-1, 1]) for (const m of patch(0, 0.76, 0.215, 0.03, 1, s, 0.05)) box(m, ...DARK); },
+    golf() {
+      put('cyl', trs(0, 0.99, -1.945, 0, flat, 0, 0.055, 0.04, 0.055), ...CHROME); put('box', trs(0.44, 0.9, -2.0, 0, 0, 0, 0.17, 0.045, 0.02), ...CHROME); put('box', trs(0.49, 0.9, -2.007, 0, 0, 0, 0.05, 0.05, 0.02), 0.8, 0.05, 0.05);      // the red I
+      for (const s of [-1, 1]) put('box', trs(s * 0.862, 0.5, 0, 0, 0, 0, 0.02, 0.05, 1.7), ...DARK); put('box', trs(0, 1.0, -1.93, 0, 0.55, 0, 1.24, 0.03, 0.08), ...DARK); put('cyl', trs(0, 1.58, -1.42, 0, -0.7, 0, 0.008, 0.35, 0.008), ...DARK); plate(0.68, -2.01); pipe(-0.45, 0.28, -1.95, 0.03); pipe(-0.52, 0.28, -1.95, 0.03);
+    },
+    mk4r32() {
+      for (const s of [-1, 1]) { for (const m of patch(0, 0.72, 0.265, 0.035, 1, s, 0.03)) box(m, ...RED); put('box', trs(s * (wide(0) + 0.022), 0.235, 0, 0, 0, s * 0.12, 0.06, 0.09, 1.75), ...RED); put('box', trs(s * (wide(0) + 0.002), 0.5, 0, 0, 0, 0, 0.02, 0.04, 1.6), ...RED); pipe(s * 0.5, 0.29, tail - 0.045, 0.052); }
+      put('cyl', trs(0, 0.99, -1.945, 0, flat, 0, 0.052, 0.04, 0.052), ...CHROME); put('box', trs(0.45, 0.9, -2.0, 0, 0, 0, 0.17, 0.045, 0.02), ...CHROME); put('box', trs(0.38, 0.9, -2.007, 0, 0, 0, 0.045, 0.045, 0.02), 0.03, 0.1, 0.5); put('soft', trs(0, 1.385, -1.63, 0, 0.02, 0, 1.2, 0.035, 0.22), ...RED); plate(0.68, -2.025);
+    },
+    silvia() { strip(0, 0.8, 0.98, 1.8, CARBON); vents(0.2, 0.14, 1.25, 0.06, 4); gt(1.33, 0.78); pipe(0.5, 0.33, tail - 0.06, 0.1); plate(0.58, tail - 0.01); },
+    ae86() { for (const s of [-1, 1]) for (const m of gill(0.74, -0.76, 0.42, 0.32, 0.32, s)) box(mul(m, trs(0.01, 0, 0)), ...INK); popup(0.55, 0.765, 1.76); if (own) put('soft', trs(0, 0.975, tail + 0.07, 0, 0.35, 0, 1.26, 0.04, 0.17), ...INK); pipe(-0.5, 0.3, tail - 0.05, 0.075); plate(0.65, tail - 0.01); },
+    impreza() { scoop(0.6, 0.12, 0.44, 1.25, 0.06); gt(1.42, 0.76); pipe(0.52, 0.32, tail - 0.06, 0.1); plate(0.6, tail - 0.01); },
+    chaser() {                                           // always white, with the factory aero and nothing else
+      for (const s of [-1, 1]) { put('box', trs(s * (wide(0) + 0.018), 0.245, 0.02, 0, 0, s * 0.12, 0.05, 0.1, 1.9), ...RED); for (const m of patch(0.42, 0.74, 0.33, 0.09, -1, s, 0.03)) box(m, ...RED); for (const m of patch(0, 0.74, 0.25, 0.04, 1, s, 0.04)) box(m, ...RED); put('box', trs(s * (c0[1] - 0.005), M.roofAt(-0.3)[2] - 0.06, -0.3, 0, 0, 0, 0.008, 0.012, 0.9), ...CHROME); }
+      put('box', trs(0, 0.935, tail - 0.012, 0, 0, 0, 0.5, 0.018, 0.02), ...CHROME); pipe(0.5, 0.33, tail - 0.07, 0.095); plate(0.6, tail - 0.01);
+    },
+    r32() { wing(1.2, tail + 0.26, 0.76, 0.26, 0.56, 0.03); pipe(0.54, 0.34, tail - 0.07, 0.1); plate(0.56, tail - 0.01); },
+    s2000() { for (const s of [-1, 1]) { put('sphere', trs(s * 0.3, 1.1, -0.98, 0, 0, 0, 0.13, 0.09, 0.05), ...DARK); pipe(s * 0.48, 0.33, tail - 0.05, 0.075); } strip(0, 0.9, 0.75, 1.6, CARBON); gt(1.24, 0.76); plate(0.57, tail - 0.01); },
+    e30() {
+      for (const [i, c] of [[0.2, 0.5, 0.85], [0.04, 0.08, 0.35], [0.8, 0.04, 0.05]].entries()) put('box', trs(0.34 + i * 0.03, 0.76, M.face(0.34, 0.76, 1) + 0.016, 0, 0, 0, 0.025, 0.04, 0.012), ...c);
+      if (own) { put('soft', trs(0, 1.24, tail + 0.16, 0, -0.1, 0, 1.5, 0.035, 0.32), ...RED); for (const s of [-1, 1]) put('soft', trs(s * 0.74, 1.12, tail + 0.18, 0, 0.12, 0, 0.035, 0.28, 0.34), ...RED); } badge(0.9, -1, 0.034, [0.12, 0.3, 0.6, -2]); pipe(-0.5, 0.32, tail - 0.05, 0.075); plate(0.6, tail - 0.01);
+    },
+    stratos() {
+      popup(0.56, 0.745, 1.36); for (let i = 0; i < 6; i++) put('box', trs(0, 1.13 - i * 0.02, -0.68 - i * 0.14, 0, -0.2, 0, 0.9, 0.018, 0.1), ...DARK); put('soft', trs(0, 1.05, tail + 0.2, 0, 0.32, 0, 1.5, 0.035, 0.32), ...RED); put('soft', trs(0, 1.24, -0.42, 0, 0.15, 0, 1.12, 0.03, 0.16), ...RED);
+      for (const s of [-1, 1]) { put('box', trs(s * 0.54, 1.18, -0.42, 0, 0, 0, 0.03, 0.12, 0.14), ...RED); for (const m of gill(-0.38, -0.58, 0.72, 0.06, 0.13, s)) box(m, ...DARK); pipe(s * 0.16, 0.45, tail - 0.06, 0.07); } plate(0.57, tail - 0.02);
+    },
+    quattro() {
+      for (let i = 0; i < 4; i++) put('torus', trs((i - 1.5) * 0.065, 0.69, M.face(0, 0.69, 1) + 0.018, 0, flat, 0, 0.042, 0.1, 0.042), ...CHROME); for (const s of [-1, 1]) for (const m of patch(0, 0.8, 0.235, 0.03, 1, s, 0.07)) box(m, ...CARBON); put('soft', trs(0, 1.34, tail + 0.12, 0, -0.18, 0, 1.72, 0.04, 0.42), ...RED); put('soft', trs(0, 1.1, tail + 0.1, 0, -0.25, 0, 1.72, 0.035, 0.34), ...RED);
+      for (const s of [-1, 1]) { put('box', trs(s * 0.86, 1.14, tail + 0.14, 0, 0, 0, 0.035, 0.5, 0.56), ...RED); for (const m of gill(-0.3, -0.5, 0.74, 0.1, 0.15, s)) box(m, ...DARK); } vents(0.05, 0.36, 1.48, 0.07, 4); pipe(-0.5, 0.33, tail - 0.05, 0.1); plate(0.6, tail - 0.01);
+    },
+    evo() {
+      vents(0.24, 0.26, 1.45, 0.06, 4); wing(1.42, tail + 0.26, 0.8, 0.3, 0.6, 0.03); if (!kit) { put('soft', trs(0, 1.24, tail + 0.3, 0, -0.1, 0, 1.2, 0.03, 0.2), ...RED); for (const s of [-1, 1]) put('box', trs(s * 0.6, 1.12, tail + 0.3, 0, 0, 0, 0.04, 0.34, 0.18), ...RED); } pipe(0.54, 0.33, tail - 0.06, 0.1); plate(0.6, tail - 0.01);
+    },
+    mk2() { for (const s of [-1, 1]) for (const m of patch(0, 0.7, 0.36, 0.03, 1, s, 0.04)) box(m, ...DARK); put('soft', trs(0, 0.995, tail + 0.12, 0, 0.35, 0, 1.4, 0.035, 0.22), ...DARK); pipe(0.45, 0.34, tail - 0.05, 0.07); plate(0.6, tail - 0.01); },
+    civic() { const RUBY = [0.8, 0.03, 0.05]; for (const [y, e] of [[0.665, 1], [0.87, -1]]) put('box', trs(0, y, M.face(0, y, e) + e * 0.012, 0, 0, 0, 0.085, 0.065, 0.02), ...RUBY); hatchWing(1.335, -1.6, 0.58, 0.34); strip(0, 0.8, 1.2, 1.8, CARBON); pipe(0.5, 0.31, tail - 0.05, 0.085); plate(0.62, tail - 0.01); },        // the red badge
+    glanza() { for (const s of [-1, 1]) for (const [z, l] of [[-0.35, 0.9], [0.25, 0.2], [0.45, 0.1]]) put('box', trs(s * (wide(z) + 0.003), 0.42, z, 0, 0, 0, 0.012, 0.1, l), ...CARBON); scoop(0.44, 0.09, 0.36, 1.2, 0.04); hatchWing(1.4, -1.5, 0.56, 0.3); pipe(0.45, 0.31, tail - 0.06, 0.11); plate(0.62, tail - 0.01); },
+    t16() { const back = M.cabin[M.cabin.length - 1][0]; for (const s of [-1, 1]) { for (const m of gill(-0.46, -0.72, 0.74, 0.1, 0.24, s)) box(m, ...DARK); put('box', trs(s * 0.6, 1.36, -1.72, 0, 0, 0, 0.035, 0.26, 0.4), ...RED); } put('soft', trs(0, 1.47, -1.72, 0, -0.16, 0, 1.24, 0.04, 0.4), ...RED); put('soft', trs(0, 1.27, -1.7, 0, -0.2, 0, 1.2, 0.03, 0.26), ...RED); for (let i = 0; i < 5; i++) put('box', trs(0, 1.24 - i * 0.055, back + 0.34 - i * 0.06, 0, -0.6, 0, 1, 0.016, 0.08), ...DARK); pipe(0.4, 0.34, tail - 0.05, 0.09); plate(0.58, tail - 0.01); },
+    delta() { for (const s of [-1, 1]) { put('box', trs(s * (wide(0) + 0.003), 0.7, -0.05, 0, 0, 0, 0.012, 0.035, 1.6), 0.75, 0.04, 0.05); put('box', trs(s * (wide(0) + 0.003), 0.655, -0.05, 0, 0, 0, 0.012, 0.035, 1.6), 0.05, 0.12, 0.45); put('box', trs(s * 0.5, 1.47, -1.48, 0, 0, 0, 0.03, 0.12, 0.2), ...RED); } vents(0.16, 0.28, 1.5, 0.06, 5); put('soft', trs(0, 1.53, -1.5, 0, -0.2, 0, 1.2, 0.035, 0.28), ...RED); pipe(-0.5, 0.31, tail - 0.05, 0.08); plate(0.6, tail - 0.01); },        // the roof spoiler, jacked up
+    cossie() { vents(0.2, 0.24, 1.45, 0.06, 4); for (const s of [-1, 1]) { put('box', trs(s * 0.42, 1.3, -1.9, 0, 0, 0, 0.04, 0.6, 0.26), ...RED); put('box', trs(s * 0.8, 1.56, -1.95, 0, 0, 0, 0.03, 0.2, 0.44), ...RED); } put('soft', trs(0, 1.6, -1.95, 0, -0.16, 0, 1.6, 0.045, 0.44), ...RED); put('soft', trs(0, 1.04, -2.02, 0, -0.3, 0, 1.5, 0.04, 0.26), ...RED); pipe(0.52, 0.32, tail - 0.05, 0.095); plate(0.6, tail - 0.01); },        // the whale tail, both decks
+    rs3() {                                              // murdered out: gloss black on matt black, smoked lamps, not a scrap of chrome
+      const GLOSS = [0.02, 0.02, 0.024, -2]; for (let i = 0; i < 4; i++) put('torus', trs((i - 1.5) * 0.054, 0.66, M.face(0, 0.66, 1) + 0.014, 0, flat, 0, 0.034, 0.12, 0.034), 0.12, 0.12, 0.135, -2); for (const s of [-1, 1]) bigPipe(s * 0.5, 0.33, 0.085);
+      put('soft', trs(0, 1.385, -1.68, 0, -0.1, 0, 1.2, 0.05, 0.36), ...GLOSS); put('box', trs(0, 1.405, -1.86, 0, -0.35, 0, 1.12, 0.025, 0.1), ...CARBON); dark7(0.64, tail - 0.012);
+    },
+    rs6() {                                              // the big estate, all in black: sills, rails and two drainpipes
+      const GLOSS = [0.02, 0.02, 0.024, -2], MATT = [0.026, 0.026, 0.03]; for (const s of [-1, 1]) {
+        for (const m of patch(0, 0.8, 0.262, 0.035, 1, s, 0.055)) box(m, ...CARBON); put('box', trs(s * (wide(0) + 0.03), 0.215, 0.02, 0, 0, s * 0.15, 0.1, 0.07, 2.1), ...CARBON); for (const m of gill(0.93, 0.8, 0.6, 0.18, 0.1, s)) box(m, ...MATT); bigPipe(s * 0.58, 0.34, 0.09);        // ABT lip
+        const [y0, y1, y2] = [-0.1, -0.85, -1.6].map(z => M.roofAt(z)[2] + 0.028), rx = M.roofAt(-0.8)[1] - 0.05; for (const [a, b, p, q] of [[-0.1, -0.85, y0, y1], [-0.85, -1.6, y1, y2]]) put('cyl', between([s * rx, p, a], [s * rx, q, b], 0.016), ...GLOSS);
       }
-      strip(0, 1.05, 0.98, 1.95, CARBON); put('box', trs(0, 0.38, 2.17, 0, 0, 0, 0.86, 0.2, 0.08), 0.02, 0.02, 0.03); put('box', trs(0, 0.38, 2.19, 0, 0, 0, 0.76, 0.14, 0.06), 0.55, 0.58, 0.62, -2);
-      gt(1.33, 0.78); pipe(0.5, 0.33, tail - 0.06, 0.1); plate(0.56, tail - 0.01);
-    } else if (id === 'ae86') {
-      const INK = car.paint[0] === 'black' ? [0.85, 0.86, 0.88] : [0.03, 0.03, 0.035];
-      for (const s of [-1, 1]) {
-        put('box', trs(s * 0.803, 0.4, 0, 0, 0, 0, 0.03, 0.34, 1.5), ...INK); put('box', trs(s * 0.6, 0.72, tail, 0, 0, 0, 0.34, 0.16, 0.05), ...TAIL); put('box', trs(s * 0.6, 0.67, tail - 0.012, 0, 0, 0, 0.3, 0.04, 0.05), 0.9, 0.85, 0.82, 0.2);
-        put('box', trs(s * 0.62, 0.46, 2.075, 0, 0, 0, 0.2, 0.07, 0.04), ...AMBER);
-      }
-      popup(0.55, 0.745, 1.8); put('box', trs(0, 0.42, 2.06, 0, 0, 0, 1.42, 0.24, 0.08), ...INK); put('box', trs(0, 0.44, tail - 0.01, 0, 0, 0, 1.52, 0.24, 0.08), ...INK); put('box', trs(0, 0.36, 2.09, 0, 0, 0, 0.7, 0.1, 0.05), 0.4, 0.42, 0.46, -2);
-      if (own) put('box', trs(0, 0.95, tail + 0.07, 0, 0.35, 0, 1.26, 0.04, 0.17), ...INK); pipe(-0.5, 0.3, tail - 0.05, 0.075); plate(0.7, tail - 0.02);
-    } else if (id === 'impreza') {
-      for (const s of [-1, 1]) {
-        put('box', trs(s * 0.58, 0.7, 2.07, s * 0.24, 0.2, 0, 0.34, 0.14, 0.12), 0.1, 0.12, 0.16, -2); for (const x of [0.65, 0.5]) put('sphere', trs(s * x, 0.7, x > 0.6 ? 2.1 : 2.135, 0, 0, 0, 0.06), ...LAMP);
-        put('cyl', trs(s * 0.6, 0.38, 2.16, 0, flat, 0, 0.12, 0.1, 0.12), 0.9, 0.75, 0.25, 0.25); put('box', trs(s * 0.62, 0.8, tail - 0.005, 0, 0, 0, 0.32, 0.17, 0.05), ...TAIL);
-      }
-      put('box', trs(0, 1.0, 1.25, 0, 0.04, 0, 0.6, 0.12, 0.44), ...RED); put('box', trs(0, 1.0, 1.465, 0, 0, 0, 0.52, 0.075, 0.03), ...DARK);       // bonnet scoop
-      put('box', trs(0, 0.7, 2.135, 0, 0, 0, 0.5, 0.09, 0.06), ...DARK); put('box', trs(0, 0.36, 2.15, 0, 0, 0, 0.7, 0.16, 0.05), 0.4, 0.42, 0.46, -2);
-      gt(1.42, 0.76); pipe(0.52, 0.32, tail - 0.06, 0.1); plate(0.6, tail - 0.01);
-    } else if (id === 'chaser') {
-      // Always white, with the factory aero and nothing else: long flat lamps, a slim grille, a cooler in the bumper, a clean boot
-      for (const s of [-1, 1]) {
-        for (const m of patch(0.29, 0.7, 0.715, 0.125, 1, s, 0.012)) box(m, 0.09, 0.1, 0.13, -2); for (const [x, r] of [[0.38, 0.04], [0.52, 0.046]]) put('sphere', trs(s * x, 0.717, skinZ(x, 0.715, 1) + 0.03, 0, 0, 0, r, r, 0.022), ...LAMP);
-        for (const m of patch(0.62, 0.69, 0.715, 0.09, 1, s, 0.02)) box(m, ...AMBER); for (const m of patch(0.52, 0.62, 0.37, 0.11, 1, s, 0.01)) box(m, ...DARK); put('cyl', trs(s * 0.57, 0.37, skinZ(0.57, 0.37, 1) + 0.015, 0, flat, 0, 0.05, 0.03, 0.05), ...LAMP);
-        for (const m of patch(0.3, 0.77, 0.8, 0.16, -1, s, 0.01)) box(m, ...TAIL); for (const m of patch(0.32, 0.46, 0.765, 0.05, -1, s, 0.018)) box(m, 0.9, 0.85, 0.82, 0.2); for (const m of patch(0.62, 0.76, 0.765, 0.05, -1, s, 0.018)) box(m, ...AMBER);
-        put('box', trs(s * (wide(0) + 0.018), 0.245, 0.02, 0, 0, s * 0.12, 0.05, 0.1, 1.9), ...RED); for (const m of patch(0.42, 0.78, 0.33, 0.09, -1, s, 0.03)) box(m, ...RED);        // side skirts and rear spats, in body colour
-        put('box', trs(s * (c0[1] - 0.005), M.roofAt(-0.3)[2] - 0.06, -0.3, 0, 0, 0, 0.008, 0.012, 0.9), ...CHROME);
-      }
-      for (const s of [-1, 1]) { for (const m of patch(0, 0.27, 0.72, 0.09, 1, s, 0.012)) box(m, ...DARK); for (const m of patch(0, 0.27, 0.77, 0.014, 1, s, 0.02)) box(m, ...CHROME); for (const m of patch(0, 0.27, 0.72, 0.012, 1, s, 0.02)) box(m, ...CHROME); }
-      for (const s of [-1, 1]) { for (const m of patch(0, 0.47, 0.37, 0.2, 1, s, 0.006)) box(m, ...DARK); for (const m of patch(0, 0.41, 0.37, 0.15, 1, s, 0.014)) box(m, 0.5, 0.53, 0.57, -2); for (const m of patch(0, 0.76, 0.235, 0.05, 1, s, 0.045)) box(m, ...RED); for (const m of patch(0, 0.3, 0.8, 0.12, -1, s, 0.006)) box(m, ...RED); }
-      put('box', trs(0, 0.87, tail - 0.012, 0, 0, 0, 0.62, 0.022, 0.02), ...CHROME); pipe(0.5, 0.33, tail - 0.07, 0.095); plate(0.6, tail - 0.01);
-    } else if (id === 'r32') {
-      eyes(0.58, 0.7, nose - 0.11, 0.4, 0.11, 0.2); put('box', trs(0, 0.69, nose - 0.02, 0, 0.12, 0, 0.56, 0.07, 0.06), ...DARK); put('box', trs(0, 0.37, nose - 0.01, 0, 0, 0, 0.96, 0.23, 0.07), ...DARK); put('box', trs(0, 0.37, nose + 0.01, 0, 0, 0, 0.84, 0.17, 0.06), 0.5, 0.53, 0.57, -2);
-      for (const s of [-1, 1]) { put('box', trs(s * 0.64, 0.38, nose - 0.12, s * 0.35, 0, 0, 0.22, 0.12, 0.07), ...DARK); put('box', trs(s * 0.3, 0.555, nose + 0.005, 0, 0, 0, 0.16, 0.045, 0.05), ...DARK); }
-      lamps([0.4, 0.65], 0.77, tail - 0.005, 0.098); put('box', trs(0, 0.77, tail - 0.005, 0, 0, 0, 1.52, 0.24, 0.03), ...DARK); wing(1.2, tail + 0.26, 0.76, 0.26, 0.56, 0.03);
-      pipe(0.54, 0.34, tail - 0.07, 0.1); plate(0.55, tail - 0.01);
-    } else if (id === 's2000') {
-      for (const s of [-1, 1]) {
-        put('sphere', trs(s * 0.59, 0.66, 1.88, s * 0.42, 0.42, s * -0.15, 0.17, 0.055, 0.2), 0.1, 0.12, 0.16, -2); for (const [x, z] of [[0.65, 1.85], [0.53, 1.97]]) put('sphere', trs(s * x, z > 1.9 ? 0.65 : 0.685, z, 0, 0, 0, 0.052), ...LAMP);
-        put('box', trs(s * 0.55, 0.36, nose - 0.1, s * 0.45, 0, 0, 0.24, 0.14, 0.08), ...DARK); put('box', trs(s * 0.58, 0.75, tail - 0.002, 0, 0, 0, 0.34, 0.15, 0.05), 0.12, 0.02, 0.025, -2);
-        put('sphere', trs(s * 0.3, 1.1, -0.98, 0, 0, 0, 0.13, 0.09, 0.05), ...DARK); pipe(s * 0.48, 0.33, tail - 0.05, 0.075);
-      }
-      lamps([0.5, 0.66], 0.75, tail - 0.01, 0.058); put('box', trs(0, 0.37, nose - 0.01, 0, 0, 0, 0.74, 0.2, 0.08), ...DARK); strip(0, 0.9, 0.75, 1.75, CARBON); gt(1.24, 0.76); plate(0.55, tail - 0.01);
-    } else if (id === 'e30') {
-      rounds([0.67, 0.48], 0.66, 0.082); put('box', trs(0, 0.66, nose - 0.005, 0, 0, 0, 1.54, 0.22, 0.05), ...DARK); for (const s of [-1, 1]) { put('box', trs(s * 0.075, 0.66, nose + 0.025, 0, 0, 0, 0.13, 0.2, 0.05), ...CHROME); put('box', trs(s * 0.075, 0.66, nose + 0.035, 0, 0, 0, 0.095, 0.165, 0.05), ...DARK); }
-      put('box', trs(0, 0.36, nose, 0, 0, 0, 0.94, 0.15, 0.06), ...DARK); for (const s of [-1, 1]) { put('box', trs(s * 0.6, 0.8, tail - 0.005, 0, 0, 0, 0.38, 0.17, 0.05), ...TAIL); put('box', trs(s * 0.6, 0.76, tail - 0.012, 0, 0, 0, 0.34, 0.04, 0.05), 0.9, 0.85, 0.82, 0.2); }
-      for (const [i, c] of [[0.2, 0.5, 0.85], [0.04, 0.08, 0.35], [0.8, 0.04, 0.05]].entries()) put('box', trs(0.36 + i * 0.03, 0.72, nose + 0.024, 0, 0, 0, 0.025, 0.05, 0.02), ...c);
-      if (own) put('box', trs(0, 1.24, tail + 0.16, 0, -0.1, 0, 1.5, 0.035, 0.32), ...RED); if (own) for (const s of [-1, 1]) put('box', trs(s * 0.74, 1.12, tail + 0.18, 0, 0.12, 0, 0.035, 0.28, 0.34), ...RED); pipe(-0.5, 0.32, tail - 0.05, 0.075); plate(0.6, tail - 0.01);
-    } else if (id === 'stratos') {
-      popup(0.56, 0.735, 1.42); put('box', trs(0, 0.4, nose - 0.01, 0, 0, 0, 1.06, 0.1, 0.06), ...DARK); lamps([0.42, 0.63], 0.74, tail - 0.005, 0.085); put('box', trs(0, 0.74, tail, 0, 0, 0, 1.5, 0.22, 0.04), ...DARK);
-      for (let i = 0; i < 6; i++) put('box', trs(0, 1.13 - i * 0.02, -0.68 - i * 0.14, 0, -0.2, 0, 0.9, 0.018, 0.1), ...DARK); put('box', trs(0, 1.05, tail + 0.16, 0, 0.32, 0, 1.6, 0.035, 0.34), ...RED); put('box', trs(0, 1.24, -0.42, 0, 0.15, 0, 1.12, 0.03, 0.16), ...RED); for (const s of [-1, 1]) { put('box', trs(s * 0.54, 1.18, -0.42, 0, 0, 0, 0.03, 0.12, 0.14), ...RED); for (const m of gill(-0.38, -0.58, 0.72, 0.06, 0.13, s)) box(m, ...DARK); pipe(s * 0.16, 0.42, tail - 0.06, 0.07); }
-      plate(0.55, tail - 0.02);
-    } else if (id === 'quattro') {
-      put('box', trs(0, 0.66, nose - 0.005, 0, 0, 0, 1.56, 0.2, 0.06), ...DARK); for (const s of [-1, 1]) for (const x of [0.66, 0.44]) put('box', trs(s * x, 0.66, nose + 0.02, 0, 0, 0, 0.19, 0.15, 0.05), ...LAMP);
-      for (let i = 0; i < 4; i++) put('torus', trs((i - 1.5) * 0.065, 0.66, nose + 0.035, 0, flat, 0, 0.042, 0.1, 0.042), ...CHROME); for (const y of [0.42, 0.52]) put('box', trs(0, y, nose - 0.01, 0, 0, 0, 1.3, 0.07, 0.06), ...DARK);
-      put('box', trs(0, 0.25, nose + 0.05, 0, -0.1, 0, 1.76, 0.03, 0.4), ...CARBON); for (const s of [-1, 1]) { put('box', trs(s * 0.88, 0.36, nose - 0.02, 0, 0, 0, 0.03, 0.26, 0.4), ...RED); put('box', trs(s * 0.6, 0.78, tail - 0.005, 0, 0, 0, 0.42, 0.18, 0.05), ...TAIL); put('box', trs(s * 0.86, 1.14, tail + 0.14, 0, 0, 0, 0.035, 0.5, 0.56), ...RED); for (const m of gill(-0.3, -0.5, 0.74, 0.1, 0.15, s)) box(m, ...DARK); }
-      put('box', trs(0, 1.34, tail + 0.12, 0, -0.18, 0, 1.72, 0.04, 0.42), ...RED); put('box', trs(0, 1.1, tail + 0.1, 0, -0.25, 0, 1.72, 0.035, 0.34), ...RED); put('box', trs(0, 0.955, 1.35, 0, 0.05, 0, 0.8, 0.02, 0.3), ...DARK); pipe(-0.5, 0.33, tail - 0.05, 0.1); plate(0.56, tail - 0.01);
-    } else if (id === 'evo') {
-      eyes(0.6, 0.72, nose - 0.1, 0.36, 0.16, 0.26); put('box', trs(0, 0.7, nose - 0.02, 0, 0.1, 0, 0.6, 0.08, 0.06), ...DARK); put('box', trs(0, 0.38, nose, 0, 0, 0, 0.9, 0.26, 0.07), ...DARK); put('box', trs(0, 0.38, nose + 0.02, 0, 0, 0, 0.78, 0.19, 0.06), 0.5, 0.53, 0.57, -2);
-      for (const s of [-1, 1]) { put('cyl', trs(s * 0.62, 0.38, nose - 0.06, 0, flat, 0, 0.1, 0.1, 0.1), ...LAMP); put('box', trs(s * 0.6, 0.83, tail - 0.005, 0, 0, 0, 0.36, 0.18, 0.05), ...TAIL); put('box', trs(s * 0.42, 0.965, 1.3, s * 0.1, 0.06, 0, 0.2, 0.025, 0.36), ...DARK); }
-      wing(1.42, tail + 0.26, 0.8, 0.3, 0.6, 0.03); put('box', trs(0, 1.24, tail + 0.3, 0, -0.1, 0, 1.2, 0.03, 0.2), ...RED); for (const s of [-1, 1]) put('box', trs(s * 0.6, 1.12, tail + 0.3, 0, 0, 0, 0.04, 0.34, 0.18), ...RED); pipe(0.54, 0.33, tail - 0.06, 0.1); plate(0.6, tail - 0.01);
-    } else if (id === 'mk2') {
-      put('box', trs(0, 0.66, nose - 0.005, 0, 0, 0, 1.44, 0.2, 0.05), ...DARK); rounds([0.6], 0.66, 0.1); for (const s of [-1, 1]) { put('box', trs(s * 0.6, 0.47, nose + 0.01, 0, 0, 0, 0.32, 0.07, 0.07), ...CHROME); put('box', trs(s * 0.6, 0.74, tail - 0.005, 0, 0, 0, 0.26, 0.17, 0.05), ...TAIL); put('box', trs(s * 0.6, 0.7, tail - 0.012, 0, 0, 0, 0.22, 0.045, 0.05), 0.9, 0.85, 0.82, 0.2); }
-      put('box', trs(0, 0.3, nose - 0.02, 0, -0.5, 0, 1.44, 0.03, 0.22), ...DARK); put('box', trs(0, 0.995, tail + 0.12, 0, 0.35, 0, 1.4, 0.035, 0.22), ...DARK); pipe(0.45, 0.34, tail - 0.05, 0.07); plate(0.6, tail - 0.01);
-    } else if (M.hatch) {
-      const back = M.cabin[M.cabin.length - 1][0], hatchWing = (y, z, w, chord, c = RED) => put('box', trs(0, y, z, 0, -0.12, 0, w * 2, 0.04, chord), ...c);
-      if (id === 'civic') {
-        for (const s of [-1, 1]) {
-          put('box', trs(s * 0.58, 0.68, 2.0, s * 0.3, 0.3, 0, 0.4, 0.12, 0.14), 0.1, 0.12, 0.16, -2); for (const [x, z] of [[0.67, 2.04], [0.51, 2.085]]) put('sphere', trs(s * x, 0.685, z, 0, 0, 0, 0.055), ...LAMP);
-          put('box', trs(s * 0.735, 0.84, back - 0.02, 0, 0.1, 0, 0.16, 0.24, 0.08), ...TAIL); put('box', trs(s * 0.735, 0.8, back - 0.05, 0, 0.1, 0, 0.12, 0.06, 0.04), 0.9, 0.85, 0.82, 0.2);
-        }
-        put('box', trs(0, 0.63, 2.1, 0, 0.3, 0, 0.5, 0.08, 0.08), ...DARK); put('box', trs(0, 0.64, 2.14, 0, 0.3, 0, 0.09, 0.075, 0.03), 0.8, 0.03, 0.05); put('box', trs(0, 0.9, back - 0.04, 0, 0.2, 0, 0.09, 0.075, 0.03), 0.8, 0.03, 0.05);      // the red badge
-        hatchWing(1.335, -1.6, 0.58, 0.34); strip(0, 0.95, 1.2, 1.9, CARBON); pipe(0.5, 0.31, tail - 0.05, 0.085); plate(0.62, tail - 0.01);
-      } else if (id === 'glanza') {
-        for (const s of [-1, 1]) {
-          put('sphere', trs(s * 0.56, 0.69, 1.83, s * 0.3, 0, 0, 0.19, 0.1, 0.09), 0.1, 0.12, 0.16, -2); for (const [x, z] of [[0.64, 1.88], [0.49, 1.92]]) put('sphere', trs(s * x, 0.695, z, 0, 0, 0, 0.055), ...LAMP);
-          put('box', trs(s * 0.725, 0.92, back - 0.02, 0, 0.1, 0, 0.13, 0.32, 0.08), ...TAIL); put('cyl', trs(s * 0.6, 0.35, 1.9, 0, flat, 0, 0.08, 0.08, 0.08), ...LAMP);
-          for (const [z, l] of [[-0.35, 0.9], [0.25, 0.2], [0.45, 0.1]]) put('box', trs(s * (wide(z) + 0.003), 0.42, z, 0, 0, 0, 0.012, 0.1, l), ...CARBON);      // side stripe, breaking up towards the front
-        }
-        put('box', trs(0, 0.94, 1.2, 0, 0.12, 0, 0.44, 0.09, 0.36), ...RED); put('box', trs(0, 0.945, 1.385, 0, 0, 0, 0.37, 0.055, 0.02), ...DARK);       // little bonnet scoop
-        put('box', trs(0, 0.63, 1.94, 0, 0.2, 0, 0.42, 0.07, 0.05), ...DARK); hatchWing(1.4, -1.5, 0.56, 0.3); pipe(0.45, 0.31, tail - 0.06, 0.11); plate(0.62, tail - 0.01);
-      } else if (id === 't16') {
-        eyes(0.55, 0.66, nose - 0.09, 0.34, 0.15, 0.2); put('box', trs(0, 0.66, nose - 0.01, 0, 0.1, 0, 0.62, 0.12, 0.06), ...DARK); for (const y of [0.63, 0.67, 0.71]) put('box', trs(0, y, nose + 0.015, 0, 0.1, 0, 0.6, 0.012, 0.05), 0.4, 0.42, 0.45, -2); put('box', trs(0, 0.4, nose - 0.01, 0, 0, 0, 1.1, 0.16, 0.06), ...DARK);
-        for (const s of [-1, 1]) { put('box', trs(s * 0.6, 0.76, tail - 0.005, 0, 0, 0, 0.36, 0.2, 0.05), ...TAIL); for (const m of gill(-0.46, -0.72, 0.74, 0.1, 0.24, s)) box(m, ...DARK); put('box', trs(s * 0.6, 1.36, -1.72, 0, 0, 0, 0.035, 0.26, 0.4), ...RED); }
-        put('box', trs(0, 1.47, -1.72, 0, -0.16, 0, 1.24, 0.04, 0.4), ...RED); put('box', trs(0, 1.27, -1.7, 0, -0.2, 0, 1.2, 0.03, 0.26), ...RED); for (let i = 0; i < 5; i++) put('box', trs(0, 1.24 - i * 0.055, back + 0.34 - i * 0.06, 0, -0.6, 0, 1, 0.016, 0.08), ...DARK); pipe(0.4, 0.34, tail - 0.05, 0.09); plate(0.56, tail - 0.01);
-      } else if (id === 'delta') {
-        put('box', trs(0, 0.68, 1.99, 0, 0, 0, 1.5, 0.23, 0.06), ...DARK); for (const y of [0.565, 0.795]) put('box', trs(0, y, 2.0, 0, 0, 0, 1.5, 0.018, 0.07), 0.75, 0.04, 0.05);        // red-edged grille with four round lamps
-        for (const s of [-1, 1]) {
-          for (const [x, q] of [[0.62, 0.095], [0.41, 0.08]]) { put('cyl', trs(s * x, 0.68, 2.01, 0, flat, 0, q * 1.12, 0.05, q * 1.12), ...CHROME); put('cyl', trs(s * x, 0.68, 2.02, 0, flat, 0, q, 0.05, q), ...LAMP); }
-          put('box', trs(s * 0.6, 0.79, tail - 0.005, 0, 0, 0, 0.38, 0.15, 0.05), ...TAIL); put('box', trs(s * 0.33, 0.97, 1.35, 0, 0.05, 0, 0.26, 0.02, 0.34), ...DARK); put('box', trs(s * 0.58, 0.42, 1.99, 0, 0, 0, 0.26, 0.1, 0.05), ...DARK);
-          put('box', trs(s * (wide(0) + 0.003), 0.7, -0.05, 0, 0, 0, 0.012, 0.035, 1.6), 0.75, 0.04, 0.05); put('box', trs(s * (wide(0) + 0.003), 0.655, -0.05, 0, 0, 0, 0.012, 0.035, 1.6), 0.05, 0.12, 0.45);
-        }
-        put('box', trs(0, 1.53, -1.5, 0, -0.2, 0, 1.2, 0.035, 0.28), ...RED); for (const s of [-1, 1]) put('box', trs(s * 0.5, 1.47, -1.48, 0, 0, 0, 0.03, 0.12, 0.2), ...RED);       // the roof spoiler, jacked up
-        pipe(-0.5, 0.31, tail - 0.05, 0.08); plate(0.6, tail - 0.01);
-      } else if (id === 'rs3') {                         // murdered out: gloss black on matt black, smoked lamps, not a scrap of chrome
-        const GLOSS = [0.02, 0.02, 0.024, -2], MATT = [0.028, 0.028, 0.032], SMOKE = car.brake && lit ? TAIL : [0.3, 0.012, 0.018, lit ? 0.5 : 0.12];
-        put('box', trs(0, 0.55, nose - 0.005, 0, 0, 0, 0.84, 0.3, 0.06), ...MATT); for (const y of [0.405, 0.695]) put('box', trs(0, y, nose + 0.012, 0, 0, 0, y > 0.5 ? 0.74 : 0.6, 0.022, 0.06), ...GLOSS);      // the big six-sided grille
-        for (let i = -4; i <= 4; i++) put('box', trs(i * 0.09, 0.55, nose + 0.022, 0, 0, i % 2 ? 0.5 : -0.5, 0.014, 0.27, 0.02), ...GLOSS);
-        for (let i = 0; i < 4; i++) put('cyl', trs((i - 1.5) * 0.052, 0.635, nose + 0.036, 0, flat, 0, 0.034, 0.012, 0.034), 0.1, 0.1, 0.115, -2);       // rings, blacked out too
-        for (const s of [-1, 1]) {
-          put('box', trs(s * 0.41, 0.55, nose + 0.012, 0, 0, s * -0.42, 0.024, 0.32, 0.06), ...GLOSS); put('box', trs(s * 0.63, 0.7, 2.075, s * 0.34, 0.12, s * 0.08, 0.38, 0.12, 0.12), ...GLOSS);
-          put('box', trs(s * 0.62, 0.655, 2.14, s * 0.34, 0, s * 0.1, 0.32, 0.018, 0.02), ...LAMP); put('sphere', trs(s * 0.66, 0.71, 2.115, 0, 0, 0, 0.036), ...LAMP);
-          put('box', trs(s * 0.64, 0.4, 2.1, s * 0.36, 0, 0, 0.3, 0.2, 0.09), ...MATT); put('box', trs(s * 0.64, 0.4, 2.15, s * 0.36, 0, s * 0.5, 0.03, 0.2, 0.04), ...GLOSS);
-          put('box', trs(s * 0.6, 0.82, tail - 0.005, 0, 0, 0, 0.42, 0.14, 0.05), ...GLOSS); put('box', trs(s * 0.6, 0.845, tail - 0.014, 0, 0, 0, 0.38, 0.028, 0.05), ...SMOKE); put('box', trs(s * 0.77, 0.8, tail - 0.014, 0, 0, 0, 0.03, 0.09, 0.05), ...SMOKE);
-          put('sphere', trs(s * 0.5, 0.33, tail - 0.04, 0, 0, 0, 0.13, 0.085, 0.1), ...GLOSS); put('sphere', trs(s * 0.5, 0.33, tail - 0.085, 0, 0, 0, 0.1, 0.06, 0.07), 0.004, 0.004, 0.005); tips.push([s * 0.5, 0.33, tail - 0.14, 0.085, 0]);
-        }
-        put('box', trs(0, 0.36, tail - 0.012, 0, 0, 0, 1.4, 0.2, 0.05), ...MATT); put('box', trs(0, 1.385, -1.68, 0, -0.1, 0, 1.2, 0.05, 0.36), ...GLOSS); put('box', trs(0, 1.405, -1.86, 0, -0.35, 0, 1.12, 0.025, 0.1), ...CARBON);
-        put('box', trs(0, 0.62, tail - 0.012, 0, 0, 0, 0.5, 0.12, 0.03), ...GLOSS); for (let i = 0; i < 6; i++) put('box', trs((i - 2.5) * 0.068, 0.62, tail - 0.03, 0, 0, 0, 0.042, 0.062, 0.006), 0.2, 0.2, 0.22);
-      } else if (id === 'rs6') {                         // the big estate, all in black: a grille the width of a door, slim lamps, a light bar and two drainpipes
-        const GLOSS = [0.02, 0.02, 0.024, -2], MATT = [0.026, 0.026, 0.03], SMOKE = car.brake && lit ? TAIL : [0.4, 0.012, 0.018, lit ? 0.6 : 0.16];
-        for (const s of [-1, 1]) {
-          for (const [y, h, w] of [[0.62, 0.13, 0.5], [0.5, 0.13, 0.54], [0.39, 0.12, 0.44]]) for (const m of patch(0, w, y, h, 1, s, 0.008)) box(m, ...MATT); for (const y of [0.42, 0.475, 0.53, 0.585, 0.64]) for (const m of patch(0, 0.5, y, 0.01, 1, s, 0.016)) box(m, ...GLOSS);
-          if (!plain) for (let i = 0; i < 9; i++) { const x = 0.03 + i * 0.056; put('box', trs(s * x, 0.53, skinZ(x, 0.53, 1) + 0.004, 0, 0, s * (i % 2 ? 0.45 : -0.45), 0.01, 0.24, 0.02), ...GLOSS); }
-          for (const m of patch(0.54, 0.86, 0.67, 0.095, 1, s, 0.006)) box(m, ...GLOSS); for (const m of patch(0.57, 0.86, 0.64, 0.014, 1, s, 0.016)) box(m, ...LAMP); for (const x of [0.62, 0.71]) put('box', trs(s * x, 0.685, skinZ(x, 0.685, 1) + 0.004, s * 0.4, 0, 0, 0.06, 0.028, 0.03), ...LAMP);
-          for (const m of patch(0.58, 0.88, 0.4, 0.2, 1, s, 0.006)) box(m, ...MATT); for (const y of [0.36, 0.44]) for (const m of patch(0.58, 0.88, y, 0.016, 1, s, 0.02)) box(m, ...GLOSS);
-          for (const m of patch(0, 0.86, 0.245, 0.04, 1, s, 0.07)) box(m, ...CARBON);                                                                  // ABT lip
-          put('box', trs(s * (wide(0) + 0.03), 0.215, 0.02, 0, 0, s * 0.15, 0.1, 0.07, 2.1), ...CARBON); put('box', trs(s * (wide(0.86) + 0.006), 0.6, 0.86, 0, 0.2, 0, 0.014, 0.17, 0.12), ...MATT);        // sills, and the vent behind the wheel
-          for (const m of patch(0, 0.86, 0.83, 0.05, -1, s, 0.012)) box(m, ...SMOKE); for (const m of patch(0.46, 0.87, 0.825, 0.13, -1, s, 0.004)) box(m, ...GLOSS); for (const m of patch(0.5, 0.86, 0.87, 0.014, -1, s, 0.014)) box(m, ...SMOKE);
-          for (const m of patch(0, 0.84, 0.36, 0.2, -1, s, 0.008)) box(m, ...MATT); put('sphere', trs(s * 0.58, 0.33, tail - 0.03, 0, 0, 0, 0.145, 0.09, 0.12), ...GLOSS); put('sphere', trs(s * 0.58, 0.33, tail - 0.09, 0, 0, 0, 0.112, 0.064, 0.075), 0.004, 0.004, 0.005); tips.push([s * 0.58, 0.33, tail - 0.15, 0.09, 0]);
-          const [y0, y1, y2] = [-0.1, -0.85, -1.6].map(z => M.roofAt(z)[2] + 0.028), rx = M.roofAt(-0.8)[1] - 0.05; for (const [a, b, p, q] of [[-0.1, -0.85, y0, y1], [-0.85, -1.6, y1, y2]]) put('cyl', between([s * rx, p, a], [s * rx, q, b], 0.016), ...GLOSS);        // roof rails
-        }
-        for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 0.058; put('torus', trs(x, 0.655, nose + 0.02, 0, flat, 0, 0.038, 0.12, 0.038), 0.12, 0.12, 0.135, -2); put('torus', trs(x, 0.915, tail - 0.012, 0, flat, 0, 0.032, 0.12, 0.032), 0.12, 0.12, 0.135, -2); }
-        for (const x of [-0.27, -0.09, 0.09, 0.27]) put('box', trs(x, 0.27, tail - 0.01, 0, -0.2, 0, 0.018, 0.13, 0.24), ...CARBON);
-        put('box', trs(0, 1.35, -1.95, 0, 0.02, 0, 1.24, 0.035, 0.28), ...GLOSS); put('box', trs(0, 1.353, -2.1, 0, -0.2, 0, 1.18, 0.02, 0.07), ...CARBON);
-        put('box', trs(0, 0.66, tail - 0.012, 0, 0, 0, 0.5, 0.12, 0.03), ...GLOSS); for (let i = 0; i < 6; i++) put('box', trs((i - 2.5) * 0.068, 0.66, tail - 0.03, 0, 0, 0, 0.042, 0.062, 0.006), 0.2, 0.2, 0.22);
-      } else {
-        for (const s of [-1, 1]) {
-          put('box', trs(s * 0.62, 0.69, 2.07, s * 0.22, 0.15, 0, 0.36, 0.16, 0.12), 0.1, 0.12, 0.16, -2); for (const x of [0.7, 0.54]) put('sphere', trs(s * x, 0.69, x > 0.6 ? 2.1 : 2.13, 0, 0, 0, 0.06), ...LAMP);
-          put('box', trs(s * 0.32, 0.945, 1.3, 0, 0.06, 0, 0.22, 0.02, 0.3), ...DARK); put('box', trs(s * 0.62, 0.8, tail - 0.005, 0, 0, 0, 0.36, 0.17, 0.05), ...TAIL); put('box', trs(s * 0.62, 0.36, 2.13, s * 0.3, 0, 0, 0.26, 0.12, 0.07), ...DARK);
-          put('box', trs(s * 0.42, 1.3, -1.9, 0, 0, 0, 0.04, 0.6, 0.26), ...RED); put('box', trs(s * 0.8, 1.56, -1.95, 0, 0, 0, 0.03, 0.2, 0.44), ...RED);
-        }
-        put('box', trs(0, 0.66, 2.15, 0, 0, 0, 0.6, 0.09, 0.05), ...DARK);
-        put('box', trs(0, 1.6, -1.95, 0, -0.16, 0, 1.6, 0.045, 0.44), ...RED); put('box', trs(0, 1.04, -2.02, 0, -0.3, 0, 1.5, 0.04, 0.26), ...RED);        // the whale tail, both decks
-        pipe(0.52, 0.32, tail - 0.05, 0.095); plate(0.58, tail - 0.01);
-      }
-    } else if (M.body === 'super') {
-      const slit = (x, y, z, yaw, w, h, c) => { for (const s of [-1, 1]) put('box', trs(s * x, y, z, s * yaw, 0.12, 0, w, h, 0.08), ...c); };
-      put('box', trs(0, 0.53, tail - 0.005, 0, 0, 0, 1.5, 0.24, 0.05), ...DARK); for (const s of [-1, 1]) { for (const m of patch(id === 'gtr' ? 0.5 : 0.24, 0.64, id === 'countach' ? 0.31 : 0.33, id === 'f40' ? 0.07 : 0.12, 1, s, 0.01)) box(m, ...DARK); if (id !== 'gtr') for (const m of patch(0, 0.18, 0.31, 0.06, 1, s, 0.01)) box(m, ...DARK); } plate(0.44, tail - 0.03);
-      const SCOOP = { jesko: [-0.12, -0.84, 0.52, 0.05, 0.34], huracan: [-0.42, -0.84, 0.5, 0.08, 0.28], f40: [-0.48, -0.78, 0.66, 0.04, 0.13], mcf1: [-0.5, -0.86, 0.54, 0.05, 0.18], p1: [0.05, -0.84, 0.52, 0.04, 0.32], countach: [-0.1, -0.76, 0.6, 0.04, 0.2] }[id];
-      for (const s of [-1, 1]) { put('box', trs(s * (wide(0) + 0.06), 0.2, 0, 0, 0, 0, 0.14, 0.02, 1.9), ...CARBON); if (SCOOP) for (const m of gill(...SCOOP, s)) box(m, ...DARK); }
-      const louvres = (y0, z0, n, dy, dz, w) => { for (let i = 0; i < n; i++) put('box', trs(0, y0 - i * dy, z0 - i * dz, 0, -0.2, 0, w, 0.018, 0.1), ...DARK); };
-      if (id === 'huracan') {
-        for (const s of [-1, 1]) { for (const m of lay(0.42, 1.97, 0.7, 1.77, 0.13, s, 0.004)) box(m, 0.08, 0.09, 0.11, -2); for (const m of lay(0.45, 1.98, 0.69, 1.8, 0.028, s, 0.012)) box(m, ...LAMP); for (const m of lay(0.6, 1.8, 0.69, 1.73, 0.024, s, 0.012)) box(m, ...LAMP); }
-        slit(0.6, 0.75, tail - 0.01, 0, 0.42, 0.04, TAIL); slit(0.72, 0.69, tail - 0.01, 0, 0.16, 0.05, TAIL); louvres(1.1, -0.85, 6, 0.028, 0.16, 0.7);
-        for (const s of [-1, 1]) for (const x of [0.2, 0.36]) pipe(s * x, 0.6, tail - 0.04, 0.06); gt(1.3, 0.88);
-      } else if (id === 'f40') {
-        popup(0.55, 0.615, 1.72); lamps([0.42, 0.65], 0.73, tail - 0.01, 0.08); louvres(1.14, -0.72, 7, 0.024, 0.13, 0.8);
-        put('box', trs(0, 1.17, tail + 0.2, 0, -0.08, 0, 1.88, 0.05, 0.4), ...RED); for (const s of [-1, 1]) put('box', trs(s * 0.915, 1.03, tail + 0.24, 0, 0, 0, 0.05, 0.3, 0.46), ...RED);
-        for (const x of [-0.16, 0, 0.16]) pipe(x, 0.36, tail - 0.05, x ? 0.065 : 0.05); strip(0, 0.34, 1.35, 1.8, DARK);
-      } else if (id === 'rwb') {
-        for (const s of [-1, 1]) { put('sphere', trs(s * 0.67, 0.75, 1.72, 0, -0.5, 0, 0.17, 0.15, 0.17), ...RED); put('cyl', trs(s * 0.67, 0.765, 1.83, 0, flat - 0.35, 0, 0.125, 0.06, 0.125), ...LAMP); for (const z of [1.25, -1.15]) for (let i = -2; i <= 2; i++) put('sphere', trs(s * (wide(z) + 0.035), 0.3 + M.low + Math.cos(i * 0.5) * 0.415, z + Math.sin(i * 0.5) * 0.415, 0, 0, 0, 0.018), ...CHROME); }       // rivets round the arches
-        put('box', trs(0, 0.73, tail - 0.005, 0, 0, 0, 1.52, 0.1, 0.06), ...TAIL); put('box', trs(0, 1, tail + 0.36, 0, 0.28, 0, 1.3, 0.04, 0.5), ...RED); louvres(0.985, -1.32, 4, 0.03, 0.08, 0.7);
-        for (const s of [-1, 1]) pipe(s * 0.24, 0.32, tail - 0.05, 0.085); gt(1.52, 0.9);
-      } else if (id === 'gtr') {
-        slit(0.62, 0.755, 2.1, 0.32, 0.32, 0.13, [0.08, 0.09, 0.11, -2]); slit(0.6, 0.77, 2.14, 0.32, 0.22, 0.05, LAMP); put('box', trs(0, 0.5, nose - 0.01, 0, 0, 0, 0.86, 0.34, 0.07), 0.02, 0.02, 0.03); put('box', trs(0, 0.4, nose + 0.01, 0, 0, 0, 0.74, 0.14, 0.06), 0.5, 0.53, 0.57, -2);
-        lamps([0.4, 0.67], 0.82, tail - 0.01, 0.1); for (const s of [-1, 1]) { put('box', trs(s * 0.36, 0.955, 1.25, s * 0.15, 0.06, 0, 0.24, 0.02, 0.2), ...DARK); for (const x of [0.48, 0.64]) pipe(s * x, 0.33, tail - 0.05, 0.075); }
-        strip(0, 0.5, 1.05, 2, CARBON); gt(1.5, 0.84);
-      } else if (id === 'jesko') {                       // the Attack: a great swan-necked wing, fins everywhere, and one fat pipe
-        slit(0.61, 0.655, 1.95, 0.42, 0.36, 0.1, [0.08, 0.09, 0.11, -2]); for (const x of [0.52, 0.62, 0.72]) slit(x, 0.66, 2.0 - (x - 0.52) * 0.45, 0.42, 0.06, 0.05, LAMP); slit(0.5, 0.8, tail - 0.01, 0, 0.44, 0.03, TAIL); pipe(0, 0.6, tail - 0.05, 0.12); louvres(1.12, -0.95, 6, 0.024, 0.15, 0.55);
-        put('box', trs(0, 1.42, tail + 0.12, 0, -0.14, 0, 1.96, 0.035, 0.42), ...CARBON); put('box', trs(0, 1.47, tail - 0.08, 0, -0.45, 0, 1.96, 0.025, 0.12), ...CARBON); for (const s of [-1, 1]) { put('box', trs(s * 0.98, 1.36, tail + 0.12, 0, 0, 0, 0.025, 0.3, 0.52), ...CARBON); put('box', trs(s * 0.34, 1.2, tail + 0.36, 0, -0.35, 0, 0.03, 0.5, 0.14), ...CARBON); for (const y of [0.34, 0.45]) put('box', trs(s * 0.84, y, nose - 0.36, s * -0.3, -0.25, 0, 0.16, 0.015, 0.24), ...CARBON); put('box', trs(s * 0.3, 0.27, tail - 0.06, 0, -0.2, 0, 0.025, 0.24, 0.4), ...CARBON); }
-        strip(0, 0.42, 1.12, 2.15, CARBON); roofStrip(0, 0.42, -0.58, 0.2, CARBON); put('box', trs(0, 0.2, nose - 0.02, 0, 0, 0, 1.6, 0.025, 0.4), ...CARBON); put('box', trs(0, 1.12, -1.3, 0, 0, 0, 0.02, 0.2, 0.8), ...CARBON);
-      } else if (id === 'countach') {
-        popup(0.56, 0.61, 1.6); for (const s of [-1, 1]) { put('box', trs(s * 0.56, 0.74, tail - 0.01, 0, 0, s * -0.1, 0.44, 0.13, 0.05), ...TAIL); put('box', trs(s * 0.4, 0.74, tail - 0.018, 0, 0, 0, 0.1, 0.09, 0.05), 0.9, 0.85, 0.82, 0.2); put('box', trs(s * 0.7, 1.04, -0.95, s * 0.12, 0.05, 0, 0.18, 0.2, 0.6), ...RED); put('box', trs(s * 0.7, 1.05, -0.645, s * 0.12, 0, 0, 0.13, 0.13, 0.03), ...DARK); if (own) put('box', trs(s * 0.6, 1.1, tail + 0.3, 0, 0.3, 0, 0.04, 0.32, 0.2), ...RED); for (const x of [0.22, 0.36]) pipe(s * x, 0.36, tail - 0.05, 0.055); }
-        louvres(1.08, -0.75, 6, 0.018, 0.14, 0.62); if (own) for (const s of [-1, 1]) put('box', trs(s * 0.46, 1.27, tail + 0.22 - 0.05, s * 0.14, -0.08, 0, 0.96, 0.04, 0.34), ...RED); strip(0, 0.7, 1.75, 1.95, DARK);
-      } else if (id === 'mcf1') {
-        for (const s of [-1, 1]) { put('sphere', trs(s * 0.62, 0.655, 1.76, s * 0.4, 0.45, s * -0.2, 0.13, 0.055, 0.22), 0.1, 0.12, 0.16, -2); for (const [x, z] of [[0.65, 1.7], [0.58, 1.86]]) put('sphere', trs(s * x, z > 1.8 ? 0.63 : 0.7, z, 0, 0, 0, 0.055), ...LAMP); for (const x of [0.07, 0.2]) pipe(s * x, 0.36, tail - 0.04, 0.055); }
-        lamps([0.5, 0.68], 0.74, tail - 0.005, 0.07); put('box', trs(0, 1.2, 0.02, 0, 0.03, 0, 0.26, 0.1, 0.5), ...RED); put('box', trs(0, 1.205, 0.27, 0, 0, 0, 0.21, 0.07, 0.02), ...DARK); louvres(1.12, -0.7, 6, 0.022, 0.15, 0.55); if (own) put('box', trs(0, 1.0, tail + 0.16, 0, 0.2, 0, 1.2, 0.03, 0.26), ...RED);        // the snorkel, and a flap that lifts a little
-      } else {
-        for (const s of [-1, 1]) { for (const m of lay(0.44, 1.97, 0.72, 1.68, 0.15, s, 0.004)) box(m, 0.08, 0.09, 0.11, -2); for (const m of lay(0.44, 1.93, 0.71, 1.65, 0.026, s, 0.012)) box(m, ...LAMP); for (const m of lay(0.64, 1.82, 0.71, 1.75, 0.05, s, 0.012)) box(m, ...LAMP); }
-        slit(0.55, 0.8, tail - 0.01, 0, 0.56, 0.03, TAIL); slit(0.8, 0.72, tail - 0.01, 0, 0.03, 0.18, TAIL); pipe(0, 0.7, tail - 0.04, 0.1); louvres(1.13, -0.85, 5, 0.026, 0.16, 0.5);
-        strip(0, 0.5, 1.4, 1.95, CARBON); gt(1.24, 0.86);
-      }
-    } else {
-      popup(0.52, 0.665, 1.78);
-      put('box', trs(0, 0.73, tail - 0.005, 0, 0, 0, 1.44, 0.13, 0.07), ...TAIL); put('box', trs(0, 0.73, tail - 0.012, 0, 0, 0, 0.3, 0.14, 0.07), ...DARK);
-      for (const s of [-1, 1]) { for (const m of gill(-0.5, -0.76, 0.62, 0.12, 0.3, s)) box(m, ...DARK); pipe(s * 0.12, 0.32, tail - 0.05, 0.07); }
-      strip(0, 0.5, 1.3, 1.95, CARBON); gt(1.24, 0.8); plate(0.52, tail);
-    }
-  } else if (M.bed) {                                    // the slammed pickups: a load bed with a tailgate, and a face each
+      for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 0.058; put('torus', trs(x, 0.66, M.face(0, 0.66, 1) + 0.016, 0, flat, 0, 0.038, 0.12, 0.038), 0.12, 0.12, 0.135, -2); put('torus', trs(x, 0.93, M.face(0, 0.93, -1) - 0.008, 0, flat, 0, 0.032, 0.12, 0.032), 0.12, 0.12, 0.135, -2); }
+      put('soft', trs(0, 1.35, -1.95, 0, 0.02, 0, 1.24, 0.035, 0.28), ...GLOSS); put('box', trs(0, 1.353, -2.1, 0, -0.2, 0, 1.18, 0.02, 0.07), ...CARBON); dark7(0.68, tail - 0.012);
+    },
+    huracan() { plate(0.55, tail - 0.015); louvres(1.1, -0.85, 6, 0.028, 0.16, 0.7); for (const s of [-1, 1]) for (const x of [0.2, 0.36]) pipe(s * x, 0.62, tail - 0.02, 0.055); gt(1.3, 0.88); },
+    f40() { popup(0.55, 0.69, 1.55); louvres(1.14, -0.72, 7, 0.024, 0.13, 0.8); put('soft', trs(0, 1.17, tail + 0.2, 0, -0.08, 0, 1.88, 0.05, 0.4), ...RED); for (const s of [-1, 1]) put('soft', trs(s * 0.915, 1.03, tail + 0.24, 0, 0, 0, 0.05, 0.3, 0.46), ...RED); for (const x of [-0.16, 0, 0.16]) pipe(x, 0.4, tail - 0.05, x ? 0.065 : 0.05); for (const s of [-1, 1]) for (const m of lay(0.12, 1.55, 0.34, 1.5, 0.13, s, 0.003)) box(m, ...DARK); plate(0.55, tail - 0.01); },
+    rwb() {
+      for (const s of [-1, 1]) { put('sphere', trs(s * 0.67, 0.75, 1.64, 0, -0.5, 0, 0.17, 0.15, 0.2), ...RED); const E = trs(s * 0.67, 0.775, 1.79, 0, flat - 0.35, 0); put('cyl', mul(E, trs(0, 0, 0, 0, 0, 0, 0.13, 0.05, 0.13)), ...CHROME); put('cyl', mul(E, trs(0, 0.008, 0, 0, 0, 0, 0.113, 0.05, 0.113)), 0.06, 0.065, 0.08, -2); put('sphere', mul(E, trs(0, 0.03, 0, 0, 0, 0, 0.085, 0.03, 0.085)), ...LAMP); for (const z of [1.25, -1.15]) for (let i = -2; i <= 2; i++) put('sphere', trs(s * (wide(z) + 0.035), 0.3 + M.low + Math.cos(i * 0.5) * 0.415, z + Math.sin(i * 0.5) * 0.415, 0, 0, 0, 0.018), ...CHROME); }       // rivets round the arches
+      put('soft', trs(0, 1, tail + 0.36, 0, 0.28, 0, 1.3, 0.04, 0.5), ...RED); louvres(0.985, -1.32, 4, 0.03, 0.08, 0.7); for (const s of [-1, 1]) pipe(s * 0.24, 0.35, tail - 0.05, 0.085); gt(1.52, 0.9); plate(0.56, tail - 0.01);
+    },
+    gtr() { for (const s of [-1, 1]) { for (const m of lay(0.3, 1.3, 0.46, 1.26, 0.07, s, 0.003)) box(m, ...DARK); for (const m of gill(0.88, 0.74, 0.55, 0.3, 0.2, s)) box(m, ...DARK); for (const x of [0.5, 0.67]) pipe(s * x, 0.35, tail - 0.05, 0.075); } strip(0, 0.5, 1.05, 1.9, CARBON); gt(1.5, 0.84); plate(0.62, tail - 0.01); },
+    jesko() {                                            // the Attack: a great swan-necked wing, fins everywhere, and one fat pipe
+      pipe(0, 0.6, tail - 0.03, 0.12); louvres(1.12, -0.95, 6, 0.024, 0.15, 0.55); put('box', trs(0, 1.42, tail + 0.12, 0, -0.14, 0, 1.96, 0.035, 0.42), ...CARBON); put('box', trs(0, 1.47, tail - 0.08, 0, -0.45, 0, 1.96, 0.025, 0.12), ...CARBON);
+      for (const s of [-1, 1]) { put('box', trs(s * 0.98, 1.36, tail + 0.12, 0, 0, 0, 0.025, 0.3, 0.52), ...CARBON); put('box', trs(s * 0.34, 1.2, tail + 0.36, 0, -0.35, 0, 0.03, 0.5, 0.14), ...CARBON); for (const y of [0.34, 0.45]) { const z = nose - 0.5; put('box', trs(s * (M.form(z).x(y) - 0.02), y, M.bend(0.8, y, z), s * -0.3, -0.25, 0, 0.16, 0.015, 0.24), ...CARBON); } put('box', trs(s * 0.3, 0.3, tail + 0.02, 0, -0.2, 0, 0.025, 0.24, 0.4), ...CARBON); }
+      strip(0, 0.42, 1.12, 2.0, CARBON); roofStrip(0, 0.42, -0.58, 0.2, CARBON); put('box', trs(0, 1.12, -1.3, 0, 0, 0, 0.02, 0.2, 0.8), ...CARBON); plate(0.47, tail - 0.01);
+    },
+    countach() {
+      popup(0.56, 0.665, 1.45); for (const s of [-1, 1]) { put('soft', trs(s * 0.7, 1.04, -0.95, s * 0.12, 0.05, 0, 0.18, 0.2, 0.6), ...RED); put('box', trs(s * 0.7, 1.05, -0.645, s * 0.12, 0, 0, 0.13, 0.13, 0.03), ...DARK); if (own) { put('box', trs(s * 0.6, 1.1, tail + 0.3, 0, 0.3, 0, 0.04, 0.32, 0.2), ...RED); put('soft', trs(s * 0.46, 1.27, tail + 0.17, s * 0.14, -0.08, 0, 0.96, 0.04, 0.34), ...RED); } for (const x of [0.22, 0.36]) pipe(s * x, 0.4, tail - 0.05, 0.055); }
+      louvres(1.08, -0.75, 6, 0.018, 0.14, 0.62); for (const s of [-1, 1]) for (const m of lay(0.06, 1.62, 0.3, 1.62, 0.16, s, 0.003)) box(m, ...DARK); plate(0.53, tail - 0.015);
+    },
+    mcf1() { for (const s of [-1, 1]) for (const x of [0.07, 0.2]) pipe(s * x, 0.49, tail - 0.03, 0.055); put('soft', trs(0, 1.2, 0.02, 0, 0.03, 0, 0.26, 0.1, 0.5), ...RED); put('box', trs(0, 1.205, 0.27, 0, 0, 0, 0.21, 0.07, 0.02), ...DARK); louvres(1.12, -0.7, 6, 0.022, 0.15, 0.55); if (own) put('soft', trs(0, 1.0, tail + 0.16, 0, 0.2, 0, 1.2, 0.03, 0.26), ...RED); plate(0.62, tail - 0.015); },        // the snorkel, and a flap that lifts a little
+    p1() { pipe(0, 0.68, tail - 0.02, 0.1); louvres(1.13, -0.85, 5, 0.026, 0.16, 0.5); strip(0, 0.5, 1.4, 1.85, CARBON); gt(1.24, 0.86); plate(0.5, tail - 0.015); },
+    nsx() { popup(0.52, 0.715, 1.62); for (const s of [-1, 1]) { for (const m of gill(-0.5, -0.76, 0.62, 0.12, 0.3, s)) box(m, ...DARK); pipe(s * 0.12, 0.34, tail - 0.05, 0.07); } strip(0, 0.5, 1.3, 1.85, CARBON); gt(1.24, 0.8); plate(0.57, tail); },
+  };
+  const dark7 = (y, z) => { z += M.face(0.2, y, -1) - tail; put('box', trs(0, y, z, 0, 0, 0, 0.5, 0.12, 0.03), 0.02, 0.02, 0.024, -2); for (let i = 0; i < 6; i++) put('box', trs((i - 2.5) * 0.068, y, z - 0.018, 0, 0, 0, 0.042, 0.062, 0.006), 0.2, 0.2, 0.22); };        // a blacked-out plate
+  if (OWN[id]) OWN[id]();
+  else if (M.bed) {                                    // the slammed pickups: a load bed with a tailgate, and a face each
     const LINER = [0.03, 0.03, 0.034], RUBY = TAIL, F = id === 'f150', bt = M.bed[2], bw = wide(-1.5), rail = topAt(-1.5), GLASS = [0.02, 0.028, 0.038, -2];
     for (const s of [-1, 1]) {
       put('soft', trs(s * 0.67, (bt + 0.93) / 2, M.axles[1], 0, 0, 0, 0.3, 0.95 - bt, 0.9), ...LINER);                       // tubs over the back wheels, which come up through the floor this low
@@ -446,10 +360,7 @@ function drawCar(car, L, G, D, far = false) {
     }
     plate(0.43, tail - 0.055);
   } else if (M.kit === 'muscle') {
-    const INK = car.paint[0] === 'black' ? [0.88, 0.89, 0.9] : [0.03, 0.03, 0.035], WHITE = car.paint[0] === 'white' || car.paint[0] === 'silver' ? INK : [0.9, 0.9, 0.92];
-    const lampAt = (x, y, r) => { for (const s of [-1, 1]) { put('cyl', trs(s * x, y, nose + 0.02, 0, flat, 0, r * 1.18, 0.05, r * 1.18), ...CHROME); put('cyl', trs(s * x, y, nose + 0.03, 0, flat, 0, r, 0.05, r), ...LAMP); } };
-    const bumper = (y, z, w) => put('box', trs(0, y, z, 0, 0, 0, w, 0.1, 0.1), ...CHROME);
-    if (id !== 'transam') put('box', trs(0, 0.61, nose - 0.01, 0, 0, 0, 1.56, 0.25, 0.07), ...DARK); put('box', trs(0, 0.7, tail - 0.005, 0, 0, 0, 1.6, 0.24, 0.05), ...DARK); if (id !== 'transam' && id !== 'gnx') bumper(0.5, tail - 0.03, 1.74);
+    const lampAt = (x, y, r) => { for (const s of [-1, 1]) put('cyl', trs(s * x, y, M.face(x, y, 1) + 0.005, 0, flat, 0, r, 0.04, r), ...LAMP); };
     for (const s of [-1, 1]) {                           // chromed side pipes
       put('cyl', trs(s * (wide(0) + 0.045), 0.25, -0.02, 0, flat, 0, 0.055, 1.75, 0.055), ...CHROME); put('cyl', trs(s * (wide(0) + 0.045), 0.25, -0.9, 0, flat, 0, 0.042, 0.03, 0.042), 0.02, 0.02, 0.03); tips.push([s * (wide(0) + 0.045), 0.25, -0.91, 0.05, s * 0.35]);
       pipe(s * 0.52, 0.33, tail - 0.04, 0.055);
@@ -457,114 +368,32 @@ function drawCar(car, L, G, D, far = false) {
     plate(0.6, tail - 0.04);
     const Y = topAt(1.15);
     if (id === 'charger') {                              // hidden headlights, a blower through the bonnet, bumblebee stripe
-      if (lit) { lampAt(0.68, 0.61, 0.085); lampAt(0.49, 0.61, 0.085); }
-      for (const y of [0.76, 0.45]) put('box', trs(0, y, nose + 0.02, 0, 0, 0, 1.72, 0.06, 0.08), ...CHROME); for (const s of [-1, 1]) put('box', trs(s * 0.84, 0.605, nose + 0.01, 0, 0, 0, 0.06, 0.36, 0.08), ...CHROME);
-      for (const s of [-1, 1]) { put('box', trs(s * 0.46, 0.7, tail - 0.03, 0, 0, 0, 0.66, 0.11, 0.04), ...TAIL); put('box', trs(s * (wide(-1.98) + 0.003), 0.68, -2.1, 0, 0, 0, 0.012, 0.56, 0.2), ...INK); }
+      if (lit) { lampAt(0.69, 0.685, 0.08); lampAt(0.5, 0.685, 0.08); }
+      for (const s of [-1, 1]) { put('box', trs(s * (wide(-1.98) + 0.003), 0.68, -2.1, 0, 0, 0, 0.012, 0.56, 0.2), ...INK); }
       strip(0, 1.6, -2.2, -2.13, INK);
     } else if (id === 'camaro') {                        // twin stripes nose to tail
-      lampAt(0.64, 0.62, 0.1); bumper(0.47, nose + 0.03, 1.72); put('box', trs(0, 0.62, nose + 0.03, 0, 0, 0, 0.17, 0.08, 0.02), ...CHROME);
-      for (const x of [-0.24, 0.24]) { strip(x, 0.25, 0.9, nose - 0.02, WHITE); strip(x, 0.25, tail + 0.04, -1.6, WHITE); roofStrip(x, 0.25, -0.84, 0.17, WHITE); }
+      for (const x of [-0.24, 0.24]) { strip(x, 0.25, 0.9, nose - 0.06, WHITE); strip(x, 0.25, tail + 0.04, -1.6, WHITE); roofStrip(x, 0.25, -0.84, 0.17, WHITE); }
       put('box', trs(0, Y + 0.05, 1.3, 0, 0.05, 0, 0.62, 0.09, 0.9), ...RED); put('box', trs(0, Y + 0.05, 1.76, 0, 0, 0, 0.54, 0.05, 0.03), ...DARK);
-      for (const s of [-1, 1]) for (const x of [0.43, 0.66]) put('box', trs(s * x, 0.71, tail - 0.025, 0, 0, 0, 0.18, 0.13, 0.04), ...TAIL);
       put('box', trs(0, 1.03, tail + 0.12, 0, -0.35, 0, 1.6, 0.04, 0.2), ...RED);
     } else if (id === 'cuda') {                          // shaker scoop, fender gills, billboard on the flanks
-      lampAt(0.7, 0.62, 0.085); lampAt(0.5, 0.62, 0.085); bumper(0.46, nose + 0.03, 1.78); for (let i = -3; i < 4; i++) put('box', trs(i * 0.11, 0.62, nose + 0.03, 0, 0, 0, 0.018, 0.2, 0.03), 0.7, 0.72, 0.75, -2);
       put('box', trs(0, Y + 0.08, 1.2, 0, 0.03, 0, 0.56, 0.16, 0.7), ...INK); for (const x of [-0.14, 0.14]) put('box', trs(x, Y + 0.09, 1.555, 0, 0, 0, 0.22, 0.09, 0.02), 0.75, 0.06, 0.05);
       for (const s of [-1, 1]) {
         for (let i = 0; i < 4; i++) put('box', trs(s * 0.937, 0.63, 0.84 - i * 0.075, 0, 0.25, 0, 0.012, 0.17, 0.035), ...DARK);
-        put('box', trs(s * (wide(-0.95) + 0.002), 0.64, -0.62, 0, 0, 0, 0.03, 0.3, 0.75), ...INK); put('box', trs(s * 0.52, 0.71, tail - 0.025, 0, 0, 0, 0.5, 0.12, 0.04), ...TAIL);
+        put('box', trs(s * (wide(-0.95) + 0.002), 0.64, -0.62, 0, 0, 0, 0.03, 0.3, 0.75), ...INK);
       }
       put('box', trs(0, 1.09, tail + 0.18, 0, -0.12, 0, 1.6, 0.035, 0.26), ...INK); for (const s of [-1, 1]) put('box', trs(s * 0.5, 1.02, tail + 0.2, 0, 0, 0, 0.05, 0.13, 0.16), ...INK);
     } else if (id === 'transam') {                       // black and gold, with the big bird across the bonnet
-      const GILT = [0.9, 0.62, 0.14, -2]; for (const s of [-1, 1]) { put('box', trs(s * 0.42, 0.53, nose + 0.005, 0, 0.1, 0, 0.6, 0.17, 0.06), ...DARK); for (const x of [0.6, 0.4]) put('box', trs(s * x, 0.54, nose + 0.03, 0, 0.1, 0, 0.17, 0.11, 0.05), ...LAMP); put('box', trs(s * 0.46, 0.7, tail - 0.025, 0, 0, 0, 0.74, 0.14, 0.04), ...TAIL); put('box', trs(s * (wide(0.75) + 0.002), 0.62, 0.72, 0, 0.3, 0, 0.014, 0.16, 0.1), ...GILT); }
+      const GILT = [0.9, 0.62, 0.14, -2]; for (const s of [-1, 1]) { put('box', trs(s * (wide(0.75) + 0.002), 0.62, 0.72, 0, 0.3, 0, 0.014, 0.16, 0.1), ...GILT); }
       for (const y of [0.69, 0.82]) band(y, 0.012, -0.76, 0.85, GILT); put('box', trs(0, 1.04, tail + 0.12, 0, 0.3, 0, 1.72, 0.05, 0.24), ...RED); put('box', trs(0, 1.068, tail + 0.14, 0, 0.3, 0, 1.5, 0.01, 0.015), ...GILT);
       const by = z => topAt(z) + 0.022, feather = (x, z, yaw, l, w = 0.045) => put('box', trs(x, by(z), z, yaw, 0.08, 0, w, 0.012, l), ...GILT); feather(0, 1.82, 0, 0.36, 0.1); feather(0, 2.04, 0.4, 0.12, 0.07);
       for (const s of [-1, 1]) { for (let i = 0; i < 6; i++) feather(s * (0.14 + i * 0.075), 1.9 - i * 0.035, s * (0.25 + i * 0.13), 0.3 - i * 0.015); for (let i = 0; i < 3; i++) feather(s * (0.05 + i * 0.05), 1.6 - i * 0.01, s * -0.3 * i, 0.16, 0.035); }
       for (const s of [-1, 1]) for (const x of [0.32]) { roofStrip(s * x, 0.02, -0.74, 0.14, GILT); }
     } else if (id === 'gnx') {                           // the Darth Vader car: all black, square as a brick, one very large turbo
-      for (const s of [-1, 1]) { for (const x of [0.66, 0.45]) put('box', trs(s * x, 0.66, nose + 0.02, 0, 0, 0, 0.19, 0.13, 0.05), ...LAMP); put('box', trs(s * 0.56, 0.7, tail - 0.03, 0, 0, 0, 0.5, 0.18, 0.04), ...TAIL); for (let i = 0; i < 4; i++) put('box', trs(s * (wide(0.82) + 0.003), 0.7, 0.9 - i * 0.06, 0, 0.2, 0, 0.012, 0.13, 0.03), ...DARK); }
-      for (let i = -5; i < 6; i++) put('box', trs(i * 0.055, 0.63, nose + 0.03, 0, 0, 0, 0.014, 0.22, 0.03), 0.35, 0.36, 0.4, -2); put('box', trs(0, 0.44, nose + 0.02, 0, 0, 0, 1.72, 0.12, 0.1), 0.03, 0.03, 0.035); put('box', trs(0, 0.5, tail - 0.03, 0, 0, 0, 1.72, 0.12, 0.1), 0.03, 0.03, 0.035);
+      for (const s of [-1, 1]) { for (let i = 0; i < 4; i++) put('box', trs(s * (wide(0.82) + 0.003), 0.7, 0.9 - i * 0.06, 0, 0.2, 0, 0.012, 0.13, 0.03), ...DARK); }
       put('box', trs(0, Y + 0.04, 1.4, 0, 0.03, 0, 0.62, 0.08, 1.1), ...RED); put('box', trs(0, 1.05, tail + 0.14, 0, 0.15, 0, 1.66, 0.07, 0.2), ...RED);
     } else {                                             // Chevelle: fat stripes, cowl hood, lamps in the bumper
-      lampAt(0.7, 0.65, 0.09); lampAt(0.49, 0.65, 0.09); bumper(0.48, nose + 0.03, 1.74); put('box', trs(0, 0.64, nose + 0.03, 0, 0, 0, 0.9, 0.025, 0.03), ...CHROME);
-      put('box', trs(0, Y + 0.07, 1.25, 0, -0.06, 0, 0.8, 0.12, 0.95), ...RED); for (const x of [-0.26, 0.26]) { strip(x, 0.3, 1.72, nose - 0.02, INK); put('box', trs(x, Y + 0.133, 1.25, 0, -0.06, 0, 0.27, 0.014, 0.96), ...INK); strip(x, 0.3, tail + 0.04, -1.74, INK); roofStrip(x, 0.27, -0.92, 0.13, INK); }
-      for (const s of [-1, 1]) put('box', trs(s * 0.58, 0.51, tail - 0.075, 0, 0, 0, 0.42, 0.075, 0.03), ...TAIL);
+      put('box', trs(0, Y + 0.07, 1.25, 0, -0.06, 0, 0.8, 0.12, 0.95), ...RED); for (const x of [-0.26, 0.26]) { strip(x, 0.3, 1.72, nose - 0.06, INK); put('box', trs(x, Y + 0.133, 1.25, 0, -0.06, 0, 0.27, 0.014, 0.96), ...INK); strip(x, 0.3, tail + 0.04, -1.74, INK); roofStrip(x, 0.27, -0.92, 0.13, INK); }
     }
-  } else if (id === 'vette') {
-    for (const s of [-1, 1]) {
-      // Fixed headlights under long clear covers: the C6 was the first Corvette in decades without pop-ups
-      put('sphere', trs(s * 0.63, 0.7, 1.86, s * 0.3, 0.42, s * -0.2, 0.13, 0.05, 0.25), 0.1, 0.12, 0.16, -2);
-      for (const [x, z] of [[0.66, 1.8], [0.6, 1.97]]) put('sphere', trs(s * x, z > 1.9 ? 0.685 : 0.745, z, 0, 0, 0, 0.055), ...LAMP);
-      for (const x of [0.055, 0.17]) pipe(s * x, 0.36, -2.2, 0.05);
-      put('box', trs(s * 0.893, 0.56, 0.76, 0, 0.3, 0, 0.03, 0.24, 0.12), ...DARK);        // side gills
-      put('box', trs(s * 0.88, 0.56, 0.5, 0, 0.12, 0, 0.008, 0.56, 0.01), 0.2, 0.01, 0.015); put('box', trs(s * 0.892, 0.56, -0.62, 0, -0.1, 0, 0.008, 0.6, 0.01), 0.2, 0.01, 0.015);
-    }
-    lamps([0.36, 0.61], 0.7, -2.18, 0.08);
-    put('box', trs(0, 0.37, 2.215, 0, 0, 0, 0.74, 0.11, 0.09), 0.02, 0.02, 0.03); put('box', trs(0, 0.19, 1.98, 0, 0, 0, 1.3, 0.03, 0.36), 0.04, 0.04, 0.05);
-    put('box', trs(0, 0.36, -2.13, 0, 0, 0, 1.0, 0.14, 0.13), 0.04, 0.04, 0.05); put('box', trs(0, 0.56, -2.205, 0, 0, 0, 0.34, 0.13, 0.02), 0.95, 0.85, 0.3);
-  } else if (id === 'mustang') {                         // Boss 302: wide black mouth, hockey-stick stripes, matt bonnet
-    const INK = car.paint[0] === 'black' ? [0.85, 0.86, 0.88] : [0.03, 0.03, 0.035];
-    put('box', trs(0, 0.63, 2.4, 0, 0, 0, 1.5, 0.23, 0.06), ...DARK); put('box', trs(0, 0.44, 2.43, 0, 0, 0, 1.7, 0.09, 0.09), ...CHROME); put('box', trs(0, 0.5, -2.32, 0, 0, 0, 1.68, 0.1, 0.09), ...CHROME);
-    put('box', trs(0, 0.957, 1.62, 0, 0.025, 0, 0.86, 0.016, 1.15), ...INK); put('box', trs(0, 1.0, 1.2, 0, 0.05, 0, 0.46, 0.09, 0.5), ...INK);        // bonnet scoop
-    put('box', trs(0, 0.64, 2.435, 0, 0, 0, 0.13, 0.07, 0.02), ...CHROME);
-    for (const s of [-1, 1]) {
-      for (const [x, r] of [[0.68, 0.095], [0.48, 0.07]]) { put('cyl', trs(s * x, 0.64, 2.42, 0, flat, 0, r * 1.15, 0.05, r * 1.15), ...CHROME); put('cyl', trs(s * x, 0.64, 2.43, 0, flat, 0, r, 0.05, r), ...LAMP); }
-      put('box', trs(s * 0.899, 0.78, 0.35, 0, 0, 0, 0.016, 0.07, 1.9), ...INK); put('box', trs(s * 0.902, 0.62, 1.02, 0, 0, 0, 0.016, 0.36, 0.13), ...INK);
-      for (const x of [0.4, 0.53, 0.66]) put('box', trs(s * x, 0.7, -2.295, 0, 0, 0, 0.09, 0.2, 0.05), ...TAIL);
-      pipe(s * 0.5, 0.33, -2.25, 0.045);
-      for (let i = 0; i < 5; i++) put('box', trs(s * 0.36, 1.27 - i * 0.056 + 0.02, -1.13 - i * 0.17, 0, -0.26, 0, 0.8, 0.015, 0.1), 0.02, 0.02, 0.025);     // louvres
-    }
-    put('box', trs(0, 0.7, -2.29, 0, 0, 0, 1.56, 0.26, 0.03), ...DARK); wing(1.12, -2.1, 0.72, 0.22, 0.55); plate(0.62, -2.33);
-  } else if (id === 'supra') {
-    for (const s of [-1, 1]) {
-      put('sphere', trs(s * 0.62, 0.66, 1.98, s * 0.35, 0.5, s * -0.2, 0.17, 0.05, 0.21), 0.1, 0.12, 0.16, -2);
-      for (const [x, z] of [[0.68, 1.95], [0.55, 2.06]]) put('sphere', trs(s * x, z > 2 ? 0.665 : 0.7, z, 0, 0, 0, 0.058), ...LAMP);
-      put('box', trs(s * 0.885, 0.42, 0.72, 0, 0, 0, 0.02, 0.12, 0.2), ...DARK);
-    }
-    lamps([0.32, 0.47, 0.62], 0.72, -2.205, 0.066);
-    for (const s of [-1, 1]) for (const m of patch(0.54, 0.64, 0.36, 0.12, 1, s, 0.01)) box(m, ...DARK);
-    // The hoop wing
-    if (own) put('box', trs(0, 1.36, -1.95, 0, -0.12, 0, 1.3, 0.04, 0.27), ...RED); if (own) for (const s of [-1, 1]) { put('cyl', between([s * 0.64, 1.35, -1.95], [s * 0.78, 1.18, -1.93], 0.04), ...RED); put('cyl', between([s * 0.78, 1.18, -1.93], [s * 0.74, 0.9, -1.88], 0.04), ...RED); }
-    pipe(0.52, 0.36, -2.2, 0.09); plate(0.55, -2.2);
-  } else if (id === 'rx7') {
-    const up = lit ? 1 : 0;                              // pop-ups wake up when you get in
-    for (const s of [-1, 1]) {
-      put('box', trs(s * 0.58, 0.7 + up * 0.1, 1.72, 0, up ? 0.05 : 0.24, 0, 0.3, up ? 0.15 : 0.03, 0.24), ...RED);
-      if (up) put('box', trs(s * 0.58, 0.8, 1.85, 0, 0, 0, 0.24, 0.1, 0.02), ...LAMP);
-      put('sphere', trs(s * 0.58, 0.42, 2.06, s * 0.5, 0, 0, 0.12, 0.05, 0.05), ...AMBER); put('box', trs(s * 0.855, 0.6, 0.72, 0, 0.3, 0, 0.02, 0.2, 0.09), ...DARK);
-    }
-    put('box', trs(0, 0.69, -2.07, 0, 0, 0, 1.36, 0.17, 0.09), 0.09, 0.012, 0.018, -2); lamps([0.42, 0.57], 0.69, -2.1, 0.056);
-    wing(1.08, -1.86, 0.62, 0.22, 0.45); pipe(0.5, 0.35, -2.08, 0.08); plate(0.5, -2.1);
-  } else if (id === 'skyline') {
-    for (const s of [-1, 1]) {
-      put('box', trs(s * 0.63, 0.74, 2.17, s * 0.22, 0.25, 0, 0.36, 0.13, 0.16), 0.1, 0.12, 0.16, -2); for (const x of [0.7, 0.55]) put('sphere', trs(s * x, 0.745, x > 0.6 ? 2.21 : 2.245, 0, 0, 0, 0.058), ...LAMP);
-      put('box', trs(s * 0.66, 0.36, 2.23, s * 0.3, 0, 0, 0.22, 0.12, 0.08), ...DARK); put('box', trs(s * 0.3, 0.92, 1.35, 0, 0.05, 0, 0.12, 0.03, 0.4), ...RED);
-    }
-    put('box', trs(0, 0.37, 2.285, 0, 0, 0, 0.96, 0.24, 0.06), 0.02, 0.02, 0.03); put('box', trs(0, 0.37, 2.3, 0, 0, 0, 0.8, 0.17, 0.05), 0.5, 0.53, 0.57, -2); put('box', trs(0, 0.69, 2.27, 0, 0.2, 0, 0.7, 0.05, 0.08), ...DARK); put('box', trs(0, 0.2, 2.2, 0, 0, 0, 1.55, 0.03, 0.3), ...DARK);
-    lamps([0.4, 0.66], 0.77, -2.26, 0.098); put('box', trs(0, 0.77, -2.27, 0, 0, 0, 0.2, 0.05, 0.02), ...CHROME); wing(1.27, -2, 0.76, 0.27, 0.6, 0.03);
-    put('box', trs(0, 0.3, -2.22, 0, 0, 0, 1.3, 0.13, 0.1), ...DARK); pipe(0.55, 0.36, -2.28, 0.085); plate(0.55, -2.29);
-  } else if (id === 'mk4r32') {                         // three deep mouths in the bumper, smoked lamps, a pipe each side and the badge
-    const MESH = [0.014, 0.014, 0.017], SILVER = [0.62, 0.64, 0.68, -2], RUBY = [TAIL[0] * 0.7, TAIL[1] * 0.7, TAIL[2] * 0.7, TAIL[3]];
-    for (const s of [-1, 1]) {
-      for (const m of patch(0.42, 0.75, 0.705, 0.17, 1, s, 0.008)) box(m, 0.05, 0.055, 0.07, -2); for (const [x, q] of [[0.63, 0.066], [0.49, 0.056]]) { const z = skinZ(x, 0.71, 1); put('cyl', trs(s * x, 0.71, z + 0.015, s * 0.2, flat, 0, q * 1.18, 0.03, q * 1.18), ...SILVER); put('cyl', trs(s * x, 0.71, z + 0.02, s * 0.2, flat, 0, q, 0.03, q), ...LAMP); }
-      for (const m of patch(0, 0.41, 0.71, 0.12, 1, s, 0.006)) box(m, ...MESH); for (const y of [0.685, 0.735]) for (const m of patch(0, 0.4, y, 0.012, 1, s, 0.014)) box(m, ...SILVER);
-      for (const m of patch(0, 0.4, 0.4, 0.19, 1, s, 0.004)) box(m, ...MESH); for (const m of patch(0.47, 0.74, 0.4, 0.17, 1, s, 0.004)) box(m, ...MESH); for (const y of [0.36, 0.43]) { for (const m of patch(0, 0.39, y, 0.01, 1, s, 0.01)) box(m, 0.1, 0.1, 0.115); for (const m of patch(0.48, 0.73, y, 0.01, 1, s, 0.01)) box(m, 0.1, 0.1, 0.115); }
-      for (const m of patch(0, 0.76, 0.25, 0.05, 1, s, 0.03)) box(m, ...RED); put('box', trs(s * (wide(0) + 0.022), 0.235, 0, 0, 0, s * 0.12, 0.06, 0.09, 1.75), ...RED);        // chin and skirts in body colour
-      put('box', trs(s * 0.745, 0.85, -1.965, 0, 0.08, 0, 0.17, 0.3, 0.08), ...RUBY); put('box', trs(s * 0.745, 0.83, -1.995, 0, 0.08, 0, 0.13, 0.06, 0.04), 0.42, 0.36, 0.36, 0.1); put('box', trs(s * (wide(0) + 0.002), 0.5, 0, 0, 0, 0, 0.02, 0.04, 1.6), ...RED);
-      pipe(s * 0.52, 0.29, tail - 0.045, 0.052);
-    }
-    put('cyl', trs(0, 0.71, nose + 0.012, 0, flat, 0, 0.066, 0.03, 0.066), ...CHROME); put('cyl', trs(0, 0.885, -2.0, 0, flat, 0, 0.052, 0.04, 0.052), ...CHROME); put('box', trs(0.45, 0.9, -1.975, 0, 0, 0, 0.17, 0.045, 0.02), ...CHROME); put('box', trs(0.38, 0.9, -1.982, 0, 0, 0, 0.045, 0.045, 0.02), 0.03, 0.1, 0.5);
-    put('box', trs(0.27, 0.71, nose + 0.01, 0, 0, 0, 0.09, 0.045, 0.02), ...CHROME); put('box', trs(0, 1.385, -1.63, 0, 0.02, 0, 1.2, 0.035, 0.22), ...RED); put('box', trs(0, 0.33, tail - 0.012, 0, 0, 0, 1.26, 0.11, 0.05), ...MESH); plate(0.66, -2.025);
-  } else {
-    for (const s of [-1, 1]) {
-      put('box', trs(s * 0.6, 0.73, 2.0, s * 0.24, 0.16, 0, 0.34, 0.19, 0.1), 0.12, 0.14, 0.18, -2); put('cyl', trs(s * 0.65, 0.735, 2.035, 0, flat, 0, 0.08, 0.05, 0.08), ...LAMP); put('cyl', trs(s * 0.5, 0.735, 2.065, 0, flat, 0, 0.065, 0.05, 0.065), ...LAMP);
-      put('box', trs(s * 0.745, 0.85, -1.955, 0, 0.08, 0, 0.17, 0.3, 0.08), ...TAIL); put('box', trs(s * 0.745, 0.83, -1.985, 0, 0.08, 0, 0.13, 0.07, 0.04), 0.9, 0.85, 0.82, 0.2);
-      put('box', trs(s * 0.862, 0.5, 0, 0, 0, 0, 0.02, 0.05, 1.7), ...DARK); put('box', trs(s * 0.55, 0.38, 2.075, s * 0.2, 0, 0, 0.26, 0.09, 0.05), ...DARK);
-    }
-    put('box', trs(0, 0.72, 2.045, 0, 0.12, 0, 0.72, 0.13, 0.08), ...DARK); put('cyl', trs(0, 0.725, 2.09, 0, flat, 0, 0.07, 0.03, 0.07), ...CHROME); put('box', trs(0, 0.36, 2.1, 0, 0, 0, 0.6, 0.12, 0.05), ...DARK);
-    put('cyl', trs(0, 0.99, -1.945, 0, flat, 0, 0.055, 0.04, 0.055), ...CHROME); put('box', trs(0.44, 0.9, -1.965, 0, 0, 0, 0.2, 0.05, 0.02), ...CHROME); put('box', trs(0.49, 0.9, -1.972, 0, 0, 0, 0.05, 0.05, 0.02), 0.8, 0.05, 0.05);      // the red I
-    put('box', trs(0, 1.0, -1.93, 0, 0.55, 0, 1.24, 0.03, 0.08), ...DARK); put('cyl', trs(0, 1.58, -1.42, 0, -0.7, 0, 0.008, 0.35, 0.008), ...DARK); plate(0.66, -2.01);
-    put('box', trs(0, 0.4, -2.0, 0, 0, 0, 1.5, 0.08, 0.05), ...DARK); pipe(-0.45, 0.28, -1.95, 0.03); pipe(-0.52, 0.28, -1.95, 0.03);
   }
   if (tips.length) M.tips = tips; burn();
   if (M.bed && !car.foe && TYPES.guntruck) { const q = car.wreck ? { gone: true } : gunPose(car); bedGun(shell, { type: 'guntruck', hp: 1, max: 1, yaw: car.yaw, ...q }, D, q.who ? { ...TYPES.guntruck, camo: [SUITS[(q.who.id - 1) % SUITS.length], ...TYPES.guntruck.camo.slice(1)] } : TYPES.guntruck); }

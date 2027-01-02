@@ -25,9 +25,9 @@ function trained(P, T, q, most = 1.5) {
 // Somebody sitting on something. x, y, z: where. hat: what's on their head
 function riding(tools, T, q, y, z, hat = 'helmet', gold = false, size = 1.15 / q.scale, armed = true, x = 0) {
   const kit = tools.from('kit'), on = tools.from('mount'), C = T.camo[0], S = trs(x, y + 0.02, z, 0, 0, 0, size), bob = Math.sin((q.phase || 0) * 2) * 0.03, B = mul(S, trs(0, bob, 0, 0, 0.06)), A = [Math.sin(clock * 0.8) * 0.2, 0], skin = SKINS[(T.id.length + (q.id || 0)) % 4];
-  on('saddle', S, [0.16, 0.1, 0.06, -7]); on('rider', B, gold ? [0.16, 0.17, 0.2, -7] : [...C, -7], [...dim(C, 0.55), -7], [0.05, 0.05, 0.05, -2.1], skin);
+  on('saddle', S, [0.16, 0.1, 0.06, -7]); on('rider', B, gold ? [0.16, 0.17, 0.2, -7.3] : [...C, -7.4], [...dim(C, 0.55), -7.3], [0.05, 0.05, 0.05, -2.1], skin);
   const G = mul(B, trs(0.0, 0.34, 0.46)), P = mul(tools.at, G), [a, b] = trained(P, T, q, 1.2); if (armed) { on('gun', mul(G, trs(0, 0, 0, a, b, 0, 1.15)), IRON, [0.06, 0.06, 0.065, -4], [0.3, 0.32, 0.2, -6]); if (q.flash > 0) tools.put('sphere', mul(mul(G, trs(0, 0, 0, a, b, 0)), trs(0, 0, 0.62, 0, 0, 0, 0.12 + Math.random() * 0.08)), [1, 0.8, 0.4], 1); }
-  const H = mul(B, trs(0, 0.79, 0.02, Math.PI + A[0] + a * 0.7, 0, 0)); on('skull', mul(H, trs(0, 0, 0, Math.PI)), skin); wearing(kit, H, hat, T, gold); kit('strap', H, [0.06, 0.06, 0.06, -7]);
+  const H = mul(B, trs(0, 0.79, 0.02, Math.PI + A[0] + a * 0.7, 0, 0)); bareHead(tools, H, skin, T.id.length); wearing(kit, H, hat, T, gold); kit('strap', H, [0.06, 0.06, 0.06, -7]);
 }
 // Guns bolted to a frame B. k: how big they are next to what they're on
 function mounted(tools, T, q, B, big) {
